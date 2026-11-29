@@ -277,17 +277,33 @@ function hillsLayer(off, base, amp, f1, f2, col, trees, th){
     const s = 0.7 + hash(k * 3) * 0.6;
     const sway = Math.sin(frame * 0.02 + k) * 0.8 * s;
     ctx.fillStyle = shade(th.tree, -0.3); ctx.fillRect(x - 1.5 * s, y - 11 * s, 3 * s, 12 * s);
-    ctx.fillStyle = th.tree;
     // v63 : chaque boule de feuillage est un cercle à part (sans moveTo, l'arc suivant était relié au précédent
-    // par un trait, ce qui laissait un petit triangle clair en haut à droite de l'arbre)
-    ctx.beginPath();
-    for(const [bx, by, br] of [[sway, -16, 8], [-5 * s + sway * 0.7, -11, 6], [5 * s + sway * 0.7, -11, 6]]){
-      ctx.moveTo(x + bx + br * s, y + by * s); ctx.arc(x + bx, y + by * s, br * s, 0, TAU);
-    }
-    ctx.fill();
+    // par un trait, ce qui laissait un petit triangle clair en haut à droite de l'arbre) ; ombre en bas à droite,
+    // reflet en haut à gauche (la lumière vient du soleil, en haut)
+    const blobs = [[sway, -16, 8], [-5 * s + sway * 0.7, -11, 6], [5 * s + sway * 0.7, -11, 6]];
+    const ball = (dx, dy, k) => { ctx.beginPath(); for(const [bx, by, br] of blobs){ ctx.moveTo(x + bx + dx + br * s * k, y + (by + dy) * s); ctx.arc(x + bx + dx, y + (by + dy) * s, br * s * k, 0, TAU); } ctx.fill(); };
+    ctx.fillStyle = shade(th.tree, -0.22); ball(0.8 * s, 1, 1);
+    ctx.fillStyle = th.tree; ball(-0.6 * s, -0.6, 0.94);
+    ctx.fillStyle = shade(th.tree, 0.22);
+    ctx.beginPath(); ctx.arc(x + sway - 2.6 * s, y - 19 * s, 3.4 * s, 0, TAU); ctx.moveTo(x - 6 * s + sway * 0.7 + 2.2 * s, y - 13.5 * s); ctx.arc(x - 6 * s + sway * 0.7, y - 13.5 * s, 2.2 * s, 0, TAU); ctx.fill();
   }
 }
 
+function farMountains(off, base, th){
+  const col = 'rgba(150,196,214,0.55)', snow = 'rgba(255,255,255,0.6)';
+  const step = 170, first = Math.floor(off / step) - 1;
+  ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(-10, H + 400);
+  const peaks = [];
+  for(let k = first; k < first + W / step + 3; k++){
+    const x = k * step - off + hash(k * 23) * 50, h = 44 + hash(k * 29) * 46;
+    ctx.lineTo(x - 70, base + 8); ctx.lineTo(x, base - h); ctx.lineTo(x + 70, base + 8);
+    peaks.push([x, base - h]);
+  }
+  ctx.lineTo(W + 10, H + 400); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = snow; ctx.beginPath();
+  for(const [x, y] of peaks){ ctx.moveTo(x, y); ctx.lineTo(x - 14, y + 14); ctx.lineTo(x - 5, y + 11); ctx.lineTo(x + 2, y + 16); ctx.lineTo(x + 14, y + 14); ctx.closePath(); }
+  ctx.fill();
+}
 function bgHills(cx, by, th){
   const sx = 520 - cx * 0.02, sy = 66 + by * 0.25;
   const halo = ctx.createRadialGradient(sx, sy, 8, sx, sy, 95);
@@ -301,6 +317,8 @@ function bgHills(cx, by, th){
     const y = 34 + hash(i * 13 + 5) * 90 + by * 0.2;
     cloud(x, y, 0.65 + hash(i * 19) * 0.55, th);
   }
+  // v63 : un plan de plus, des montagnes bleutées très loin (profondeur)
+  farMountains(cx * 0.08, 214 + by, th);
   hillsLayer(cx * 0.18, 236 + by, 26, 0.011, 0.027, th.far);
   hillsLayer(cx * 0.38, 278 + by, 18, 0.017, 0.041, th.mid, true, th);
 }
@@ -444,8 +462,14 @@ function bgCave(cx, by, th){
   for(let k = first; k < first + W / step + 3; k++){
     if(hash(k * 41) < 0.35) continue;
     const x = k * step + hash(k * 9) * 60 - off;
-    crystalCluster(x, H - 14 + by * 0.6, 0.9 + hash(k * 3) * 0.8, th.crystal[Math.floor(hash(k * 5) * 3)], 0.9);
+    // v63 : les cristaux du fond restent au loin (plus petits, plus pâles, posés sur les rochers lointains) :
+    // avant, ils montaient jusqu'au sol de la salle et semblaient pousser entre les piques
+    crystalCluster(x, H - 50 + by * 0.6, 0.6 + hash(k * 3) * 0.45, th.crystal[Math.floor(hash(k * 5) * 3)], 0.5);
   }
+  // un voile sombre entre le fond et la salle (profondeur)
+  const fog = ctx.createLinearGradient(0, H * 0.45, 0, H);
+  fog.addColorStop(0, 'rgba(8,24,32,0)'); fog.addColorStop(1, 'rgba(8,24,32,0.35)');
+  ctx.fillStyle = fog; ctx.fillRect(0, H * 0.45, W, H * 0.55);
   spikesRow(cx * 0.45, 0, th.mid, 64, 46, 'down', 9);
 }
 
@@ -512,9 +536,21 @@ function bgFortress(cx, cy, by, th, ascent){
     const off2 = cx * 0.35, step2 = 34, first2 = Math.floor(off2 / step2) - 1;
     ctx.fillStyle = th.mid;
     ctx.fillRect(0, 236 + by, W, H + 400);
+    // v63 : les pierres du rempart (un seul tracé) et l'ombre en haut du mur
+    const top = 238 + by;
+    ctx.strokeStyle = 'rgba(0,0,0,0.28)'; ctx.lineWidth = 1; ctx.beginPath();
+    for(let r = 0, yy = top + 12; yy < H; r++, yy += 14){
+      ctx.moveTo(0, yy + 0.5); ctx.lineTo(W, yy + 0.5);
+      for(let x = -((off2 + r * 14) % 28); x < W; x += 28){ ctx.moveTo(x + 0.5, yy - 14); ctx.lineTo(x + 0.5, yy); }
+    }
+    ctx.stroke();
+    const sh = ctx.createLinearGradient(0, top, 0, top + 30);
+    sh.addColorStop(0, 'rgba(0,0,0,0.3)'); sh.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = sh; ctx.fillRect(0, top, W, 30);
     for(let k = first2; k < first2 + W / step2 + 3; k++){
       const x = k * step2 - off2;
       ctx.fillStyle = th.mid; ctx.fillRect(x, 224 + by, 20, 14);
+      ctx.fillStyle = 'rgba(255,140,80,0.12)'; ctx.fillRect(x, 224 + by, 20, 1.5);
       if(hash(k * 17) < 0.25){ ctx.fillStyle = `rgba(255,170,80,${0.6 + 0.3 * Math.sin(frame * 0.08 + k)})`; rr(x + 6, 254 + by, 7, 11, 3); ctx.fill(); }
     }
   } else {
@@ -721,6 +757,44 @@ let PL_PASS = 0, PL_M = null, PL_BAKES = 0;
 const SOLID_MID = d => d === 'night' || !['hills', 'tower', 'cave', 'sky', 'canyon', 'ice', 'nest'].includes(d);
 const WALL_MID = d => d === 'night' || d === 'fortress' || d === 'ascent';
 function plPass(mid, stat){ return PL_PASS === 0 || (stat ? (mid ? PL_PASS === stat : PL_PASS === 1) : (mid && PL_PASS === 2)); }
+// v63 : volume des plateformes (passe fixe, gardée en image) : ombre sous le rebord, bas plus sombre,
+// bord gauche éclairé et bord droit dans l'ombre (la lumière vient d'en haut à gauche dans tous les mondes)
+function platVolume(x, y, w, h, r, deco){
+  ctx.save();
+  rr(x, y, w, h, r); ctx.clip();
+  const k = deco === 'night' || deco === 'fortress' || deco === 'ascent' || deco === 'cave' || deco === 'nest' ? 0.3 : 0.22;
+  const g = ctx.createLinearGradient(0, y, 0, y + h);
+  g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(Math.min(0.6, 10 / Math.max(10, h)), 'rgba(0,0,0,0)'); g.addColorStop(1, `rgba(0,0,0,${k})`);
+  ctx.fillStyle = g; ctx.fillRect(x, y, w, h);
+  // ombre portée du rebord sur la face
+  const u = ctx.createLinearGradient(0, y + 3, 0, y + 9);
+  u.addColorStop(0, 'rgba(0,0,0,0.22)'); u.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = u; ctx.fillRect(x, y + 3, w, 6);
+  const sg = ctx.createLinearGradient(x, 0, x + w, 0), e = Math.min(0.5, 5 / Math.max(10, w));
+  sg.addColorStop(0, 'rgba(255,255,255,0.16)'); sg.addColorStop(e, 'rgba(255,255,255,0)');
+  sg.addColorStop(1 - e, 'rgba(0,0,0,0)'); sg.addColorStop(1, 'rgba(0,0,0,0.2)');
+  ctx.fillStyle = sg; ctx.fillRect(x, y, w, h);
+  ctx.restore();
+}
+// le rebord du dessus : un dégradé, un reflet, et selon le monde des gouttes d'herbe, de mousse ou de neige qui débordent
+function platCap(p, x, y, w, th, deco){
+  const g = ctx.createLinearGradient(0, y - 2, 0, y + 4);
+  g.addColorStop(0, shade(th.top, 0.12)); g.addColorStop(1, shade(th.top, -0.12));
+  rr(x - 1, y - 2, w + 2, 6, 3); ctx.fillStyle = g; ctx.fill(); ctx.strokeStyle = th.line; ctx.lineWidth = 1.3; ctx.stroke();
+  ctx.fillStyle = 'rgba(255,255,255,0.45)'; ctx.fillRect(x + 3, y - 1, w - 6, 1.2);
+  if(deco === 'hills' || deco === 'cave' || deco === 'canyon' || deco === 'ice' || deco === 'sky'){
+    // petites coulures sous le rebord (herbe, mousse, sable, neige)
+    ctx.fillStyle = deco === 'hills' ? th.topDark : shade(th.top, -0.08);
+    ctx.strokeStyle = rgba(th.line, 0.55); ctx.lineWidth = 0.9;
+    for(let i = 0; i < w / 12; i++){
+      const q = hash(p.seed + i * 19 + 5); if(q > 0.45) continue;
+      const cx = x + 8 + i * 12 + q * 6; if(cx > x + w - 8) continue;
+      const L = 2 + q * 7, rw = 2.2 + q * 1.5;
+      ctx.beginPath(); ctx.moveTo(cx - rw - 1, y + 3.4); ctx.lineTo(cx - rw, y + 3 + L - rw); ctx.arc(cx, y + 3 + L - rw, rw, Math.PI, 0, true); ctx.lineTo(cx + rw + 1, y + 3.4);
+      ctx.fill(); ctx.stroke();   // sans closePath : pas de trait en haut, la coulure sort du rebord
+    }
+  }
+}
 function drawSolid(p, x, y, w, h, th){
   const deco = decoOf();
   const r = Math.min(7, h / 2);
@@ -732,9 +806,9 @@ function drawSolid(p, x, y, w, h, th){
   }
   if(plPass(mid, 0) || (!mid && PL_PASS === 1)) drawSolidPattern(p, x, y, w, h, th, deco, r);
   if(plPass(mid, 3)){
+    platVolume(x, y, w, h, r, deco);
     rr(x, y, w, h, r); ctx.strokeStyle = th.line; ctx.lineWidth = 1.6; ctx.stroke();
-    rr(x - 1, y - 2, w + 2, 6, 3); ctx.fillStyle = th.top; ctx.fill(); ctx.strokeStyle = th.line; ctx.lineWidth = 1.3; ctx.stroke();
-    ctx.fillStyle = 'rgba(255,255,255,0.4)'; ctx.fillRect(x + 3, y - 1, w - 6, 1.2);
+    platCap(p, x, y, w, th, deco);
     if(deco === 'sky') cloudFringe(p, x, y, w, h);
     else if(deco === 'ice') icicles(p, x, y, w, h);
   }
@@ -744,15 +818,58 @@ function drawSolid(p, x, y, w, h, th){
     else if(deco === 'tower') ivy(p, x, y, w, h, th);
   }
 }
+// v63 : fissures de la pierre de la grotte (trait sombre + lèvre claire), et quelques éclats clairs
+function caveCracks(p, x, y, w, h, th){
+  ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  for(let i = 0; i < w / 70; i++){
+    const q = hash(p.seed + i * 23 + 1), q2 = hash(p.seed + i * 29 + 7); if(q > 0.7) continue;
+    const cx = x + 18 + i * 70 + q * 30; if(cx > x + w - 14) continue;
+    const top = y + 6, len = Math.min(h - 8, 10 + q2 * 26);
+    if(len < 6) continue;
+    const pts = [[cx, top], [cx + 3 - q * 6, top + len * 0.4], [cx + 1 + q2 * 4, top + len * 0.7], [cx - 2, top + len]];
+    ctx.strokeStyle = 'rgba(255,255,255,0.14)'; ctx.lineWidth = 1;
+    ctx.beginPath(); pts.forEach(([a, b], k) => k ? ctx.lineTo(a + 1, b) : ctx.moveTo(a + 1, b)); ctx.stroke();
+    ctx.strokeStyle = rgba(th.line, 0.55); ctx.lineWidth = 1.1;
+    ctx.beginPath(); pts.forEach(([a, b], k) => k ? ctx.lineTo(a, b) : ctx.moveTo(a, b)); ctx.lineTo(pts[1][0] + 5, pts[1][1] + 4); ctx.stroke();
+  }
+  ctx.fillStyle = 'rgba(200,230,255,0.16)';
+  if(PL_PASS > 0) for(let i = 0; i < w * h / 260; i++){ const q = hash(p.seed + i * 3 + 11), q2 = hash(p.seed + i * 7 + 13); ctx.fillRect(x + 3 + q * (w - 6), y + 6 + q2 * Math.max(1, h - 9), 1.4, 1.4); }
+}
 function drawSolidPattern(p, x, y, w, h, th, deco, r){
   ctx.save();
   rr(x, y, w, h, r); ctx.clip();
   if(deco === 'hills'){
+    // v63 : terre en couches, cailloux éclairés par en haut, petites racines
+    ctx.fillStyle = 'rgba(255,230,190,0.1)';
+    for(let yy = y + 9; yy < y + h; yy += 9) ctx.fillRect(x, yy, w, 2);
     ctx.fillStyle = rgba(th.line, 0.18);
     for(let i = 0; i < w / 14; i++){ const q = hash(p.seed + i); ctx.beginPath(); ctx.ellipse(x + 6 + i * 14 + q * 6, y + 7 + q * (h - 9), 1.6 + q, 1.1, 0, 0, TAU); ctx.fill(); }
+    for(let i = 0; i < w / 34; i++){
+      const q = hash(p.seed + i * 9 + 4), q2 = hash(p.seed + i * 5 + 8); if(h < 14) break;
+      const sx = x + 10 + i * 34 + q * 14, sy = y + 8 + q2 * (h - 12), rx = 2.6 + q * 2, ry = 1.8 + q2;
+      ctx.fillStyle = '#b8a48c'; ctx.beginPath(); ctx.ellipse(sx, sy, rx, ry, 0, 0, TAU); ctx.fill();
+      ctx.strokeStyle = rgba(th.line, 0.5); ctx.lineWidth = 0.8; ctx.stroke();
+      ctx.fillStyle = 'rgba(255,255,255,0.45)'; ctx.beginPath(); ctx.ellipse(sx - rx * 0.3, sy - ry * 0.35, rx * 0.4, ry * 0.3, 0, 0, TAU); ctx.fill();
+    }
+    ctx.strokeStyle = rgba(th.line, 0.28); ctx.lineWidth = 0.9; ctx.lineCap = 'round';
+    for(let i = 0; i < w / 60; i++){
+      const q = hash(p.seed + i * 13 + 2); if(q > 0.6) continue;
+      const rx0 = x + 20 + i * 60 + q * 20; if(rx0 > x + w - 10) continue;
+      ctx.beginPath(); ctx.moveTo(rx0, y + 4); ctx.quadraticCurveTo(rx0 + 3, y + 8, rx0 + 1, y + 9 + q * 6); ctx.moveTo(rx0 + 1.5, y + 7); ctx.lineTo(rx0 + 5, y + 9); ctx.stroke();
+    }
   } else if(deco === 'tower'){
-    ctx.strokeStyle = rgba(th.line, 0.22); ctx.lineWidth = 1;
+    // v63 : pierres de taille de teintes un peu différentes
     const rows = Math.max(1, Math.round((h - 4) / 7));
+    for(let rw = 0; rw < rows; rw++){
+      const yy = y + 4 + rw * 7;
+      for(let xx = x + (rw % 2 ? 6 : 14) - 16, j = 0; xx < x + w; xx += 16, j++){
+        const q = hash(p.seed + rw * 31 + j * 7);
+        ctx.fillStyle = q < 0.5 ? `rgba(255,240,220,${0.1 * q})` : `rgba(40,20,40,${0.1 * (q - 0.5)})`;
+        ctx.fillRect(xx + 1, yy + 1, 15, 6);
+        ctx.fillStyle = 'rgba(255,255,255,0.12)'; ctx.fillRect(xx + 1, yy + 1, 15, 1);
+      }
+    }
+    ctx.strokeStyle = rgba(th.line, 0.22); ctx.lineWidth = 1;
     for(let rw = 0; rw < rows; rw++){
       const yy = y + 4 + rw * 7;
       ctx.beginPath(); ctx.moveTo(x, yy + 0.5); ctx.lineTo(x + w, yy + 0.5); ctx.stroke();
@@ -761,13 +878,20 @@ function drawSolidPattern(p, x, y, w, h, th, deco, r){
   } else if(deco === 'cave'){
     ctx.fillStyle = 'rgba(255,255,255,0.07)';
     for(let i = 0; i < w / 18; i++){ const q = hash(p.seed + i * 3); ctx.beginPath(); ctx.moveTo(x + i * 18 + q * 8, y + h); ctx.lineTo(x + i * 18 + q * 8 + 6, y + 5 + q * 4); ctx.lineTo(x + i * 18 + q * 8 + 12, y + h); ctx.fill(); }
+    caveCracks(p, x, y, w, h, th);
   } else if(deco === 'sky'){
     ctx.fillStyle = 'rgba(255,255,255,0.35)';
     for(let i = 0; i < w / 22; i++){ const q = hash(p.seed + i * 5); ctx.beginPath(); ctx.arc(x + 8 + i * 22 + q * 8, y + h * 0.55, 3 + q * 2, 0, TAU); ctx.fill(); }
   } else if(deco === 'canyon'){
+    // v63 : strates de grès de deux teintes
+    for(let yy = y + 5, k = 0; yy < y + h; yy += 7, k++){ ctx.fillStyle = k % 2 ? 'rgba(255,214,160,0.12)' : 'rgba(120,40,16,0.1)'; ctx.fillRect(x, yy, w, 4 + hash(p.seed + k) * 3); }
     ctx.strokeStyle = 'rgba(90,30,10,0.25)'; ctx.lineWidth = 1.2;
     for(let yy = y + 6; yy < y + h; yy += 5){ ctx.beginPath(); ctx.moveTo(x, yy); ctx.lineTo(x + w, yy + Math.sin(yy + p.seed) * 1.2); ctx.stroke(); }
   } else if(deco === 'ice'){
+    // v63 : reflets en biais dans la glace
+    ctx.fillStyle = 'rgba(255,255,255,0.18)';
+    for(let i = 0; i < w / 46; i++){ const q = hash(p.seed + i * 17 + 3); if(q > 0.6) continue; const bx = x + 10 + i * 46 + q * 20;
+      ctx.beginPath(); ctx.moveTo(bx, y + h); ctx.lineTo(bx + h * 0.6, y); ctx.lineTo(bx + h * 0.6 + 5 + q * 5, y); ctx.lineTo(bx + 5 + q * 5, y + h); ctx.closePath(); ctx.fill(); }
     ctx.fillStyle = 'rgba(255,255,255,0.35)';
     for(let i = 0; i < w / 20; i++){ const q = hash(p.seed + i * 3); ctx.fillRect(x + 4 + i * 20 + q * 6, y + 4 + q * (h - 8), 6, 1.4); }
   } else if(deco === 'nest'){
@@ -794,13 +918,14 @@ function drawSolidPattern(p, x, y, w, h, th, deco, r){
 // puffs of cloud under the sky ledges (their underside is a floor when gravity flips)
 function cloudFringe(p, x, y, w, h){
   ctx.fillStyle = 'rgba(255,255,255,0.92)';
-  for(let i = 0; i < w / 14; i++){ const q = hash(p.seed + i * 7); if(x + 7 + i * 14 > x + w - 4) continue; ctx.beginPath(); ctx.arc(x + 7 + i * 14, y + h + 1, 4 + q * 3, 0, Math.PI); ctx.fill(); }
+  for(let i = 0; i < w / 14; i++){ const q = hash(p.seed + i * 7); if(x + 7 + i * 14 > x + w - 4) continue; if(!decoFree(p, x, x + 7 + i * 14 - 7, x + 7 + i * 14 + 7, true)) continue; ctx.beginPath(); ctx.arc(x + 7 + i * 14, y + h + 1, 4 + q * 3, 0, Math.PI); ctx.fill(); }
 }
 function icicles(p, x, y, w, h){
   ctx.fillStyle = 'rgba(214,240,255,0.95)'; ctx.strokeStyle = 'rgba(70,120,170,0.6)'; ctx.lineWidth = 0.8;
   for(let i = 0; i < w / 16; i++){
     const q = hash(p.seed + i * 11); if(q > 0.6) continue;
     const ix0 = x + 6 + i * 16 + q * 6; if(ix0 > x + w - 6) continue;
+    if(!decoFree(p, x, ix0 - 4, ix0 + 4, true)) continue;   // v63 : pas de stalactite entre des piques (on les confondrait)
     const L = 4 + q * 10;
     ctx.beginPath(); ctx.moveTo(ix0 - 2.5, y + h - 1); ctx.lineTo(ix0, y + h + L); ctx.lineTo(ix0 + 2.5, y + h - 1); ctx.closePath(); ctx.fill(); ctx.stroke();
   }
@@ -890,7 +1015,9 @@ function drawWall(p, x, y, w, h, th){
   const mid = WALL_MID(deco), stat1 = plPass(mid, 1), dyn2 = plPass(mid, 0), stat3 = plPass(mid, 3);
   if(stat1){
     const g = ctx.createLinearGradient(0, y, 0, y + Math.min(h, 220));
-    g.addColorStop(0, shade(th.body[0], -0.08)); g.addColorStop(1, shade(th.body[1], -0.3));
+    // v63 : la glace reste claire (avant, les murs du Glacier tiraient sur le gris)
+    if(deco === 'ice'){ g.addColorStop(0, shade(th.body[0], 0.04)); g.addColorStop(1, shade(th.body[1], -0.1)); }
+    else { g.addColorStop(0, shade(th.body[0], -0.08)); g.addColorStop(1, shade(th.body[1], -0.3)); }
     rr(x, y, w, h, 6); ctx.fillStyle = g; ctx.fill();
   }
   if(stat1 || dyn2 || stat3){
@@ -900,6 +1027,16 @@ function drawWall(p, x, y, w, h, th){
   const bh = deco === 'tower' ? 12 : 16, bw = deco === 'tower' ? 22 : 30, off = hash(p.seed) * bw;
   ctx.strokeStyle = rgba(th.line, deco === 'night' ? 0.45 : 0.3); ctx.lineWidth = 1;
   if(stat1){
+  // v63 : chaque pierre a sa teinte (seulement quand le mur est gardé en image : PL_PASS > 0)
+  if(PL_PASS > 0 && !['sky', 'canyon', 'ice', 'nest'].includes(deco)) for(let r = 0, yy = y + 5; yy < y + h; r++, yy += bh){
+    for(let xx = x - bw + ((off + (r % 2) * bw / 2) % bw), j = 0; xx < x + w; xx += bw, j++){
+      const q = hash(p.seed + r * 37 + j * 11);
+      ctx.fillStyle = q < 0.5 ? `rgba(255,240,220,${0.09 * q})` : `rgba(10,0,20,${0.14 * (q - 0.5)})`;
+      ctx.fillRect(xx + 1, yy + 1, bw - 1, bh - 1);
+      ctx.fillStyle = 'rgba(255,255,255,0.07)'; ctx.fillRect(xx + 1, yy + 1, bw - 1, 1.2);
+      ctx.fillStyle = 'rgba(0,0,0,0.1)'; ctx.fillRect(xx + 1, yy + bh - 1.6, bw - 1, 1.2);
+    }
+  }
   if(!['sky', 'canyon', 'ice', 'nest'].includes(deco)) for(let r = 0, yy = y + 5; yy < y + h; r++, yy += bh){
     ctx.beginPath(); ctx.moveTo(x, yy + 0.5); ctx.lineTo(x + w, yy + 0.5); ctx.stroke();
     for(let xx = x - bw + ((off + (r % 2) * bw / 2) % bw); xx < x + w; xx += bw){ ctx.beginPath(); ctx.moveTo(xx + 0.5, yy); ctx.lineTo(xx + 0.5, yy + bh); ctx.stroke(); }
@@ -907,18 +1044,41 @@ function drawWall(p, x, y, w, h, th){
   if(deco === 'canyon'){
     ctx.fillStyle = 'rgba(255,214,160,0.16)';
     for(let yy = y + 10; yy < y + h; yy += 26) ctx.fillRect(x, yy, w, 7);
+    // v63 : petits trous creusés par le vent (bord du bas éclairé)
+    if(PL_PASS > 0) for(let i = 0; i < (w * h) / 3800; i++){
+      const q = hash(p.seed + i * 7 + 3), q2 = hash(p.seed + i * 11 + 5), hx = x + 8 + q * (w - 16), hy = y + 12 + q2 * Math.max(1, h - 24), r = 1.6 + q2 * 2.6;
+      ctx.fillStyle = 'rgba(80,24,8,0.32)'; ctx.beginPath(); ctx.ellipse(hx, hy, r * 1.4, r, 0, 0, TAU); ctx.fill();
+      ctx.fillStyle = 'rgba(255,220,170,0.28)'; ctx.beginPath(); ctx.ellipse(hx, hy + r * 0.8, r * 1.3, r * 0.4, 0, 0, Math.PI); ctx.fill();
+    }
   } else if(deco === 'ice'){
-    ctx.strokeStyle = 'rgba(255,255,255,0.4)'; ctx.lineWidth = 1.2;
-    for(let i = 0; i < h / 50; i++){ const q = hash(p.seed + i * 5), cy = y + 14 + i * 50; ctx.beginPath(); ctx.moveTo(x + 4, cy); ctx.lineTo(x + w * q, cy + 10); ctx.lineTo(x + w - 4, cy + 4); ctx.stroke(); }
+    // v63 : la glace : de grands reflets en biais et de courtes fêlures (plus de longs traits d'un bord à l'autre)
+    ctx.fillStyle = 'rgba(255,255,255,0.1)';
+    for(let i = 0; i < (w + h) / 70; i++){ const q = hash(p.seed + i * 13 + 2); if(q > 0.55) continue; const bx = x - h * 0.5 + i * 70 + q * 30;
+      ctx.beginPath(); ctx.moveTo(bx, y + h); ctx.lineTo(bx + h * 0.5, y); ctx.lineTo(bx + h * 0.5 + 8 + q * 14, y); ctx.lineTo(bx + 8 + q * 14, y + h); ctx.closePath(); ctx.fill(); }
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    for(let i = 0; i < (w * h) / 16000; i++){
+      const q = hash(p.seed + i * 5), q2 = hash(p.seed + i * 7 + 3), cx = x + 8 + q * (w - 30), cy = y + 14 + q2 * Math.max(1, h - 28), L = 14 + q * 20;
+      const a = [[cx, cy], [cx + L * 0.3, cy + 3 + q2 * 3], [cx + L * 0.65, cy + 1 - q * 3], [cx + L, cy + 4]];
+      ctx.strokeStyle = rgba(th.line, 0.16); ctx.lineWidth = 1;
+      ctx.beginPath(); a.forEach(([u, v], k) => k ? ctx.lineTo(u, v + 1.1) : ctx.moveTo(u, v + 1.1)); ctx.stroke();
+      ctx.strokeStyle = 'rgba(255,255,255,0.32)';
+      ctx.beginPath(); a.forEach(([u, v], k) => k ? ctx.lineTo(u, v) : ctx.moveTo(u, v)); ctx.stroke();
+    }
   } else if(deco === 'sky'){
-    ctx.fillStyle = 'rgba(255,140,224,0.55)';
-    for(let i = 0; i < h / 46; i++){ const q = hash(p.seed + i * 7); if(q > 0.55) continue; const cx = x + 5 + q * (w - 10), cy = y + 18 + i * 46; ctx.beginPath(); ctx.moveTo(cx - 3, cy + 4); ctx.lineTo(cx, cy - 6); ctx.lineTo(cx + 3, cy + 4); ctx.closePath(); ctx.fill(); }
+    // v63 : plus de triangles roses plantés dans la pierre ; des veines claires et de petites étincelles
+    ctx.strokeStyle = 'rgba(255,255,255,0.18)'; ctx.lineWidth = 2; ctx.lineCap = 'round';
+    for(let i = 0; i < h / 60; i++){ const q = hash(p.seed + i * 7), cy = y + 20 + i * 60; if(q > 0.6) continue;
+      ctx.beginPath(); ctx.moveTo(x + 4, cy); ctx.quadraticCurveTo(x + w * 0.5, cy + 8 - q * 16, x + w - 4, cy + 6 * q); ctx.stroke(); }
+    ctx.fillStyle = 'rgba(255,230,250,0.5)';
+    if(PL_PASS > 0) for(let i = 0; i < (w * h) / 2400; i++){ const q = hash(p.seed + i * 3 + 1), q2 = hash(p.seed + i * 5 + 2); star(x + 6 + q * (w - 12), y + 10 + q2 * Math.max(1, h - 20), 1.4 + q * 1.2, q * 3); }
   } else if(deco === 'nest'){
     ctx.strokeStyle = 'rgba(255,214,150,0.16)'; ctx.lineWidth = 2;
     for(let i = 0; i < w / 10; i++){ const xx = x + 5 + i * 10 + hash(p.seed + i) * 4; ctx.beginPath(); ctx.moveTo(xx, y); ctx.quadraticCurveTo(xx + 4, y + h / 2, xx - 2, y + h); ctx.stroke(); }
   }
-  // v63 : plus de petits cristaux roses dessinés dans la pierre des murs de la grotte (ils semblaient flotter)
-  if(deco === 'hills'){
+  // v63 : plus de petits cristaux roses dessinés dans la pierre des murs de la grotte (ils semblaient flotter) ;
+  // à la place, des fissures et des éclats
+  if(deco === 'cave'){ if(PL_PASS > 0) caveCracks(p, x, y, w, h, th); }
+  else if(deco === 'hills'){
     ctx.fillStyle = rgba(th.line, 0.16);
     for(let i = 0; i < (w * h) / 700; i++){ const q = hash(p.seed + i * 5), q2 = hash(p.seed + i * 9 + 1); ctx.beginPath(); ctx.ellipse(x + 4 + q * (w - 8), y + 10 + q2 * (h - 14), 2 + q, 1.3, 0, 0, TAU); ctx.fill(); }
   }
@@ -941,13 +1101,19 @@ function drawWall(p, x, y, w, h, th){
   const sg = ctx.createLinearGradient(x, 0, x + w, 0);
   sg.addColorStop(0, 'rgba(255,255,255,0.1)'); sg.addColorStop(0.35, 'rgba(255,255,255,0)'); sg.addColorStop(1, 'rgba(0,0,0,0.2)');
   ctx.fillStyle = sg; ctx.fillRect(x, y, w, h);
+  // v63 : dans la forteresse, la lave éclaire le bas des murs (lumière chaude, par en dessous)
+  if(deco === 'fortress' || deco === 'ascent'){
+    const lh = Math.min(h, 60), y0 = p.hang ? y + lh : y + h - lh, y1 = p.hang ? y : y + h;   // pilier retourné : le bas du monde est en haut
+    const lg = ctx.createLinearGradient(0, y0, 0, y1);
+    lg.addColorStop(0, 'rgba(255,110,40,0)'); lg.addColorStop(1, 'rgba(255,110,40,0.22)');
+    ctx.fillStyle = lg; ctx.fillRect(x, Math.min(y0, y1), w, lh);
+  }
   }
   ctx.restore();
   }
   if(stat3){
     rr(x, y, w, h, 6); ctx.strokeStyle = th.line; ctx.lineWidth = 1.7; ctx.stroke();
-    rr(x - 1, y - 2, w + 2, 6, 3); ctx.fillStyle = th.top; ctx.fill(); ctx.strokeStyle = th.line; ctx.lineWidth = 1.3; ctx.stroke();
-    ctx.fillStyle = 'rgba(255,255,255,0.4)'; ctx.fillRect(x + 3, y - 1, w - 6, 1.2);
+    platCap(p, x, y, w, th, deco);
     if(deco === 'sky') cloudFringe(p, x, y, w, h);
     else if(deco === 'ice') icicles(p, x, y, w, h);
   }
@@ -1278,6 +1444,8 @@ function drawSpikes(s){
     ctx.setLineDash([]);
     rr(s.x - 3, s.y - 8, s.w + 6, 9, 3); ctx.fillStyle = '#4a3a44'; ctx.fill(); ctx.strokeStyle = '#1e1418'; ctx.lineWidth = 1.2; ctx.stroke();
   }
+  // v63 : une ombre sous la rangée (elle se détache de tous les sols), un reflet net sur la face éclairée
+  ctx.fillStyle = 'rgba(0,0,0,0.22)'; rr(s.x - 1, s.down ? s.y - 3 : s.y - 1, s.w + 2, 4, 2); ctx.fill();
   ctx.fillStyle = '#4a4d6a'; rr(s.x, s.y - 1.5, s.w, 3, 1.5); ctx.fill();
   for(let i = 0; i < n; i++){
     const x = s.x + i * sw;
@@ -1287,6 +1455,11 @@ function drawSpikes(s){
     g.addColorStop(0, '#f6f8ff'); g.addColorStop(0.5, '#c3c8e0'); g.addColorStop(1, '#868cad');
     ctx.fillStyle = g; ctx.fill();
     ctx.strokeStyle = '#2b2d45'; ctx.lineWidth = 1.1; ctx.stroke();
+  }
+  if(ap > 0.6){
+    ctx.strokeStyle = 'rgba(255,255,255,0.85)'; ctx.lineWidth = 0.9; ctx.beginPath();
+    for(let i = 0; i < n; i++){ const x = s.x + i * sw, tipY = s.down ? s.y + len : s.y - len; ctx.moveTo(x + sw * 0.22, s.y + (s.down ? 2 : -2)); ctx.lineTo(x + sw / 2 - 0.4, tipY + (s.down ? -1.5 : 1.5)); }
+    ctx.stroke();
   }
 }
 
@@ -1421,7 +1594,18 @@ function drawCoin(c){
   const bob = Math.sin(frame * 0.06 + c.t) * 1.5;
   const x = c.x, y = c.y + bob;
   const sp = Math.cos(frame * 0.07 + c.t);
+  // v63 : un halo doré discret derrière la pièce, et un reflet qui glisse sur sa face
+  softGlow(x, y, 13, 13, '255,214,90', 0.28);
   coinIcon(x, y, 7, sp);
+  if(Math.abs(sp) > 0.35){
+    const w = 7 * Math.abs(sp);
+    ctx.save(); ctx.beginPath(); ctx.ellipse(x, y, w, 7, 0, 0, TAU); ctx.clip();
+    const k = ((frame * 0.9 + c.t * 60) % 90) / 90, sx = x - w - 4 + k * (2 * w + 8);
+    ctx.fillStyle = 'rgba(255,255,255,0.55)';
+    ctx.beginPath(); ctx.moveTo(sx - 1.5, y + 8); ctx.lineTo(sx + 2.5, y - 8); ctx.lineTo(sx + 4.5, y - 8); ctx.lineTo(sx + 0.5, y + 8); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,0.7)'; ctx.beginPath(); ctx.arc(x - w * 0.35, y - 3.2, 1.3, 0, TAU); ctx.fill();
+    ctx.restore();
+  }
   const g = (frame + c.t * 40) % 120;
   if(g < 14 && Math.abs(sp) > 0.5){ ctx.fillStyle = `rgba(255,255,255,${1 - g / 14})`; star(x + 2, y - 3, 3.5 * (1 - g / 14) + 1, 0); }
 }
