@@ -144,6 +144,20 @@ const { chromium } = require('playwright');
       ok((save.bank || 0) === bank0 + 1 && lives === lv, 'a falling gold coin is caught (+1), it does not hurt (banque ' + bank0 + '→' + (save.bank || 0) + ', cœurs ' + lv + '→' + lives + ', pie ' + boss.state + ' ' + Math.round(boss.x) + ',' + Math.round(boss.y) + ', or ' + Math.round(gold.x) + ',' + Math.round(gold.y) + ', état ' + state + ')');
       const fork = {x:player.x, y:player.y, w:12, h:12, vx:0, vy:1, kind:'fork', fallDie:true}; bullets = [fork]; player.invuln = 0; step(); ok(lives === lv - 1, 'a falling fork hurts (cœurs ' + lv + '→' + lives + ', invuln ' + player.invuln + ', mort ' + player.dead + ')');
       hasDash = false; boss.stolen = 'dash'; restartPhase(false); ok(hasDash && hasDJ, 'fight restarted: the stolen power is given back'); }
+    // ---- v63 : passage de phase de la pie : aucun cœur rendu à XELIAX (comme pour tous les boss), PV de la pie = ceux de la salle
+    newRun(8); clean(); loadRoom(8, CHAPTERS[8].rooms.length - 1); setState('play'); run(330 + READY_DUR + 10);
+    { for(const q of powerUps) if(q.type === 'life') q.got = true;
+      lives = 2; const seen = []; let gained = false;
+      for(const ph of [1, 2]){
+        while(boss.phase === ph && boss.alive){ boss.inv = 0; bossDamage(); }
+        seen.push(boss.phase + ':' + boss.hp);
+        for(let i = 0; i < 600; i++){ player.invuln = 99; const l = lives; step(); if(lives > l) gained = true; if(i % 9 === 0) render(1); }
+      }
+      ok(!gained && lives === 2 && seen.join() === '2:' + room.boss.hp2 + ',3:' + room.boss.hp3, 'magpie: no free heart when a phase starts (cœurs 2 → ' + lives + ', phases ' + seen.join() + ')');
+      // phase 3 : écrasée contre le bord, elle reste sonnée 1 s de plus qu'avant (95 → 155 images)
+      if(cine) finishCine(); const cineLeft = !!cine; boss.state = 'pushed'; boss.vx = -9; boss.x = 40; boss.y = FLOOR - boss.h; boss.ceil = false; boss.nestT = 0; let n = 0;
+      for(let k = 0; k < 20 && boss.state === 'pushed'; k++) step(); while(boss.state === 'dazed' && n < 400){ player.invuln = 99; step(); n++; }
+      ok(MAGPIE_DAZE_P[3] === 155 && n >= 150 && n <= 156, 'magpie phase 3: dazed against the side for about 2.6 s (' + n + ' images, cinématique ' + cineLeft + ')'); }
     // ---- the magpie: floor and ceiling, then the ficelle, then the ending
     newRun(8); clean(); loadRoom(8, CHAPTERS[8].rooms.length - 1); setState('play'); lives = 99;
     run(330 + READY_DUR + 10); ok(!cine && boss.state === 'hover', 'magpie hovers after her entrance');

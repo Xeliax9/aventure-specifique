@@ -226,6 +226,9 @@ function drawPie(x, y, face, sc, o){
     ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(5.6, -5.1, 0.7, 0, TAU); ctx.fill();
   }
   ctx.strokeStyle = '#000000'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(0.5, -10); ctx.lineTo(9, -7.5); ctx.stroke();
+  // v63 : la ficelle tenue par un bout, pincée au bout du bec et pendant un peu vers l'avant (avant : centrée sur le bec,
+  // par-dessus lui et jusqu'à la tête) ; dessinée avant le bec, qui la recouvre
+  if(o.ficelle) drawFicelle(17 + Math.cos(0.45) * 12, -1.5 + Math.sin(0.45) * 12, 24, 0.45, false, 4.8, false);
   // bec en deux parties, qui s'ouvre
   const bo = (o.beak || 0) * 0.32;
   ctx.fillStyle = '#4a4a5a'; ctx.strokeStyle = '#1a1a24'; ctx.lineWidth = 0.8;
@@ -236,7 +239,6 @@ function drawPie(x, y, face, sc, o){
   ctx.save(); ctx.translate(9, -2); ctx.rotate(bo);
   ctx.fillStyle = '#3a3a48'; ctx.beginPath(); ctx.moveTo(0, -0.2); ctx.lineTo(10, 0.3); ctx.quadraticCurveTo(5, 2.6, 0, 2.2); ctx.closePath(); ctx.fill(); ctx.stroke();
   ctx.restore();
-  if(o.ficelle) drawFicelle(24, 1, 26, 0.32, false, 5, false);
   ctx.restore();
   ctx.restore();
 }

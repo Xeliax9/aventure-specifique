@@ -16,7 +16,8 @@ const YETI_SHIELD = 3;
 // (the count is kept if she comes round before the end)
 const MAGPIE_SHOTS = 10, MAGPIE_DAZE = 190;   // dazed about 3 s (30 % shorter than before)
 // v61 : à partir de la phase 2, elle reste sonnée bien moins longtemps (phase 2 : 2 s, phase 3 : 1,6 s) ; piqué de voleuse à 12 px/image
-const MAGPIE_DAZE_P = [0, MAGPIE_DAZE, 120, 95], MAGPIE_SWOOP = 12;
+// v63 : phase 3 : 1 s de plus écrasée contre le bord (95 → 155 images), le temps de se placer et de tirer
+const MAGPIE_DAZE_P = [0, MAGPIE_DAZE, 120, 155], MAGPIE_SWOOP = 12;
 const GECKO_RUN_EVERY = 900, GECKO_ACID = 300, GECKO_STUCK_Y = 40;   // 15 s between runs, acid stays 5 s, stuck near the top of the wall
 function updateS2Boss(b){
   const p2 = b.phase === 2;
@@ -182,13 +183,13 @@ function updateS2Boss(b){
       if(!p2 && --b.fireT <= 0){
         // phase 1: a single shiny trinket thrown at XELIAX now and then
         b.fireT = 70;
-        const cx = b.x + b.w / 2, cy = b.y + b.h / 2, a = Math.atan2(player.y + player.h / 2 - cy, player.x + player.w / 2 - cx);
+        const [cx, cy] = magpieBeak(b), a = Math.atan2(player.y + player.h / 2 - cy, player.x + player.w / 2 - cx);
         for(const s of [-0.22, 0, 0.22]) bullets.push({x:cx - 6, y:cy - 6, w:12, h:12, vx:Math.cos(a + s) * 2.8, vy:Math.sin(a + s) * 2.8, kind:'trinket', rot:0});
         SFX.bossShot();
       }
       if(b.phase >= 2 && --b.fireT <= 0){
         b.fireT = p3 ? 50 : 48; b.volley = (b.volley || 0) + 1;
-        const cx = b.x + b.w / 2, cy = b.y + b.h / 2, a = Math.atan2(player.y + player.h / 2 - cy, player.x + player.w / 2 - cx);
+        const [cx, cy] = magpieBeak(b), a = Math.atan2(player.y + player.h / 2 - cy, player.x + player.w / 2 - cx);
         for(const s of (p3 || b.volley % 3 === 0 ? [-0.5, -0.25, 0, 0.25, 0.5] : [-0.3, 0, 0.3])) bullets.push({x:cx - 6, y:cy - 6, w:12, h:12, vx:Math.cos(a + s) * 3.2, vy:Math.sin(a + s) * 3.2, kind:'trinket', rot:0});
         SFX.bossShot();
       }
@@ -327,6 +328,8 @@ function spitAcid(b, n){
 function bossWeak(b){ return b.mode === 'gecko' && (b.state === 'stun' || b.state === 'stuck' || b.state === 'stuckUp'); }
 function bossDashWeak(b){ return bossWeak(b) || (b.mode === 'yeti' && b.state === 'dizzy') || (b.mode === 'magpie' && b.state === 'stuck'); }
 function bossHarmless(b){ return bossDashWeak(b) || (b.mode === 'magpie' && (b.state === 'pushed' || b.state === 'dazed')) || (S2_BOSS.has(b.mode) && b.inv > 0); }
+// v63 : les babioles partent du bout de son bec (avant : du milieu du corps, on aurait dit un tas d'or pendu sous elle)
+function magpieBeak(b){ return [b.x + b.w / 2 + (b.face || 1) * 30, b.y + b.h / 2 - 5]; }
 // a shot on the dazed magpie: 10 of them take one life
 function magpieShot(b, n){
   b.shotsLeft = Math.max(0, (b.shotsLeft || MAGPIE_SHOTS) - n); b.hitT = 5;
@@ -589,11 +592,13 @@ function drawMagpie(b){
   }
   ctx.save(); ctx.translate(cx, cy);
   let ang = 0;
-  if(dive) ang = Math.atan2(b.vy, Math.abs(b.vx) + 0.001) * (b.vx < 0 ? -1 : 1);
+  // v63 : en piqué, elle regarde toujours dans le sens où elle file (avant, vers la gauche, elle piquait la tête en l'air)
+  const face = dive && Math.abs(b.vx) > 0.3 ? Math.sign(b.vx) : (b.face || 1);
+  if(dive) ang = Math.atan2(b.vy, Math.abs(b.vx) + 0.001);
   if(stuck) ang = b.ceil ? -1.25 : 1.25;
   if(pushed) ang = b.spin || 0;
   if(b.state === 'dazed'){ ang = b.ceil ? -0.5 : 0.5; ctx.scale(0.85, 1.12); }   // squashed against the side
-  ctx.scale(b.face || 1, 1);
+  ctx.scale(face, 1);
   ctx.rotate(ang);
   const flap = b.perch ? -0.12 + Math.sin(frame * 0.07) * 0.05 : stuck ? Math.sin(frame * 0.8) * 0.9 : dive ? -0.9 : Math.sin(frame * 0.3) * 0.8;
   if(b.perch){   // posée (révélation de la saison 2) : ailes repliées, deux petites pattes
@@ -604,10 +609,11 @@ function drawMagpie(b){
   ctx.fillStyle = black; ctx.strokeStyle = '#000000'; ctx.lineWidth = 1.2;
   ctx.beginPath(); ctx.moveTo(-14, 0); ctx.lineTo(-42, -6 + Math.sin(frame * 0.1) * 2); ctx.lineTo(-44, 0); ctx.lineTo(-42, 6); ctx.closePath(); ctx.fill(); ctx.stroke();
   ctx.strokeStyle = rgba(p2 ? '#ff6aa0' : '#3fe0c0', 0.75); ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(-18, 0); ctx.lineTo(-40, -2); ctx.stroke();
-  // back wing
-  ctx.save(); ctx.translate(-2, -4); ctx.rotate(-flap);
-  ctx.fillStyle = blue; ctx.beginPath(); ctx.ellipse(-10, -6, 16, 7, -0.4, 0, TAU); ctx.fill(); ctx.strokeStyle = '#0a0820'; ctx.stroke();
-  ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.ellipse(-4, -6, 5, 3, -0.4, 0, TAU); ctx.fill();
+  // back wing — v63 : elle bat dans le même sens que l'aile de devant (avant, les deux ailes s'ouvraient en ciseaux
+  // et se croisaient), un peu plus haut, plus petite et plus sombre : on voit bien qu'elle est derrière le corps
+  const blueBack = hit ? '#e6e6f0' : p3 ? '#9a1418' : p2 ? '#7e1f49' : '#1f3d9a';
+  ctx.save(); ctx.translate(-1, -8); ctx.rotate(flap * 0.8 - 0.55);
+  ctx.fillStyle = blueBack; ctx.beginPath(); ctx.ellipse(-9, -3, 14, 6, -0.25, 0, TAU); ctx.fill(); ctx.strokeStyle = '#0a0820'; ctx.lineWidth = 1.2; ctx.stroke();
   ctx.restore();
   // body
   ctx.fillStyle = black; ctx.beginPath(); ctx.ellipse(0, 0, 18, 13, 0, 0, TAU); ctx.fill(); ctx.strokeStyle = '#000000'; ctx.lineWidth = 1.5; ctx.stroke();
@@ -636,15 +642,24 @@ function drawMagpie(b){
   if(stuck){ ctx.strokeStyle = '#14082a'; ctx.lineWidth = 1; ctx.beginPath(); for(let k = 0; k < 12; k++){ const a = k * 0.7 + frame * 0.25, r = k * 0.25; ctx.lineTo(19 + Math.cos(a) * r, -9 + Math.sin(a) * r); } ctx.stroke(); }
   else { ctx.fillStyle = p2 ? '#ff2d5a' : '#14082a'; ctx.beginPath(); ctx.arc(20, -9, 1.6, 0, TAU); ctx.fill(); }
   ctx.strokeStyle = '#000000'; ctx.lineWidth = 2; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(14, -15); ctx.lineTo(22, -13); ctx.stroke();
-  if(!b.lost) drawFicelle(30, -3, 26, 0.15, false, 5);
-  ctx.fillStyle = '#4a4a5a'; ctx.beginPath(); ctx.moveTo(23, -8); ctx.lineTo(34, -5); ctx.lineTo(23, -3); ctx.closePath(); ctx.fill();
-  ctx.restore();
-  if(b.carry){   // le pouvoir volé, dans une bulle au bout de son bec
-    const bx = cx + (b.face || 1) * 30, by = cy + 2, col = POWER_COLORS[b.carry] || '#7df9ff';
-    softGlow(bx, by, 20, 20, '125,249,255', 0.45);
-    ctx.beginPath(); ctx.arc(bx, by, 9, 0, TAU); ctx.fillStyle = col; ctx.fill(); ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2; ctx.stroke();
-    ctx.fillStyle = 'rgba(255,255,255,0.8)'; ctx.beginPath(); ctx.arc(bx - 3, by - 3, 2.4, 0, TAU); ctx.fill();
+  // v63 : la ficelle est tenue par un bout, au bout du bec, et pend un peu vers l'avant (avant, elle était centrée sur
+  // le bec : elle traversait la tête et passait sous l'œil). Le bec est dessiné par-dessus : il la pince.
+  if(!b.lost) drawFicelle(30 + Math.cos(0.45) * 12, -5 + Math.sin(0.45) * 12, 24, 0.45, false, 4.6);
+  ctx.fillStyle = '#4a4a5a'; ctx.beginPath(); ctx.moveTo(23, -8.5); ctx.lineTo(34, -5.5); ctx.lineTo(23, -3); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = '#2a2a36'; ctx.lineWidth = 0.8; ctx.beginPath(); ctx.moveTo(24, -5.6); ctx.lineTo(33, -5.5); ctx.stroke();
+  if(b.carry){
+    // v63 : le pouvoir volé, dans une bulle serrée dans ses pattes, sous le ventre (avant : une bulle posée sur la
+    // ficelle, devant le bec, qui ne tournait pas avec elle)
+    const col = POWER_COLORS[b.carry] || '#7df9ff';
+    ctx.strokeStyle = '#ffb03d'; ctx.lineWidth = 2; ctx.lineCap = 'round';
+    for(const lx of [-2, 6]){ ctx.beginPath(); ctx.moveTo(lx, 10); ctx.lineTo(lx, 16); ctx.stroke(); }
+    softGlow(2, 23, 20, 20, '125,249,255', 0.45);
+    ctx.beginPath(); ctx.arc(2, 23, 8.5, 0, TAU); ctx.fillStyle = col; ctx.fill(); ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2; ctx.stroke();
+    ctx.fillStyle = 'rgba(255,255,255,0.8)'; ctx.beginPath(); ctx.arc(-1, 20, 2.4, 0, TAU); ctx.fill();
+    ctx.strokeStyle = '#ffb03d'; ctx.lineWidth = 1.8;
+    for(const lx of [-2, 6]){ ctx.beginPath(); ctx.moveTo(lx - 3, 17.5); ctx.quadraticCurveTo(lx, 14, lx + 3, 17.5); ctx.stroke(); }
   }
+  ctx.restore();
   if(stuck) for(let i = 0; i < 3; i++){ const a = frame * 0.12 + i * TAU / 3; ctx.fillStyle = '#ffe066'; star(cx + Math.cos(a) * 22, (b.ceil ? y + b.h + 10 : y - 8) + Math.sin(a) * 5, 3.4, frame * 0.1); }
   // how many shots are still needed for the next life (kept from one daze to the next)
   if((b.state === 'dazed' || b.state === 'stuck' || pushed) && !b.dying){
