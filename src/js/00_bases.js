@@ -105,4 +105,7 @@ const FLOOR = 340;
 const WALL_SLIDE = 2.2, WJ_VX = 4.8, WJ_VY = -9.9, WALL_LOCK = 11, WALL_COY = 6;
 const DASH_V = 8.6, DASH_T = 11, DASH_CD = 18, ICE_ACCEL = 0.06;
 const DASH_BUF = 6;          // a dash pressed a little too early (still cooling down) fires as soon as it can
+// dash en diagonale (▲ ou ▼ gardé) : même vitesse totale (8,6 px/image), donc ~95 px en tout, ~67 px de côté et ~67 px
+// en hauteur ; à la fin il garde un peu d'élan vertical (DASH_END_VY) ; « haut » = le haut de l'écran, même tête en bas
+const DASH_DIAG = Math.SQRT1_2, DASH_END_VY = 2;
 

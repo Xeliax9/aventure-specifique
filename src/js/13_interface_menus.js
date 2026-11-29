@@ -1227,7 +1227,7 @@ function drawLook(act){
 const KEY_ROWS = [
   {id:'left', label:'Aller à gauche', fixed:['◀'], pad:'◀'}, {id:'right', label:'Aller à droite', fixed:['▶'], pad:'▶'},
   {id:'jump', label:'Sauter, double saut', fixed:['Espace', '▲'], pad:'▲'}, {id:'shoot', label:'Tirer (garder : super tir)', fixed:[], pad:'●'},
-  {id:'dash', label:'Dash', fixed:['Maj'], pad:'»'}, {id:'talk', label:'Parler', fixed:['▼'], pad:'●'},
+  {id:'dash', label:'Dash (▲ ▼ : diagonale)', fixed:['Maj'], pad:'»'}, {id:'talk', label:'Parler', fixed:['▼'], pad:'●'},
   {id:'pause', label:'Pause', fixed:['Échap'], pad:'II'},
 ];
 // v54 : keyRows() = seulement les actions déjà reçues (pas de dash avant de l'avoir), voir 02b_pouvoirs_vus.js
