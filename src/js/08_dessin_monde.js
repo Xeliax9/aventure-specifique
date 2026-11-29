@@ -968,10 +968,23 @@ function drawCrumble(p, x, y, w, h){
   for(let i = 0; i < 4; i++){ ctx.beginPath(); ctx.arc(x + 6 + hash(p.seed + i * 11) * (w - 12), y + 4 + hash(p.seed + i * 13) * (h - 7), 1.1, 0, TAU); ctx.fill(); }
   const k = p.cT > 0 ? Math.min(1, p.cT / 40) : 0;
   ctx.strokeStyle = '#5e3a1c'; ctx.lineWidth = 1.2 + k * 1.2;
+  // v63 : les deux fêlures dessinaient « > < » (on y voyait des flèches) : une vraie fissure en zigzag sur toute la largeur,
+  // avec une branche, et des miettes qui tombent dessous en continu : on lit « fragile, ça va céder »
   ctx.beginPath();
-  ctx.moveTo(x + w * 0.32, y); ctx.lineTo(x + w * 0.4, y + h * 0.55); ctx.lineTo(x + w * 0.3, y + h);
-  ctx.moveTo(x + w * 0.7, y); ctx.lineTo(x + w * 0.6, y + h * 0.6); ctx.lineTo(x + w * 0.72, y + h);
+  ctx.moveTo(x + 3, y + h * 0.45); ctx.lineTo(x + w * 0.22, y + h * 0.3); ctx.lineTo(x + w * 0.38, y + h * 0.7);
+  ctx.lineTo(x + w * 0.55, y + h * 0.35); ctx.lineTo(x + w * 0.72, y + h * 0.65); ctx.lineTo(x + w - 3, y + h * 0.4);
+  ctx.moveTo(x + w * 0.38, y + h * 0.7); ctx.lineTo(x + w * 0.42, y + h);
+  ctx.moveTo(x + w * 0.72, y + h * 0.65); ctx.lineTo(x + w * 0.68, y);
   ctx.stroke();
+  // les miettes : deux petits cailloux qui se détachent et tombent, chacun à son rythme
+  ctx.fillStyle = '#b8844f';
+  for(let i = 0; i < 2; i++){
+    const per = 70 + i * 23, t = (frame + p.seed * (i + 1)) % per, k = t / per;
+    if(k > 0.55) continue;
+    const fx = x + w * (i ? 0.66 : 0.3), fy = y + h + 1 + k * k * 40;
+    ctx.globalAlpha = 1 - k / 0.55; ctx.fillRect(fx, fy, 2.4, 2.4);
+  }
+  ctx.globalAlpha = 1;
   if(k > 0){ ctx.fillStyle = `rgba(255,240,200,${0.25 * k})`; rr(x, y, w, h, 5); ctx.fill(); }
 }
 
@@ -1153,6 +1166,8 @@ function drawGate(p, x, y, w, h){
     ctx.stroke();
   }
   ctx.restore();
+  // v63 : la porte au cadenas : chaînes et cadenas à la place de la cible (05e_cadenas.js)
+  if(p.lock){ drawLock(p, x, y, w, h); return; }
   // a target mark so it reads as "shoot me"
   const pulse = 0.5 + 0.5 * Math.sin(frame * 0.12);
   ctx.strokeStyle = `rgba(255,214,90,${0.45 + 0.4 * pulse})`; ctx.lineWidth = 1.5;
