@@ -4,6 +4,7 @@
   "niveaux/saison2.js",
   "niveaux/bonus.js",
   "js/01_couleurs_sauvegarde_son.js",
+  "js/01b_son.js",
   "js/02_etat_chargement.js",
   "js/02b_pouvoirs_vus.js",
   "js/03_effets_camera_degats.js",

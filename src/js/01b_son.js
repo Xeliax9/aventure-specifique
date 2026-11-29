@@ -1,0 +1,529 @@
+// =====================================================================
+//  SON : tout est fabriqué par le code (Web Audio), aucun fichier son :
+//  le jeu reste un seul fichier HTML, jouable hors ligne.
+//
+//  Mixage :  effets  -> compresseur doux ─┐
+//            musique -> compresseur -> filtre (pause) -> volume ─┼─> volume général -> limiteur -> haut-parleurs
+//            réverbération (salle fabriquée par le code) ─────────┘
+//  Le volume général suit Paramètres > Son > Volume ; « Effets sonores » coupe les bruitages,
+//  « Musique » coupe la musique. Rien ne démarre avant le premier clic ou la première touche
+//  (règle des navigateurs) : initAudio() est appelé par les gestes du joueur.
+// =====================================================================
+const AU = {};   // les nœuds du mixage (remplis par buildAudio)
+if(SET.music == null) SET.music = SET.sound !== false;   // ancienne sauvegarde : la musique suit l'ancien réglage du son
+
+function initAudio(){
+  if(ac){ if(ac.state === 'suspended' && !document.hidden){ try{ ac.resume(); }catch(e){} } return; }
+  try{ ac = new (window.AudioContext || window.webkitAudioContext)(); }catch(e){ ac = null; return; }
+  try{ buildAudio(); }catch(e){ ac = null; }
+}
+// un compresseur réglé en une ligne
+function auComp(th, knee, ratio, att, rel){
+  const c = ac.createDynamicsCompressor();
+  c.threshold.value = th; c.knee.value = knee; c.ratio.value = ratio; c.attack.value = att; c.release.value = rel;
+  return c;
+}
+function auGain(v){ const g = ac.createGain(); g.gain.value = v; return g; }
+function auFilter(type, f, q){ const b = ac.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = q == null ? 0.7 : q; return b; }
+// la réverbération : un bruit qui s'éteint doucement et devient plus sourd en s'éteignant (une petite salle de pierre)
+function auImpulse(sec){
+  const r = ac.sampleRate, n = Math.floor(r * sec), buf = ac.createBuffer(2, n, r);
+  for(let ch = 0; ch < 2; ch++){
+    const d = buf.getChannelData(ch); let lp = 0;
+    for(let i = 0; i < n; i++){
+      const k = i / n, x = Math.random() * 2 - 1;
+      lp += (x - lp) * (0.18 + 0.7 * (1 - k));        // plus on avance, plus le filtre coupe les aigus
+      const fadeIn = i < r * 0.006 ? i / (r * 0.006) : 1; // pas de clic au début
+      d[i] = lp * Math.pow(1 - k, 3) * fadeIn;
+    }
+  }
+  return buf;
+}
+function buildAudio(){
+  const lim = auComp(-2, 0, 20, 0.002, 0.12);          // limiteur final : jamais de saturation
+  AU.master = auGain(0); AU.master.connect(lim); lim.connect(ac.destination);
+  // effets
+  AU.sfx = auGain(1);
+  const sc = auComp(-16, 12, 3, 0.003, 0.18);
+  AU.sfx.connect(sc); sc.connect(AU.master);
+  // musique
+  AU.mus = auGain(1);
+  const mc = auComp(-20, 10, 2.5, 0.01, 0.25);
+  AU.musF = auFilter('lowpass', 18000, 0.5);           // se ferme pendant la pause (son étouffé)
+  AU.musV = auGain(0);
+  AU.mus.connect(mc); mc.connect(AU.musF); AU.musF.connect(AU.musV); AU.musV.connect(AU.master);
+  // réverbération partagée
+  AU.verb = ac.createConvolver(); AU.verb.buffer = auImpulse(1.9);
+  const vr = auGain(0.3); AU.verb.connect(vr); vr.connect(AU.master);
+  const s1 = auGain(0.12); AU.sfx.connect(s1); s1.connect(AU.verb);
+  const s2 = auGain(0.2); AU.musF.connect(s2); s2.connect(AU.verb);
+  // une réserve de bruit blanc (souffles, caisses claires, cymbales…)
+  const n = Math.floor(ac.sampleRate * 2);
+  AU.noise = ac.createBuffer(1, n, ac.sampleRate);
+  const d = AU.noise.getChannelData(0); for(let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+  AU.lastM = -1; AU.lastMV = -1; AU.lastF = -1;
+}
+// onglet caché : on met le son en veille (la musique reprend où elle en était)
+document.addEventListener('visibilitychange', () => {
+  if(!ac) return;
+  try{ if(document.hidden) ac.suspend(); else ac.resume(); }catch(e){}
+});
+
+// ---------------------------------------------------------------------
+//  Briques de base : enveloppes sans clic (on part toujours de 0)
+// ---------------------------------------------------------------------
+// enveloppe percussive : montée en a secondes, puis extinction en dec secondes ; renvoie l'heure de fin
+function envPerc(g, t, a, dec, peak){
+  const p = g.gain;
+  p.setValueAtTime(0, t); p.linearRampToValueAtTime(peak, t + a);
+  p.exponentialRampToValueAtTime(0.0001, t + a + dec);
+  return t + a + dec + 0.03;
+}
+// enveloppe ADSR : attaque, déclin vers le maintien (s = part du pic), tenue jusqu'à t + len, relâche en r
+function envADSR(g, t, a, d, s, len, r, peak){
+  const p = g.gain, sus = Math.max(peak * s, 0.0001);
+  a = Math.min(a, len * 0.8); d = Math.max(0.005, Math.min(d, len - a));
+  p.setValueAtTime(0, t); p.linearRampToValueAtTime(peak, t + a);
+  p.exponentialRampToValueAtTime(sus, t + a + d);
+  p.setValueAtTime(sus, t + Math.max(len, a + d));
+  p.exponentialRampToValueAtTime(0.0001, t + Math.max(len, a + d) + r);
+  return t + Math.max(len, a + d) + r + 0.03;
+}
+function auOsc(type, f, t, end, det){
+  const o = ac.createOscillator(); o.type = type; o.frequency.setValueAtTime(f, t);
+  if(det) o.detune.setValueAtTime(det, t);
+  o.start(t); o.stop(end);
+  return o;
+}
+// une source de bruit blanc, prise à un endroit au hasard de la réserve
+function auNoise(t, end){
+  const s = ac.createBufferSource(); s.buffer = AU.noise;
+  const len = end - t, room = AU.noise.duration - len - 0.05;
+  s.start(t, room > 0 ? Math.random() * room : 0); s.stop(end);
+  return s;
+}
+// vibrato tardif (seulement sur les notes longues) : un petit oscillateur propre à la note
+function auVibrato(o, t, end, cents){
+  if(end - t < 0.35) return;
+  const l = auOsc('sine', 5.4, t, end), g = ac.createGain();
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(cents, t + 0.3);
+  l.connect(g); g.connect(o.detune);
+}
+const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
+
+// ---------------------------------------------------------------------
+//  BRUITAGES
+// ---------------------------------------------------------------------
+const sOn = () => !muted && ac && VOL > 0 && AU.sfx && ac.state !== 'closed';
+const sT = (d = 0) => ac.currentTime + 0.004 + d;
+const pv = (s = 0.05) => 1 + (Math.random() * 2 - 1) * s;   // petite variation de hauteur : le même bruit ne se répète jamais à l'identique
+// un oscillateur d'effet : glissé de f à f2, enveloppe percussive, filtre doux pour les ondes dures
+function sv(type, f, f2, t, dur, peak, o){
+  o = o || {};
+  const a = o.a || 0.004, x = ac.createOscillator(), g = ac.createGain();
+  x.type = type; x.frequency.setValueAtTime(f, t);
+  if(f2) x.frequency.exponentialRampToValueAtTime(f2, t + (o.glide || dur));
+  if(o.det) x.detune.setValueAtTime(o.det, t);
+  const end = envPerc(g, t, a, dur, peak);
+  let n = x;
+  if(o.lp || type === 'square' || type === 'sawtooth'){
+    const fl = auFilter('lowpass', o.lp || Math.min(9000, Math.max(1500, f * 6)), o.q || 0.7);
+    x.connect(fl); n = fl;
+  }
+  n.connect(g); g.connect(o.out || AU.sfx);
+  x.start(t); x.stop(end);
+}
+// un bruit filtré (souffle, choc, éclat) : filtre de type ftype qui glisse de f à f2
+function sn(t, dur, peak, ftype, f, f2, q, a){
+  a = a || 0.003;
+  const g = ac.createGain(), end = envPerc(g, t, a, dur, peak);
+  const src = auNoise(t, end), fl = auFilter(ftype, f, q == null ? 1 : q);
+  if(f2 && f2 !== f) fl.frequency.exponentialRampToValueAtTime(f2, t + a + dur);
+  src.connect(fl); fl.connect(g); g.connect(AU.sfx);
+}
+// l'ancien petit bip, gardé pour tous les sons des cinématiques, des voix et du coin de XELIAX :
+// même signature, mais attaque sans clic, filtre doux et passage dans le mixage
+function tone(f, d, type = 'square', v = 0.05, f2 = null, delay = 0){
+  if(!sOn()) return;
+  sv(type, f, f2, sT(delay), d, v * 1.1);
+}
+const SFX = {
+  jump(){ if(!sOn()) return; const t = sT(), p = pv(0.06);
+    sv('triangle', 330 * p, 720 * p, t, 0.14, 0.08); sv('sine', 660 * p, 1440 * p, t, 0.08, 0.022);
+    sn(t, 0.09, 0.03, 'bandpass', 1200 * p, 3200 * p, 1.2); },
+  flip(){ if(!sOn()) return; const t = sT(), p = pv(0.05);
+    sv('triangle', 520 * p, 1250 * p, t, 0.17, 0.065); sv('sine', 1040 * p, 2500 * p, t + 0.02, 0.1, 0.02);
+    sn(t, 0.16, 0.035, 'bandpass', 1800, 6000, 1.5, 0.02); },
+  coin(){ if(!sOn()) return; const t = sT(), k = pv(0.004);   // la pièce reste juste (presque pas de variation)
+    sv('square', 988 * k, null, t, 0.07, 0.03, {lp:5000}); sv('square', 1319 * k, null, t + 0.06, 0.16, 0.03, {lp:5000});
+    sv('sine', 2638 * k, null, t + 0.06, 0.13, 0.014); },
+  stomp(){ if(!sOn()) return; const t = sT(), p = pv(0.07);
+    sv('sine', 240 * p, 55, t, 0.14, 0.12); sn(t, 0.07, 0.07, 'lowpass', 1600, 300, 0.8);
+    sv('triangle', 620 * p, 300 * p, t, 0.05, 0.035); },
+  hurt(){ if(!sOn()) return; const t = sT(), p = pv(0.05);
+    sv('sawtooth', 260 * p, 70, t, 0.3, 0.05, {lp:1400, det:-10}); sv('sawtooth', 260 * p, 70, t, 0.3, 0.04, {lp:1400, det:12});
+    sn(t, 0.14, 0.05, 'bandpass', 1100, 500, 1.2); sv('sine', 120, 50, t, 0.25, 0.07); },
+  shoot(){ if(!sOn()) return; const t = sT(), p = pv(0.04);
+    sv('square', 920 * p, 300 * p, t, 0.08, 0.028, {lp:3200}); sn(t, 0.04, 0.025, 'highpass', 3500, null, 0.7);
+    sv('sine', 1800 * p, 600 * p, t, 0.05, 0.014); },
+  bossHit(){ if(!sOn()) return; const t = sT();
+    sv('sine', 170, 45, t, 0.3, 0.14); sn(t, 0.22, 0.09, 'lowpass', 2400, 200, 0.8);
+    sv('triangle', 620, null, t, 0.07, 0.05); sv('square', 1240, 900, t, 0.05, 0.02, {lp:4000}); },
+  bossShot(){ if(!sOn()) return; const t = sT(), p = pv(0.06);
+    sv('triangle', 200 * p, 420 * p, t, 0.12, 0.055); sn(t, 0.1, 0.03, 'bandpass', 700, 1400, 1.5); },
+  bossFlee(){ if(!sOn()) return; const t = sT(), p = pv(0.03);
+    sv('sawtooth', 180 * p, 900 * p, t, 0.7, 0.04, {lp:2200, det:-8}); sv('sawtooth', 180 * p, 900 * p, t, 0.7, 0.032, {lp:2200, det:9});
+    sn(t, 0.65, 0.05, 'bandpass', 300, 2600, 1.8, 0.08); },
+  turret(){ if(!sOn()) return; const t = sT(), p = pv(0.05);
+    sv('triangle', 500 * p, 250 * p, t, 0.07, 0.025); sn(t, 0.03, 0.012, 'highpass', 4000, null, 0.7); },
+  ting(){ if(!sOn()) return; const t = sT(), p = pv(0.02);
+    sv('sine', 1800 * p, 1760 * p, t, 0.3, 0.035); sv('sine', 1800 * 2.76 * p, null, t, 0.09, 0.011); },
+  spring(){ if(!sOn()) return; const t = sT(), p = pv(0.05);
+    sv('triangle', 200 * p, 900 * p, t, 0.26, 0.07, {glide:0.18}); sv('sine', 204 * p, 910 * p, t, 0.26, 0.035, {glide:0.2});
+    sn(t, 0.05, 0.02, 'bandpass', 2500, null, 2); },
+  crumble(){ if(!sOn()) return; const t = sT(), p = pv(0.1);
+    sn(t, 0.3, 0.06, 'lowpass', 900 * p, 200, 0.8);
+    for(let k = 0; k < 3; k++) sn(t + 0.04 + k * 0.06 + Math.random() * 0.03, 0.03, 0.03, 'bandpass', 1500 + Math.random() * 1800, null, 3);   // petits cailloux
+    sv('sawtooth', 120 * p, 60, t, 0.2, 0.025, {lp:600}); },
+  checkpoint(){ if(!sOn()) return; const t = sT();
+    [660, 880, 1100].forEach((f, i) => { sv('triangle', f, null, t + i * 0.06, 0.22, 0.05); sv('sine', f * 2, null, t + i * 0.06, 0.12, 0.014); }); },
+  thud(){ if(!sOn()) return; const t = sT(), p = pv(0.08);
+    sv('sine', 95 * p, 35, t, 0.32, 0.15); sn(t, 0.16, 0.08, 'lowpass', 380, 120, 0.8); },
+  land(){ if(!sOn()) return; const t = sT(), p = pv(0.1);
+    sn(t, 0.08, 0.07, 'lowpass', 500 * p, 160, 0.8); sv('sine', 140 * p, 60, t, 0.09, 0.08); },
+  warn(){ if(!sOn()) return; const t = sT();
+    [0, 0.12].forEach(d => { sv('square', 700, null, t + d, 0.08, 0.03, {lp:2400}); sv('sine', 1400, null, t + d, 0.06, 0.012); }); },
+  power(){ if(!sOn()) return; const t = sT();
+    [523, 659, 784, 1047].forEach((f, i) => { sv('triangle', f, null, t + i * 0.07, 0.2, 0.05); sv('sine', f * 2, null, t + i * 0.07, 0.15, 0.015); });
+    sn(t, 0.4, 0.022, 'highpass', 2000, 8000, 0.7, 0.15); sv('sine', 2093, null, t + 0.28, 0.5, 0.018); },
+  key(){ if(!sOn()) return; const t = sT();
+    [784, 988, 1319].forEach((f, i) => { sv('triangle', f, null, t + i * 0.08, 0.24, 0.055); sv('sine', f * 3, null, t + i * 0.08, 0.1, 0.011); }); },
+  door(){ if(!sOn()) return; const t = sT();
+    sv('triangle', 440, 880, t, 0.22, 0.05); sn(t, 0.3, 0.03, 'bandpass', 300, 1200, 1.5, 0.05); sv('sine', 110, 90, t, 0.3, 0.06); },
+  bloop(){ if(!sOn()) return; const t = sT(), p = pv(0.06);
+    sv('sine', 260 * p, 720 * p, t, 0.15, 0.075); sv('sine', 130 * p, 360 * p, t, 0.12, 0.03); },
+  splat(){ if(!sOn()) return; const t = sT(), p = pv(0.07);
+    sn(t, 0.22, 0.08, 'lowpass', 1800 * p, 200, 1); sv('sawtooth', 180 * p, 50, t, 0.2, 0.035, {lp:900});
+    sv('triangle', 90, null, t + 0.05, 0.25, 0.05); },
+  menu(){ if(!sOn()) return; const t = sT(), p = pv(0.015);
+    sv('triangle', 660 * p, null, t, 0.06, 0.04); sv('sine', 1320 * p, null, t, 0.03, 0.011); },
+  crack(){ if(!sOn()) return; const t = sT();
+    sn(t, 0.05, 0.08, 'bandpass', 3200, 1800, 1); sv('square', 1400, 300, t, 0.05, 0.035, {lp:5000});
+    sv('sine', 90, 40, t + 0.03, 0.28, 0.12); sn(t + 0.03, 0.3, 0.06, 'lowpass', 1200, 200, 0.8);
+    sv('triangle', 520, 180, t + 0.1, 0.12, 0.035); },
+  win(){ if(!sOn()) return; const t = sT();
+    [523, 659, 784, 1047, 784, 1047].forEach((f, i) => { const d = i === 5 ? 0.55 : 0.16;
+      sv('square', f, null, t + i * 0.12, d, 0.022, {lp:2600}); sv('triangle', f, null, t + i * 0.12, d, 0.05); });
+    [262, 330, 392].forEach(f => sv('triangle', f, null, t + 0.6, 0.9, 0.02, {a:0.02})); },   // un accord pour finir
+  over(){ if(!sOn()) return; const t = sT();
+    [392, 330, 262, 196].forEach((f, i) => { sv('triangle', f, null, t + i * 0.2, 0.32, 0.06); sv('sawtooth', f / 2, null, t + i * 0.2, 0.3, 0.014, {lp:700}); }); },
+  walljump(){ if(!sOn()) return; const t = sT(), p = pv(0.06);
+    sn(t, 0.05, 0.06, 'lowpass', 900, 300, 0.7); sv('triangle', 300 * p, 640 * p, t, 0.1, 0.06);
+    sv('square', 520 * p, null, t + 0.03, 0.06, 0.022); },
+  dash(){ if(!sOn()) return; const t = sT(), p = pv(0.05);
+    sn(t, 0.22, 0.09, 'bandpass', 500 * p, 3500 * p, 1.4, 0.01); sv('sawtooth', 160 * p, 700 * p, t, 0.15, 0.03, {lp:1800});
+    sv('sine', 1300 * p, 500 * p, t + 0.02, 0.09, 0.022); },
+  gravity(g){ if(!sOn()) return; const t = sT(), up = g < 0;
+    sv('sine', up ? 420 : 840, up ? 1100 : 300, t, 0.22, 0.06); sv('triangle', up ? 630 : 1260, up ? 1600 : 500, t + 0.04, 0.14, 0.03);
+    sn(t, 0.25, 0.022, 'bandpass', up ? 1500 : 4000, up ? 5000 : 1200, 2); },
+  heart(i){ if(!sOn()) return; const t = sT(), f = 587 * Math.pow(1.122, i);   // un cœur se remplit (la note monte à chaque cœur)
+    sv('triangle', f, f * 1.5, t, 0.1, 0.05); sv('sine', f * 2, null, t + 0.04, 0.09, 0.022); },
+  glass(){ if(!sOn()) return; const t = sT();
+    sn(t, 0.18, 0.06, 'highpass', 5000, 3000, 0.7); sv('square', 2200, 900, t, 0.09, 0.022, {lp:6000});
+    for(let k = 0; k < 4; k++) sv('sine', 3000 + Math.random() * 3000, null, t + 0.02 + k * 0.03, 0.08 + Math.random() * 0.1, 0.014);   // les éclats
+    sv('triangle', 1400, 300, t + 0.03, 0.2, 0.03); },
+};
+
+// ---------------------------------------------------------------------
+//  MUSIQUE : un thème par monde, par boss et pour le menu
+//  Chaque thème : tempo, tonique (note MIDI de la mélodie), gamme, 8 accords (degrés de la gamme),
+//  mélodie A (et B) en croches : 0-9 puis a, b, c… = degrés au-dessus de la tonique, A, B, C… = en dessous,
+//  « - » = la note continue, « . » = silence. Les boucles tombent juste (tout est compté en doubles croches).
+// ---------------------------------------------------------------------
+const SCALES = {
+  maj:[0, 2, 4, 5, 7, 9, 11], min:[0, 2, 3, 5, 7, 8, 10], dor:[0, 2, 3, 5, 7, 9, 10], mix:[0, 2, 4, 5, 7, 9, 10],
+  hmin:[0, 2, 3, 5, 7, 8, 11], phr:[0, 1, 3, 5, 7, 8, 10], lyd:[0, 2, 4, 6, 7, 9, 11],
+};
+// rythmes sur 16 doubles croches : x = coup, o = coup léger
+const DRUMS = {
+  calm:  {k:'x.......x.......', s:'............o...', h:'..o...o...o...o.'},
+  pop:   {k:'x.....x.x.......', s:'....x.......x...', h:'x.o.x.o.x.o.x.o.'},
+  drive: {k:'x...x...x...x...', s:'....x.......x...', h:'xoxoxoxoxoxoxoxo'},
+  march: {k:'x.......x.......', s:'....x..o....x.oo', h:'x.o.x.o.x.o.x.o.'},
+  half:  {k:'x...........x...', s:'........x.......', h:'x.o.x.o.x.o.x.o.', t:'..............o.'},
+  tribal:{k:'x..x....x..x....', s:'......o.......x.', h:'x...x...x...x...', t:'....x.....x.x...'},
+  boss:  {k:'x..x..x.x..x..x.', s:'....x.......x..o', h:'x.xox.xox.xox.xo'},
+  none:  {k:'................', s:'................', h:'................'},
+};
+const FILL = '....x...x.x.xxxx';   // roulement de caisse claire à la fin de chaque partie
+// basse : r = fondamentale, o = octave, 5 = quinte, - = tenue
+const BASSES = {
+  calm:'r-----r-5-------', pop:'r..r..r.o..r..5.', drive:'r.r.r.r.r.r.r.r.', walk:'r...5...o...5...',
+  boss:'rrr.rr.rrr.ro.5.', half:'r-------5-------',
+};
+// arpèges : 0 1 2 = notes de l'accord, 3 = la fondamentale une octave plus haut
+const ARPS = { up:'0123012301230123', eighth:'0.1.2.3.2.1.0.1.', sparse:'0...2...3...2...' };
+
+const MUSIC = {
+  menu:   {bpm:92, root:67, sc:'maj', prog:[0, 5, 3, 4, 0, 5, 1, 4], lead:'flute', pad:'warm', bass:'calm', bassI:'sub', dr:'calm', arp:'eighth', arpI:'bell',
+           A:'0-2-4--- 5-4-2--- 3-2-1-3- 1------- 0-2-4-7- 9-7-5--- 8-7-5-3- 4---1---',
+           B:'7-7-9-7- 5---4--- 5-3-5-7- 6---4--- 7-9-b-9- 7---5--- 3-5-4-3- 1---4---'},
+  hills:  {bpm:132, root:72, sc:'maj', prog:[0, 3, 4, 0, 5, 3, 1, 4], lead:'pulse', pad:'warm', bass:'pop', bassI:'saw', dr:'pop', arp:'up', arpI:'pluck',
+           A:'4.4.5-4- 5-3-0--- 6-4-1-4- 0---2-4- 7-7-5-7- 8-7-5-3- 3-5-8-7- 6---4.4.',
+           B:'9-7-4-7- a---8-7- 8-6-4-6- 7------- 9-9-7-5- a-9-8-7- 8-a-8-7- 4-5-6-8-'},
+  cave:   {bpm:100, root:62, sc:'dor', prog:[0, 3, 0, 3, 6, 2, 3, 4], lead:'bell', pad:'dark', bass:'walk', bassI:'sub', dr:'half', arp:'sparse', arpI:'bell', dv:0.8,
+           A:'0---2-4- 3---5-4- 2-0-A-0- 3------- 6---8-6- 7-6-4-2- 3-5-7-5- 4-------',
+           B:'7---9-b- a---c-b- 9-7-6-7- a------- d-a-8-a- e-d-b-9- a-c-e-c- b-------'},
+  tower:  {bpm:116, root:69, sc:'min', prog:[0, 5, 2, 6, 0, 5, 3, 4], lead:'saw', pad:'warm', bass:'drive', bassI:'saw', dr:'march', arp:'eighth', arpI:'pluck',
+           A:'4---2-3- 5-4-2-0- 2-4-6-4- 6-3-1-3- 7-6-4-2- 5-4-5-7- 7-5-3-5- 4---4.4.',
+           B:'9-8-7-4- 7-9-c-9- b-9-6-9- a---8--- b-a-9-7- 9-7-5-7- a-9-7-5- 6---8---'},
+  fortress:{bpm:124, root:64, sc:'hmin', prog:[0, 0, 5, 4, 0, 0, 3, 4], lead:'brass', pad:'dark', bass:'boss', bassI:'saw', dr:'drive', arp:'up', arpI:'pluck',
+           A:'0---4-2- 3-2-1-0- 5---4-2- 4---6--- 7-6-7-4- 5-4-3-2- 3-5-7-5- 6-------',
+           B:'4-4-5-4- 3-2-1-0- 2-4-5-7- 6---4--- 7-6-7-9- 8-7-6-4- 3-5-7-a- 6---6.6.'},
+  ascent: {bpm:152, root:62, sc:'hmin', prog:[0, 5, 0, 5, 3, 4, 5, 4], lead:'saw', pad:null, bass:'drive', bassI:'saw', dr:'boss', arp:'up', arpI:'pluck', arpA:true,
+           A:'4.4.2.0. 5.5.4.2. 4.4.7.4. 5-4-2-0- 3.3.5.7. 6.6.4.1. 5.5.7.9. 8---6---'},
+  night:  {bpm:140, root:72, sc:'lyd', prog:[0, 1, 0, 1, 5, 2, 1, 4], lead:'bell', pad:'glass', bass:'pop', bassI:'sub', dr:'pop', arp:'up', arpI:'bell', arpA:true, dv:0.7,
+           A:'4-2-4-7- 8-5-3-1- 2-4-7-9- 8------- 7-5-2-5- 6-4-2-4- 5-3-5-8- 6---4---'},
+  sky:    {bpm:112, root:62, sc:'lyd', prog:[0, 1, 5, 4, 0, 1, 2, 4], lead:'flute', pad:'glass', bass:'calm', bassI:'sub', dr:'pop', arp:'eighth', arpI:'bell', dv:0.75,
+           A:'4---7-6- 5-4-3-1- 2-0-5--- 4---6-8- 9-7-4-7- 8-a-8-5- 6-4-2-4- 1-------',
+           B:'b-9-7-4- a-8-5-8- 9-7-5-2- 8-6-4-6- 7-9-b-e- c-b-a-8- 9-b-d-b- 8-------'},
+  canyon: {bpm:108, root:64, sc:'mix', prog:[0, 6, 3, 0, 0, 6, 4, 4], lead:'flute', pad:'warm', bass:'walk', bassI:'saw', dr:'tribal', arp:'sparse', arpI:'pluck',
+           A:'4---7--- 6-5-3-1- 3---5-7- 4------- 4-7-9-7- 8-6-5-3- 4-6-8-6- 4---1---'},
+  ice:    {bpm:104, root:71, sc:'min', prog:[0, 3, 5, 6, 0, 3, 4, 4], lead:'bell', pad:'glass', bass:'half', bassI:'sub', dr:'half', arp:'up', arpI:'bell', arpA:true, dv:0.8,
+           A:'7---4--- 5-4-3--- 2---4-5- 6---8--- 9---7--- a-9-8-7- 8-6-4-6- 4-------'},
+  nest:   {bpm:120, root:67, sc:'hmin', prog:[0, 3, 0, 4, 5, 3, 4, 4], lead:'pulse', pad:'warm', bass:'walk', bassI:'saw', dr:'pop', arp:'eighth', arpI:'pluck', swing:0.14,
+           A:'4.2.4.7. 5-4-3--- 2.0.2.4. 6---1--- 5.7.9.7. a-9-8-7- 8-6-4-6- 6-------'},
+  boss:   {bpm:144, root:64, sc:'hmin', prog:[0, 0, 5, 5, 3, 3, 4, 4], lead:'brass', pad:'dark', bass:'boss', bassI:'saw', dr:'boss', arp:'up', arpI:'pluck', arpA:true,
+           A:'0-4-2-0- 1-2-3-4- 5-4-2--- 0-2-4-5- 3-5-7--- 8-7-5-3- 4-6-8-6- 4---4.4.'},
+  lord:   {bpm:150, root:62, sc:'phr', prog:[0, 1, 0, 1, 5, 6, 5, 1], lead:'brass', pad:'dark', bass:'boss', bassI:'saw', dr:'boss', arp:'up', arpI:'pluck', arpA:true,
+           A:'0.0.1.0. 3.1.5.3. 2.0.4.2. 5---1--- 5-7-9-7- 6-8-a-8- 9-7-5-4- 8-------'},
+  boss2:  {bpm:138, root:64, sc:'dor', prog:[0, 0, 6, 6, 3, 3, 4, 4], lead:'saw', pad:'dark', bass:'boss', bassI:'saw', dr:'boss', arp:'up', arpI:'pluck', arpA:true,
+           A:'0.2.4.2. 7-6-4--- 6.5.3.1. 3---6--- 3.5.7.5. a-9-7--- 8.6.4.6. 4---8---'},
+  magpie: {bpm:160, root:67, sc:'hmin', prog:[0, 5, 3, 4, 0, 5, 1, 4], lead:'pulse', pad:'dark', bass:'boss', bassI:'saw', dr:'boss', arp:'up', arpI:'bell', arpA:true,
+           A:'4.4.7.4. 5.7.9.7. a.9.7.5. 6---8--- 7.4.2.0. 2.0.B.0. 1.3.5.8. 6-------'},
+  results:{bpm:84, root:72, sc:'maj', prog:[0, 3, 0, 4, 5, 3, 1, 4], lead:'bell', pad:'warm', bass:'calm', bassI:'sub', dr:'none', arp:'sparse', arpI:'pluck', fadeIn:3.5, lv:0.8,
+           A:'4---2--- 5---3--- 4-2-0--- 1------- 7---5--- 8-7-5--- 3-5-8-7- 6-------'},
+};
+
+// degré de la gamme -> note MIDI
+function degMidi(m, d, base){
+  const sc = SCALES[m.sc], o = Math.floor(d / 7), i = ((d % 7) + 7) % 7;
+  return base + sc[i] + 12 * o;
+}
+function melDeg(c){
+  if(c >= '0' && c <= '9') return c.charCodeAt(0) - 48;
+  if(c >= 'a' && c <= 'z') return c.charCodeAt(0) - 87;
+  return -(c.charCodeAt(0) - 64);   // A = -1, B = -2…
+}
+const degChar = d => d < 0 ? String.fromCharCode(64 - d) : d < 10 ? String(d) : String.fromCharCode(87 + d);
+// préparation : on enlève les espaces ; un thème sans partie B reçoit une variation de A une octave plus haut
+// (ou plus bas s'il est déjà aigu), avec l'arpège en plus : la boucle dure deux fois plus longtemps
+for(const id in MUSIC){
+  const m = MUSIC[id]; m.A = m.A.replace(/ /g, '');
+  if(m.B){ m.B = m.B.replace(/ /g, ''); continue; }
+  let hi = -99; for(const c of m.A) if(c !== '.' && c !== '-') hi = Math.max(hi, degMidi(m, melDeg(c), m.root));
+  const sh = hi + 12 <= 93 ? 7 : -7;
+  m.B = [...m.A].map(c => c === '.' || c === '-' ? c : degChar(melDeg(c) + sh)).join('');
+}
+// on ramène une note dans [lo, lo + 12[
+const fold = (n, lo) => { while(n < lo) n += 12; while(n >= lo + 12) n -= 12; return n; };
+
+// ---- les instruments (out = la sortie du thème, t = heure de début, len = durée, v = force)
+const LEADS = {
+  pulse(out, t, f, len, v){   // deux ondes carrées un peu désaccordées, filtrées : un chiptune adouci
+    const g = ac.createGain(), end = envADSR(g, t, 0.008, 0.12, 0.55, len, 0.12, v * 0.05), lp = auFilter('lowpass', Math.min(7000, f * 5), 0.8);
+    for(const d of [-7, 7]){ const o = auOsc('square', f, t, end, d); auVibrato(o, t, end, 10); o.connect(lp); }
+    lp.connect(g); g.connect(out);
+  },
+  saw(out, t, f, len, v){     // deux dents de scie, filtre qui se referme
+    const g = ac.createGain(), end = envADSR(g, t, 0.01, 0.2, 0.6, len, 0.15, v * 0.042), lp = auFilter('lowpass', f * 8, 2);
+    lp.frequency.setValueAtTime(Math.min(12000, f * 8), t); lp.frequency.exponentialRampToValueAtTime(Math.min(8000, f * 3), t + 0.25);
+    for(const d of [-9, 9]){ const o = auOsc('sawtooth', f, t, end, d); auVibrato(o, t, end, 8); o.connect(lp); }
+    lp.connect(g); g.connect(out);
+  },
+  flute(out, t, f, len, v){   // triangle + harmonique douce + un souffle à l'attaque
+    const g = ac.createGain(), end = envADSR(g, t, 0.04, 0.2, 0.75, len, 0.2, v * 0.06), lp = auFilter('lowpass', Math.min(9000, f * 4), 0.5);
+    const o = auOsc('triangle', f, t, end); auVibrato(o, t, end, 14); o.connect(lp);
+    const h = auOsc('sine', f * 2, t, end), hg = auGain(0.22); auVibrato(h, t, end, 14); h.connect(hg); hg.connect(lp);
+    lp.connect(g); g.connect(out);
+    const bg = ac.createGain(), be = envPerc(bg, t, 0.01, 0.08, v * 0.018), bn = auNoise(t, be), bf = auFilter('bandpass', Math.min(9000, f * 2), 3);
+    bn.connect(bf); bf.connect(bg); bg.connect(out);
+  },
+  bell(out, t, f, len, v){    // cloche FM : une sinusoïde qui en module une autre, le timbre s'adoucit en s'éteignant
+    const g = ac.createGain(), end = envPerc(g, t, 0.003, Math.min(1.6, len * 2 + 0.35), v * 0.07);
+    const c = auOsc('sine', f, t, end), m = auOsc('sine', f * 2, t, end), mg = ac.createGain();
+    mg.gain.setValueAtTime(f * 1.6, t); mg.gain.exponentialRampToValueAtTime(f * 0.15, t + 0.6);
+    m.connect(mg); mg.connect(c.frequency); c.connect(g); g.connect(out);
+    const s = ac.createGain(), se = envPerc(s, t, 0.002, 0.3, v * 0.012), so = auOsc('sine', f * 4.01, t, se); so.connect(s); s.connect(out);
+  },
+  pluck(out, t, f, len, v){   // corde pincée : filtre qui se ferme très vite
+    const g = ac.createGain(), end = envPerc(g, t, 0.003, Math.min(0.5, len + 0.2), v * 0.05), lp = auFilter('lowpass', f * 10, 1.5);
+    lp.frequency.setValueAtTime(Math.min(12000, f * 10), t); lp.frequency.exponentialRampToValueAtTime(Math.max(200, f * 1.2), t + 0.15);
+    auOsc('sawtooth', f, t, end).connect(lp); auOsc('square', f, t, end, -12).connect(lp);
+    lp.connect(g); g.connect(out);
+  },
+  brass(out, t, f, len, v){   // cuivres : le filtre s'ouvre à l'attaque (le « wouah »)
+    const g = ac.createGain(), end = envADSR(g, t, 0.03, 0.15, 0.7, len, 0.12, v * 0.045), lp = auFilter('lowpass', f * 1.2, 1.2);
+    lp.frequency.setValueAtTime(f * 1.2, t); lp.frequency.exponentialRampToValueAtTime(Math.min(9000, f * 5), t + 0.06);
+    lp.frequency.exponentialRampToValueAtTime(Math.min(7000, f * 3), t + 0.3);
+    for(const d of [-6, 6]){ const o = auOsc('sawtooth', f, t, end, d); auVibrato(o, t, end, 9); o.connect(lp); }
+    const sub = auOsc('square', f / 2, t, end), sg = auGain(0.3); sub.connect(sg); sg.connect(lp);
+    lp.connect(g); g.connect(out);
+  },
+};
+const PADS = {
+  warm:{type:'sawtooth', lp:800, v:0.014, det:10},
+  glass:{type:'triangle', lp:3200, v:0.016, det:6},
+  dark:{type:'sawtooth', lp:450, v:0.022, det:12},
+};
+function playPad(out, kind, t, notes, len){
+  const P = PADS[kind], g = ac.createGain(), end = envADSR(g, t, 0.35, 0.5, 0.8, len - 0.1, 0.7, 1), lp = auFilter('lowpass', P.lp, 0.6);
+  for(const n of notes){ const f = mtof(n); for(const d of [-P.det, P.det]){ const o = auOsc(P.type, f, t, end, d); const og = auGain(P.v); o.connect(og); og.connect(lp); } }
+  lp.connect(g); g.connect(out);
+}
+function playBass(out, kind, t, n, len, v){
+  const f = mtof(n), g = ac.createGain();
+  if(kind === 'sub'){
+    const end = envADSR(g, t, 0.006, 0.12, 0.7, len * 0.92, 0.07, v * 0.09), lp = auFilter('lowpass', 500, 0.7);
+    auOsc('triangle', f, t, end).connect(lp); auOsc('sine', f, t, end).connect(lp); lp.connect(g);
+  } else {
+    const end = envADSR(g, t, 0.004, 0.1, 0.7, len * 0.9, 0.05, v * 0.09), lp = auFilter('lowpass', f * 6, 3);
+    lp.frequency.setValueAtTime(Math.min(4000, f * 6), t); lp.frequency.exponentialRampToValueAtTime(f * 2, t + 0.12);
+    auOsc('sawtooth', f, t, end).connect(lp);
+    const s = auOsc('sine', f, t, end), sg = auGain(0.8); s.connect(sg); sg.connect(g);
+    lp.connect(g);
+  }
+  g.connect(out);
+}
+// la batterie, entièrement synthétisée
+function dKick(out, t, v){
+  const g = ac.createGain(), end = envPerc(g, t, 0.002, 0.32, v * 0.5), o = auOsc('sine', 160, t, end);
+  o.frequency.exponentialRampToValueAtTime(46, t + 0.11); o.connect(g); g.connect(out);
+  const c = ac.createGain(), ce = envPerc(c, t, 0.001, 0.012, v * 0.06), n = auNoise(t, ce), hp = auFilter('highpass', 3000);
+  n.connect(hp); hp.connect(c); c.connect(out);
+}
+function dSnare(out, t, v){
+  const g = ac.createGain(), end = envPerc(g, t, 0.001, 0.15, v * 0.17), n = auNoise(t, end), bp = auFilter('bandpass', 1900, 0.7);
+  n.connect(bp); bp.connect(g); g.connect(out);
+  const b = ac.createGain(), be = envPerc(b, t, 0.001, 0.07, v * 0.1), o = auOsc('triangle', 200, t, be);
+  o.frequency.exponentialRampToValueAtTime(150, t + 0.07); o.connect(b); b.connect(out);
+}
+function dHat(out, t, v){
+  const g = ac.createGain(), end = envPerc(g, t, 0.001, 0.035, v * 0.05), n = auNoise(t, end), hp = auFilter('highpass', 7500, 0.8);
+  n.connect(hp); hp.connect(g); g.connect(out);
+}
+function dTom(out, t, v){
+  const g = ac.createGain(), end = envPerc(g, t, 0.002, 0.24, v * 0.28), o = auOsc('sine', 150, t, end);
+  o.frequency.exponentialRampToValueAtTime(85, t + 0.22); o.connect(g); g.connect(out);
+}
+
+// ---- le lecteur : programme les notes un peu en avance (0,25 s), ce qui donne un tempo parfaitement régulier
+const MUS = {cur:null, old:[], want:undefined};
+const MUS_LEVEL = 0.3;   // la musique reste sous les bruitages (mesuré : crête ~0,2, les effets ~0,1 à 0,3)
+function musStart(id){
+  const m = MUSIC[id], now = ac.currentTime, out = ac.createGain();
+  out.gain.setValueAtTime(0, now); out.gain.linearRampToValueAtTime(m.vol || 1, now + (m.fadeIn || 1));
+  out.connect(AU.mus);
+  return {id, m, out, step:0, t:now + 0.06, end:null};
+}
+function musStop(p, sec){
+  const now = ac.currentTime, g = p.out.gain;
+  g.cancelScheduledValues(now); g.setValueAtTime(g.value, now); g.linearRampToValueAtTime(0, now + sec);
+  p.end = now + sec;
+  MUS.old.push(p);
+}
+function musStep(p, t){
+  const m = p.m, s = p.step, i = s % 16, nb = m.prog.length, bars = nb * (m.B ? 2 : 1);
+  const b = Math.floor(s / 16) % bars, part = Math.floor(b / nb), cb = b % nb, last = cb === nb - 1;
+  const st = 60 / m.bpm / 4, out = p.out, cd = m.prog[cb], hum = () => 0.94 + Math.random() * 0.12;
+  // accord tenu sur toute la mesure
+  if(i === 0 && m.pad){
+    const lo = m.root - 15, notes = [0, 2, 4].map(k => fold(degMidi(m, cd + k, m.root), lo));
+    playPad(out, m.pad, t, notes, st * 16);
+  }
+  // basse
+  const bp = BASSES[m.bass], bc = bp[i];
+  if(bc !== '.' && bc !== '-'){
+    let n = 1; while(i + n < 16 && bp[i + n] === '-') n++;
+    let note = fold(degMidi(m, cd, m.root), m.root - 29);
+    if(bc === '5') note = fold(degMidi(m, cd + 4, m.root), m.root - 29);
+    if(bc === 'o') note += 12;
+    playBass(out, m.bassI, t, note, st * n, hum());
+  }
+  // arpège (dans la partie B, ou tout le temps si arpA)
+  if(m.arp && (part === 1 || m.arpA || !m.B)){
+    const ac2 = ARPS[m.arp][i];
+    if(ac2 !== '.'){
+      const tones = [0, 2, 4].map(k => fold(degMidi(m, cd + k, m.root), m.root - 8)).sort((x, y) => x - y);
+      const n = ac2 === '3' ? tones[0] + 12 : tones[+ac2];
+      LEADS[m.arpI](out, t, mtof(n), st * 0.9, (m.av || 0.45) * hum());
+    }
+  }
+  // mélodie (une note par croche)
+  if(i % 2 === 0){
+    const mel = (part === 1 && m.B) ? m.B : m.A, k = cb * 8 + i / 2, c = mel[k];
+    if(c && c !== '.' && c !== '-'){
+      let n = 1; while(k + n < mel.length && mel[k + n] === '-') n++;
+      LEADS[m.lead](out, t, mtof(degMidi(m, melDeg(c), m.root)), st * 2 * n - 0.02, (m.lv || 1) * (i % 8 === 0 ? 1 : 0.9));
+    }
+  }
+  // batterie
+  const D = DRUMS[m.dr], dv = m.dv == null ? 1 : m.dv;
+  const hit = (pat, fn, k) => { const c = pat && pat[i]; if(c === 'x') fn(out, t, dv * k * hum()); else if(c === 'o') fn(out, t, dv * k * 0.45 * hum()); };
+  hit(D.k, dKick, 1);
+  hit(last && m.dr !== 'none' && m.dr !== 'calm' ? FILL : D.s, dSnare, 1);
+  hit(D.h, dHat, 1);
+  hit(D.t, dTom, 1);
+}
+function musSchedule(p, now){
+  if(p.t < now - 0.2) p.t = now + 0.05;   // retour de veille : on ne rattrape pas les notes perdues
+  while(p.t < now + 0.25 && (p.end == null || p.t < p.end)){
+    const m = p.m, st = 60 / m.bpm / 4;
+    // swing : les doubles croches impaires arrivent un peu en retard
+    const sw = (p.step % 2) ? (m.swing || 0) * st : 0;
+    musStep(p, p.t + sw);
+    p.t += st; p.step++;
+  }
+}
+// quelle musique pour ce qu'on voit à l'écran ?
+function musWant(){
+  if(!SET.music) return null;
+  switch(state){
+    case 'title': return 'menu';
+    case 'chapter': case 'win': case 'ending': return 'results';
+    case 'over': case 'pet': return null;   // « perdu » : silence ; coin de XELIAX : il chante lui-même
+    case 'opening': return 'hills';
+  }
+  if(!room || !chapter) return 'menu';
+  if(finaleT > 0 || (steal && chIndex === STORY_END)) return null;   // fin de la saison 1 : la scène a ses propres bruits
+  if(room.boss && boss && boss.alive){
+    const md = boss.mode;
+    if(md === 'arena') return 'lord';
+    if(md === 'ascent') return 'ascent';
+    if(md === 'magpie') return 'magpie';
+    return chapter.season === 2 ? 'boss2' : 'boss';
+  }
+  const d = decoOf();
+  return MUSIC[d] ? d : chapter.season === 2 ? 'sky' : 'hills';
+}
+function audioTick(){
+  if(!ac || !AU.master || ac.state !== 'running') return;
+  const now = ac.currentTime;
+  // volumes : général (Paramètres > Son > Volume), musique baissée et étouffée en pause, un peu baissée dans les dialogues
+  const mv = VOL * 0.9;
+  if(mv !== AU.lastM){ AU.master.gain.setTargetAtTime(mv, now, 0.05); AU.lastM = mv; }
+  const duck = state === 'pause' ? 0.32 : state === 'talk' || steal ? 0.6 : 1, musV = MUS_LEVEL * duck;
+  if(musV !== AU.lastMV){ AU.musV.gain.setTargetAtTime(musV, now, 0.15); AU.lastMV = musV; }
+  const lf = state === 'pause' ? 900 : 18000;
+  if(lf !== AU.lastF){ AU.musF.frequency.setTargetAtTime(lf, now, 0.12); AU.lastF = lf; }
+  // changement de musique : fondu enchaîné
+  const want = musWant(), cur = MUS.cur;
+  if(want !== (cur ? cur.id : null)){
+    if(cur) musStop(cur, want ? 1.2 : 1.6);
+    MUS.cur = want ? musStart(want) : null;
+  }
+  if(MUS.cur) musSchedule(MUS.cur, now);
+  for(const p of MUS.old) musSchedule(p, now);
+  MUS.old = MUS.old.filter(p => { if(now > p.end + 0.1){ setTimeout(() => { try{ p.out.disconnect(); }catch(e){} }, 2500); return false; } return true; });
+}
+setInterval(() => { try{ audioTick(); }catch(e){} }, 50);

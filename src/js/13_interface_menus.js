@@ -419,6 +419,7 @@ function sonRows(){
   return [
     {kind:'toggle', id:'sound', label:'Effets sonores', get:() => SET.sound, set:v => { setSetting('sound', v); if(v){ initAudio(); SFX.coin(); } }},
     {kind:'slider', id:'vol', label:'Volume', min:0, max:10, get:() => SET.vol, set:v => { setSetting('vol', v); if(!SET.sound) setSetting('sound', true); initAudio(); SFX.coin(); }, fmt:v => `${v * 10} %`},
+    {kind:'toggle', id:'music', label:'Musique', get:() => SET.music !== false, set:v => { setSetting('music', v); initAudio(); }},   // la musique se coupe à part des bruitages
     {kind:'action', id:'test', label:'Écouter un petit air', act:() => { initAudio(); if(!SET.sound) setSetting('sound', true); SFX.win(); }},
   ];
 }
