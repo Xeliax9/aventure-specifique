@@ -1,7 +1,7 @@
 // =====================================================================
 //  v54 : LES POUVOIRS DÉJÀ REÇUS (au moins une fois, gardés dans la sauvegarde)
 //  Tant que XELIAX n'a jamais reçu un pouvoir, les menus n'en parlent pas :
-//  page Commandes (et celle de la pause), bouton tactile du dash, cartes et
+//  page Commandes (et celle de la pause), cartes et
 //  indices des chapitres, XELIAX armé dans « Comment battre… ».
 //  save.powers = {dj, shoot, gravity, wall, dash} ; pour une ancienne sauvegarde,
 //  on déduit ce qui a déjà été reçu des chapitres finis. Admin / créateur : tout.
@@ -39,13 +39,4 @@ const TAGLINE_HIDDEN = {gravity:'La pie file vers le ciel !', wall:'Il va falloi
 function tagline(i){
   const c = CHAPTERS[i], k = c && c.season === 2 && !c.bonus ? ['', 'gravity', 'wall', 'dash'][c.num] : '';
   return k && !powerSeen(k) ? TAGLINE_HIDDEN[k] : (TAGLINE[i] || '');
-}
-// écran tactile : le bouton du dash n'apparaît qu'une fois le dash reçu
-let padDashShown = null;
-function syncPowerPad(){
-  const v = powerSeen('dash');
-  if(v === padDashShown) return;
-  padDashShown = v;
-  const b = document.getElementById('dash');
-  if(b) b.hidden = !v;
 }

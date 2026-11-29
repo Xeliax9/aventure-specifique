@@ -1529,9 +1529,9 @@ function drawSignBody(sg){
   outlined('!', sg.x + 10, sg.y - 18.5, 12, '#ffffff', '#5a3418', 3, FD, 400, 'center');
 }
 // les panneaux et messages citent les touches choisies par le joueur (page Commandes)
-const KEYS_TXT = TOUCH ? {move:'◀ ▶', jump:'▲', shoot:'●', talk:'●', dash:'»'}
-  : {get move(){ return keyName('left') + ' / ' + keyName('right'); }, get jump(){ return keyName('jump'); }, get shoot(){ return keyName('shoot'); },
-     get talk(){ return keyName('talk'); }, get dash(){ return keyName('dash'); }};
+// v63 : à la manette, les noms de ses boutons (13e_manette.js)
+const KEYS_TXT = {get move(){ return PAD.on ? '◀ ▶' : keyName('left') + ' / ' + keyName('right'); }, get jump(){ return PAD.on ? padName('a') : keyName('jump'); },
+  get shoot(){ return PAD.on ? padName('x') : keyName('shoot'); }, get talk(){ return PAD.on ? padName('y') : keyName('talk'); }, get dash(){ return PAD.on ? padName('b') : keyName('dash'); }};
 const signText = t => t.replace(/\{(\w+)\}/g, (m, k) => KEYS_TXT[k] || m);
 function drawSignBubble(sg){
   if(sg.show <= 0.01) return;
