@@ -22,7 +22,7 @@ function buildDeck(){
     const kick = deckEl('div', 'kick', body), name = deckEl('div', 'name', body, CHAPTERS[i].name), tag = deckEl('div', 'tag', body, tagline(i));
     const stat = deckEl('div', 'stat', c), shade = deckEl('div', 'shade', c), ring = deckEl('div', 'ring', c);
     c.style.setProperty('--c', CH_ACCENT[i]); kick.style.color = CH_ACCENT[i];
-    deck.cards.push({i, el:c, cv, g:cv.getContext('2d'), badge, kick, tag, stat, shade, painted:-99, key:''});
+    deck.cards.push({i, el:c, cv, g:cv.getContext('2d'), badge, kick, name, tag, stat, shade, painted:-99, key:'', fit:false});
   }
   deck.play = deckEl('button', 'play', st, 'JOUER'); deck.play.tabIndex = -1;
   deck.hint = deckEl('div', 'hint', st, '◀ ▶ ou glisser : choisir · S : saison · Espace : jouer · Échap : retour');
@@ -124,6 +124,15 @@ function paintCard(c){
   finally{ ctx = prev; }
   c.painted = frame;
 }
+// v63 : un titre trop long pour la carte (« Le Ciel Renversé ») est rapetissé jusqu'à tenir sur sa ligne, au lieu d'être
+// coupé par « … ». Mesuré une seule fois par carte, quand les polices sont chargées et la carte affichée.
+function fitCardName(c){
+  if(document.fonts && document.fonts.status !== 'loaded') return;
+  const el = c.name, room = el.clientWidth;
+  if(!room) return;
+  c.fit = true;
+  if(el.scrollWidth > room + 0.5) el.style.fontSize = Math.max(10, 15 * room / el.scrollWidth - 0.2).toFixed(2) + 'px';
+}
 function cardInfo(i){
   const ch = CHAPTERS[i], locked = !isUnlocked(i), best = save.bestCh[i];
   const notInDemo = demoOn() && (ch.bonus || ch.season === 2 || i > 1);
@@ -164,6 +173,7 @@ function syncDeck(){
     setCss(c.el, 'zIndex', String(100 - Math.round(a * 10)));
     setCss(c.shade, 'opacity', (0.42 * n).toFixed(3));
     c.el.classList.toggle('active', c.i === menuSel && a < 0.5);
+    if(!c.fit) fitCardName(c);
     const info = cardInfo(c.i), key = info.badge[0] + info.stat + info.locked;
     if(key !== c.key){
       c.key = key; c.badge.textContent = info.badge[0]; c.badge.className = 'badge ' + info.badge[1];
@@ -187,18 +197,37 @@ function drawVersion(){
   txt(VERSION + (DEMO ? (SET.creator ? ' · démo (admin : tout ouvert)' : ' · démo') : ''), 8, H - 8, 10, '#e0d4ff', 600, 'left');
   ctx.restore();
 }
-function render(alpha){
-  if(alpha !== undefined) ALPHA = alpha;
-  if(!room) return;
-  fxTick = frame !== lastRenderFrame; lastRenderFrame = frame;
-  syncDeck();
-  if(state === 'pet'){ drawPet(); drawIris(); return; }
-  if(state === 'ending'){ drawEnding(); drawEndSkip(); drawIris(); return; }
-  if(state === 'opening'){ drawOpening(); if(OP.skippable && OP.t >= 30 && OP.t < OP_LEN) drawSkipHint(); drawIris(); return; }
-  ctx.setTransform(SCALE, 0, 0, SCALE, 0, 0);
-  if(state === 'title'){ drawMenu(); drawMenuToast(); drawVersion(); drawIris(); return; }
-  const cx = lerp(prevCamX, camX, ALPHA), cy = lerp(prevCamY, camY, ALPHA);
-  viewX = cx; viewY = cy;
+// v63 (vitesse) : une couche dessinée dans un canvas hors écran de la taille du canvas du jeu, refaite seulement quand
+// sa clé change (par exemple une fois par étape de jeu au lieu de chaque image : un écran à 240 Hz montre 4 images par
+// étape, identiques pour un décor qui ne bouge qu'à chaque étape). draw() dessine comme d'habitude (ctx est
+// redirigé vers la couche, avec la même transformation) ; la couche est ensuite posée d'un seul drawImage, avec
+// l'opacité et la découpe en cours. Deux couches au plus : « monde » (jeu sous un écran d'interface, monde derrière les
+// cartes des chapitres) et « accueil » (le ciel de l'accueil et des pages du menu).
+const LAYERS = new Map();
+function cachedLayer(name, key, draw){
+  const m = ctx.getTransform(), cw = canvas.width, ch = canvas.height;
+  let L = LAYERS.get(name);
+  if(!L){ L = {c:document.createElement('canvas'), k:null}; L.g = L.c.getContext('2d'); LAYERS.set(name, L); }
+  const k = `${key}|${m.a},${m.b},${m.c},${m.d},${m.e},${m.f}|${cw}x${ch}`;
+  if(L.k !== k){
+    if(L.c.width !== cw || L.c.height !== ch){ L.c.width = cw; L.c.height = ch; }
+    else { L.g.setTransform(1, 0, 0, 1, 0, 0); L.g.clearRect(0, 0, cw, ch); }
+    const prev = ctx;
+    ctx = L.g; ctx.setTransform(m); ctx.globalAlpha = 1;
+    try{ ctx.save(); draw(); ctx.restore(); }
+    finally{ ctx = prev; }
+    L.k = k;
+  }
+  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(L.c, 0, 0); ctx.restore();
+}
+// le jeu sous la pause, le game over, les résultats ou la victoire : le monde est arrêté (seuls les particules et les
+// pétales bougent encore) ; on le redessine pendant que le voile s'installe (16 étapes), puis on le garde tel quel.
+// Avant, tout le décor était redessiné à chaque image derrière le panneau (c'était le plus cher de l'écran de résultats).
+function sceneKey(){
+  if(!UI_STATES.has(state) || state === 'title' || state === 'pet' || fadeDir !== 0) return null;
+  return `${state}|${chIndex}|${rIndex}|${stateT < 16 ? frame : 'figé'}|${muted}|${SET.timer}|${skinOf().id}`;
+}
+function drawScene(cx, cy){
   let sx = 0, sy = 0;
   if(shake > 0){ sx = shake * (Math.sin(frame * 1.7) * 0.6 + Math.sin(frame * 3.3) * 0.4); sy = shake * (Math.cos(frame * 2.1) * 0.6 + Math.sin(frame * 4.1) * 0.4); }
   ctx.save();
@@ -218,6 +247,22 @@ function render(alpha){
   // the HUD steps aside while a boss makes its entrance
   const ck = Math.max(cineBars(), finHudFade());   // v63 : le HUD s'efface aussi pendant la scène de fin (vol de la ficelle)
   if(ck < 0.99){ ctx.save(); ctx.globalAlpha = 1 - ck; drawHUD(); ctx.restore(); }
+}
+function render(alpha){
+  if(alpha !== undefined) ALPHA = alpha;
+  if(!room) return;
+  fxTick = frame !== lastRenderFrame; lastRenderFrame = frame;
+  syncDeck();
+  if(state === 'pet'){ drawPet(); drawIris(); return; }
+  if(state === 'ending'){ drawEnding(); drawEndSkip(); drawIris(); return; }
+  if(state === 'opening'){ drawOpening(); if(OP.skippable && OP.t >= 30 && OP.t < OP_LEN) drawSkipHint(); drawIris(); return; }
+  ctx.setTransform(SCALE, 0, 0, SCALE, 0, 0);
+  if(state === 'title'){ drawMenu(); drawMenuToast(); drawVersion(); drawIris(); return; }
+  const cx = lerp(prevCamX, camX, ALPHA), cy = lerp(prevCamY, camY, ALPHA);
+  viewX = cx; viewY = cy;
+  const sk = sceneKey();
+  if(sk) cachedLayer('monde', sk, () => drawScene(cx, cy));
+  else drawScene(cx, cy);
   drawCine();
   drawFinaleOverlay(cx, cy);
   drawFinalePrompt();

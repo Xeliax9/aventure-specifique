@@ -1001,7 +1001,6 @@ function drawHomeScene(){
     softGlow(x, y, 7, 7, '255,236,170', a * 0.5);
     ctx.fillStyle = `rgba(255,246,200,${a})`; ctx.beginPath(); ctx.arc(x, y, 1.3, 0, TAU); ctx.fill();
   }
-  drawMenuAmbient();   // v63 : pétales qui flottent
 }
 function waveTitle(text, cx, y, size, color){
   ctx.font = `400 ${size}px ${FD}`;
@@ -1125,7 +1124,9 @@ function drawWorldPage(ox){
   ctx.save();
   ctx.beginPath(); ctx.rect(ox, 0, W, H); ctx.clip();
   ctx.translate(ox, 0);
-  drawWorldView();
+  // v63 (vitesse) : le monde derrière les cartes ne change qu'à chaque étape de jeu : redessiné 60 fois par seconde, pas à
+  // chaque image (cachedLayer, 14_cartes_controles_boucle.js)
+  cachedLayer('monde', `page|${menuSel}|${frame}`, drawWorldView);
   const f = 0.3 * menu.bgFlash, g = ctx.createLinearGradient(0, 0, 0, H);
   g.addColorStop(0, 'rgba(10,6,28,0.86)'); g.addColorStop(0.28, `rgba(10,6,28,${0.66 + f})`); g.addColorStop(0.64, `rgba(10,6,28,${0.64 + f})`); g.addColorStop(1, 'rgba(10,6,28,0.9)');
   ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
@@ -1460,7 +1461,9 @@ function drawMenu(){
   const oTo = moving ? menu.dir * 56 * (1 - e) : 0, oFrom = moving ? -menu.dir * 36 * e : 0;
   const homeBg = p => p !== 'chapters';
   if(homeBg(to) || (from && homeBg(from))){
-    drawHomeScene();
+    // v63 (vitesse) : le ciel de l'accueil est redessiné une fois par étape de jeu (60 fois par seconde), pas à chaque image
+    cachedLayer('accueil', `home|${frame}`, drawHomeScene);
+    drawMenuAmbient();   // v63 : pétales qui flottent (hors de la couche : ils glissent en douceur à chaque image)
     const dt = homeBg(to) ? PAGE_DIM[to] : 0, df = from && homeBg(from) ? PAGE_DIM[from] : 0;
     const dim = from ? (homeBg(to) && homeBg(from) ? lerp(df, dt, e) : homeBg(to) ? dt : df) : dt;
     if(dim > 0.003){ ctx.fillStyle = `rgba(10,6,28,${dim})`; ctx.fillRect(-20, -20, W + 40, H + 40); }
