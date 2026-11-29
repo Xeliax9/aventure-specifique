@@ -26,7 +26,7 @@
   ],
   turrets:[{x:824, y:400, dir:'right', rate:95}],
   enemies:[{on:2, from:380, to:480, speed:1.2}, {on:4, from:60, to:260, speed:1.3}, {on:7, from:40, to:200, speed:1.3}],
-  bats:[{x:1330, y:160, ax:60, ay:30, speed:0.04}, {x:1620, y:330, ax:50, ay:40, speed:0.045}],
+  bats:[{x:1330, y:160, ax:60, ay:30, speed:0.04}, {x:1643, y:330, ax:22, ay:40, speed:0.045}],
   signs:[
     {x:200, y:200, text:'Des piques sur les murs : change de côté en glissant'},
     {x:740, y:560, text:'Une cheminée sous le feu : attends le bon moment'},
