@@ -4,12 +4,14 @@
   "niveaux/saison2.js",
   "niveaux/bonus.js",
   "js/01_couleurs_sauvegarde_son.js",
+  "js/01b_son.js",
   "js/02_etat_chargement.js",
   "js/02b_pouvoirs_vus.js",
   "js/03_effets_camera_degats.js",
   "js/04_dialogues.js",
   "js/05_mise_a_jour.js",
   "js/05c_fin_saison1.js",
+  "js/05d_gelee_gluant.js",
   "js/06_boss_saison2.js",
   "js/07_dessin_heros.js",
   "js/08_dessin_monde.js",
@@ -23,5 +25,8 @@
   "js/13b_demo_boss_admin.js",
   "js/13c_speedrun.js",
   "js/13d_revele_saison2.js",
+  "js/13e_animations_menus.js",
+  "js/13e_manette.js",
+  "js/13f_ecran_mobile.js",
   "js/14_cartes_controles_boucle.js"
 ]

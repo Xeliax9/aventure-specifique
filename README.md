@@ -6,18 +6,21 @@ Sauts, double saut, tir, boss… et bien d'autres surprises.
 ## 🎮 Jouer à la démo
 **👉 https://xeliax9.github.io/aventure-specifique/**
 
-Directement dans le navigateur, sur ordinateur ou sur téléphone, sans rien installer.
+Directement dans le navigateur, sur ordinateur (au clavier ou à la manette), sans rien installer.
+Le jeu ne se joue pas sur téléphone ni sur tablette : ouvre la page sur un PC.
 La démo contient les **chapitres 1 et 2** ; la suite arrive bientôt.
 Ta progression est gardée dans ton navigateur.
 
-| Action | Clavier | Téléphone |
+| Action | Clavier | Manette (Xbox / PlayStation) |
 |---|---|---|
-| Bouger | A / D ou ◀ ▶ | ◀ ▶ |
-| Sauter, double saut | W, Espace ou ▲ | ▲ |
-| Tirer (garder : super tir) | J | ● |
-| Parler | E ou ▼ | ● |
-| Pause | P ou Échap | II |
+| Bouger | A / D ou ◀ ▶ | stick gauche ou croix |
+| Sauter, double saut | W, Espace ou ▲ | A / Croix |
+| Tirer (garder : super tir) | J | X / Carré (ou LB / L1) |
+| Dash (saison 2) | K ou Maj | B / Rond (ou RB / R1) |
+| Parler | E ou ▼ | Y / Triangle |
+| Pause | P ou Échap | Start / Options |
 
+Dans les menus, à la manette : A / Croix pour valider, B / Rond pour revenir.
 Les touches se changent dans **Paramètres → Commandes** (pratique en AZERTY).
 
 ## 💬 Donner ton avis
@@ -48,7 +51,7 @@ Le site est publié automatiquement (GitHub Actions) à chaque tag `v0.9.NN` pou
 ### Où est quoi
 | Dossier / fichier | Contenu |
 |---|---|
-| `src/page.html`, `src/style.css` | la page (boutons tactiles, mise en page) |
+| `src/page.html`, `src/style.css` | la page (mise en page, écran « joue sur un PC » des téléphones) |
 | `src/ordre.json` | l'ordre dans lequel les fichiers sont assemblés |
 | `src/js/00_bases.js` | maths, canvas, constantes de la physique (saut, gravité, dash…) |
 | `src/niveaux/saison1.js` | les niveaux de la saison 1 |

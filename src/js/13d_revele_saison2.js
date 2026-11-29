@@ -196,7 +196,7 @@ function drawReveal(){
   }
   ctx.restore();
   if(R.out < 0 && t >= RV_LOCK){
-    if(t >= 200){ if(REDUCED || Math.floor(frame / 30) % 2 === 0) promptLine(TOUCH ? [{key:'▲'}, {text:'découvrir la saison 2'}] : [{key:'Espace'}, {text:'découvrir la saison 2'}], 336, '#ffe58a'); }
+    if(t >= 200){ if(REDUCED || Math.floor(frame / 30) % 2 === 0) promptLine([{key:'Espace'}, {text:'découvrir la saison 2'}], 336, '#ffe58a'); }
     else drawSkipHint();
   }
 }

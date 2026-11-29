@@ -1,4 +1,4 @@
-VERSION 62 (v0.9.62) — Contre-la-montre, boss plus vivants et décors plus profonds
+VERSION 62 (v0.9.62) — Boss plus vivants et décors plus profonds
 
 Gameplay
 
@@ -26,15 +26,8 @@ Bonus secret
   Cristal (et reçoit l'Or). Le record, la médaille et le fantôme du Cosmos sont effacés ; ceux des autres chapitres
   (et des Étoiles) ne bougent pas. Dans la démo, rien ne change : le bonus reste fermé.
 
-Contre-la-montre (saison 2)
-- Un monde de la saison 2 déjà fini peut se rejouer en contre-la-montre : sur sa carte, bouton « ⏱ Contre-la-montre »
-  (ou touche C).
-- Comme les bonus : chrono, temps intermédiaire à chaque salle (vert = plus rapide que ton record, rouge = plus lent),
-  médaille (or, argent, bronze) et fantôme de ta meilleure course. R recommence tout le monde.
-- Mais on garde ses cœurs (pas de « un coup = mort ») et le chrono s'arrête pendant les cinématiques.
-  Le vol du double saut (2-1) et la grande fin de la saison 2 ne se rejouent pas.
-- Temps de l'or : monde 1 : 2 min 30 ; monde 2 : 3 min ; mondes 3 et 4 : 3 min 30 (argent +25 %, bronze +50 %).
-  Ces temps sont des estimations, à régler en jouant.
+Contre-la-montre
+- Le contre-la-montre de la saison 2, essayé pendant cette version, est retiré : il n'est pas dans le jeu.
 
 Graphismes
 - Ombre sous XELIAX : en l'air, une petite ombre reste posée sur la plateforme juste en dessous. Elle rétrécit et

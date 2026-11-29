@@ -34,8 +34,7 @@ function pill(x, y, w, h){
 }
 
 function drawHUD(){
-  if(isSpeedrun() && state === 'play' && !timeTrial){ drawSrHud(); return; }   // speedrun: the big timer, no hearts
-  if(timeTrial) drawTtHud();   // v62 : contre-la-montre : un petit chrono en plus, les cœurs restent
+  if(isSpeedrun() && state === 'play'){ drawSrHud(); return; }   // speedrun: the big timer, no hearts
   const top = 8, hh = 24;
   const slots = Math.min(8, Math.max(startLives(), lives));
   const heartsW = 14 + slots * 15 + (lives > 8 ? 24 : 0);
@@ -85,8 +84,8 @@ function drawHUD(){
   x += cw + 6;
 
   const badges = [];
-  if(hasDJ) badges.push('dj');
-  else if(room && room.noDJ) badges.push('djx');
+  if(hasDJ || glueShowsDJ()) badges.push('dj');
+  else if(room && (room.noDJ || room.glueDJ)) badges.push('djx');   // glueDJ : englué par le Roi Gluant
   if(canShoot) badges.push('shoot');
   if(hasWall) badges.push('wall');
   if(hasDash) badges.push('dash');
@@ -103,7 +102,8 @@ function drawHUD(){
         ctx.lineCap = 'round'; ctx.lineJoin = 'round';
         for(const dy of [2.2, -2.2]){ ctx.beginPath(); ctx.moveTo(bx - 4, by + dy + 2); ctx.lineTo(bx, by + dy - 2); ctx.lineTo(bx + 4, by + dy + 2); ctx.strokeStyle = POWER_COLORS.doubleJump; ctx.lineWidth = 2; ctx.stroke(); }
         ctx.restore();
-        if(b === 'djx'){ ctx.strokeStyle = '#ff5d6c'; ctx.lineWidth = 2; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(bx - 6, by + 6); ctx.lineTo(bx + 6, by - 6); ctx.stroke(); }
+        glueBadge(b, bx, by);
+        if(b === 'djx' && !room.glueDJ){ ctx.strokeStyle = '#ff5d6c'; ctx.lineWidth = 2; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(bx - 6, by + 6); ctx.lineTo(bx + 6, by - 6); ctx.stroke(); }
       } else if(b === 'shoot'){
         ctx.beginPath(); ctx.moveTo(bx + 1, by - 6); ctx.lineTo(bx - 4, by + 1); ctx.lineTo(bx, by + 1); ctx.lineTo(bx - 1.5, by + 6); ctx.lineTo(bx + 4, by - 1); ctx.lineTo(bx, by - 1); ctx.closePath();
         ctx.fillStyle = POWER_COLORS.shoot; ctx.fill();
@@ -230,6 +230,7 @@ function drawToast(){
 }
 
 function keycap(label, x, y){
+  if(label[0] === '@') return drawPadCap(label, x, y);   // v63 : un bouton de manette (13e_manette.js)
   ctx.font = `700 11px ${FU}`;
   const w = Math.max(19, ctx.measureText(label).width + 13);
   rr(x, y - 14, w, 19, 5); ctx.fillStyle = '#f4f1ff'; ctx.fill();
@@ -241,14 +242,14 @@ function keycap(label, x, y){
 const PROMPT_KEY = {'◀':'arrowleft', '▶':'arrowright', '▲':'arrowup', '▼':'arrowdown', 'Espace':' ', 'Échap':'escape'};
 // a centred row of keycaps and words, e.g. [Espace] jouer
 function promptLine(items, y, color='#ffffff'){
-  const kw = it => { ctx.font = `700 11px ${FU}`; return Math.max(19, ctx.measureText(it.key).width + 13); };
+  const kw = it => capW(capKey(it.key));   // v63 : à la manette, ses boutons à la place des touches
   const tw = it => { ctx.font = `500 12.5px ${FU}`; return ctx.measureText(it.text).width; };
   const widths = items.map(it => it.key ? kw(it) : it.gap ? it.gap : tw(it));
   const total = widths.reduce((a, b) => a + b, 0) + (items.length - 1) * 6;
   let x = W / 2 - total / 2;
   items.forEach((it, i) => {
     if(it.key){
-      keycap(it.key, x, y);
+      keycap(capKey(it.key), x, y);
       // dans les menus, les touches dessinées sont de vrais boutons : un clic fait comme la touche
       const k = PROMPT_KEY[it.key];
       if(k && state === 'title' && menu.t >= 1 && !menu.splash) hit(x - 3, y - 17, widths[i] + 6, 25, {id:'pk:' + it.key, click:() => menuKey(k)});
@@ -409,7 +410,7 @@ function settingsRows(){
   }});
   if(SET.creator) rows.push({kind:'link', id:'test', label:'Tester une salle ou un boss', icon:'game', tile:'#ffb020', to:'test'});
   if(bonusVisible()) rows.push({kind:'link', id:'bonus', label:'Bonus secret', icon:'secret', tile:'#c9930e', to:'bonus',
-    value:`${BONUS_CH.filter(isUnlocked).length * 2} défis`, badge:!save.bonusFolderSeen});
+    value:(n => `${n} défi${n > 1 ? 's' : ''}`)(BONUS_CH.filter(isUnlocked).length), badge:!save.bonusFolderSeen});
   // démo : seuls Son, Jeu et Commandes s'ouvrent ; le reste dit « Pas disponible dans la démo »
   if(demoOn()) for(const r of rows) if(!['son', 'jeu', 'controls', 'admin'].includes(r.id)){ r.demoOff = true; r.value = 'Démo 🔒'; r.badge = false; }
   return rows;
@@ -418,6 +419,7 @@ function sonRows(){
   return [
     {kind:'toggle', id:'sound', label:'Effets sonores', get:() => SET.sound, set:v => { setSetting('sound', v); if(v){ initAudio(); SFX.coin(); } }},
     {kind:'slider', id:'vol', label:'Volume', min:0, max:10, get:() => SET.vol, set:v => { setSetting('vol', v); if(!SET.sound) setSetting('sound', true); initAudio(); SFX.coin(); }, fmt:v => `${v * 10} %`},
+    {kind:'toggle', id:'music', label:'Musique', get:() => SET.music !== false, set:v => { setSetting('music', v); initAudio(); }},   // la musique se coupe à part des bruitages
     {kind:'action', id:'test', label:'Écouter un petit air', act:() => { initAudio(); if(!SET.sound) setSetting('sound', true); SFX.win(); }},
   ];
 }
@@ -601,6 +603,7 @@ function updateMenu(){
   for(const f of menu.fx){ f.x += f.vx; f.y += f.vy; f.vy += f.g; f.vx *= 0.98; f.rot += f.vr; f.life--; }
   menu.fx = menu.fx.filter(f => f.life > 0);
   updateReveal();   // v55 : la révélation de la saison 2 (13d_revele_saison2.js)
+  updateMenuAnims();   // v63 : animations des menus (13e_animations_menus.js)
 }
 
 // ---------------------------------------------------------------- input
@@ -623,7 +626,6 @@ function menuKey(k, rep = false){
     if(rep) return;
     if(left) menuMove(-1); else if(right) menuMove(1);
     else if(ok || up) playChapter(menuSel);
-    else if(k === 'c'){ if(ttOpen(menuSel)) startTimeTrial(menuSel); }   // v62 : contre-la-montre d'un monde de la saison 2 fini
     else if(down || k === 'e') switchSeason(seasonOf(menuSel) === 1 ? 2 : 1);
     return;
   }
@@ -716,7 +718,7 @@ function navHeader(title, back, act){
   if(back){
     ctx.font = `600 13.5px ${FU}`;
     const bw = ctx.measureText(back).width + 30, bx = 14, by = 26;
-    const hov = act && !TOUCH && menu.pointerT < 600 && menu.mx >= bx - 6 && menu.mx <= bx + bw + 6 && menu.my >= by - 6 && menu.my <= by + 30;
+    const hov = act && menu.pointerT < 600 && menu.mx >= bx - 6 && menu.mx <= bx + bw + 6 && menu.my >= by - 6 && menu.my <= by + 30;
     rr(bx, by, bw, 24, 12); ctx.fillStyle = hov ? 'rgba(255,255,255,0.18)' : 'rgba(255,255,255,0.09)'; ctx.fill();
     ctx.strokeStyle = '#8cc4ff'; ctx.lineWidth = 2; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
     ctx.beginPath(); ctx.moveTo(bx + 15, by + 7); ctx.lineTo(bx + 10, by + 12); ctx.lineTo(bx + 15, by + 17); ctx.stroke();
@@ -999,6 +1001,7 @@ function drawHomeScene(){
     softGlow(x, y, 7, 7, '255,236,170', a * 0.5);
     ctx.fillStyle = `rgba(255,246,200,${a})`; ctx.beginPath(); ctx.arc(x, y, 1.3, 0, TAU); ctx.fill();
   }
+  drawMenuAmbient();   // v63 : pétales qui flottent
 }
 function waveTitle(text, cx, y, size, color){
   ctx.font = `400 ${size}px ${FD}`;
@@ -1016,7 +1019,9 @@ function drawHomeButton(b, i, act){
   if(k <= 0) return;
   const w = HOME_BW, h = b.h, x = HOME_X - w / 2 - (1 - k) * 70, y = b.y;
   ctx.save(); ctx.globalAlpha *= k;
-  const pop = sel ? 1.04 + (REDUCED ? 0 : Math.sin(frame * 0.12) * 0.012) : 1;
+  // v63 : le bouton choisi rebondit (uiBoing) ; refus (démo) : il secoue la tête
+  const pop = sel ? (1.04 + (REDUCED ? 0 : Math.sin(frame * 0.12) * 0.012)) * uiBoing(uiSelAge('home', menu.sel.home), 0.09) : 1;
+  if(sel && !REDUCED && menu.shakeT > 0) ctx.translate(Math.sin(menu.shakeT * 1.7) * menu.shakeT * 0.4, 0);
   ctx.translate(x + w / 2, y + h / 2); ctx.scale(pop, pop); ctx.translate(-(x + w / 2), -(y + h / 2));
   if(i === 0){
     ctx.fillStyle = 'rgba(80,20,0,0.4)'; rr(x, y + 4, w, h, h / 2); ctx.fill();
@@ -1056,7 +1061,7 @@ function drawHome(act){
   homeIsland(HERO_X, top);
   ctx.restore();
   if(T >= 16){
-    const hop = Math.sin(homeHero.hop * Math.PI) * 26;
+    const hop = Math.sin(homeHero.hop * Math.PI) * 26 + uiHeroHop();   // v63 : petit saut quand on change de bouton
     ctx.fillStyle = 'rgba(30,10,40,0.3)'; ctx.beginPath(); ctx.ellipse(HERO_X, top + 1, 50 * (1 - hop / 80), 7, 0, 0, TAU); ctx.fill();
     if(menu.sel.home === 3){
       ctx.save(); ctx.strokeStyle = 'rgba(255,213,74,0.85)'; ctx.lineWidth = 2.5; ctx.setLineDash([7, 6]); ctx.lineDashOffset = -frame * 0.5;
@@ -1100,7 +1105,7 @@ function drawHome(act){
     ctx.restore();
     if(act) hit(HOME_X - 64, 332, 128, 20, {id:'sig', click:() => demoOn() ? demoNo() : goPage('credits')});
   }
-  if(!TOUCH && T > 70 && menu.pointerT > 300){
+  if(T > 70 && menu.pointerT > 300){
     ctx.save(); ctx.globalAlpha *= 0.85;
     promptLine([{key:'▲'}, {key:'▼'}, {text:'choisir'}, {gap:8}, {key:'Espace'}, {text:'valider'}], 18, '#e0d4ff');
     ctx.restore();
@@ -1166,24 +1171,29 @@ function drawListPage(p, act){
   const rows = pageRows(p);
   navHeader(PAGE_NAME[p], PAGE_NAME[PAGE_PARENT[p]], act);
   const {x, y, w} = LIST, rh = rows.length > 6 ? 31 : LIST.rh, h = rows.length * rh;
+  // v63 : le cadre arrive (fondu + léger zoom), puis les lignes en cascade ; le surligneur glisse d'une ligne à l'autre
+  const pk = uiIn(0, p, 0, 10), ps = 0.97 + 0.03 * easeOutCubic(pk);
+  ctx.save(); ctx.globalAlpha *= pk; ctx.translate(W / 2, y + h / 2); ctx.scale(ps, ps); ctx.translate(-W / 2, -(y + h / 2));
   ctx.fillStyle = 'rgba(0,0,0,0.25)'; rr(x, y + 4, w, h, 14); ctx.fill();
   rr(x, y, w, h, 14); ctx.fillStyle = 'rgba(20,13,46,0.94)'; ctx.fill(); ctx.strokeStyle = 'rgba(255,255,255,0.12)'; ctx.lineWidth = 1; ctx.stroke();
   const fs = clamp(menu.sel[p] || 0, 0, rows.length - 1);
+  { const hy = y + uiHl('list:' + p, fs * rh), bb = uiBoing(uiSelAge('list:' + p, fs), 0.25);
+    ctx.save(); rr(x, y, w, h, 14); ctx.clip();
+    ctx.fillStyle = 'rgba(255,255,255,0.08)'; ctx.fillRect(x, hy, w, rh);
+    const bh = (rh - 14) * bb; rr(x + 5, hy + rh / 2 - bh / 2, 3, bh, 1.5); ctx.fillStyle = '#ffd54a'; ctx.fill();   // trait jaune décollé du bord : plus rogné par le coin arrondi
+    ctx.restore(); }
+  ctx.restore();
   rows.forEach((r, j) => {
     const ry = y + j * rh;
+    ctx.save(); uiSlideIn(uiIn(j, p, 2, 12), 18);
     if(j > 0){ ctx.fillStyle = 'rgba(255,255,255,0.08)'; ctx.fillRect(x + (r.icon ? 46 : 14), ry, w - (r.icon ? 56 : 24), 1); }
-    if(j === fs){
-      ctx.save(); rr(x, y, w, h, 14); ctx.clip();
-      ctx.fillStyle = 'rgba(255,255,255,0.08)'; ctx.fillRect(x, ry, w, rh);
-      rr(x + 5, ry + 7, 3, rh - 14, 1.5); ctx.fillStyle = '#ffd54a'; ctx.fill();   // trait jaune décollé du bord : plus rogné par le coin arrondi
-      ctx.restore();
-    }
     drawRow(r, x, ry, w, rh);
+    ctx.restore();
     if(act) hit(x, ry, w, rh, {id:p + ':' + r.id, click:px => rowClick(r, px), drag:r.kind === 'slider' ? px => sliderSet(r, px) : null, hover:() => { menu.sel[p] = j; }});
   });
   const foot = PAGE_FOOT[p] && PAGE_FOOT[p]();
   if(foot && rows.length <= 6) txt(foot, W / 2, y + h + 24, 11.5, '#c9c1f0', 500);
-  if(!TOUCH) promptLine([{key:'▲'}, {key:'▼'}, {text:'choisir'}, {gap:8}, {key:'◀'}, {key:'▶'}, {text:'régler'}, {gap:8}, {key:'Espace'}, {text:'valider'}, {gap:8}, {key:'Échap'}, {text:'retour'}], 338, '#e0d4ff');
+  promptLine([{key:'▲'}, {key:'▼'}, {text:'choisir'}, {gap:8}, {key:'◀'}, {key:'▶'}, {text:'régler'}, {gap:8}, {key:'Espace'}, {text:'valider'}, {gap:8}, {key:'Échap'}, {text:'retour'}], 338, '#e0d4ff');
 }
 // v62 : la couleur grisée d'une pastille pas encore obtenue (calculée une fois, gardée sur la couleur)
 const greyHex = (hex, k) => { const [r, g, b] = hexRGB(hex), l = 0.3 * r + 0.59 * g + 0.11 * b, m = v => Math.round((v + (l - v) * 0.8) * k); return `rgb(${m(r)},${m(g)},${m(b)})`; };
@@ -1200,10 +1210,15 @@ function drawLook(act){
   const hop = Math.sin(titleHero.hop * Math.PI) * 18;
   // v62 : une couleur pas encore obtenue ne se montre jamais en clair : XELIAX en ombre grise, avec un cadenas
   // (le contour aussi est gris : skinShadow garde la forme de l'accessoire, pas ses couleurs)
+  ctx.save(); uiLookPreview(px, py);   // v63 : rebond au changement de couleur, tour sur lui-même à l'achat, cadenas qui tremble
   drawHero(titleHero, px, py - hop, 3.7, focOpen ? {skin:foc} : {tint:'#3a3552', skin:skinShadow(foc)});
   if(!focOpen){ padlock(px, py - 44 - hop, 1.9, '#d8d2ee'); heading('?', px + 2, py - 150, 30, '#ffd54a'); }
+  ctx.restore();
   SKINS.forEach((s, j) => {
     const sx = 330 + (j % 5) * 54, sy = 104 + Math.floor(j / 5) * 64, open = skinOpen(s), on = s.id === cur.id, f = j === menu.sel.look;
+    // v63 : les pastilles arrivent en cascade (petit « pop »), celle qu'on choisit rebondit
+    const pk = uiIn(j, 'look', 1.1, 12), ps = pk < 1 ? easeOutBack(pk) : f ? uiBoing(uiSelAge('swatch', j), 0.12) : 1;
+    ctx.save(); ctx.globalAlpha *= clamp(pk * 2, 0, 1); ctx.translate(sx, sy); ctx.scale(ps, ps); ctx.translate(-sx, -sy);
     if(f){ ctx.strokeStyle = '#ffd54a'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(sx, sy, 24, 0, TAU); ctx.stroke(); }
     if(on){ ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(sx, sy, 20.5, 0, TAU); ctx.stroke(); }
     const c = open ? s : skinGrey(s);   // v62 : pas obtenue = la couleur grisée sous le cadenas
@@ -1212,27 +1227,31 @@ function drawLook(act){
     ctx.fillStyle = g; ctx.beginPath(); ctx.arc(sx, sy, 17, 0, TAU); ctx.fill();
     ctx.strokeStyle = c.deep; ctx.lineWidth = 1.4; ctx.stroke();
     for(const [ex, ey, r] of [[-5, -4, 4.4], [5, -1, 3.6]]){ ctx.fillStyle = open ? '#ffffff' : '#9a96aa'; ctx.beginPath(); ctx.arc(sx + ex, sy + ey, r, 0, TAU); ctx.fill(); ctx.fillStyle = '#14033f'; ctx.beginPath(); ctx.arc(sx + ex + 1.2, sy + ey + 0.8, r * 0.45, 0, TAU); ctx.fill(); }
-    if(!open){ ctx.fillStyle = 'rgba(14,9,34,0.4)'; ctx.beginPath(); ctx.arc(sx, sy, 17.5, 0, TAU); ctx.fill(); padlock(sx, sy, 0.75); }
+    if(!open){ ctx.fillStyle = 'rgba(14,9,34,0.4)'; ctx.beginPath(); ctx.arc(sx, sy, 17.5, 0, TAU); ctx.fill(); padlock(sx + uiShakeX('skin' + j), sy, 0.75); }
     if(s.legend) legendSwatch(sx, sy, j);
     txt(open || !(s.price || s.gems) ? s.name : s.price ? s.price + ' 🪙' : s.gems + ' 💎', sx, sy + 32, 10.5, open ? '#efe8ff' : s.price ? '#ffd54a' : s.gems ? '#9df0ff' : '#9d95c8', 600);
+    ctx.restore();
     if(act) hit(sx - 26, sy - 24, 52, 60, {id:'skin' + j, click:() => lookClick(j), hover:() => { menu.sel.look = j; }});
   });
   if(foc.desc) txt(foc.desc, 438, 280, 11, '#ffb3e6', 600);
   txt(foc.name, 438, 296, 17, '#ffffff', 700);
   txt(focOpen ? (foc.id === cur.id ? 'La couleur de XELIAX en ce moment' : 'Clique dessus pour la choisir') : skinHint(foc), 438, 314, 11, focOpen ? '#c9c1f0' : '#ffd54a', 500);
-  txt(`🪙 ${save.bank} pièces   ·   💎 ${gemCount()} gemmes`, 438, 74, 12, '#ffe58a', 700);
-  if(!TOUCH) promptLine([{key:'◀'}, {key:'▶'}, {text:'changer de couleur'}, {gap:10}, {key:'Échap'}, {text:'retour'}], 338, '#e0d4ff');
+  txt(`🪙 ${nb(Math.round(UIA.bank === null ? save.bank : UIA.bank), 'pièce')}   ·   💎 ${nb(Math.round(UIA.gems === null ? gemCount() : UIA.gems), 'gemme')}`, 438, 74, 12, '#ffe58a', 700);   // v63 : les compteurs défilent
+  promptLine([{key:'◀'}, {key:'▶'}, {text:'changer de couleur'}, {gap:10}, {key:'Échap'}, {text:'retour'}], 338, '#e0d4ff');
 }
 // page Commandes : chaque action a une touche lettre qu'on peut changer (+ des touches fixes)
 const KEY_ROWS = [
-  {id:'left', label:'Aller à gauche', fixed:['◀'], pad:'◀'}, {id:'right', label:'Aller à droite', fixed:['▶'], pad:'▶'},
-  {id:'jump', label:'Sauter, double saut', fixed:['Espace', '▲'], pad:'▲'}, {id:'shoot', label:'Tirer (garder : super tir)', fixed:[], pad:'●'},
-  {id:'dash', label:'Dash', fixed:['Maj'], pad:'»'}, {id:'talk', label:'Parler', fixed:['▼'], pad:'●'},
-  {id:'pause', label:'Pause', fixed:['Échap'], pad:'II'},
+  // pad : les boutons de la manette (v63, 13e_manette.js) ; ◀ ▶ = stick gauche ou croix
+  {id:'left', label:'Aller à gauche', fixed:['◀'], pad:['◀']}, {id:'right', label:'Aller à droite', fixed:['▶'], pad:['▶']},
+  {id:'jump', label:'Sauter, double saut', fixed:['Espace', '▲'], pad:['@a']}, {id:'shoot', label:'Tirer (garder : super tir)', fixed:[], pad:['@x', '@lb']},
+  {id:'dash', label:'Dash', fixed:['Maj'], pad:['@b', '@rb']}, {id:'talk', label:'Parler', fixed:['▼'], pad:['@y']},
+  {id:'pause', label:'Pause', fixed:['Échap'], pad:['@start']},
 ];
 // v54 : keyRows() = seulement les actions déjà reçues (pas de dash avant de l'avoir), voir 02b_pouvoirs_vus.js
 function controlsActivate(j){
   const rows = keyRows();
+  // v63 : les boutons de la manette ne se changent pas ; seules les touches du clavier
+  if(PAD.on && j < rows.length){ showToast('Les boutons de la manette sont fixes : les touches se changent au clavier', 150); SFX.menu(); return; }
   if(j >= rows.length){   // dernière ligne : remettre les touches de départ
     SET.keys = Object.assign({}, KEY_DEF); persist(); menu.bindWait = null;
     showToast('Touches de départ remises', 90); SFX.menu(); return;
@@ -1255,19 +1274,19 @@ function drawControls(act){
   navHeader(PAGE_NAME.controls, menu.pauseKeys ? 'Pause' : 'Paramètres', act);
   const rows = keyRows(), x = 120, y = 84, w = 400, rh = 25, n = rows.length + 1, h = n * rh;
   const fs = clamp(menu.sel.controls || 0, 0, n - 1);
-  txt('Clavier (clique pour changer)', x + 228, y - 8, 11, '#c9c1f0', 600); txt('Tactile', x + 362, y - 8, 11, '#c9c1f0', 600);
+  txt('Clavier (clique pour changer)', x + 228, y - 8, 11, '#c9c1f0', 600); txt(PAD.ids.size && PAD.kind === 'ps' ? 'Manette PlayStation' : 'Manette', x + 362, y - 8, 11, PAD.on ? '#ffd54a' : '#c9c1f0', 600);
   rr(x, y, w, h, 14); ctx.fillStyle = 'rgba(20,13,46,0.94)'; ctx.fill(); ctx.strokeStyle = 'rgba(255,255,255,0.12)'; ctx.lineWidth = 1; ctx.stroke();
+  { const hy = y + uiHl('list:controls', fs * rh);   // v63 : le surligneur glisse d'une ligne à l'autre
+    ctx.save(); rr(x, y, w, h, 14); ctx.clip();
+    ctx.fillStyle = 'rgba(255,255,255,0.08)'; ctx.fillRect(x, hy, w, rh);
+    rr(x + 5, hy + 6, 3, rh - 12, 1.5); ctx.fillStyle = '#ffd54a'; ctx.fill();
+    ctx.restore(); }
   for(let j = 0; j < n; j++){
     const ry = y + j * rh, cy = ry + rh / 2, r = rows[j];
-    if(j > 0){ ctx.fillStyle = 'rgba(255,255,255,0.08)'; ctx.fillRect(x + 14, ry, w - 28, 1); }
-    if(j === fs){
-      ctx.save(); rr(x, y, w, h, 14); ctx.clip();
-      ctx.fillStyle = 'rgba(255,255,255,0.08)'; ctx.fillRect(x, ry, w, rh);
-      rr(x + 5, ry + 6, 3, rh - 12, 1.5); ctx.fillStyle = '#ffd54a'; ctx.fill();
-      ctx.restore();
-    }
     if(act) hit(x, ry, w, rh, {id:'key:' + j, click:() => controlsActivate(j), hover:() => { if(!menu.bindWait) menu.sel.controls = j; }});
-    if(!r){ txt('Remettre les touches de départ', x + 16, cy + 4.5, 13, '#8cc4ff', 600, 'left'); continue; }
+    ctx.save(); uiSlideIn(uiIn(j, 'controls', 1.6, 12), 18);   // v63 : les lignes arrivent en cascade
+    if(j > 0){ ctx.fillStyle = 'rgba(255,255,255,0.08)'; ctx.fillRect(x + 14, ry, w - 28, 1); }
+    if(!r){ txt('Remettre les touches de départ', x + 16, cy + 4.5, 13, '#8cc4ff', 600, 'left'); ctx.restore(); continue; }
     txt(r.label, x + 16, cy + 4.5, 13, '#ffffff', 600, 'left');
     const wait = menu.bindWait === r.id;
     const keys = [wait ? (Math.floor(frame / 20) % 2 ? '…' : '?') : keyName(r.id), ...r.fixed];
@@ -1278,14 +1297,15 @@ function drawControls(act){
       if(m === 0 && (wait || j === fs)){ rr(kx - 3, cy - 13, kws[0] + 6, 25, 7); ctx.strokeStyle = wait ? '#ff9a3c' : '#ffd54a'; ctx.lineWidth = 2; ctx.stroke(); }
       ctx.save(); if(m > 0) ctx.globalAlpha = 0.7; keycap(k, kx, cy + 4); ctx.restore(); kx += kws[m] + 5;
     });
-    const pad = r.pad, pcx = x + 362;
-    ctx.fillStyle = pad === '»' ? '#e0a400' : pad === '●' ? '#ff8a3d' : pad === 'II' ? '#d3c8fa' : '#5a2ee6';
-    rr(pcx - (pad.length > 1 ? 18 : 11), cy - 10, pad.length > 1 ? 36 : 22, 20, 10); ctx.fill();
-    txt(pad, pcx, cy + 4.5, 12, pad === 'II' ? '#2a1d63' : '#ffffff', 700, 'center', FD);
+    // les boutons de la manette, centrés dans leur colonne (le premier en entier, les autres un peu effacés)
+    const pws = r.pad.map(capW), ptot = pws.reduce((a, b) => a + b, 0) + (r.pad.length - 1) * 5;
+    let px = x + 362 - ptot / 2;
+    r.pad.forEach((k, m) => { ctx.save(); if(m > 0) ctx.globalAlpha = 0.7; keycap(k, px, cy + 4); ctx.restore(); px += pws[m] + 5; });
+    ctx.restore();
   }
-  const foot = menu.bindWait ? 'Appuie sur la nouvelle touche… (Échap pour annuler)' : 'M : couper le son  ·  sur téléphone, les boutons tactiles sont sous le jeu';
+  const foot = menu.bindWait ? 'Appuie sur la nouvelle touche… (Échap pour annuler)' : PAD.on ? `Manette : ◀ ▶ au stick gauche ou à la croix  ·  ${padName('select')} : pause (bonus : recommencer)` : 'M : couper le son  ·  le jeu se joue aussi à la manette (Xbox, PlayStation…)';
   txt(foot, W / 2, y + h + 20, 11.5, menu.bindWait ? '#ffb86b' : '#c9c1f0', 500);
-  if(!TOUCH) promptLine([{key:'▲'}, {key:'▼'}, {text:'choisir'}, {gap:8}, {key:'Espace'}, {text:'changer la touche'}, {gap:8}, {key:'Échap'}, {text:'retour'}], 338, '#e0d4ff');
+  promptLine(PAD.on ? [{key:'Échap'}, {text:'retour'}] : [{key:'▲'}, {key:'▼'}, {text:'choisir'}, {gap:8}, {key:'Espace'}, {text:'changer la touche'}, {gap:8}, {key:'Échap'}, {text:'retour'}], 338, '#e0d4ff');
 }
 function drawCreditItem(c, cy, act){
   if(c.k === 'logo'){
@@ -1340,8 +1360,8 @@ function drawCredits(act){
     drawCreditItem(c, cy, act && a > 0.5);
     ctx.restore();
   }
-  if(menu.credY >= credMax() - 1) promptLine(TOUCH ? [{key:'●'}, {text:'revenir'}] : [{key:'Échap'}, {text:'revenir'}], 338, '#e0d4ff');
-  else if(!TOUCH) promptLine([{key:'Espace'}, {text:'plus vite'}], 338, 'rgba(224,212,255,0.7)');
+  if(menu.credY >= credMax() - 1) promptLine([{key:'Échap'}, {text:'revenir'}], 338, '#e0d4ff');
+  else promptLine([{key:'Espace'}, {text:'plus vite'}], 338, 'rgba(224,212,255,0.7)');
 }
 function drawBonus(act){
   navHeader(PAGE_NAME.bonus, 'Paramètres', act);
@@ -1355,7 +1375,7 @@ function drawBonus(act){
     if(s && menu.shakeT > 0) ax += Math.sin(menu.shakeT * 1.7) * menu.shakeT * 0.35;
     drawAppIcon(i, ax, cy - (s ? 3 : 0) + (REDUCED || !s ? 0 : Math.sin(frame * 0.05) * 1.4), 84 * (s ? 1.14 : 1), {sel:s});
     txt(c.name, cx, cy + 68, 14.5, open ? '#ffffff' : '#a49cd0', 600);
-    txt(open ? `2 défis géants · à battre : ${fmt(c.parTime)}` : lockText(i), cx, cy + 86, 11.5, open ? '#d6ceff' : '#ff9aa8', 500);
+    txt(open ? `${c.rooms.length} salles · à battre : ${fmt(c.parTime)}` : lockText(i), cx, cy + 86, 11.5, open ? '#d6ceff' : '#ff9aa8', 500);
     if(open){
       const got = !!save.goldFicelle, label = `Ficelle dorée : ${got ? 'gagnée !' : 'à gagner'}`;
       ctx.font = `600 11.5px ${FU}`; const lw = ctx.measureText(label).width;
@@ -1370,8 +1390,7 @@ function drawBonus(act){
   });
   // v62 : un seul bonus, plus besoin de choisir
   const one = BONUS_CH.length === 1;
-  if(TOUCH) txt(one ? 'Touche le bonus pour jouer' : 'Touche un bonus pour le choisir, puis encore pour jouer', W / 2, 338, 11.5, '#d6ceff', 500);
-  else promptLine([...(one ? [] : [{key:'◀'}, {key:'▶'}, {text:'choisir'}, {gap:8}]), {key:'Espace'}, {text:'jouer'}, {gap:8}, {key:'Échap'}, {text:'retour'}], 338, '#e0d4ff');
+  promptLine([...(one ? [] : [{key:'◀'}, {key:'▶'}, {text:'choisir'}, {gap:8}]), {key:'Espace'}, {text:'jouer'}, {gap:8}, {key:'Échap'}, {text:'retour'}], 338, '#e0d4ff');
 }
 
 // ---------------------------------------------------------------- one menu frame
@@ -1410,8 +1429,7 @@ function drawCover(){
   const hop = Math.abs(Math.sin(frame * 0.06)) * 10;
   drawHero(creditsHero, W / 2, 104 - hop, 1.8, {});
   if(REDUCED || Math.floor(frame / 32) % 2 === 0 || (menu.splash && menu.splash.open)){
-    if(TOUCH) txt('Touche l\'écran pour commencer', W / 2, 286, 15, '#ffe58a', 600);
-    else promptLine([{text:'Appuie sur'}, {key:'Espace'}, {text:'pour commencer'}], 286, '#ffe58a');
+    promptLine([{text:'Appuie sur'}, {key:'Espace'}, {text:'pour commencer'}], 286, '#ffe58a');
   }
   txt('un jeu de xeliax9', W / 2, 336, 12, '#a49cd0', 500);
 }
@@ -1436,9 +1454,10 @@ function drawMenu(){
   let sx = 0, sy = 0;
   if(shake > 0){ sx = shake * Math.sin(frame * 1.7) * 0.6; sy = shake * Math.cos(frame * 2.1) * 0.6; }
   ctx.save(); ctx.translate(sx, sy);
-  const moving = menu.t < 1 && menu.from, e = moving ? easeInOutCubic(menu.t) : 1;
+  // v63 : transition courte = la nouvelle page glisse de 56 px en apparaissant, l'ancienne recule de 36 px en s'effaçant
+  const moving = menu.t < 1 && menu.from, e = moving ? easeOutCubic(clamp((menu.t * 16 + ALPHA) / 16, 0, 1)) : 1;
   const to = menu.page, from = moving ? menu.from : null;
-  const oTo = moving ? menu.dir * W * (1 - e) : 0, oFrom = moving ? -menu.dir * W * e : 0;
+  const oTo = moving ? menu.dir * 56 * (1 - e) : 0, oFrom = moving ? -menu.dir * 36 * e : 0;
   const homeBg = p => p !== 'chapters';
   if(homeBg(to) || (from && homeBg(from))){
     drawHomeScene();
@@ -1446,10 +1465,11 @@ function drawMenu(){
     const dim = from ? (homeBg(to) && homeBg(from) ? lerp(df, dt, e) : homeBg(to) ? dt : df) : dt;
     if(dim > 0.003){ ctx.fillStyle = `rgba(10,6,28,${dim})`; ctx.fillRect(-20, -20, W + 40, H + 40); }
   }
-  if(from === 'chapters') drawWorldPage(oFrom);
-  if(to === 'chapters') drawWorldPage(oTo);
-  if(from) drawPageContent(from, oFrom, false);
-  drawPageContent(to, oTo, !moving && fadeDir === 0);
+  const faded = (a, f) => { if(a <= 0.003) return; ctx.save(); ctx.globalAlpha *= a; f(); ctx.restore(); };
+  if(from === 'chapters') faded(to === 'chapters' ? 1 : 1 - e, () => drawWorldPage(0));
+  if(to === 'chapters') faded(from ? e : 1, () => drawWorldPage(0));
+  if(from) faded(1 - e, () => drawPageContent(from, oFrom, false));
+  faded(from ? e : 1, () => drawPageContent(to, oTo, !moving && fadeDir === 0));
   drawMenuFx();
   ctx.restore();
   drawSplash();
@@ -1486,19 +1506,31 @@ function drawPause(){
   const again = room.boss ? [['R', 'Recommencer le combat', pauseRestart]]
     : isSpeedrun() ? [['R', 'Recommencer le défi', srRestart], ['C', 'Recommencer la salle', pauseRestartRoom]]
     : [['R', 'Recommencer la salle', pauseRestartRoom], ['C', 'Recommencer le chapitre', pauseRestart]];
-  const rows = TOUCH ? [['▲', 'Reprendre', resume], ['↺', room.boss ? 'Recommencer le combat' : 'Recommencer la salle', room.boss ? pauseRestart : pauseRestartRoom], ['●', 'Retour au menu', backToMenu]]
-    : [['P', 'Reprendre', resume], ...again, ['T', 'Changer les touches', openPauseKeys],
+  const rows = [['P', 'Reprendre', resume], ...again, ['T', PAD.on ? 'Voir les commandes' : 'Changer les touches', openPauseKeys],
        ['Q', 'Retour au menu', backToMenu], ['M', muted ? 'Activer le son' : 'Couper le son', () => setMuted(!muted)]];
-  const b = panelBox(320, 108 + rows.length * 25, CH_ACCENT[chIndex]);
+  // v63 : à la manette, la ligne choisie est surlignée (pas de lettres : on valide avec A)
+  const pad = PAD.on, ps = clamp(PAD.sel, 0, rows.length - 1);
+  const b = panelBox(320, 108 + rows.length * 25 + (pad ? 22 : 0), CH_ACCENT[chIndex]);
   heading('Pause', W / 2, b.y + 48, 32, '#ffffff');
-  txt(`${chName(chIndex)}, salle ${rIndex + 1}, ${score} points`, W / 2, b.y + 70, 12.5, '#bfb6f0', 500);
+  txt(`${chName(chIndex)}, salle ${rIndex + 1}, ${nb(score, 'point')}`, W / 2, b.y + 70, 12.5, '#bfb6f0', 500);
   pauseBtns = [];
   rows.forEach(([key2, label, act], i) => {
     const ry = b.y + 104 + i * 25;
-    const kw = keycap(key2, b.x + 78, ry);
-    txt(label, b.x + 78 + kw + 10, ry, 13, '#ffffff', 600, 'left');
+    // v63 : les lignes arrivent l'une après l'autre ; celle sous la souris s'éclaire et se décale un peu
+    const hov = !pad && menu.mx >= b.x + 66 && menu.mx <= b.x + b.w - 46 && menu.my >= ry - 15 && menu.my <= ry + 9;
+    const hk = uiBoing(uiSelAge('pauseHover', hov ? i : -1), 0.3);
+    ctx.save(); uiSlideIn(uiInState(i, 7, 2.5, 11), -20);
+    if(hov){ rr(b.x + 66, ry - 16, b.w - 112, 24, 8); ctx.fillStyle = 'rgba(255,255,255,0.08)'; ctx.fill(); ctx.translate(3 * hk, 0); }
+    if(pad && i === ps){
+      rr(b.x + 62, ry - 16, b.w - 124, 23, 11.5); ctx.fillStyle = 'rgba(255,255,255,0.12)'; ctx.fill();
+      ctx.strokeStyle = '#ffd54a'; ctx.lineWidth = 1.5; ctx.stroke();
+    }
+    const kw = pad ? (i === 0 ? keycap('@start', b.x + 78, ry) : 19) : keycap(key2, b.x + 78, ry);
+    txt(label, b.x + 78 + kw + 10, ry, 13, pad && i !== ps ? '#d6ceff' : '#ffffff', 600, 'left');
+    ctx.restore();
     pauseBtns.push({x:b.x + 66, y:ry - 15, w:b.w - 112, h:24, act});
   });
+  if(pad) promptLine([{key:'▲'}, {key:'▼'}, {text:'choisir'}, {gap:8}, {key:'@a'}, {text:'valider'}, {gap:8}, {key:'@b'}, {text:'reprendre'}], b.y + 104 + rows.length * 25 + 8, '#bfb6f0');
   ctx.restore();
 }
 
@@ -1512,9 +1544,8 @@ function drawGameOver(){
   drawHero(uiHero, W / 2, b.y + 4 + Math.sin(frame * 0.04) * 1.5, 1.8, {});
   heading('Game over', W / 2, b.y + 72, 34, '#ff8aa0');
   txt(chapter.bonus ? `XELIAX est tombé dans le bonus « ${chapter.name} », salle ${rIndex + 1}` : `XELIAX est tombé au chapitre ${chNum(chIndex)}${chapter.season === 2 ? ' (saison 2)' : ''}, salle ${rIndex + 1}`, W / 2, b.y + 94, 12.5, '#bfb6f0', 500);
-  const again = room.boss ? (boss && boss.mode === 'ascent' && currentPhase() === 'escape' ? 'reprendre la fuite' : 'recommencer le combat') : chapter.bonus || timeTrial ? 'recommencer la salle' : 'recommencer le chapitre';
-  if(TOUCH){ promptLine([{key:'▲'}, {text:again}], b.y + 134); promptLine([{key:'●'}, {text:'menu'}], b.y + 162, '#bfb6f0'); }
-  else { promptLine([{key:'Espace'}, {text:again}], b.y + 134); promptLine([{key:'Q'}, {text:'menu'}], b.y + 162, '#bfb6f0'); }
+  const again = room.boss ? (boss && boss.mode === 'ascent' && currentPhase() === 'escape' ? 'reprendre la fuite' : 'recommencer le combat') : chapter.bonus ? 'recommencer la salle' : 'recommencer le chapitre';
+  promptLine([{key:'Espace'}, {text:again}], b.y + 134); promptLine([{key:'Q'}, {text:'menu'}], b.y + 162, '#bfb6f0');
   ctx.restore();
 }
 
@@ -1528,28 +1559,31 @@ function drawChapterClear(){
   ctx.save();
   panelContent(b);
   drawHero(uiHero, W / 2, b.y + 2 - Math.abs(Math.sin(frame * 0.16)) * 10, 1.8, {});
-  drawClearStamp(clearInfo.bonus ? 'Défi bonus réussi !' : clearInfo.tt ? 'Contre-la-montre fini !' : `Chapitre ${chNum(chIndex)} terminé`, W / 2, b.y + 64, CH_ACCENT[chIndex]);
+  drawClearStamp(clearInfo.bonus ? 'Défi bonus réussi !' : `Chapitre ${chNum(chIndex)} terminé`, W / 2, b.y + 64, CH_ACCENT[chIndex]);
   txt(clearInfo.bonus ? (!clearInfo.fast ? 'Trop lent pour la ficelle : R pour retenter !' : clearInfo.newSkins ? 'La ficelle dorée est à toi : Or et Cristal débloqués !' : 'La ficelle dorée est à toi.') : chapter.name, W / 2, b.y + 85, 12.5, '#bfb6f0', 500);
   const rows = [
     ['Temps', fmt(counted(clearInfo.time, 10)), clearInfo.newBest && stateT > 50 ? 'Record !' : ''],
-    clearInfo.bonus || clearInfo.tt ? ['Médaille', stateT > 40 ? (clearInfo.medal ? clearInfo.medal[0].toUpperCase() + clearInfo.medal.slice(1) : 'aucune') : '', clearInfo.medal === 'or' && stateT > 55 ? 'Or !' : '']
+    clearInfo.bonus ? ['Médaille', stateT > 40 ? (clearInfo.medal ? clearInfo.medal[0].toUpperCase() + clearInfo.medal.slice(1) : 'aucune') : '', clearInfo.medal === 'or' && stateT > 55 ? 'Or !' : '']
       : ['Pièces', `${Math.round(counted(clearInfo.coins, 20))} sur ${clearInfo.total}`, clearInfo.coins === clearInfo.total && stateT > 60 ? 'Toutes !' : ''],
     [clearInfo.bonus ? 'Ficelle dorée' : 'Gemme secrète', stateT > 40 ? (clearInfo.bonus ? (clearInfo.fast ? 'gagnée' : 'trop lent') : clearInfo.gem ? 'trouvée' : 'manquée') : '', ''],
     chapter.season === 2 ? ['Pouvoirs', stateT > 45 ? ['gravité', hasWall && 'murs', hasDash && 'dash'].filter(Boolean).join(', ') : '', ''] : ['Recette', stateT > 45 ? recipeShort() : '', ''],
     ['Score', String(Math.round(counted(score, 30))), ''],
   ];
+  drawClearStars(b);   // v63 : deux étoiles qui « pop » (chapitre fini, toutes les pièces)
   rows.forEach(([k, v, tag], i) => {
     const ry = b.y + 109 + i * 20;
+    ctx.save(); uiSlideIn(uiInState(i, 8, 4, 12), 0, 8);   // v63 : les lignes montent l'une après l'autre
     txt(k, b.x + 58, ry, 12.5, '#bfb6f0', 500, 'left');
     txt(v, b.x + b.w - 58, ry, 13.5, '#ffffff', 700, 'right');
-    if(tag){ ctx.font = `700 10px ${FU}`; const tw = ctx.measureText(tag).width + 12; rr(b.x + b.w - 58 - 112 - tw, ry - 11, tw, 15, 7); ctx.fillStyle = '#ffd54a'; ctx.fill(); txt(tag, b.x + b.w - 58 - 112 - tw / 2, ry, 10, '#3a2400', 700); }
+    if(tag){ ctx.font = `700 10px ${FU}`; const tw = ctx.measureText(tag).width + 12; uiTagPop(tag, b.x + b.w - 58 - 112 - tw / 2, ry - 3.5); rr(b.x + b.w - 58 - 112 - tw, ry - 11, tw, 15, 7); ctx.fillStyle = '#ffd54a'; ctx.fill(); txt(tag, b.x + b.w - 58 - 112 - tw / 2, ry, 10, '#3a2400', 700); }
+    ctx.restore();
   });
-  const nextTxt = clearInfo.bonus || clearInfo.tt ? 'retour au menu' : demoOn() && !isUnlocked(chIndex + 1) ? 'fin de la démo' : 'chapitre suivant';
-  if(stateT >= 45 && (Math.floor(frame / 30) % 2 === 0 || REDUCED)) promptLine(TOUCH ? [{key:'▲'}, {text:nextTxt}] : [{key:'Espace'}, {text:nextTxt}], b.y + b.h - 15);
+  const nextTxt = clearInfo.bonus ? 'retour au menu' : demoOn() && !isUnlocked(chIndex + 1) ? 'fin de la démo' : 'chapitre suivant';
+  if(stateT >= 45 && (Math.floor(frame / 30) % 2 === 0 || REDUCED)) promptLine([{key:'Espace'}, {text:nextTxt}], b.y + b.h - 15);
   // fin de la démo : un bouton pour donner son avis (page GitHub des retours, comme les amis l'ont fait)
   feedbackBtn = null;
   if(demoOn() && !clearInfo.bonus && !isUnlocked(chIndex + 1) && stateT >= 45){
-    const label = TOUCH ? '💬 Donne ton avis' : '💬 Donne ton avis (touche A)';
+    const label = PAD.on ? `💬 Donne ton avis (bouton ${padName('y')})` : '💬 Donne ton avis (touche A)';
     ctx.font = `700 13px ${FU}`;
     const bw = ctx.measureText(label).width + 30, bh = 28, bx = W / 2 - bw / 2, by = b.y + b.h + 12;
     const hov = menu.mx >= bx && menu.mx <= bx + bw && menu.my >= by && menu.my <= by + bh;
@@ -1629,8 +1663,10 @@ function drawWin(){
   ];
   rows.forEach(([k, v], i) => {
     const ry = b.y + 120 + i * 20;
+    ctx.save(); uiSlideIn(uiInState(i, 10, 4, 12), 0, 8);   // v63 : les lignes montent l'une après l'autre
     txt(k, b.x + 52, ry, 12.5, '#bfb6f0', 500, 'left');
     txt(v, b.x + b.w - 52, ry, 13, '#ffffff', 700, 'right');
+    ctx.restore();
   });
   if(clearInfo.bonusNew && stateT > 60){
     ctx.save(); ctx.globalAlpha = clamp((stateT - 60) / 20, 0, 1);
@@ -1638,7 +1674,7 @@ function drawWin(){
     txt('Psst… un bonus secret t\'attend dans les Paramètres !', b.x + 52, b.y + 226, 12, '#ffe58a', 600, 'left');
     ctx.restore();
   }
-  if(stateT >= 45) promptLine(TOUCH ? [{key:'▲'}, {text:'retour au menu'}] : [{key:'Espace'}, {text:'retour au menu'}], b.y + b.h - 14);
+  if(stateT >= 45) promptLine([{key:'Espace'}, {text:'retour au menu'}], b.y + b.h - 14);
   ctx.restore();
 }
 

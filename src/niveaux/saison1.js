@@ -203,6 +203,7 @@ const CHAPTERS = [
         coins:[[105, 265], [535, 265]],
         boss:{mode:'slime', name:'Le Roi Gluant', hp:3, hp2:5, x:420, y:292, w:64, h:48},
         needsBoss:true,
+        glueDJ:true,   // le Roi Gluant englue le double saut pendant le combat (05d_gelee_gluant.js)
         door:{x:600, y:300},
       },
     ],

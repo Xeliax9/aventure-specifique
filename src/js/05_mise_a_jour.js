@@ -14,6 +14,7 @@ const ix = e => e.px === undefined ? e.x : e.px + (e.x - e.px) * ALPHA;
 const iy = e => e.py === undefined ? e.y : e.py + (e.y - e.py) * ALPHA;
 
 function step(){
+  padPoll();   // v63 : la manette (13e_manette.js)
   snapshot();
   frame++; stateT++;
   updateParticles();
@@ -59,9 +60,10 @@ function step(){
     burst(player.x + player.w / 2, player.y + player.h / 2, 10, POWER_COLORS.doubleJump, 2.4, 30, 0.02, 3, 'star');
     SFX.warn();
   }
+  glueTick();   // Roi Gluant vaincu : le double saut se décolle
   if(cine) updateCine();
   if(launch){ updateLaunch(); clearPresses(); return; }
-  if(!timerRunning && !cine && (input.left || input.right || input.jumpPressed || input.shootPressed)){ timerRunning = true; if((chapter.bonus || timeTrial) && chapter.parTime && rIndex === 0 && elapsed - chStartTime < 100) showToast(`Temps à battre : ${fmt(chapter.parTime)} — fonce !`, 200); }
+  if(!timerRunning && !cine && (input.left || input.right || input.jumpPressed || input.shootPressed)){ timerRunning = true; if(chapter.bonus && chapter.parTime && rIndex === 0 && elapsed - chStartTime < 100) showToast(`Temps à battre : ${fmt(chapter.parTime)} — fonce !`, 200); }
   if(timerRunning && !cine) elapsed += STEP;        // the clock waits during cinematics
   if(phaseT > 0 && --phaseT === 0) transition(() => loadRoom(chIndex, rIndex + 1));
 
@@ -80,7 +82,7 @@ function step(){
     if(!room.ending2) updateFireworks(finaleT);
     if(steal) updateSteal(finaleT);
     else if(frame % 22 === 0) confetti(player.x + player.w / 2, player.y - 6, finaleT < finaleEnd() ? 12 : 4);
-    if(go){ SFX.menu(); if(room.ending2 && !timeTrial) startEnding(); else chapterClear(); }
+    if(go){ SFX.menu(); if(room.ending2) startEnding(); else chapterClear(); }
     clearPresses();
     return;
   }
@@ -191,7 +193,7 @@ function drawFinalePrompt(){
   // au-dessus de la bande noire de cinématique du bas (22 px), pour ne plus être coupée
   rr(W / 2 - 86, H - 62, 172, 28, 14); ctx.fillStyle = 'rgba(13,8,32,0.86)'; ctx.fill();
   ctx.strokeStyle = 'rgba(255,224,102,' + (0.45 + 0.35 * Math.sin(frame * 0.12)) + ')'; ctx.lineWidth = 1.5; ctx.stroke();
-  promptLine(TOUCH ? [{key:'▲'}, {text:'continuer'}] : [{key:'Espace'}, {text:'continuer'}], H - 48);
+  promptLine([{key:'Espace'}, {text:'continuer'}], H - 48);
   ctx.restore();
 }
 
