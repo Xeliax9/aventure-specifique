@@ -426,7 +426,9 @@
           {x:1260, y:40, w:40, h:340, solid:true},
           {x:1600, y:120, w:40, h:440, solid:true},
           {x:1640, y:120, w:280, h:40, solid:true},
-          {x:150, y:-200, w:420, h:396, solid:true},
+          {x:150, y:-200, w:400, h:396, solid:true},
+          {x:550, y:-200, w:20, h:396, solid:true, slick:true},
+          {x:0, y:-80, w:150, h:40, solid:true},
         ],
         walls:[
           {x:400, y:280, w:30, h:240, glass:true},
@@ -474,6 +476,7 @@
           {x:1880, y:140, w:180, h:40, solid:true},
           {x:2340, y:-200, w:60, h:1280, solid:true},
           {x:2160, y:60, w:180, h:24, solid:true},
+          {x:1760, y:-30, w:580, h:40, solid:true},
         ],
         walls:[{x:1560, y:600, w:24, h:480, glass:true}, {x:2160, y:0, w:20, h:60, glass:true}],
         spikes:[
@@ -508,6 +511,7 @@
           {x:0, y:-200, w:420, h:1060, solid:true},
           {x:460, y:980, w:340, h:520, solid:true},
           {x:580, y:460, w:80, crumble:true},
+          {x:420, y:-20, w:380, h:40, solid:true},
         ],
         walls:[{x:600, y:860, w:24, h:80, glass:true}],
         spikes:[

@@ -25,6 +25,7 @@
     {x:1880, y:140, w:180, h:40, solid:true},
     {x:2340, y:-200, w:60, h:1280, solid:true},
     {x:2160, y:60, w:180, h:24, solid:true},
+    {x:1760, y:-30, w:580, h:40, solid:true},   // v63 : plafond au-dessus de la porte et de la corniche : on ne saute plus au-dessus de la salle pour marcher sur son toit
   ],
   walls:[{x:1560, y:600, w:24, h:480, glass:true}, {x:2160, y:0, w:20, h:60, glass:true}],
   spikes:[

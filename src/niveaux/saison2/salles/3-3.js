@@ -18,6 +18,7 @@
     {x:0, y:-200, w:420, h:1060, solid:true},
     {x:460, y:980, w:340, h:520, solid:true},
     {x:580, y:460, w:80, crumble:true},
+    {x:420, y:-20, w:380, h:40, solid:true},   // v63 : plafond au-dessus de la porte : on ne grimpe plus le grand bloc de gauche jusqu'au-dessus de l'écran
   ],
   walls:[{x:600, y:860, w:24, h:80, glass:true}],
   spikes:[
