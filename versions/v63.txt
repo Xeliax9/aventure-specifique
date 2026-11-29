@@ -56,3 +56,28 @@ Corrections
 - Le jeu pouvait se figer complètement : quitter un combat de boss pendant son tutoriel, puis lancer un autre chapitre.
 - Fermer l'onglet en pleine partie garde maintenant la progression du chapitre.
 - Plus de « 0 points » ni de « 1 pièces ».
+
+Suite de la v63 (même version)
+
+Fluidité
+- Les décors du fond (collines, montagnes, rochers, nuages) sont dessinés une seule fois puis réutilisés : la prairie,
+  le Glacier et les grandes salles tournent deux à trois fois plus vite.
+- Pause, résultats, game over, page Chapitres et accueil : le jeu derrière n'est plus redessiné à chaque image
+  (jusqu'à dix fois plus rapide). Le fond est figé derrière le panneau de pause.
+- Un titre de chapitre trop long rapetisse au lieu d'être coupé (« Le Ciel Renversé »).
+- « Limiter à 60 images/s » : l'activer pouvait figer l'image pendant de longues minutes ; c'est réparé.
+
+Bonus Les Étoiles
+- Le chrono s'arrête au moment où XELIAX attrape la ficelle aux olives (avant, une touche pendant la fête le relançait).
+- Temps à battre : 1 min 10 s (avant 1 min 40 s). Argent : 1:27.50, bronze : 1:45.
+
+Saison 2
+- Yéti : il saute souvent sur les plateformes. Il s'accroupit d'abord, et une ombre avec une flèche montre où il va
+  retomber ; à l'atterrissage, neige et stalactites tombent. Il lance des boules de neige d'en haut.
+- La pie : la ficelle aux olives est tenue au bout du bec (elle ne traverse plus sa tête), les ailes battent ensemble,
+  le pouvoir volé est serré dans ses pattes, et ses babioles partent du bec. En phase 3, elle reste sonnée 1 s de plus
+  contre le bord du nid.
+- Glacier et Nid : on ne peut plus grimper au-dessus des salles (3-1, 3-2, 3-3, 4-1) ni rejoindre la porte de 4-2 par
+  le mur de gauche : plafonds ajoutés et murs glissants.
+- 3-2 : la corniche inutile contre le grand mur est retirée (sa pièce est déplacée vers la porte).
+- 4-1 : la chauve-souris ne bouche plus la cheminée ; elle vole au-dessus du grand bloc en bois.
