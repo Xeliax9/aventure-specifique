@@ -1,6 +1,6 @@
   // ==== SEASON 2 ====
   {
-    name:'Le Ciel Renversé', season:2, num:1, parTime:150000, deco:'sky', grants:{dj:true, shoot:true},
+    name:'Le Ciel Renversé', season:2, num:1, deco:'sky', grants:{dj:true, shoot:true},
     rooms:[
       {
         name:'Tête en bas',
@@ -260,7 +260,7 @@
     ],
   },
   {
-    name:'Les Gorges', season:2, num:2, parTime:180000, deco:'canyon', grants:{dj:true, shoot:true},
+    name:'Les Gorges', season:2, num:2, deco:'canyon', grants:{dj:true, shoot:true},
     rooms:[
       {
         name:'Les Ventouses',
@@ -411,7 +411,7 @@
     ],
   },
   {
-    name:'Le Glacier', season:2, num:3, parTime:210000, deco:'ice', grants:{dj:true, shoot:true, wall:true, dash:true},
+    name:'Le Glacier', season:2, num:3, deco:'ice', grants:{dj:true, shoot:true, wall:true, dash:true},
     rooms:[
       {
         name:'Le Dash',
@@ -581,7 +581,7 @@
     ],
   },
   {
-    name:'Le Nid de la Pie', season:2, num:4, parTime:210000, deco:'nest', grants:{dj:true, shoot:true, wall:true, dash:true},
+    name:'Le Nid de la Pie', season:2, num:4, deco:'nest', grants:{dj:true, shoot:true, wall:true, dash:true},
     rooms:[
       {
         name:'L\'Orage',
@@ -600,7 +600,7 @@
           {x:2404, y:330, w:138, fall:true},
           {x:2544, y:330, w:138, fall:true},
         ],
-        walls:[{x:420, y:240, w:30, h:200, glass:true}],
+        walls:[{x:420, y:150, w:30, h:290, glass:true}],
         flips:[
           {x:1250, y:110},
           {x:1790, y:134},

@@ -5,7 +5,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&family=Young+Serif&display=swap" rel="stylesheet">
 <style>/*@CSS*/</style>
 
-<canvas id="game" tabindex="0" aria-label="L'aventure spécifique, un jeu de plateforme : clavier ou boutons tactiles"></canvas>
+<canvas id="game" tabindex="0" aria-label="L'aventure spécifique, un jeu de plateforme : clavier ou manette"></canvas>
 <div id="chapters" aria-label="Choix du chapitre"><div class="stage"></div></div>
 <div id="admin" role="dialog" aria-modal="true" aria-labelledby="adminTitle">
   <div class="box">
@@ -25,17 +25,24 @@
   <span><kbd>P</kbd> pause</span>
   <span><kbd>M</kbd> son</span>
 </p>
-<div id="pad">
-  <div class="cluster">
-    <button id="left" aria-label="Aller à gauche">◀</button>
-    <button id="right" aria-label="Aller à droite">▶</button>
-  </div>
-  <button id="pause" class="small" aria-label="Pause">II</button>
-  <div class="cluster">
-    <button id="dash" class="alt dashb" aria-label="Dash">»</button>
-    <button id="shoot" class="alt" aria-label="Tirer ou parler">●</button>
-    <button id="jump" class="big" aria-label="Sauter">▲</button>
-  </div>
+<!-- v63 : téléphone ou tablette : le jeu ne se joue pas, on dit d'ouvrir la page sur un ordinateur (13f_ecran_mobile.js) -->
+<div id="mobile" hidden>
+  <div class="m-stars" aria-hidden="true"></div>
+  <main class="m-card" aria-labelledby="mTitle">
+    <canvas class="m-hero" aria-hidden="true"></canvas>
+    <p class="m-kick">L'aventure</p>
+    <h1 id="mTitle">spécifique</h1>
+    <div class="m-ficelle" aria-hidden="true"></div>
+    <p class="m-lead">Ce jeu se joue sur <b>ordinateur</b>, au <b>clavier</b> ou à la <b>manette</b>.</p>
+    <p class="m-sub">Ouvre cette page sur un PC :</p>
+    <a class="m-url" href="https://xeliax9.github.io/aventure-specifique/">https://xeliax9.github.io/aventure-specifique/</a>
+    <button type="button" class="m-copy">Copier le lien</button>
+    <ul class="m-ways" aria-label="Pour jouer">
+      <li><span aria-hidden="true">⌨️</span> Clavier</li>
+      <li><span aria-hidden="true">🎮</span> Manette Xbox, PlayStation…</li>
+    </ul>
+    <p class="m-foot">À tout de suite sur grand écran !</p>
+  </main>
 </div>
 
 <script>/*@JS*/</script>

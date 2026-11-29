@@ -240,35 +240,8 @@ const { chromium } = require('playwright');
       shots = [{x:296, y:202, w:10, h:5, vx:0, vy:0}]; bullets = []; step();
       ok((save.bank || 0) === bank0 + 1, 'sans babiole, un tir ne rapporte rien'); }
 
-    // ---- v62 : contre-la-montre d'un monde de la saison 2 déjà fini
-    delete save.bestCh[5]; delete save.bestCh[6]; delete save.bestCh[7]; save.speed = {};
-    ok(!ttOpen(5) && !ttOpen(6) && !ttOpen(0) && !ttOpen(9), 'contre-la-montre : fermé tant que le monde n\'est pas fini (et jamais en saison 1 ni en bonus)');
-    save.bestCh[5] = 300000; save.bestCh[6] = 300000; save.unlocked2 = 4;
-    ok(ttOpen(5) && ttOpen(6) && !ttOpen(7), 'contre-la-montre : ouvert pour les mondes finis');
-    toMenu(); clean(); goPage('chapters'); menu.t = 1; menu.from = null; selectApp(5); menu.scroll = appPos(appIndex(5)); fade = 0; render(1);
-    ok(deck.tt && deck.tt.classList.contains('on') && /contre-la-montre/.test(deck.hint.textContent), 'carte d\'un monde fini : bouton « Contre-la-montre » et rappel de la touche C');
-    selectApp(7); render(1); ok(!deck.tt.classList.contains('on'), 'monde pas encore fini : pas de bouton');
-    selectApp(5); render(1);
-    menuKey('c');
-    ok(state === 'play' && timeTrial && chIndex === 5 && rIndex === 0 && isSpeedrun() && !srOneHit(), 'C sur la carte : le monde 1 repart en contre-la-montre (' + state + ', ' + chIndex + ')');
-    clean(); ok(lives === startLives() && CHAPTERS[5].parTime > 0, 'on garde ses cœurs, un temps à battre existe');
-    { player.invuln = 0; player.dead = false; const l0 = lives; hurt(player.x + 40); ok(lives === l0 - 1 && !player.dead, 'contre-la-montre : un coup enlève un cœur (pas de « un coup = mort »)');
-      render(1); }
-    timerRunning = true; run(30); clean(); ok(elapsed - chStartTime > 0, 'le chrono tourne');
-    loadRoom(5, 1); ok(srun.splits.length === 1, 'un temps intermédiaire à chaque nouvelle salle');
-    keepResume(); ok(!save.resume || save.resume[5] == null, 'contre-la-montre : pas de reprise retenue en quittant');
-    run(20); clean(); chapterClear();
-    ok(state === 'chapter' && clearInfo.tt && save.speed[5] && save.speed[5].t > 0 && save.speed[5].ghost.length > 0, 'fin du monde : record, temps intermédiaires et fantôme gardés');
-    ok(!clearInfo.teaser && srMedal(5, CHAPTERS[5].parTime) === 'or', 'pas d\'indice de la suite ; médailles du monde');
-    render(1); stateT = 60; confirmAction(); clean();
-    ok(state === 'title' && menu.page === 'chapters' && !timeTrial, 'Espace : retour aux chapitres, contre-la-montre fini');
-    ok(startTimeTrial(6) && !cine && !hasDJ && timeTrial, 'contre-la-montre des Gorges : pas de cinématique du vol du double saut');
-    clean(); toMenu(); clean();
-    save.bestCh[8] = 600000; newRun(8, true); clean(); loadRoom(8, CHAPTERS[8].rooms.length - 1); setState('play'); for(let k = 0; k < 4 && cine; k++) finishCine();
-    boss.alive = false; key = {x:300, y:FLOOR - 30, w:34, h:16, got:true, kind:'ficelle'}; finaleT = 999; pressJump(); step();
-    ok(state === 'chapter' && clearInfo.tt, 'contre-la-montre du Nid : pas de cinématique de fin, l\'écran des résultats (' + state + ')');
-    clean(); toMenu(); clean(); render(1);
-    ok(!timeTrial && !isSpeedrun(), 'retour au menu : mode normal');
+    // v62 : contre-la-montre retiré
+    ok(typeof ttOpen === 'undefined' && typeof startTimeTrial === 'undefined' && !document.querySelector('#chapters .tt'), 'contre-la-montre : retiré');
     }catch(e){ o.push('ERROR ' + e.message + ' ' + e.stack.split('\n').slice(0, 3).join(' | ')); }
     return o;
   });

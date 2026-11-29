@@ -6,6 +6,8 @@ function fmt(ms){
   const cs = Math.floor(ms / 10) % 100, s = Math.floor(ms / 1000), m = Math.floor(s / 60);
   return m + ':' + String(s % 60).padStart(2,'0') + '.' + String(cs).padStart(2,'0');
 }
+// « 0 point », « 1 pièce », « 2 pièces » : en français, 0 et 1 restent au singulier
+const nb = (n, mot) => n + ' ' + mot + (Math.abs(n) >= 2 ? 's' : '');
 function rr(x, y, w, h, r){
   r = Math.max(0, Math.min(r, w / 2, h / 2));
   ctx.beginPath();

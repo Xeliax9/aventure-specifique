@@ -114,59 +114,10 @@ function demoSaveView(){
 }
 
 // =====================================================================
-//  AUDIO (tiny synth, starts after the first key press or tap)
+//  AUDIO : le moteur de son (bruitages et musique) est dans 01b_son.js ;
+//  ces trois variables restent ici car applySettings (plus bas) les règle dès le chargement
 // =====================================================================
 let ac = null, muted = false, VOL = 1;
-function initAudio(){
-  if(ac) return;
-  try{ ac = new (window.AudioContext || window.webkitAudioContext)(); }catch(e){ ac = null; }
-}
-function tone(f, d, type='square', v=0.05, f2=null, delay=0){
-  if(muted || !ac || VOL <= 0) return;
-  const t = ac.currentTime + delay;
-  const o = ac.createOscillator(), g = ac.createGain();
-  o.type = type;
-  o.frequency.setValueAtTime(f, t);
-  if(f2) o.frequency.exponentialRampToValueAtTime(f2, t + d);
-  g.gain.setValueAtTime(v * VOL, t);
-  g.gain.exponentialRampToValueAtTime(0.0001, t + d);
-  o.connect(g).connect(ac.destination);
-  o.start(t); o.stop(t + d + 0.02);
-}
-const SFX = {
-  jump(){ tone(380,.12,'triangle',.06,760); },
-  flip(){ tone(520,.16,'triangle',.05,1250); },
-  coin(){ tone(988,.06,'square',.03); tone(1319,.12,'square',.03,null,.06); },
-  stomp(){ tone(300,.12,'square',.05,90); },
-  hurt(){ tone(240,.25,'sawtooth',.05,70); },
-  shoot(){ tone(900,.08,'square',.025,300); },
-  bossHit(){ tone(160,.15,'square',.06,80); tone(600,.06,'triangle',.05); },
-  bossShot(){ tone(200,.1,'triangle',.05,400); },
-  bossFlee(){ tone(180,.7,'sawtooth',.05,900); },
-  turret(){ tone(500,.06,'triangle',.02,250); },
-  ting(){ tone(1800,.07,'triangle',.03,1400); },
-  spring(){ tone(200,.25,'triangle',.07,900); },
-  crumble(){ tone(120,.2,'sawtooth',.035,60); },
-  checkpoint(){ [660,880,1100].forEach((f,i)=>tone(f,.09,'triangle',.05,null,i*.06)); },
-  thud(){ tone(90,.2,'square',.06,40); },
-  land(){ tone(150,.07,'triangle',.05,90); },
-  warn(){ tone(700,.08,'square',.035); tone(700,.08,'square',.035,null,.12); },
-  power(){ [523,659,784,1047].forEach((f,i)=>tone(f,.1,'triangle',.05,null,i*.07)); },
-  key(){ [784,988,1319].forEach((f,i)=>tone(f,.12,'triangle',.06,null,i*.08)); },
-  door(){ tone(440,.2,'triangle',.05,880); },
-  bloop(){ tone(260,.14,'sine',.07,720); },
-  splat(){ tone(180,.2,'sawtooth',.04,50); tone(90,.25,'triangle',.05,null,.05); },
-  menu(){ tone(660,.05,'triangle',.04); },
-  crack(){ tone(1400,.05,'square',.05,300); tone(90,.25,'square',.07,40,.03); tone(520,.12,'triangle',.04,180,.1); },
-  win(){ [523,659,784,1047,784,1047].forEach((f,i)=>tone(f,.16,'triangle',.06,null,i*.12)); },
-  over(){ [392,330,262,196].forEach((f,i)=>tone(f,.25,'triangle',.06,null,i*.2)); },
-  walljump(){ tone(300,.09,'square',.035,620); tone(520,.06,'triangle',.03,null,.03); },
-  dash(){ tone(180,.16,'sawtooth',.03,900); tone(1200,.08,'triangle',.025,500,.02); },
-  dashDiag(up){ tone(up ? 230 : 150,.16,'sawtooth',.03,up ? 1300 : 520); tone(up ? 1500 : 900,.08,'triangle',.025,up ? 900 : 300,.02); },   // dash en diagonale : il monte ou il plonge
-  gravity(g){ tone(g < 0 ? 420 : 840,.22,'sine',.06,g < 0 ? 1100 : 300); tone(g < 0 ? 630 : 1260,.14,'triangle',.03,g < 0 ? 1600 : 500,.04); },
-  heart(i){ const f = 587 * Math.pow(1.122, i); tone(f,.1,'triangle',.05,f * 1.5); tone(f * 2,.07,'sine',.025,null,.04); },   // v55 : un cœur se remplit (la note monte à chaque cœur)
-  glass(){ tone(2200,.09,'square',.03,900); tone(1400,.2,'triangle',.04,300,.03); tone(3000,.05,'sine',.03,null,.06); },
-};
 
 // =====================================================================
 //  SETTINGS (kept in the save): sound, volume, timer, screen shake,

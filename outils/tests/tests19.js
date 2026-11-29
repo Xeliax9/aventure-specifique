@@ -183,7 +183,7 @@ const { chromium } = require('playwright');
   // ---------------------------------------------------------------- season 2 finished: the bonus shows up
   await T(() => { save.s2Done = true; save.unlocked2 = 4; persist(); });
   ok(await T(() => bonusVisible() && isUnlocked(4)), 'season 2 finished: « Les Étoiles » opens');
-  ok(await T(() => settingsRows().some(r => r.id === 'bonus' && r.badge && r.value === '2 défis')), 'a « Bonus secret » row with a Nouveau badge');
+  ok(await T(() => settingsRows().some(r => r.id === 'bonus' && r.badge && r.value === '1 défi')), 'a « Bonus secret » row with a Nouveau badge');
   await T(() => { goPage('home', -1); for(let i = 0; i < 20; i++) step(); render(1); });
   await T(() => { menu.sel.home = 1; }); await key('Enter'); await steps(20);
   await T(() => { menu.sel.settings = settingsRows().findIndex(r => r.id === 'bonus'); }); await key('Enter'); await steps(20);
@@ -314,6 +314,12 @@ const { chromium } = require('playwright');
   await oldSave({});
   await p.reload(); await p.waitForTimeout(400); await T(() => { window.requestAnimationFrame = () => 0; });
   ok(await T(() => !skinOpen(SKINS.find(s => s.id === 'or')) && !skinOpen(SKINS.find(s => s.id === 'cristal')) && bonusVisible()), 'no ficelle yet: both colours still to win, the bonus is open (season 2 finished)');
+  // tuto d'un boss laissé ouvert (fenêtre quittée → pause → menu) : il ne doit pas figer la partie suivante
+  ok(await T(() => { save.demoSeen = {}; const ci = CHAPTERS.findIndex(c => c.rooms.some(r => r.boss)); newRun(ci); fade = 0; fadeDir = 0;
+    loadRoom(ci, CHAPTERS[ci].rooms.findIndex(r => r.boss)); setState('play'); const shown = !!bossDemo;
+    setState('pause'); toMenu(); newRun(1); fade = 0; fadeDir = 0; const x0 = player.x; input.right = true;
+    for(let i = 0; i < 30; i++){ step(); render(1); } input.right = false;
+    return shown && !bossDemo && player.x > x0; }), 'boss tutorial left open, back to the menu: the next chapter is not frozen');
   console.log(out.join('\n'));
   console.log('fails', out.filter(l => l.startsWith('FAIL')).length, 'errors', errs);
   await b.close();

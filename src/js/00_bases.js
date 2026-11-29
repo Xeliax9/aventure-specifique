@@ -40,7 +40,6 @@ let SCALE = 1;
 let RES_K = 1;   // v54 : qualité automatique — baisse un peu la résolution si le PC n'arrive pas à suivre (en jeu seulement, v62)
 const MEDIA_REDUCED = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
 let REDUCED = MEDIA_REDUCED;      // also on when « Animations réduites » is ticked in the settings
-const TOUCH = !!(window.matchMedia && matchMedia('(hover: none), (pointer: coarse)').matches);
 // v62 : texte net. Le canvas a exactement autant de pixels que l'écran lui en donne (un pixel du canvas = un pixel de l'écran,
 // sinon le navigateur l'agrandit et tout devient flou). Menus, pause, résultats (CANVAS_UI) : toujours en pleine résolution,
 // jusqu'à la 4K. En jeu : au plus 2560 px de large (2 pixels d'écran par pixel CSS au plus), fois RES_K (qualité automatique).

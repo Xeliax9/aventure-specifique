@@ -25,9 +25,7 @@ function buildDeck(){
     deck.cards.push({i, el:c, cv, g:cv.getContext('2d'), badge, kick, tag, stat, shade, painted:-99, key:''});
   }
   deck.play = deckEl('button', 'play', st, 'JOUER'); deck.play.tabIndex = -1;
-  deck.tt = deckEl('button', 'tt', st, '⏱ Contre-la-montre'); deck.tt.tabIndex = -1;   // v62 : monde de la saison 2 déjà fini
-  deck.tt.addEventListener('click', () => { if(deckLive()){ startTimeTrial(menuSel); canvas.focus({preventScroll:true}); } });
-  deck.hint = deckEl('div', 'hint', st, TOUCH ? 'Glisse les cartes, touche celle du milieu pour jouer' : '◀ ▶ ou glisser : choisir · S : saison · Espace : jouer · Échap : retour');
+  deck.hint = deckEl('div', 'hint', st, '◀ ▶ ou glisser : choisir · S : saison · Espace : jouer · Échap : retour');
   deck.back.addEventListener('click', () => { if(deckLive()){ goBack(); canvas.focus({preventScroll:true}); } });
   deck.play.addEventListener('click', () => { if(deckLive()){ playChapter(menuSel); canvas.focus({preventScroll:true}); } });
   const D = deck.deckEl;
@@ -138,15 +136,16 @@ function cardInfo(i){
 function syncDeck(){
   const show = deckLive();
   if(show && !deck.built) buildDeck();
-  if(show !== deck.on){ deck.on = show; deck.root.classList.toggle('on', show); deck.root.setAttribute('aria-hidden', show ? 'false' : 'true'); if(!show && deck.drag){ deck.drag = null; menu.drag = null; } }
+  if(show !== deck.on){ deck.on = show; deck.root.classList.toggle('on', show); deck.root.setAttribute('aria-hidden', show ? 'false' : 'true'); if(!show && deck.drag){ deck.drag = null; menu.drag = null; } if(show) deckEnterAnim(); }   // v63 : entrée animée (13e)
   if(!show) return;
   placeDeck();
   const acc = CH_ACCENT[menuSel];
   if(deck.accent !== acc){ deck.accent = acc; deck.root.style.setProperty('--accent', acc); }
   setText(deck.season, seasonOf(menuSel) === 2 ? 'Saison 2 · La pie voleuse' : 'Saison 1 · La ficelle disparue');
-  const tt = ttOpen(menuSel);
-  deck.tt.classList.toggle('on', tt);
-  if(!TOUCH){ const h = '◀ ▶ ou glisser : choisir · ' + (s2Visible() ? 'S : saison · ' : '') + 'Espace : jouer · ' + (tt ? 'C : contre-la-montre · ' : '') + 'Échap : retour'; if(deck.hint.textContent !== h) deck.hint.textContent = h; }
+  // v63 : à la manette, les noms de ses boutons
+  const h = PAD.on ? '◀ ▶ : choisir · ' + (s2Visible() ? padName('lb') + ' / ' + padName('rb') + ' : saison · ' : '') + padName('a') + ' : jouer · ' + padName('b') + ' : retour'
+    : '◀ ▶ ou glisser : choisir · ' + (s2Visible() ? 'S : saison · ' : '') + 'Espace : jouer · Échap : retour';
+  setText(deck.hint, h);
   deck.head.classList.toggle('dim', toast.t > 0);
   const pulse = REDUCED ? 0 : Math.sin(frame * 0.07) * 0.012;
   let paints = 0;   // v54 : au plus 3 cartes redessinées par image (sinon à-coup quand la page s'ouvre)
@@ -158,8 +157,9 @@ function syncDeck(){
     if(c.i === menuSel && menu.shakeT > 0) x += Math.sin(menu.shakeT * 1.7) * menu.shakeT * 0.5;
     const z = -n * 100 - Math.max(0, a - 1) * 70;
     const ry = -sg * n * 25;
-    const sc = (1.13 + (1 - n) * pulse) * (1 - n) + 0.85 * n - Math.max(0, a - 1) * 0.04;
-    setCss(c.el, 'transform', `translateX(${x.toFixed(2)}px) translateZ(${z.toFixed(1)}px) rotateY(${ry.toFixed(2)}deg) scale(${sc.toFixed(4)})`);
+    const [pop, rz] = deckCardPop(c);   // v63 : la carte choisie se penche et rebondit (13e)
+    const sc = ((1.13 + (1 - n) * pulse) * (1 - n) + 0.85 * n - Math.max(0, a - 1) * 0.04) * pop;
+    setCss(c.el, 'transform', `translateX(${x.toFixed(2)}px) translateZ(${z.toFixed(1)}px) rotateY(${ry.toFixed(2)}deg) rotateZ(${rz.toFixed(2)}deg) scale(${sc.toFixed(4)})`);
     setCss(c.el, 'opacity', (a <= 1 ? 1 - 0.4 * n : Math.max(0, 0.6 - (a - 1) * 0.3)).toFixed(3));
     setCss(c.el, 'zIndex', String(100 - Math.round(a * 10)));
     setCss(c.shade, 'opacity', (0.42 * n).toFixed(3));
@@ -173,6 +173,7 @@ function syncDeck(){
     // v54 : la carte du milieu est redessinée 1 image sur 3, ses voisines 1 sur 8, les autres presque jamais
     if(frame - c.painted >= (a < 0.5 ? 3 : a < 1.5 ? 8 : 30) && (paints < 3 || a < 0.5)){ paintCard(c); paints++; }
   }
+  deckAnims();   // v63 : JOUER rebondit au changement de carte, le badge secoue la tête sur un refus (13e)
   const locked = !isUnlocked(menuSel);
   deck.play.classList.toggle('locked', locked);
   setText(deck.play, locked ? (cardInfo(menuSel).badge[0] === 'Démo 🔒' ? 'DÉMO 🔒' : 'VERROUILLÉ 🔒') : 'JOUER');
@@ -191,7 +192,6 @@ function render(alpha){
   if(!room) return;
   fxTick = frame !== lastRenderFrame; lastRenderFrame = frame;
   syncDeck();
-  syncPowerPad();
   if(state === 'pet'){ drawPet(); drawIris(); return; }
   if(state === 'ending'){ drawEnding(); drawEndSkip(); drawIris(); return; }
   if(state === 'opening'){ drawOpening(); if(OP.skippable && OP.t >= 30 && OP.t < OP_LEN) drawSkipHint(); drawIris(); return; }
@@ -243,14 +243,14 @@ function confirmAction(){
   if(state === 'over'){
     // boss rooms: the whole fight again, from phase 1 (v55); anywhere else: back to the start of the chapter
     if(room.boss) transition(restartPhase);
-    else if(chapter.bonus || timeTrial) transition(restartRoom);   // contre-la-montre : la salle, le chrono continue
+    else if(chapter.bonus) transition(restartRoom);
     else transition(() => { continues++; startChapter(chIndex, false); anim.appear = 0; setState('play'); });
     return true;
   }
   if(state === 'chapter' && teaserSkip()) return true;
   if((state === 'chapter' || state === 'win') && stateT < 45) return true;
   if(state === 'chapter'){
-    if(clearInfo && (clearInfo.bonus || clearInfo.tt)){ toMenu(); return true; }
+    if(clearInfo && clearInfo.bonus){ toMenu(); return true; }
     if(demoOn() && !isUnlocked(chIndex + 1)){ toMenu(); showToast('Fin de la démo : merci d\'avoir joué ! La suite arrive bientôt', 260); return true; }
     transition(() => { startChapter(chIndex + 1, true); anim.appear = 0; setState('play'); });
     return true;
@@ -349,61 +349,12 @@ window.addEventListener('keyup', e => {
   if(k === 'j') input.shootHeld = false;
 });
 window.addEventListener('blur', () => { input.left = input.right = input.jumpHeld = input.shootHeld = input.up = input.down = false; if(state === 'play') setState('pause'); });
+// onglet fermé ou page rechargée en pleine partie : on retient la salle comme avec « pause → menu » (keepResume),
+// sinon tout le chapitre en cours était perdu et il fallait le recommencer depuis la première salle
+window.addEventListener('pagehide', () => { try{ if(['play', 'pause', 'over', 'talk'].includes(state) && fadeDir === 0) keepResume(); }catch(e){} });
 
-const PAD_FN = {};
-function bindPad(id, down, up){
-  const b = document.getElementById(id);
-  const d = ev => { ev.preventDefault(); initAudio(); down(); };
-  const u = ev => { ev.preventDefault(); if(up) up(); };
-  PAD_FN[id] = {down, up};
-  b.addEventListener('mousedown', d);
-  b.addEventListener('mouseup', u);
-  b.addEventListener('mouseleave', u);
-}
-bindPad('left',  () => { if(state === 'title') menuKey('arrowleft'); else if(state === 'pet') petSelect(-1); else input.left = true; },  () => { input.left = false; });
-bindPad('right', () => { if(state === 'title') menuKey('arrowright'); else if(state === 'pet') petSelect(1); else input.right = true; }, () => { input.right = false; });
-bindPad('jump',  () => { if(state === 'pet') petGive(pet.sel); else if(state === 'title') menuKey('enter'); else pressJump(); }, () => { input.jumpHeld = false; menu.credFast = false; });
-bindPad('shoot', () => { if(state === 'title'){ menuKey('escape'); return; } if(state === 'pet'){ closePet(); return; } if(interact()) return; if(state === 'play'){ input.shootPressed = true; input.shootHeld = true; } else backToMenu(); }, () => { input.shootHeld = false; });
-bindPad('pause', () => { if(state === 'title'){ menuKey('escape'); return; } if(state === 'pet') closePet(); else togglePause(); });
-bindPad('dash', () => { if(state === 'play') input.dashPressed = true; });
-// fingers on the pad: each one belongs to the nearest button (within a generous radius), and can slide from one to another
-(function(){
-  const pad = document.getElementById('pad'), held = new Map();      // touch id -> button id
-  const ids = ['left', 'right', 'jump', 'dash', 'shoot', 'pause'];
-  function pick(x, y){
-    let best = null, bd = 1e9;
-    for(const id of ids){
-      const r = document.getElementById(id).getBoundingClientRect();
-      if(!r.width || getComputedStyle(pad).display === 'none') continue;
-      const dx = Math.max(r.left - x, 0, x - r.right), dy = Math.max(r.top - y, 0, y - r.bottom);
-      const d = Math.hypot(dx, dy) + (id === 'jump' ? -10 : id === 'pause' ? 12 : 0);   // jump is the easiest to hit
-      if(d < bd){ bd = d; best = id; }
-    }
-    return bd < 56 ? best : null;
-  }
-  function set(tid, id){
-    const was = held.get(tid);
-    if(was === id) return;
-    if(was){ held.delete(tid); if(![...held.values()].includes(was)){ document.getElementById(was).classList.remove('on'); if(PAD_FN[was].up) PAD_FN[was].up(); } }
-    if(id){
-      const already = [...held.values()].includes(id);
-      held.set(tid, id);
-      if(!already){ document.getElementById(id).classList.add('on'); PAD_FN[id].down(); }
-    }
-  }
-  const touch = ev => {
-    // only touches that land on (or near) a button are ours; anything else is left to the page
-    const mine = [...ev.changedTouches].some(t => held.has(t.identifier) || (ev.type === 'touchstart' && pick(t.clientX, t.clientY)));
-    if(!mine) return;
-    ev.preventDefault(); initAudio();
-    const live = new Set();
-    for(const t of ev.touches){ if(!held.has(t.identifier) && !(ev.type === 'touchstart' && pick(t.clientX, t.clientY))) continue; live.add(t.identifier); set(t.identifier, pick(t.clientX, t.clientY)); }
-    for(const tid of [...held.keys()]) if(!live.has(tid)) set(tid, null);
-  };
-  for(const t of ['touchstart', 'touchmove', 'touchend', 'touchcancel']) document.addEventListener(t, touch, {passive:false});
-})();
-
-// menus: taps, drags (the apps, sliders, credits) and the wheel; in a level, tap to confirm an overlay
+// menus : clics de souris, glisser (les cartes, les curseurs, les crédits) et molette ; en jeu, un clic valide un écran par-dessus
+// (v63 : plus de commandes tactiles, le jeu se joue au clavier ou à la manette, voir 13e_manette.js)
 function canvasPoint(ev){
   const r = canvas.getBoundingClientRect();
   return [(ev.clientX - r.left) / r.width * W, (ev.clientY - r.top) / r.height * H];
@@ -429,8 +380,13 @@ canvas.addEventListener('pointerdown', ev => {
 });
 canvas.addEventListener('pointermove', ev => {
   const [x, y] = canvasPoint(ev);
-  if(state === 'title') menuPointerMove(x, y, (ev.buttons & 1) === 1 || ev.pointerType === 'touch');
-  else if(canvas.style.cursor) canvas.style.cursor = '';
+  if(state === 'title') menuPointerMove(x, y, (ev.buttons & 1) === 1);
+  else {
+    menu.mx = x; menu.my = y;   // v63 : la pause éclaire la ligne sous la souris (et le bouton « avis » de fin de démo)
+    const over = state === 'pause' && pauseBtns.some(q => x >= q.x && x <= q.x + q.w && y >= q.y && y <= q.y + q.h);
+    const cur = over ? 'pointer' : '';
+    if(canvas.style.cursor !== cur) canvas.style.cursor = cur;
+  }
 });
 canvas.addEventListener('pointerup', ev => { if(state === 'title'){ const [x, y] = canvasPoint(ev); menuPointerUp(x, y); } });
 canvas.addEventListener('pointercancel', () => { menu.drag = null; menu.down = null; });
@@ -506,6 +462,7 @@ function restoreFrom(d){
   }catch(e){ return false; }
 }
 function start(data){
+  if(MOBILE){ showMobileScreen(); return; }   // v63 : téléphone ou tablette : pas de jeu, l'écran « Ouvre cette page sur un PC » (13f_ecran_mobile.js)
   menuSel = defaultChapter();
   menu.page = 'home'; menu.t = 1; menu.from = null; menu.introT = 0; menu.splash = {open:false, t:0};
   menu.scroll = appPos(appIndex(menuSel));

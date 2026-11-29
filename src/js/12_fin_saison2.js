@@ -267,16 +267,16 @@ function drawEnding(){
   drawFicelle(W / 2, 222, 180, -0.02, true, 9);
   txt('Merci d\'avoir joué avec XELIAX !', W / 2, 262, 13, '#bfb6f0', 500);
   ctx.restore();
-  if(t >= END_LEN - 20 && (Math.floor(frame / 30) % 2 === 0 || REDUCED)) promptLine(TOUCH ? [{key:'▲'}, {text:'continuer'}] : [{key:'Espace'}, {text:'continuer'}], 318);
+  if(t >= END_LEN - 20 && (Math.floor(frame / 30) % 2 === 0 || REDUCED)) promptLine([{key:'Espace'}, {text:'continuer'}], 318);
 }
 function drawEndSkip(){
   if(!END.skippable || END.t < 30 || END.t >= END_SHOTS.E) return;
   drawSkipHint();
 }
 function drawSkipHint(){
-  const keyLabel = TOUCH ? '▲' : 'Espace';
+  const keyLabel = capKey('Espace');
   ctx.font = `700 11px ${FU}`;
-  const kw = Math.max(19, ctx.measureText(keyLabel).width + 13);
+  const kw = capW(keyLabel);
   keycap(keyLabel, W - 70 - kw, H - 8);
   txt('passer', W - 62, H - 8.5, 12, '#bfb6f0', 500, 'left');
 }
