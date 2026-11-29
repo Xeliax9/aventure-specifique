@@ -211,7 +211,7 @@ function drawBanner(){
 }
 
 function drawToast(){
-  if(toast.t <= 0 || state !== 'play') return;
+  if(toast.t <= 0 || state !== 'play' || finCardK(finaleT) > 0) return;   // v63 : rien par-dessus le carton « À suivre… »
   const el = toast.max - toast.t;
   const inP = clamp(el / 14, 0, 1), outA = clamp(toast.t / 12, 0, 1);
   ctx.font = `600 13px ${FU}`;
@@ -1506,13 +1506,17 @@ function drawPause(){
   const again = room.boss ? [['R', 'Recommencer le combat', pauseRestart]]
     : isSpeedrun() ? [['R', 'Recommencer le défi', srRestart], ['C', 'Recommencer la salle', pauseRestartRoom]]
     : [['R', 'Recommencer la salle', pauseRestartRoom], ['C', 'Recommencer le chapitre', pauseRestart]];
-  const rows = [['P', 'Reprendre', resume], ...again, ['T', PAD.on ? 'Voir les commandes' : 'Changer les touches', openPauseKeys],
-       ['Q', 'Retour au menu', backToMenu], ['M', muted ? 'Activer le son' : 'Couper le son', () => setMuted(!muted)]];
+  const mute = ['M', muted ? 'Activer le son' : 'Couper le son', () => setMuted(!muted)];
+  // v63 : pendant la scène de fin (finaleT > 0), seulement reprendre et le son : ni recommencer ni quitter
+  const fin = finaleT > 0;
+  const rows = fin ? [['P', 'Reprendre', resume], mute]
+    : [['P', 'Reprendre', resume], ...again, ['T', PAD.on ? 'Voir les commandes' : 'Changer les touches', openPauseKeys],
+       ['Q', 'Retour au menu', backToMenu], mute];
   // v63 : à la manette, la ligne choisie est surlignée (pas de lettres : on valide avec A)
   const pad = PAD.on, ps = clamp(PAD.sel, 0, rows.length - 1);
   const b = panelBox(320, 108 + rows.length * 25 + (pad ? 22 : 0), CH_ACCENT[chIndex]);
   heading('Pause', W / 2, b.y + 48, 32, '#ffffff');
-  txt(`${chName(chIndex)}, salle ${rIndex + 1}, ${nb(score, 'point')}`, W / 2, b.y + 70, 12.5, '#bfb6f0', 500);
+  txt(fin ? (steal ? 'Fin de la saison 1 : la suite arrive…' : 'La scène de fin continue après la pause') : `${chName(chIndex)}, salle ${rIndex + 1}, ${nb(score, 'point')}`, W / 2, b.y + 70, 12.5, '#bfb6f0', 500);
   pauseBtns = [];
   // ligne sous la souris : calculée une seule fois (appeler uiSelAge ligne par ligne la remettait à zéro à chaque image : la ligne tremblait)
   const hovI = pad ? -1 : rows.findIndex((_, i) => { const ry = b.y + 104 + i * 25; return menu.mx >= b.x + 66 && menu.mx <= b.x + b.w - 46 && menu.my >= ry - 15 && menu.my <= ry + 9; });

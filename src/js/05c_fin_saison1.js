@@ -44,6 +44,7 @@ function updateSteal(t){
     tone(660 + (t - 100) * 4, 0.08, 'triangle', 0.04); confetti(player.x + player.w / 2, player.y - 6, 6);
   }
   updateFinFeathers();
+  updateFinCard(t);   // v63 : XELIAX du carton « À suivre… »
 
   // ---- XELIAX savoure : il approche la ficelle, la renifle, prend son élan, ouvre grand… et croque
   if(!S.got && t >= FIN.calm){
@@ -100,7 +101,7 @@ function updateSteal(t){
   } else if(S.on && S.got){
     const k = t - FIN.snatch;
     if(t === FIN.snatch + 3){ tone(150, 0.08, 'square', 0.05, 90); popup(player.x + player.w / 2 + sd * 16, player.y - 2, 'CLAC !', '#ffffff'); }  // il croque… dans le vide
-    if(t === FIN.leave + 34) showToast('La pie ! Elle a volé la ficelle aux olives !', 110);
+    if(t === FIN.leave + 14) showToast('La pie ! Elle a volé la ficelle aux olives !', 72);   // v63 : fini avant le carton (avant : par-dessus)
     if(t < FIN.hover){
       // elle remonte en chandelle, ailes battantes, encore tournée vers lui
       const q = easeOutCubic(k / (FIN.hover - FIN.snatch));
@@ -295,4 +296,207 @@ function drawSteal(){
     outlined('Chac-chac !', 0, 5, 13, '#2f5ad8', '#ffffff', 3, FD, 400, 'center');
     ctx.restore();
   }
+}
+
+// =====================================================================
+//  v63 : LE CARTON « À SUIVRE… » (refait : avant, un grand disque crème posé sur la salle assombrie)
+// =====================================================================
+// Un vrai carton de fin, dessiné à part (il recouvre la salle en fondu) : ciel de nuit étoilé, lune détaillée
+// avec son halo, montagnes, lac de lave (couleurs de drawLavaPool), XELIAX tout triste sur son rocher à gauche
+// qui regarde la pie passer devant la lune, la ficelle au bec. Au milieu : « À suivre… », « Saison 2 » (lettres
+// qui montent une à une, reflet doré) et « La Pie Voleuse » entre deux filets. Rien ne passe devant XELIAX.
+// Animations réduites : fondus seulement (pas de lettres qui sautent, pas de scintillement, la pie reste en l'air).
+const FC = {mx:516, my:92, mr:34, hx:118, tx:300, ty:146};   // lune, XELIAX, centre et ligne de base de « Saison 2 »
+let finCardHero = null;
+// où en est le carton (0 → 1, fondu d'entrée)
+function finCardK(t){ if(!steal || t < FIN.card) return 0; const k = clamp((t - FIN.card) / 30, 0, 1); return k * k * (3 - 2 * k); }
+// le carton lui-même n'apparaît qu'une fois la salle passée au noir (pas de double XELIAX en fondu enchaîné)
+function finCardAlpha(t){ const k = clamp((t - FIN.card - 12) / 20, 0, 1); return k * k * (3 - 2 * k); }
+// pendant la scène du vol, le HUD s'efface (comme dans les cinématiques) : « QUOI ?! » et le carton respirent
+function finHudFade(){ return steal && finaleT > 0 ? clamp((finaleT - FIN.calm) / 24, 0, 1) : 0; }
+// la pie du carton : elle monte de la droite, passe devant la lune et sort par le haut (courbe de Bézier)
+function finCardPie(t){
+  const P0 = {x:W + 50, y:176}, P1 = {x:480, y:126}, P2 = {x:360, y:-60};
+  const q = REDUCED ? 0.47 : clamp((t - FIN.card - 18) / 230, 0, 1);
+  if(q <= 0 || q >= 1) return null;
+  const u = 1 - q;
+  const x = u * u * P0.x + 2 * u * q * P1.x + q * q * P2.x, y = u * u * P0.y + 2 * u * q * P1.y + q * q * P2.y;
+  const dx = 2 * u * (P1.x - P0.x) + 2 * q * (P2.x - P1.x), dy = 2 * u * (P1.y - P0.y) + 2 * q * (P2.y - P1.y);
+  return {x, y, ang:clamp(Math.atan2(dy, Math.abs(dx)), -0.6, 0.3) * 0.6};
+}
+// XELIAX du carton : triste, il suit la pie des yeux (appelé par updateSteal, une fois par image)
+function updateFinCard(t){
+  if(t < FIN.card - 2) return;
+  if(!finCardHero || t === FIN.card - 2){ finCardHero = makeCharAnim(); }
+  const p = finCardPie(t) || {x:FC.mx, y:FC.my};
+  const lx = clamp((p.x - FC.hx) / 260, -1, 1), ly = clamp((p.y - 250) / 160, -1, 1);
+  stepCharAnim(finCardHero, {vx:0, vy:0, onGround:true, facing:1, cheer:false, sad:true, look:{x:lx, y:ly}});
+}
+
+// le décor du carton, en coordonnées d'écran
+function finCardScene(t){
+  const ft = REDUCED ? 0 : frame;
+  // ciel : nuit violette en haut, réchauffée par la lave près de l'horizon
+  const sky = ctx.createLinearGradient(0, 0, 0, H);
+  sky.addColorStop(0, '#07041a'); sky.addColorStop(0.45, '#170c38'); sky.addColorStop(0.72, '#33113a'); sky.addColorStop(0.86, '#5a1a24'); sky.addColorStop(1, '#1a0810');
+  ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
+  // étoiles (fixes, qui scintillent doucement), une sur six en croix
+  const ga = ctx.globalAlpha;
+  for(let i = 0; i < 64; i++){
+    const sx = hash(i * 13 + 3) * W, sy = 26 + hash(i * 7 + 11) * 190;
+    if(Math.hypot(sx - FC.mx, sy - FC.my) < FC.mr + 26) continue;            // pas d'étoile sur la lune
+    const tw = REDUCED ? 0.8 : 0.55 + 0.45 * Math.sin(ft * 0.05 + i * 1.7);
+    const r = 0.5 + hash(i * 5 + 1) * 1.1;
+    ctx.globalAlpha = ga * tw * (0.45 + 0.55 * (1 - sy / 230));
+    ctx.fillStyle = i % 4 ? '#e8e2ff' : '#ffe9b8';
+    ctx.beginPath(); ctx.arc(sx, sy, r, 0, TAU); ctx.fill();
+    if(i % 6 === 0){ ctx.fillRect(sx - r * 3, sy - 0.35, r * 6, 0.7); ctx.fillRect(sx - 0.35, sy - r * 3, 0.7, r * 6); }
+  }
+  ctx.globalAlpha = ga;
+  finCardMoon();
+  // montagnes lointaines, ourlées de lumière orange par en dessous
+  const mount = (seed, base, amp, col, step) => {
+    ctx.beginPath(); ctx.moveTo(-10, H);
+    for(let x = -10, i = 0; x <= W + step; x += step, i++) ctx.lineTo(x, base - hash(i * 17 + seed) * amp - Math.sin(i * 0.9 + seed) * amp * 0.25);
+    ctx.lineTo(W + 10, H); ctx.closePath(); ctx.fillStyle = col; ctx.fill();
+  };
+  mount(4, 236, 46, '#261236', 38);
+  softGlow(W / 2, 276, W * 0.72, 64, '255,110,40', 0.5);
+  mount(9, 262, 30, '#1b0b26', 30);
+  // le lac de lave, au fond de la vallée (mêmes couleurs que drawLavaPool)
+  const lt = 272, wave = x => lt + Math.sin(x * 0.05 + ft * 0.06) * 1.4 + Math.sin(x * 0.12 - ft * 0.04) * 0.8;
+  const g = ctx.createLinearGradient(0, lt - 2, 0, 304);
+  g.addColorStop(0, '#fff1a8'); g.addColorStop(0.14, '#ffb03a'); g.addColorStop(0.45, '#ff5a1f'); g.addColorStop(1, '#8a1408');
+  ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(0, 310);
+  for(let x = 0; x <= W; x += 8) ctx.lineTo(x, wave(x));
+  ctx.lineTo(W, 310); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = 'rgba(255,243,192,0.75)'; ctx.lineWidth = 1.2;
+  ctx.beginPath(); for(let x = 0; x <= W; x += 8){ if(x) ctx.lineTo(x, wave(x)); else ctx.moveTo(x, wave(x)); } ctx.stroke();
+  lavaBubbles(7, i => { const bx = 240 + hash(i * 11 + 5) * (W - 270); return [bx, wave(bx) + 1]; }, 63);
+  // braises qui montent de la lave
+  if(!REDUCED) for(let i = 0; i < 14; i++){
+    const ph = (ft * 0.004 + hash(i * 19)) % 1, bx = 200 + hash(i * 23) * (W - 220) + Math.sin(ph * 9 + i) * 6, by = 270 - ph * 120;
+    ctx.globalAlpha = ga * (1 - ph) * 0.8; ctx.fillStyle = i % 3 ? '#ffb347' : '#ff6a2a';
+    ctx.fillRect(bx, by, 1.6, 1.6);
+  }
+  ctx.globalAlpha = ga;
+  // premier plan : la roche noire, et le rocher de XELIAX à gauche ; liseré de lumière de la lave sur le dessus
+  // (le rocher de XELIAX dépasse la lave : il se découpe sur sa lueur au lieu d'avoir l'air d'être dedans)
+  const ridge = x => 300 + Math.sin(x * 0.045) * 4 + Math.sin(x * 0.13) * 1.5
+    - (x > -40 && x < 250 ? 42 * Math.pow(Math.sin((x + 40) / 290 * Math.PI), 0.55) : 0);
+  ctx.beginPath(); ctx.moveTo(-10, H);
+  for(let x = -10; x <= W + 10; x += 6) ctx.lineTo(x, ridge(x));
+  ctx.lineTo(W + 10, H); ctx.closePath(); ctx.fillStyle = '#0d0614'; ctx.fill();
+  ctx.strokeStyle = 'rgba(255,150,70,0.55)'; ctx.lineWidth = 1.4;
+  ctx.beginPath(); for(let x = -10; x <= W + 10; x += 6){ if(x > -10) ctx.lineTo(x, ridge(x)); else ctx.moveTo(x, ridge(x)); } ctx.stroke();
+  // XELIAX, tout seul et sans sa ficelle, avec son ombre
+  const hy = ridge(FC.hx);
+  ctx.fillStyle = 'rgba(0,0,0,0.45)'; ctx.beginPath(); ctx.ellipse(FC.hx, hy + 1, 17, 3.2, 0, 0, TAU); ctx.fill();
+  if(finCardHero) drawHero(finCardHero, FC.hx, hy + 0.5, 1.45, {alpha:ga});
+  // la pie, devant la lune, la ficelle au bec
+  const p = finCardPie(t);
+  if(p){
+    softGlow(p.x, p.y, 40, 30, '200,230,255', 0.16);
+    drawPie(p.x, p.y, -1, 0.95, {wing:'flap', flap:REDUCED ? 0.6 : t * 0.32, ang:p.ang, ficelle:true, tilt:-0.08});
+  }
+}
+
+// la lune : halo, dégradé en relief, mers et cratères, liseré clair
+function finCardMoon(){
+  const {mx, my, mr} = FC;
+  softGlow(mx, my, mr * 4.2, mr * 4.2, '255,232,190', 0.22);
+  softGlow(mx, my, mr * 2, mr * 2, '255,240,210', 0.32);
+  const body = ctx.createRadialGradient(mx - mr * 0.35, my - mr * 0.4, mr * 0.1, mx, my, mr);
+  body.addColorStop(0, '#fffaf0'); body.addColorStop(0.6, '#f4e6c4'); body.addColorStop(1, '#d8c29a');
+  ctx.beginPath(); ctx.arc(mx, my, mr, 0, TAU); ctx.fillStyle = body; ctx.fill();
+  ctx.save(); ctx.beginPath(); ctx.arc(mx, my, mr, 0, TAU); ctx.clip();
+  ctx.fillStyle = 'rgba(176,150,112,0.3)';               // les « mers », taches plus sombres
+  for(const [dx, dy, rx, ry, a] of [[-10, -8, 13, 9, 0.4], [8, 6, 11, 7, -0.3], [-4, 14, 8, 5, 0.1], [14, -12, 6, 4, 0]]){ ctx.beginPath(); ctx.ellipse(mx + dx, my + dy, rx, ry, a, 0, TAU); ctx.fill(); }
+  for(const [dx, dy, r] of [[-16, 4, 4.2], [4, -16, 3], [18, 10, 3.6], [-2, 2, 2.2], [10, 20, 2.4], [-20, -14, 2]]){
+    ctx.fillStyle = 'rgba(150,124,92,0.38)'; ctx.beginPath(); ctx.arc(mx + dx, my + dy, r, 0, TAU); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,252,235,0.55)'; ctx.lineWidth = 0.8; ctx.beginPath(); ctx.arc(mx + dx + 0.5, my + dy + 0.6, r, 0.1 * Math.PI, 0.9 * Math.PI); ctx.stroke();
+  }
+  // ombre douce en bas à droite : la lune a du volume
+  const sh = ctx.createRadialGradient(mx - mr * 0.45, my - mr * 0.5, mr * 0.6, mx - mr * 0.2, my - mr * 0.2, mr * 1.55);
+  sh.addColorStop(0, 'rgba(60,30,70,0)'); sh.addColorStop(1, 'rgba(60,30,70,0.45)');
+  ctx.fillStyle = sh; ctx.fillRect(mx - mr, my - mr, mr * 2, mr * 2);
+  ctx.restore();
+  ctx.strokeStyle = 'rgba(255,250,232,0.7)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(mx, my, mr - 0.5, 0, TAU); ctx.stroke();
+}
+
+// les titres du carton (au milieu, entre XELIAX et la lune)
+function finCardTitles(t){
+  const C = FIN.card, cx = FC.tx, by = FC.ty;
+  const ap = (d, n) => clamp((t - C - d) / n, 0, 1);
+  const spacing = s => { if('letterSpacing' in ctx) ctx.letterSpacing = s; };
+  // un voile sombre et doux derrière le texte, pour la lisibilité
+  softGlow(cx, by - 4, 175, 78, '6,3,20', 0.55 * ap(10, 30));
+  // « À suivre… »
+  const a1 = ap(26, 22);
+  ctx.save(); ctx.globalAlpha = a1; spacing('2px');
+  txt('À suivre…', cx, by - 52 + (REDUCED ? 0 : (1 - easeOutCubic(a1)) * 6), 15, '#d8ceff', 600);
+  spacing('0px'); ctx.restore();
+  // « Saison 2 » : les lettres montent une à une, puis un reflet passe dessus
+  const word = 'Saison 2', size = 46;
+  ctx.font = `400 ${size}px ${FD}`;
+  const total = ctx.measureText(word).width;
+  let x = cx - total / 2;
+  const gold = ctx.createLinearGradient(0, by - size * 0.8, 0, by + 4);
+  gold.addColorStop(0, '#fffaf0'); gold.addColorStop(0.55, '#ffe6a6'); gold.addColorStop(1, '#ffb84a');
+  softGlow(cx, by - 16, 130, 38, '255,190,100', 0.22 * ap(44, 40));
+  for(let i = 0; i < word.length; i++){
+    const w = ctx.measureText(word.slice(0, i + 1)).width - ctx.measureText(word.slice(0, i)).width;
+    const k = REDUCED ? ap(44, 26) : ap(44 + i * 4, 16);
+    if(k > 0){
+      const dy = REDUCED ? 0 : (1 - easeOutBack(k)) * 16;
+      ctx.save(); ctx.globalAlpha = Math.min(1, k * 1.4);
+      ctx.font = `400 ${size}px ${FD}`; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; ctx.lineJoin = 'round';
+      ctx.lineWidth = 6; ctx.strokeStyle = '#2a0f45'; ctx.strokeText(word[i], x, by + dy);
+      ctx.fillStyle = gold; ctx.fillText(word[i], x, by + dy);
+      ctx.restore();
+    }
+    x += w;
+  }
+  // le reflet : une bande claire qui balaie le mot une fois (le dégradé est transparent ailleurs : seul le texte s'éclaire)
+  const sw = ap(96, 46);
+  if(!REDUCED && sw > 0 && sw < 1){
+    const sx = cx - total / 2 - 40 + sw * (total + 80);
+    const shine = ctx.createLinearGradient(sx - 26, 0, sx + 26, 0);
+    shine.addColorStop(0, 'rgba(255,255,255,0)'); shine.addColorStop(0.5, 'rgba(255,255,255,0.85)'); shine.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.save(); ctx.font = `400 ${size}px ${FD}`; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+    ctx.fillStyle = shine; ctx.fillText(word, cx, by); ctx.restore();
+  }
+  // deux filets dorés qui s'ouvrent depuis le centre, un losange au milieu, puis « La Pie Voleuse »
+  const a3 = ap(84, 26), L = 112 * easeOutCubic(a3), ly = by + 16;
+  if(a3 > 0){
+    ctx.save(); ctx.globalAlpha = a3;
+    for(const dir of [-1, 1]){
+      const gr = ctx.createLinearGradient(cx + dir * 8, 0, cx + dir * (8 + L), 0);
+      gr.addColorStop(0, 'rgba(255,210,122,0.9)'); gr.addColorStop(1, 'rgba(255,210,122,0)');
+      ctx.fillStyle = gr; ctx.fillRect(dir > 0 ? cx + 8 : cx - 8 - L, ly - 0.6, L, 1.2);
+    }
+    ctx.translate(cx, ly); ctx.rotate(Math.PI / 4); ctx.fillStyle = '#ffd27a'; ctx.fillRect(-2.6, -2.6, 5.2, 5.2);
+    ctx.restore();
+  }
+  const a4 = ap(100, 24);
+  ctx.save(); ctx.globalAlpha = a4; spacing('1px');
+  txt('La Pie Voleuse', cx, ly + 25 + (REDUCED ? 0 : (1 - easeOutCubic(a4)) * 5), 18, '#ffd27a', 700);
+  spacing('0px'); ctx.restore();
+}
+
+// tout le carton : fondu d'entrée par-dessus la salle, cadre fin et bandes noires
+function drawFinCard(t){
+  const e = finCardK(t), c = finCardAlpha(t);
+  if(e <= 0) return;
+  // la salle s'éteint d'abord (fondu au noir), puis le carton s'allume
+  ctx.fillStyle = 'rgba(5,3,12,' + clamp((t - FIN.card) / 12, 0, 1) + ')'; ctx.fillRect(0, 0, W, H);
+  // (le décor est peint opaque puis éclairci par un voile noir qui s'efface : pas de couches qui transparaissent)
+  if(c > 0){ ctx.save(); finCardScene(t); ctx.restore(); if(c < 1){ ctx.fillStyle = 'rgba(5,3,12,' + (1 - c) + ')'; ctx.fillRect(0, 0, W, H); } }
+  ctx.save();
+  finCardTitles(t);
+  const bh = 22 * e;
+  ctx.globalAlpha = clamp((t - FIN.card - 40) / 30, 0, 1);
+  rr(12, bh + 8, W - 24, H - bh * 2 - 16, 10); ctx.strokeStyle = 'rgba(255,210,122,0.22)'; ctx.lineWidth = 1; ctx.stroke();
+  ctx.globalAlpha = 1; ctx.fillStyle = '#000000'; ctx.fillRect(0, 0, W, bh); ctx.fillRect(0, H - bh, W, bh);
+  ctx.restore();
 }
