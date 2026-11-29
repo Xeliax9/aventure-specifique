@@ -229,6 +229,7 @@ function drawToast(){
 }
 
 function keycap(label, x, y){
+  if(label[0] === '@') return drawPadCap(label, x, y);   // v63 : un bouton de manette (13e_manette.js)
   ctx.font = `700 11px ${FU}`;
   const w = Math.max(19, ctx.measureText(label).width + 13);
   rr(x, y - 14, w, 19, 5); ctx.fillStyle = '#f4f1ff'; ctx.fill();
@@ -240,14 +241,14 @@ function keycap(label, x, y){
 const PROMPT_KEY = {'◀':'arrowleft', '▶':'arrowright', '▲':'arrowup', '▼':'arrowdown', 'Espace':' ', 'Échap':'escape'};
 // a centred row of keycaps and words, e.g. [Espace] jouer
 function promptLine(items, y, color='#ffffff'){
-  const kw = it => { ctx.font = `700 11px ${FU}`; return Math.max(19, ctx.measureText(it.key).width + 13); };
+  const kw = it => capW(capKey(it.key));   // v63 : à la manette, ses boutons à la place des touches
   const tw = it => { ctx.font = `500 12.5px ${FU}`; return ctx.measureText(it.text).width; };
   const widths = items.map(it => it.key ? kw(it) : it.gap ? it.gap : tw(it));
   const total = widths.reduce((a, b) => a + b, 0) + (items.length - 1) * 6;
   let x = W / 2 - total / 2;
   items.forEach((it, i) => {
     if(it.key){
-      keycap(it.key, x, y);
+      keycap(capKey(it.key), x, y);
       // dans les menus, les touches dessinées sont de vrais boutons : un clic fait comme la touche
       const k = PROMPT_KEY[it.key];
       if(k && state === 'title' && menu.t >= 1 && !menu.splash) hit(x - 3, y - 17, widths[i] + 6, 25, {id:'pk:' + it.key, click:() => menuKey(k)});
@@ -715,7 +716,7 @@ function navHeader(title, back, act){
   if(back){
     ctx.font = `600 13.5px ${FU}`;
     const bw = ctx.measureText(back).width + 30, bx = 14, by = 26;
-    const hov = act && !TOUCH && menu.pointerT < 600 && menu.mx >= bx - 6 && menu.mx <= bx + bw + 6 && menu.my >= by - 6 && menu.my <= by + 30;
+    const hov = act && menu.pointerT < 600 && menu.mx >= bx - 6 && menu.mx <= bx + bw + 6 && menu.my >= by - 6 && menu.my <= by + 30;
     rr(bx, by, bw, 24, 12); ctx.fillStyle = hov ? 'rgba(255,255,255,0.18)' : 'rgba(255,255,255,0.09)'; ctx.fill();
     ctx.strokeStyle = '#8cc4ff'; ctx.lineWidth = 2; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
     ctx.beginPath(); ctx.moveTo(bx + 15, by + 7); ctx.lineTo(bx + 10, by + 12); ctx.lineTo(bx + 15, by + 17); ctx.stroke();
@@ -1102,7 +1103,7 @@ function drawHome(act){
     ctx.restore();
     if(act) hit(HOME_X - 64, 332, 128, 20, {id:'sig', click:() => demoOn() ? demoNo() : goPage('credits')});
   }
-  if(!TOUCH && T > 70 && menu.pointerT > 300){
+  if(T > 70 && menu.pointerT > 300){
     ctx.save(); ctx.globalAlpha *= 0.85;
     promptLine([{key:'▲'}, {key:'▼'}, {text:'choisir'}, {gap:8}, {key:'Espace'}, {text:'valider'}], 18, '#e0d4ff');
     ctx.restore();
@@ -1190,7 +1191,7 @@ function drawListPage(p, act){
   });
   const foot = PAGE_FOOT[p] && PAGE_FOOT[p]();
   if(foot && rows.length <= 6) txt(foot, W / 2, y + h + 24, 11.5, '#c9c1f0', 500);
-  if(!TOUCH) promptLine([{key:'▲'}, {key:'▼'}, {text:'choisir'}, {gap:8}, {key:'◀'}, {key:'▶'}, {text:'régler'}, {gap:8}, {key:'Espace'}, {text:'valider'}, {gap:8}, {key:'Échap'}, {text:'retour'}], 338, '#e0d4ff');
+  promptLine([{key:'▲'}, {key:'▼'}, {text:'choisir'}, {gap:8}, {key:'◀'}, {key:'▶'}, {text:'régler'}, {gap:8}, {key:'Espace'}, {text:'valider'}, {gap:8}, {key:'Échap'}, {text:'retour'}], 338, '#e0d4ff');
 }
 // v62 : la couleur grisée d'une pastille pas encore obtenue (calculée une fois, gardée sur la couleur)
 const greyHex = (hex, k) => { const [r, g, b] = hexRGB(hex), l = 0.3 * r + 0.59 * g + 0.11 * b, m = v => Math.round((v + (l - v) * 0.8) * k); return `rgb(${m(r)},${m(g)},${m(b)})`; };
@@ -1234,18 +1235,21 @@ function drawLook(act){
   txt(foc.name, 438, 296, 17, '#ffffff', 700);
   txt(focOpen ? (foc.id === cur.id ? 'La couleur de XELIAX en ce moment' : 'Clique dessus pour la choisir') : skinHint(foc), 438, 314, 11, focOpen ? '#c9c1f0' : '#ffd54a', 500);
   txt(`🪙 ${Math.round(UIA.bank === null ? save.bank : UIA.bank)} pièces   ·   💎 ${Math.round(UIA.gems === null ? gemCount() : UIA.gems)} gemmes`, 438, 74, 12, '#ffe58a', 700);   // v63 : les compteurs défilent
-  if(!TOUCH) promptLine([{key:'◀'}, {key:'▶'}, {text:'changer de couleur'}, {gap:10}, {key:'Échap'}, {text:'retour'}], 338, '#e0d4ff');
+  promptLine([{key:'◀'}, {key:'▶'}, {text:'changer de couleur'}, {gap:10}, {key:'Échap'}, {text:'retour'}], 338, '#e0d4ff');
 }
 // page Commandes : chaque action a une touche lettre qu'on peut changer (+ des touches fixes)
 const KEY_ROWS = [
-  {id:'left', label:'Aller à gauche', fixed:['◀'], pad:'◀'}, {id:'right', label:'Aller à droite', fixed:['▶'], pad:'▶'},
-  {id:'jump', label:'Sauter, double saut', fixed:['Espace', '▲'], pad:'▲'}, {id:'shoot', label:'Tirer (garder : super tir)', fixed:[], pad:'●'},
-  {id:'dash', label:'Dash', fixed:['Maj'], pad:'»'}, {id:'talk', label:'Parler', fixed:['▼'], pad:'●'},
-  {id:'pause', label:'Pause', fixed:['Échap'], pad:'II'},
+  // pad : les boutons de la manette (v63, 13e_manette.js) ; ◀ ▶ = stick gauche ou croix
+  {id:'left', label:'Aller à gauche', fixed:['◀'], pad:['◀']}, {id:'right', label:'Aller à droite', fixed:['▶'], pad:['▶']},
+  {id:'jump', label:'Sauter, double saut', fixed:['Espace', '▲'], pad:['@a']}, {id:'shoot', label:'Tirer (garder : super tir)', fixed:[], pad:['@x', '@lb']},
+  {id:'dash', label:'Dash', fixed:['Maj'], pad:['@b', '@rb']}, {id:'talk', label:'Parler', fixed:['▼'], pad:['@y']},
+  {id:'pause', label:'Pause', fixed:['Échap'], pad:['@start']},
 ];
 // v54 : keyRows() = seulement les actions déjà reçues (pas de dash avant de l'avoir), voir 02b_pouvoirs_vus.js
 function controlsActivate(j){
   const rows = keyRows();
+  // v63 : les boutons de la manette ne se changent pas ; seules les touches du clavier
+  if(PAD.on && j < rows.length){ showToast('Les boutons de la manette sont fixes : les touches se changent au clavier', 150); SFX.menu(); return; }
   if(j >= rows.length){   // dernière ligne : remettre les touches de départ
     SET.keys = Object.assign({}, KEY_DEF); persist(); menu.bindWait = null;
     showToast('Touches de départ remises', 90); SFX.menu(); return;
@@ -1268,7 +1272,7 @@ function drawControls(act){
   navHeader(PAGE_NAME.controls, menu.pauseKeys ? 'Pause' : 'Paramètres', act);
   const rows = keyRows(), x = 120, y = 84, w = 400, rh = 25, n = rows.length + 1, h = n * rh;
   const fs = clamp(menu.sel.controls || 0, 0, n - 1);
-  txt('Clavier (clique pour changer)', x + 228, y - 8, 11, '#c9c1f0', 600); txt('Tactile', x + 362, y - 8, 11, '#c9c1f0', 600);
+  txt('Clavier (clique pour changer)', x + 228, y - 8, 11, '#c9c1f0', 600); txt(PAD.ids.size && PAD.kind === 'ps' ? 'Manette PlayStation' : 'Manette', x + 362, y - 8, 11, PAD.on ? '#ffd54a' : '#c9c1f0', 600);
   rr(x, y, w, h, 14); ctx.fillStyle = 'rgba(20,13,46,0.94)'; ctx.fill(); ctx.strokeStyle = 'rgba(255,255,255,0.12)'; ctx.lineWidth = 1; ctx.stroke();
   { const hy = y + uiHl('list:controls', fs * rh);   // v63 : le surligneur glisse d'une ligne à l'autre
     ctx.save(); rr(x, y, w, h, 14); ctx.clip();
@@ -1291,15 +1295,15 @@ function drawControls(act){
       if(m === 0 && (wait || j === fs)){ rr(kx - 3, cy - 13, kws[0] + 6, 25, 7); ctx.strokeStyle = wait ? '#ff9a3c' : '#ffd54a'; ctx.lineWidth = 2; ctx.stroke(); }
       ctx.save(); if(m > 0) ctx.globalAlpha = 0.7; keycap(k, kx, cy + 4); ctx.restore(); kx += kws[m] + 5;
     });
-    const pad = r.pad, pcx = x + 362;
-    ctx.fillStyle = pad === '»' ? '#e0a400' : pad === '●' ? '#ff8a3d' : pad === 'II' ? '#d3c8fa' : '#5a2ee6';
-    rr(pcx - (pad.length > 1 ? 18 : 11), cy - 10, pad.length > 1 ? 36 : 22, 20, 10); ctx.fill();
-    txt(pad, pcx, cy + 4.5, 12, pad === 'II' ? '#2a1d63' : '#ffffff', 700, 'center', FD);
+    // les boutons de la manette, centrés dans leur colonne (le premier en entier, les autres un peu effacés)
+    const pws = r.pad.map(capW), ptot = pws.reduce((a, b) => a + b, 0) + (r.pad.length - 1) * 5;
+    let px = x + 362 - ptot / 2;
+    r.pad.forEach((k, m) => { ctx.save(); if(m > 0) ctx.globalAlpha = 0.7; keycap(k, px, cy + 4); ctx.restore(); px += pws[m] + 5; });
     ctx.restore();
   }
-  const foot = menu.bindWait ? 'Appuie sur la nouvelle touche… (Échap pour annuler)' : 'M : couper le son  ·  sur téléphone, les boutons tactiles sont sous le jeu';
+  const foot = menu.bindWait ? 'Appuie sur la nouvelle touche… (Échap pour annuler)' : PAD.on ? `Manette : ◀ ▶ au stick gauche ou à la croix  ·  ${padName('select')} : pause (bonus : recommencer)` : 'M : couper le son  ·  le jeu se joue aussi à la manette (Xbox, PlayStation…)';
   txt(foot, W / 2, y + h + 20, 11.5, menu.bindWait ? '#ffb86b' : '#c9c1f0', 500);
-  if(!TOUCH) promptLine([{key:'▲'}, {key:'▼'}, {text:'choisir'}, {gap:8}, {key:'Espace'}, {text:'changer la touche'}, {gap:8}, {key:'Échap'}, {text:'retour'}], 338, '#e0d4ff');
+  promptLine(PAD.on ? [{key:'Échap'}, {text:'retour'}] : [{key:'▲'}, {key:'▼'}, {text:'choisir'}, {gap:8}, {key:'Espace'}, {text:'changer la touche'}, {gap:8}, {key:'Échap'}, {text:'retour'}], 338, '#e0d4ff');
 }
 function drawCreditItem(c, cy, act){
   if(c.k === 'logo'){
@@ -1354,8 +1358,8 @@ function drawCredits(act){
     drawCreditItem(c, cy, act && a > 0.5);
     ctx.restore();
   }
-  if(menu.credY >= credMax() - 1) promptLine(TOUCH ? [{key:'●'}, {text:'revenir'}] : [{key:'Échap'}, {text:'revenir'}], 338, '#e0d4ff');
-  else if(!TOUCH) promptLine([{key:'Espace'}, {text:'plus vite'}], 338, 'rgba(224,212,255,0.7)');
+  if(menu.credY >= credMax() - 1) promptLine([{key:'Échap'}, {text:'revenir'}], 338, '#e0d4ff');
+  else promptLine([{key:'Espace'}, {text:'plus vite'}], 338, 'rgba(224,212,255,0.7)');
 }
 function drawBonus(act){
   navHeader(PAGE_NAME.bonus, 'Paramètres', act);
@@ -1384,8 +1388,7 @@ function drawBonus(act){
   });
   // v62 : un seul bonus, plus besoin de choisir
   const one = BONUS_CH.length === 1;
-  if(TOUCH) txt(one ? 'Touche le bonus pour jouer' : 'Touche un bonus pour le choisir, puis encore pour jouer', W / 2, 338, 11.5, '#d6ceff', 500);
-  else promptLine([...(one ? [] : [{key:'◀'}, {key:'▶'}, {text:'choisir'}, {gap:8}]), {key:'Espace'}, {text:'jouer'}, {gap:8}, {key:'Échap'}, {text:'retour'}], 338, '#e0d4ff');
+  promptLine([...(one ? [] : [{key:'◀'}, {key:'▶'}, {text:'choisir'}, {gap:8}]), {key:'Espace'}, {text:'jouer'}, {gap:8}, {key:'Échap'}, {text:'retour'}], 338, '#e0d4ff');
 }
 
 // ---------------------------------------------------------------- one menu frame
@@ -1424,8 +1427,7 @@ function drawCover(){
   const hop = Math.abs(Math.sin(frame * 0.06)) * 10;
   drawHero(creditsHero, W / 2, 104 - hop, 1.8, {});
   if(REDUCED || Math.floor(frame / 32) % 2 === 0 || (menu.splash && menu.splash.open)){
-    if(TOUCH) txt('Touche l\'écran pour commencer', W / 2, 286, 15, '#ffe58a', 600);
-    else promptLine([{text:'Appuie sur'}, {key:'Espace'}, {text:'pour commencer'}], 286, '#ffe58a');
+    promptLine([{text:'Appuie sur'}, {key:'Espace'}, {text:'pour commencer'}], 286, '#ffe58a');
   }
   txt('un jeu de xeliax9', W / 2, 336, 12, '#a49cd0', 500);
 }
@@ -1502,25 +1504,31 @@ function drawPause(){
   const again = room.boss ? [['R', 'Recommencer le combat', pauseRestart]]
     : isSpeedrun() ? [['R', 'Recommencer le défi', srRestart], ['C', 'Recommencer la salle', pauseRestartRoom]]
     : [['R', 'Recommencer la salle', pauseRestartRoom], ['C', 'Recommencer le chapitre', pauseRestart]];
-  const rows = TOUCH ? [['▲', 'Reprendre', resume], ['↺', room.boss ? 'Recommencer le combat' : 'Recommencer la salle', room.boss ? pauseRestart : pauseRestartRoom], ['●', 'Retour au menu', backToMenu]]
-    : [['P', 'Reprendre', resume], ...again, ['T', 'Changer les touches', openPauseKeys],
+  const rows = [['P', 'Reprendre', resume], ...again, ['T', PAD.on ? 'Voir les commandes' : 'Changer les touches', openPauseKeys],
        ['Q', 'Retour au menu', backToMenu], ['M', muted ? 'Activer le son' : 'Couper le son', () => setMuted(!muted)]];
-  const b = panelBox(320, 108 + rows.length * 25, CH_ACCENT[chIndex]);
+  // v63 : à la manette, la ligne choisie est surlignée (pas de lettres : on valide avec A)
+  const pad = PAD.on, ps = clamp(PAD.sel, 0, rows.length - 1);
+  const b = panelBox(320, 108 + rows.length * 25 + (pad ? 22 : 0), CH_ACCENT[chIndex]);
   heading('Pause', W / 2, b.y + 48, 32, '#ffffff');
   txt(`${chName(chIndex)}, salle ${rIndex + 1}, ${score} points`, W / 2, b.y + 70, 12.5, '#bfb6f0', 500);
   pauseBtns = [];
   rows.forEach(([key2, label, act], i) => {
     const ry = b.y + 104 + i * 25;
     // v63 : les lignes arrivent l'une après l'autre ; celle sous la souris s'éclaire et se décale un peu
-    const hov = !TOUCH && menu.mx >= b.x + 66 && menu.mx <= b.x + b.w - 46 && menu.my >= ry - 15 && menu.my <= ry + 9;
+    const hov = !pad && menu.mx >= b.x + 66 && menu.mx <= b.x + b.w - 46 && menu.my >= ry - 15 && menu.my <= ry + 9;
     const hk = uiBoing(uiSelAge('pauseHover', hov ? i : -1), 0.3);
     ctx.save(); uiSlideIn(uiInState(i, 7, 2.5, 11), -20);
     if(hov){ rr(b.x + 66, ry - 16, b.w - 112, 24, 8); ctx.fillStyle = 'rgba(255,255,255,0.08)'; ctx.fill(); ctx.translate(3 * hk, 0); }
-    const kw = keycap(key2, b.x + 78, ry);
-    txt(label, b.x + 78 + kw + 10, ry, 13, '#ffffff', 600, 'left');
+    if(pad && i === ps){
+      rr(b.x + 62, ry - 16, b.w - 124, 23, 11.5); ctx.fillStyle = 'rgba(255,255,255,0.12)'; ctx.fill();
+      ctx.strokeStyle = '#ffd54a'; ctx.lineWidth = 1.5; ctx.stroke();
+    }
+    const kw = pad ? (i === 0 ? keycap('@start', b.x + 78, ry) : 19) : keycap(key2, b.x + 78, ry);
+    txt(label, b.x + 78 + kw + 10, ry, 13, pad && i !== ps ? '#d6ceff' : '#ffffff', 600, 'left');
     ctx.restore();
     pauseBtns.push({x:b.x + 66, y:ry - 15, w:b.w - 112, h:24, act});
   });
+  if(pad) promptLine([{key:'▲'}, {key:'▼'}, {text:'choisir'}, {gap:8}, {key:'@a'}, {text:'valider'}, {gap:8}, {key:'@b'}, {text:'reprendre'}], b.y + 104 + rows.length * 25 + 8, '#bfb6f0');
   ctx.restore();
 }
 
@@ -1535,8 +1543,7 @@ function drawGameOver(){
   heading('Game over', W / 2, b.y + 72, 34, '#ff8aa0');
   txt(chapter.bonus ? `XELIAX est tombé dans le bonus « ${chapter.name} », salle ${rIndex + 1}` : `XELIAX est tombé au chapitre ${chNum(chIndex)}${chapter.season === 2 ? ' (saison 2)' : ''}, salle ${rIndex + 1}`, W / 2, b.y + 94, 12.5, '#bfb6f0', 500);
   const again = room.boss ? (boss && boss.mode === 'ascent' && currentPhase() === 'escape' ? 'reprendre la fuite' : 'recommencer le combat') : chapter.bonus ? 'recommencer la salle' : 'recommencer le chapitre';
-  if(TOUCH){ promptLine([{key:'▲'}, {text:again}], b.y + 134); promptLine([{key:'●'}, {text:'menu'}], b.y + 162, '#bfb6f0'); }
-  else { promptLine([{key:'Espace'}, {text:again}], b.y + 134); promptLine([{key:'Q'}, {text:'menu'}], b.y + 162, '#bfb6f0'); }
+  promptLine([{key:'Espace'}, {text:again}], b.y + 134); promptLine([{key:'Q'}, {text:'menu'}], b.y + 162, '#bfb6f0');
   ctx.restore();
 }
 
@@ -1570,11 +1577,11 @@ function drawChapterClear(){
     ctx.restore();
   });
   const nextTxt = clearInfo.bonus ? 'retour au menu' : demoOn() && !isUnlocked(chIndex + 1) ? 'fin de la démo' : 'chapitre suivant';
-  if(stateT >= 45 && (Math.floor(frame / 30) % 2 === 0 || REDUCED)) promptLine(TOUCH ? [{key:'▲'}, {text:nextTxt}] : [{key:'Espace'}, {text:nextTxt}], b.y + b.h - 15);
+  if(stateT >= 45 && (Math.floor(frame / 30) % 2 === 0 || REDUCED)) promptLine([{key:'Espace'}, {text:nextTxt}], b.y + b.h - 15);
   // fin de la démo : un bouton pour donner son avis (page GitHub des retours, comme les amis l'ont fait)
   feedbackBtn = null;
   if(demoOn() && !clearInfo.bonus && !isUnlocked(chIndex + 1) && stateT >= 45){
-    const label = TOUCH ? '💬 Donne ton avis' : '💬 Donne ton avis (touche A)';
+    const label = PAD.on ? `💬 Donne ton avis (bouton ${padName('y')})` : '💬 Donne ton avis (touche A)';
     ctx.font = `700 13px ${FU}`;
     const bw = ctx.measureText(label).width + 30, bh = 28, bx = W / 2 - bw / 2, by = b.y + b.h + 12;
     const hov = menu.mx >= bx && menu.mx <= bx + bw && menu.my >= by && menu.my <= by + bh;
@@ -1665,7 +1672,7 @@ function drawWin(){
     txt('Psst… un bonus secret t\'attend dans les Paramètres !', b.x + 52, b.y + 226, 12, '#ffe58a', 600, 'left');
     ctx.restore();
   }
-  if(stateT >= 45) promptLine(TOUCH ? [{key:'▲'}, {text:'retour au menu'}] : [{key:'Espace'}, {text:'retour au menu'}], b.y + b.h - 14);
+  if(stateT >= 45) promptLine([{key:'Espace'}, {text:'retour au menu'}], b.y + b.h - 14);
   ctx.restore();
 }
 

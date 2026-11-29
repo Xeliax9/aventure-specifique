@@ -130,7 +130,7 @@ function uiLookPreview(px, py){
 // ---------------------------------------------------------------- écran de résultats : deux étoiles qui « pop »
 // étoile 1 = chapitre fini, étoile 2 = toutes les pièces (comme « Complété ⭐⭐ » sur les cartes)
 function drawClearStars(b){
-  if(!clearInfo || clearInfo.bonus || clearInfo.tt) return;
+  if(!clearInfo || clearInfo.bonus) return;
   const all = clearInfo.coins >= clearInfo.total && clearInfo.total > 0;
   for(let i = 0; i < 2; i++){
     const t = stateT + ALPHA - 46 - i * 9;   // elles arrivent quand les compteurs ont fini (animations réduites : posées sans rebond)

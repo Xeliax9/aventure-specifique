@@ -216,9 +216,9 @@ function drawNpcPrompt(n){
   if(n.near <= 0.01 || state !== 'play' || idle.phase) return;
   const s = Math.max(0.01, easeOutBack(n.near));
   const D = NPCS[n.who], learned = D.step == null ? !!(save.talked && save.talked[n.who]) : save.recipe[D.step];
-  const label = learned ? 'Reparler' : 'Parler', keyLabel = TOUCH ? '●' : keyName('talk');
+  const label = learned ? 'Reparler' : 'Parler', keyLabel = PAD.on ? '@y' : keyName('talk');
   ctx.font = `700 11px ${FU}`;
-  const kw = Math.max(19, ctx.measureText(keyLabel).width + 13);
+  const kw = capW(keyLabel);
   ctx.font = `600 11px ${FU}`;
   const tw = kw + 6 + ctx.measureText(label).width + 16;
   ctx.save();
@@ -291,11 +291,11 @@ function drawTalk(){
   }
   if(talk.chars >= full.length){
     const last = talk.line === D.lines.length - 1;
-    const keyLabel = TOUCH ? '▲' : 'Espace', label = last ? 'fermer' : 'suite';
+    const keyLabel = capKey('Espace'), label = last ? 'fermer' : 'suite';
     ctx.font = `500 12px ${FU}`;
     const lw = ctx.measureText(label).width;
     ctx.font = `700 11px ${FU}`;
-    const kw = Math.max(19, ctx.measureText(keyLabel).width + 13);
+    const kw = capW(keyLabel);
     const hx = bx + bw - 16 - lw - 6 - kw, bob = REDUCED ? 0 : Math.sin(frame * 0.15) * 1.2;
     keycap(keyLabel, hx, fy + bob);
     txt(label, hx + kw + 6, fy - 0.5 + bob, 12, '#bfb6f0', 500, 'left');
@@ -365,8 +365,8 @@ function drawCine(){
   if(c.skippable && !c.skip && c.t > 20 && k > 0.9){
     ctx.save();
     ctx.font = `700 11px ${FU}`;
-    const keyLabel = TOUCH ? '▲' : 'Espace';
-    const kw = Math.max(19, ctx.measureText(keyLabel).width + 13);
+    const keyLabel = capKey('Espace');
+    const kw = capW(keyLabel);
     keycap(keyLabel, W - 70 - kw, H - 6);
     txt('passer', W - 62, H - 6.5, 12, '#bfb6f0', 500, 'left');
     ctx.restore();
