@@ -467,8 +467,10 @@ function autoQuality(dt){
   if(dt > 100 || document.hidden || CANVAS_UI) return;   // v62 : les menus restent toujours nets
   if(dt > 2.5) perfQ.ref = Math.min(perfQ.ref + 0.002, dt);   // le plus court intervalle vu = la fréquence de l'écran
   perfQ.avg = perfQ.avg * 0.95 + dt * 0.05;
-  if(perfQ.avg > perfQ.ref * 1.45 && RES_K > 0.5){
-    if(++perfQ.slow > Math.round(1000 / perfQ.ref)){ RES_K = Math.max(0.5, RES_K * 0.85); perfQ.slow = 0; perfQ.avg = perfQ.ref; fitCanvas(); }
+  // v63 : avec la limite à 60 images/s, l'intervalle normal est ~16,7 ms même sur un écran 240 Hz : ne pas le prendre pour de la lenteur
+  const ref = SET.cap60 ? Math.max(perfQ.ref, 15.5) : perfQ.ref;
+  if(perfQ.avg > ref * 1.45 && RES_K > 0.5){
+    if(++perfQ.slow > Math.round(1000 / ref)){ RES_K = Math.max(0.5, RES_K * 0.85); perfQ.slow = 0; perfQ.avg = ref; fitCanvas(); }
   } else perfQ.slow = 0;
 }
 // v54 : on dessine à chaque rafraîchissement de l'écran (60, 144, 240 Hz…) ; option SET.cap60 pour se limiter à 60 images/s si le PC rame.
@@ -478,8 +480,15 @@ function loop(ts){
   acc += Math.min(ts - last, 100);
   last = ts;
   while(acc >= STEP){ step(); acc -= STEP; }
-  if(SET.cap60 && ts < nextDraw - 2){ requestAnimationFrame(loop); return; }
-  nextDraw += 1000 / 60; if(nextDraw < ts) nextDraw = ts + 1000 / 60;
+  // v63 : correction du bouton « Limiter à 60 images/s ». Avant, nextDraw avançait de 16,7 ms à CHAQUE image dessinée,
+  // même sans la limite : sur un écran 144 ou 240 Hz il filait 2,4 à 4 fois plus vite que l'horloge, et en activant
+  // la limite après quelques minutes l'écran restait figé (interrupteur bloqué sur NON) jusqu'à ce que l'horloge le rattrape.
+  // Maintenant il ne sert qu'avec la limite, et ne peut jamais être en avance de plus d'une image.
+  if(SET.cap60){
+    if(nextDraw > ts + 1000 / 60) nextDraw = ts;   // garde-fou : jamais plus d'une image d'avance
+    if(ts < nextDraw - 2){ requestAnimationFrame(loop); return; }
+    nextDraw += 1000 / 60; if(nextDraw < ts) nextDraw = ts + 1000 / 60;
+  } else nextDraw = ts;
   if(lastDraw !== null){ const dt = ts - lastDraw; autoQuality(dt); fpsAcc += dt; fpsN++; if(fpsAcc >= 500){ fpsShown = Math.round(fpsN * 1000 / fpsAcc); fpsAcc = 0; fpsN = 0; } }
   lastDraw = ts;
   canvasModeSync(UI_STATES.has(state));   // v62 : menus en pleine résolution, jeu avec la qualité automatique
