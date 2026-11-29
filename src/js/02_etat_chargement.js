@@ -219,6 +219,7 @@ function loadRoom(ci, ri){
   let djScene = false;
   djTake = 0;   // v54 : un message « la pie t'a pris ton double saut » en attente ne suit pas XELIAX dans une autre salle
   if(room.noDJ){ if(hasDJ){ if(room.djSteal && !timeTrial) djScene = true; else if(!timeTrial) djTake = 100; } if(!djScene) hasDJ = false; }   // contre-la-montre : pas de cinématique
+  glueRoom();   // Roi Gluant : le double saut est englué pendant le combat (05d_gelee_gluant.js)
 
   platforms = room.platforms.map((p, i) => ({
     ...p, h: p.h || (p.fall ? 16 : 14), dx:0, dy:0, cT:0, gone:false, rT:0, appear:1, ox:p.x, oy:p.y, fT:0, fvy:0, loose:!!p.free,

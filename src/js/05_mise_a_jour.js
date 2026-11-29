@@ -59,6 +59,7 @@ function step(){
     burst(player.x + player.w / 2, player.y + player.h / 2, 10, POWER_COLORS.doubleJump, 2.4, 30, 0.02, 3, 'star');
     SFX.warn();
   }
+  glueTick();   // Roi Gluant vaincu : le double saut se décolle
   if(cine) updateCine();
   if(launch){ updateLaunch(); clearPresses(); return; }
   if(!timerRunning && !cine && (input.left || input.right || input.jumpPressed || input.shootPressed)){ timerRunning = true; if((chapter.bonus || timeTrial) && chapter.parTime && rIndex === 0 && elapsed - chStartTime < 100) showToast(`Temps à battre : ${fmt(chapter.parTime)} — fonce !`, 200); }

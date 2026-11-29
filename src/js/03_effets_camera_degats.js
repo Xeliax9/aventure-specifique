@@ -294,6 +294,7 @@ function finishBoss(b){
   confetti(cx, cy, 40);
   particles.push({x:cx, y:cy, vx:0, vy:-0.7, grav:-0.004, drag:1, life:120, max:120, color:fx[0], size:11, type:'soul', rot:0});
   addShake(12); SFX.stomp();
+  glueBossBeaten();   // Roi Gluant vaincu : le double saut va se décoller
   if(b.mode === 'ascent') startEscape(true);
   else {
     SFX.key();
@@ -642,6 +643,7 @@ function updateCine(){
   if(c.skippable && !c.skip && c.t > 20 && input.jumpPressed){ c.skip = true; c.dur = Math.min(c.dur, c.t + 18); }
   input.jumpPressed = false;
   if(c.kind === 'dj') updateDJScene(c);
+  if(c.kind === 'glue') updateGlue(c);   // Roi Gluant : il englue le double saut
   if(c.kind === 'ready') updateReady(c);   // le boss ne bouge pas : rien d'autre à faire
   else if(b && b.alive && c.kind === 'intro'){
     if(b.mode === 'slime'){
@@ -695,7 +697,7 @@ function updateCine(){
       if(c.t % 4 === 0 && k < 1) burst(b.x + b.w / 2, b.y + b.h, 3, '#ff8a3c', 1.5, 22, 0.05, 3);
       if(c.t === 150){ SFX.bossFlee(); addShake(8); ring(b.x + b.w / 2, b.y + b.h / 2, '#ff5c9a', 8, 90, 30); }
     }
-  } else if(b && b.alive){
+  } else if(b && b.alive && c.kind !== 'glue'){   // glue : le Roi Gluant crache sa gelée (updateGlue)
     // turning furious: the boss shudders and flashes, then the arena changes
     b.hitT = c.t < 120 && c.t % 16 < 8 ? 2 : 0;
     if(b.mode === 'swoop'){ b.x += (b.tx - b.x) * 0.04; b.y += (55 - b.y) * 0.06; b.state = 'hover'; }
@@ -740,7 +742,9 @@ function finishCine(){
   for(const s of spikes) if(s.pending) s.pending = false;
   if(k === 'dj'){ steal = null; djOrb = null; hasDJ = false; bannerT = 240; showToast('Sans double saut… Gaston saura peut-être quoi faire !', 170); return; }
   // v55 : après la présentation, « Prêt ? » et les cœurs qui se remplissent, puis seulement « Combat ! »
-  if(k === 'intro' && b && b.alive && !b.dying && !srOneHit()){ startReady(); return; }
+  if(k === 'intro' && glueAfterIntro()) return;   // Roi Gluant : d'abord le double saut englué, puis « Prêt ? »
+  if(k === 'glue') glueEnd();
+  if((k === 'intro' || k === 'glue') && b && b.alive && !b.dying && !srOneHit()){ startReady(); return; }
   fightPop = 60;
   SFX.power();
   if((k === 'intro' || k === 'ready') && room.shootUp) showToast('Tes tirs partent vers le haut !', 170);
@@ -800,7 +804,7 @@ function drawDJOrb(){
 
 // how far the letterbox bars are in (0 to 1)
 function cineBars(){
-  if(!cine || cine.kind === 'ready') return 0;   // « Prêt ? » : pas de bandes noires
+  if(!cine || cine.kind === 'ready' || cine.kind === 'glue') return 0;   // « Prêt ? », double saut englué : pas de bandes noires
   return easeOutCubic(clamp(Math.min(cine.t / 18, (cine.dur - cine.t) / 18), 0, 1));
 }
 
