@@ -126,8 +126,8 @@ const CHAPTERS = [
           {on:0, from:1262, to:1388, speed:1.4},
           {on:0, from:1735, to:1840, speed:1.1},
         ],
-        bats:[{x:1095, y:170, ax:80, ay:25, speed:0.035}, {x:1560, y:175, ax:90, ay:25, speed:0.04}], signs:[{x:120, y:340, text:'Attention aux pointes !'}],
         checkpoints:[{x:1262, y:340}],
+        bats:[{x:1095, y:170, ax:80, ay:25, speed:0.035}, {x:1560, y:175, ax:76, ay:25, speed:0.04}], signs:[{x:120, y:340, text:'Attention aux pointes !'}],
         npcs:[{who:'gaston', x:186, y:340}],
         powerUps:[{x:1832, y:-26, type:'gem'}],   // v60 : sur le toit du rocher qui pend du plafond (hors écran) ; seuls indices : la pierre fissurée et les 2 pièces qui montent vers la droite
         coins:[[150, 312], [290, 280], [400, 312], [520, 280], [610, 232], [740, 280], [1000, 280], [1095, 220], [1200, 280], [1450, 280], [1530, 232], [1660, 280], [1810, 312], [1693, 112], [1730, 44]],
