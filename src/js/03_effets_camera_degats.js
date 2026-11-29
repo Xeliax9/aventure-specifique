@@ -322,7 +322,7 @@ function enterPhase2(announce){
   if(S2_BOSS.has(b.mode)){
     for(const s of (room.phase2Spikes || [])) spikes.push({...s, appear:0, pending:true});
     if(b.mode === 'gecko'){ b.state = b.state === 'stun' ? 'climb' : 'crawl'; b.stT = 120; b.leaps = 0; b.runT = 480; b.shots = 0; }
-    if(b.mode === 'yeti'){ b.state = 'walk'; b.stT = 140; b.y = FLOOR - b.h; }
+    if(b.mode === 'yeti') yetiGround(b, 140, 70);
     if(b.mode === 'magpie'){ b.state = 'rise'; }
   }
   if(announce){
@@ -731,7 +731,7 @@ function finishCine(){
       else if(b.mode === 'arena'){ b.fireT = 80; }
       else if(b.mode === 'ascent'){ b.y = 880; b.fireT = 100; }
       else if(b.mode === 'gecko'){ b.y = 150; b.x = geckoWallX(b, -1); b.side = -1; b.state = 'crawl'; b.stT = 130; b.fireT = 50; }
-      else if(b.mode === 'yeti'){ b.y = FLOOR - b.h; b.state = 'walk'; b.stT = 150; b.fireT = 70; }
+      else if(b.mode === 'yeti') yetiGround(b, 150, 70);
       else if(b.mode === 'magpie'){ b.x = b.tx; b.y = 150; b.state = 'hover'; b.stT = 80; b.fireT = 60; }
     } else {
       b.inv = 30;

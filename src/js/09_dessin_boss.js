@@ -230,7 +230,14 @@ function drawBoss(){
   else if(boss.mode === 'gecko') drawGecko(boss);
   else if(boss.mode === 'yeti'){
     // shadows where icicles are about to fall
-    for(const w of boss.warn || []){ const a = 0.3 + 0.3 * Math.sin(frame * 0.5); ctx.fillStyle = `rgba(30,60,120,${a})`; ctx.beginPath(); ctx.ellipse(w.x, FLOOR, 12, 3, 0, 0, TAU); ctx.fill(); ctx.fillStyle = `rgba(200,236,255,${a + 0.3})`; ctx.beginPath(); ctx.moveTo(w.x - 5, 2); ctx.lineTo(w.x, 16); ctx.lineTo(w.x + 5, 2); ctx.closePath(); ctx.fill(); }
+    // v63 : l'ombre est aussi dessinée sur les plateformes (la stalactite les traverse)
+    for(const w of boss.warn || []){
+      const a = 0.3 + 0.3 * Math.sin(frame * 0.5);
+      ctx.fillStyle = `rgba(30,60,120,${a})`;
+      for(const sy of yetiSurfaces(w.x)){ ctx.beginPath(); ctx.ellipse(w.x, sy, 12, 3, 0, 0, TAU); ctx.fill(); }
+      ctx.fillStyle = `rgba(200,236,255,${a + 0.3})`; ctx.beginPath(); ctx.moveTo(w.x - 5, 2); ctx.lineTo(w.x, 16); ctx.lineTo(w.x + 5, 2); ctx.closePath(); ctx.fill();
+    }
+    drawYetiLandShadow(boss);
     drawYeti(boss);
   }
   else if(boss.mode === 'magpie') drawMagpie(boss);
@@ -239,6 +246,29 @@ function drawBoss(){
   if(boss.dying) drawKO(boss);
 }
 // "K.O. !" pops above the beaten boss while little stars spin around its head
+// v63 : les surfaces (sol + plateformes) sous un x donné
+function yetiSurfaces(x){
+  const out = [FLOOR];
+  for(const q of platforms) if(!q.solid && !q.gone && x > q.x && x < q.x + q.w && q.y < FLOOR - 4) out.push(q.y);
+  return out;
+}
+// v63 : l'ombre qui annonce où le Yéti va retomber : elle apparaît dès qu'il s'accroupit, grossit et fonce pendant le vol
+function drawYetiLandShadow(b){
+  if(b.state !== 'crouch' && b.state !== 'jump') return;
+  const k = b.state === 'crouch' ? 0.25 * (1 - b.stT / (b.crouchMax || 30)) : 0.25 + 0.75 * Math.min(1, b.lt / YETI_FLY);
+  const sx = b.lx1 + b.w / 2, sy = b.ly1 + b.h, pulse = 0.5 + 0.5 * Math.sin(frame * 0.35);
+  ctx.save();
+  ctx.fillStyle = `rgba(10,28,80,${0.32 + 0.38 * k})`;
+  ctx.beginPath(); ctx.ellipse(sx, sy, 14 + 18 * k, 3.5 + 2.5 * k, 0, 0, TAU); ctx.fill();
+  ctx.strokeStyle = `rgba(223,244,255,${0.55 + 0.45 * pulse})`; ctx.lineWidth = 2.4;
+  ctx.beginPath(); ctx.ellipse(sx, sy, 34, 7.5, 0, 0, TAU); ctx.stroke();
+  // une flèche au-dessus (plus haut que la tête de XELIAX) : « il arrive ici »
+  const ay = sy - 50 - 5 * pulse;
+  ctx.fillStyle = `rgba(191,230,255,${0.55 + 0.4 * pulse})`;
+  ctx.strokeStyle = 'rgba(20,50,110,0.8)'; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.moveTo(sx - 9, ay); ctx.lineTo(sx + 9, ay); ctx.lineTo(sx, ay + 12); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.restore();
+}
 function drawKO(b){
   const k = b.dying, cx = ix(b) + b.w / 2, top = iy(b) - 8;
   const life = b.mode === 'magpie' ? 90 : BOSS_DIE;

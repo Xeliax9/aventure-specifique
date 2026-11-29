@@ -7,11 +7,60 @@ function geckoWallX(b, side){ return side < 0 ? ARENA_WALL : W - ARENA_WALL - b.
 function setupS2Boss(b){
   b.t = 0; b.vx = 0; b.vy = 0; b.face = -1;
   if(b.mode === 'gecko'){ b.side = -1; b.state = 'crawl'; b.stT = 150; b.fireT = 70; b.leaps = 0; b.runT = 480; }
-  if(b.mode === 'yeti'){ b.y = FLOOR - b.h; b.state = 'walk'; b.stT = 160; b.fireT = 90; b.warn = []; b.shL = b.shR = YETI_SHIELD; b.jumpCD = 150; }
+  if(b.mode === 'yeti'){ yetiGround(b, 160, 90); b.warn = []; b.shL = b.shR = YETI_SHIELD; b.jumpCD = 150; b.hopNext = false; b.plHist = []; }
   if(b.mode === 'magpie'){ b.state = 'hover'; b.stT = 150; b.fireT = 90; b.hx = b.x; b.shotsLeft = MAGPIE_SHOTS; }
 }
 
 const YETI_SHIELD = 3;
+// v63 : le Yéti saute souvent sur les plateformes de l'arène. Un saut = accroupi (préparation) puis vol ;
+// dès l'accroupi, une ombre marque l'endroit où il va retomber (plus d'une seconde pour s'écarter).
+// L'atterrissage secoue l'écran et fait tomber de la neige (des stalactites annoncées par leur ombre en phase 2).
+const YETI_CROUCH = [0, 30, 24], YETI_FLY = 50, YETI_ARC = 110;
+const YETI_PERCH = [0, 110, 95];   // temps passé en haut (images), phase 1 / phase 2
+// remet le Yéti au sol, en marche (début du combat, phase 2, après un coup, après une cinématique)
+function yetiGround(b, stT, fireT){
+  b.y = FLOOR - b.h; b.vy = 0; b.state = 'walk'; b.stT = stT; b.fireT = fireT;
+  b.lpl = null; b.chained = false; b.ldown = false;
+}
+// les plateformes où il peut se poser (assez larges, pas mobiles, pas collées au plafond)
+function yetiPerches(b){ return platforms.filter(q => !q.solid && !q.move && !q.gone && q.w >= b.w + 20 && q.y < FLOOR - 40 && q.y - b.h > 20); }
+// au hasard, mais jamais trois fois de suite la même plateforme (ni celle où il est déjà)
+function yetiPickPerch(b, avoid){
+  let c = yetiPerches(b).filter(q => q !== avoid);
+  const h = b.plHist || [];
+  if(h.length >= 2 && h[h.length - 1] === h[h.length - 2]){ const f = c.filter(q => q.x !== h[h.length - 1]); if(f.length) c = f; }
+  return c.length ? c[Math.floor(Math.random() * c.length)] : null;
+}
+// où redescendre au sol : à côté de la plateforme, mais loin de XELIAX (jamais sur sa tête)
+function yetiFloorSpot(b){
+  const pc = player.x + player.w / 2, lo = 40, hi = W - 40 - b.w;
+  const spots = [b.x - 150, b.x, b.x + 150].map(x => clamp(x, lo, hi));
+  const far = spots.filter(x => Math.abs(x + b.w / 2 - pc) >= 120);
+  if(far.length) return far[Math.floor(Math.random() * far.length)];
+  return spots.reduce((a, x) => Math.abs(x + b.w / 2 - pc) > Math.abs(a + b.w / 2 - pc) ? x : a);
+}
+// début d'un saut : q = la plateforme visée, ou null pour le sol (en x = tx)
+function yetiHop(b, q, tx){
+  b.state = 'crouch'; b.stT = YETI_CROUCH[b.phase === 2 ? 2 : 1]; b.crouchMax = b.stT; b.lt = 0;
+  b.lx0 = b.x; b.ly0 = b.y; b.lpl = q || null;
+  if(q){ b.lx1 = q.x + q.w / 2 - b.w / 2; b.ly1 = q.y - b.h; b.ldown = false; }
+  else { b.lx1 = clamp(tx, 40, W - 40 - b.w); b.ly1 = FLOOR - b.h; b.ldown = true; }
+  SFX.warn();
+}
+// il retombe : secousse, neige qui tombe du plafond ; en phase 2, deux stalactites (annoncées) se décrochent
+function yetiLand(b){
+  const p2 = b.phase === 2, cx = b.x + b.w / 2;
+  b.x = b.lx1; b.y = b.ly1;
+  addShake(b.ldown ? 7 : 8); SFX.thud(); dust(cx, b.y + b.h, 12);
+  ring(cx, b.y + b.h - 2, '#ffffff', 6, 60, 20);
+  for(let i = 0; i < 14; i++) particles.push({x:40 + Math.random() * (W - 80), y:-4 - Math.random() * 30, vx:(Math.random() - 0.5) * 0.4, vy:0.8 + Math.random() * 1.2,
+    life:120, max:120, color:'#f2fbff', grav:0.01, size:2 + Math.random() * 1.6, type:'dot'});
+  if(b.ldown){ yetiGround(b, p2 ? 30 : 40, 40); b.jumpCD = 280; return; }   // de retour au sol, la charge suit vite
+  b.plHist = (b.plHist || []).concat(b.lpl ? b.lpl.x : -1).slice(-3);
+  if(p2) for(let i = 0; i < 2; i++) b.warn.push({x:60 + Math.random() * (W - 120), t:36 + i * 16});
+  b.state = 'perch'; b.stT = YETI_PERCH[p2 ? 2 : 1]; b.fireT = 24;
+  if(!b.toldPerch){ b.toldPerch = true; showToast('Il grimpe sur les plateformes : son ombre montre où il retombe !', 160); }
+}
 // the magpie: dash into her when she is stuck to slam her against the side, then 10 shots take one life
 // (the count is kept if she comes round before the end)
 const MAGPIE_SHOTS = 10, MAGPIE_DAZE = 190;   // dazed about 3 s (30 % shorter than before)
@@ -95,44 +144,57 @@ function updateS2Boss(b){
     // falling icicles announced by a shadow on the floor
     for(const w of b.warn) if(--w.t === 0) bullets.push({x:w.x - 6, y:-30, w:12, h:26, vx:0, vy:2, grav:0.42, kind:'icicle'});
     b.warn = b.warn.filter(w => w.t > 0);
-    if(b.state === 'walk' && p2 && --b.jumpCD <= 0 && player.onGround && player.y + player.h <= FLOOR - 60){
-      const pc = player.x + player.w / 2, pl = platforms.find(q => !q.solid && !q.move && pc > q.x && pc < q.x + q.w && Math.abs(player.y + player.h - q.y) < 4);
-      if(pl){ b.state = 'jump'; b.lt = 0; b.lx0 = b.x; b.ly0 = b.y; b.lx1 = pl.x + pl.w / 2 - b.w / 2; b.ly1 = pl.y - b.h; b.ldown = false; SFX.warn(); popup(b.x + b.w / 2, b.y - 10, 'Il saute !', '#bfe6ff'); }
+    // phase 2 : XELIAX reste sur une plateforme ? le Yéti vient l'y chercher (toujours annoncé par l'accroupi et l'ombre)
+    // (jamais juste après une boule de neige : on ne doit pas avoir à fuir l'ombre droit dans une boule)
+    b.snowT = (b.snowT || 0) + 1;
+    if(b.state === 'walk' && p2 && --b.jumpCD <= 0 && b.snowT > 45 && player.onGround && player.y + player.h <= FLOOR - 60){
+      const pc = player.x + player.w / 2, pl = yetiPerches(b).find(q => pc > q.x && pc < q.x + q.w && Math.abs(player.y + player.h - q.y) < 4);
+      if(pl){ yetiHop(b, pl); popup(b.x + b.w / 2, b.y - 10, 'Il saute !', '#bfe6ff'); }
     }
-    if(b.state === 'jump'){
-      b.lt++;
-      const k = Math.min(1, b.lt / 46);
-      b.x = lerp(b.lx0, b.lx1, k); b.y = lerp(b.ly0, b.ly1, k) - Math.sin(k * Math.PI) * 110;
+    if(b.state === 'crouch'){
+      // la préparation : il s'accroupit, l'ombre est déjà là où il va retomber
       b.face = Math.sign(b.lx1 - b.lx0) || b.face;
-      if(k >= 1){
-        addShake(7); SFX.thud(); dust(b.x + b.w / 2, b.y + b.h, 10);
-        if(b.ldown){ b.state = 'walk'; b.stT = 90; b.jumpCD = 280; }
-        else { b.state = 'perch'; b.stT = 75; b.fireT = 20; }
-      }
+      if(b.stT % 6 === 0) burst(b.x + b.w / 2, b.y + b.h - 2, 2, '#e8f8ff', 1.2, 14, 0.05, 2.4, 'puff');
+      if(--b.stT <= 0){ b.state = 'jump'; b.lt = 0; b.lx0 = b.x; b.ly0 = b.y; SFX.bossFlee(); dust(b.x + b.w / 2, b.y + b.h, 6); }
+    } else if(b.state === 'jump'){
+      b.lt++;
+      const k = Math.min(1, b.lt / YETI_FLY);
+      b.x = lerp(b.lx0, b.lx1, k); b.y = lerp(b.ly0, b.ly1, k) - Math.sin(k * Math.PI) * YETI_ARC;
+      b.face = Math.sign(b.lx1 - b.lx0) || b.face;
+      if(k >= 1) yetiLand(b);
     } else if(b.state === 'perch'){
+      // en haut : il bombarde XELIAX de boules de neige (casse-lui les boucliers au tir pendant ce temps)
       b.face = Math.sign(player.x + player.w / 2 - (b.x + b.w / 2)) || b.face;
       if(--b.fireT <= 0){
-        b.fireT = 28;
+        b.fireT = p2 ? 30 : 40;
         const cx = b.x + b.w / 2, cy = b.y + 10, dx = player.x + player.w / 2 - cx;
         bullets.push({x:cx - 7, y:cy - 7, w:14, h:14, vx:clamp(dx / 45, -5.5, 5.5), vy:-4, grav:0.2, kind:'snow'});
         SFX.bossShot();
       }
       if(--b.stT <= 0){
-        const tx = b.x + b.w / 2 < W / 2 ? W - 140 - b.w : 140;
-        b.state = 'jump'; b.lt = 0; b.lx0 = b.x; b.ly0 = b.y; b.lx1 = tx; b.ly1 = FLOOR - b.h; b.ldown = true;
+        // phase 2 : une fois sur deux, il bondit directement sur une autre plateforme (une seule fois de suite)
+        const next = p2 && !b.chained && Math.random() < 0.5 ? yetiPickPerch(b, b.lpl) : null;
+        if(next){ b.chained = true; yetiHop(b, next); }
+        else { b.chained = false; yetiHop(b, null, yetiFloorSpot(b)); }
       }
     }
     if(b.state === 'walk'){
       const dir = Math.sign(player.x + player.w / 2 - (b.x + b.w / 2)) || b.face;
       b.face = dir;
       b.x = clamp(b.x + dir * (p2 ? 1.3 : 0.9), 32, W - 32 - b.w);
-      if(--b.fireT <= 0){
-        b.fireT = p2 ? 75 : 105;
+      // pas de boule de neige dans les 45 dernières images de la marche (le saut ou la charge arrive)
+      if(--b.fireT <= 0 && b.stT > 45){
+        b.fireT = p2 ? 75 : 105; b.snowT = 0;
         const cx = b.x + b.w / 2, cy = b.y + 10, dx = player.x + player.w / 2 - cx;
         bullets.push({x:cx - 7, y:cy - 7, w:14, h:14, vx:clamp(dx / 55, -5.5, 5.5), vy:-6, grav:0.2, kind:'snow'});
         SFX.bossShot();
       }
-      if(--b.stT <= 0){ b.state = 'roar'; b.stT = 46; SFX.warn(); }
+      if(--b.stT <= 0){
+        // il alterne : une charge contre le mur, puis un saut sur une plateforme, puis une charge…
+        const q = b.hopNext ? yetiPickPerch(b) : null;
+        if(q){ b.hopNext = false; yetiHop(b, q); }
+        else { b.hopNext = true; b.state = 'roar'; b.stT = 46; SFX.warn(); }
+      }
     } else if(b.state === 'roar'){
       b.face = Math.sign(player.x + player.w / 2 - (b.x + b.w / 2)) || b.face;
       if(--b.stT <= 0){ b.state = 'charge'; b.cdir = b.face; SFX.bossFlee(); addShake(4); }
@@ -148,7 +210,8 @@ function updateS2Boss(b){
         if(p2) for(let i = 0; i < 4; i++) b.warn.push({x:60 + Math.random() * (W - 120), t:30 + i * 14});
       }
     } else if(b.state === 'dizzy'){
-      if(--b.stT <= 0){ b.state = 'walk'; b.stT = p2 ? 130 : 190; b.fireT = 50; }
+      // v63 : moins d'attente après l'étourdissement (le saut sur une plateforme suit)
+      if(--b.stT <= 0){ b.state = 'walk'; b.stT = p2 ? 50 : 60; b.fireT = 50; }
     }
     return;
   }
@@ -338,7 +401,7 @@ function magpieShot(b, n){
 function bossHitReact(b){
   if(!b.alive || cine || b.dying) return;
   if(b.mode === 'gecko'){ b.state = b.state === 'stun' ? 'climb' : 'crawl'; b.stT = 90; b.fireT = 60; }
-  if(b.mode === 'yeti'){ b.state = 'walk'; b.stT = 170; b.fireT = 70; b.shL = b.shR = YETI_SHIELD; b.y = FLOOR - b.h; }
+  if(b.mode === 'yeti'){ yetiGround(b, 100, 60); b.shL = b.shR = YETI_SHIELD; }   // v63 : il repart plus vite (son saut sur une plateforme suit)
   if(b.mode === 'magpie'){ b.state = 'rise'; b.nestT = 50; }   // ...then she shakes the nest
 }
 
@@ -519,12 +582,16 @@ function drawYeti(b){
   const p2 = b.phase === 2, hit = b.hitT > 0 || (b.inv > 0 && Math.floor(b.inv / 4) % 2 === 0);
   const fur = hit ? '#ffffff' : '#eef6ff', shadeC = '#a8c4e6', face = p2 ? '#7a8ad8' : '#6aa6e0';
   const charging = b.state === 'charge', roar = b.state === 'roar', dizzy = b.state === 'dizzy';
+  const crouch = b.state === 'crouch', flying = b.state === 'jump';
   ctx.save(); ctx.translate(cx, base);
+  // v63 : accroupi avant de sauter (il s'écrase), étiré en montant, tassé en retombant
+  if(crouch){ const q = 1 - b.stT / (b.crouchMax || 30); ctx.translate((Math.random() - 0.5) * 2 * q, 0); ctx.scale(1 + 0.16 * q, 1 - 0.24 * q); }
+  else if(flying){ const q = b.lt / YETI_FLY; ctx.scale(q < 0.5 ? 0.88 : 1.06, q < 0.5 ? 1.14 : 0.94); }
   ctx.scale(b.face || 1, 1);
   if(charging) ctx.rotate(0.18);
   if(roar) ctx.translate((Math.random() - 0.5) * 3, 0);
   const step = b.state === 'walk' ? Math.sin(b.t * 0.15) : charging ? Math.sin(b.t * 0.6) : 0;
-  ctx.fillStyle = 'rgba(0,0,0,0.2)'; ctx.beginPath(); ctx.ellipse(0, 0, 30, 5, 0, 0, TAU); ctx.fill();
+  if(!flying){ ctx.fillStyle = 'rgba(0,0,0,0.2)'; ctx.beginPath(); ctx.ellipse(0, 0, 30, 5, 0, 0, TAU); ctx.fill(); }   // en vol : l'ombre est sur la zone d'arrivée
   // feet
   ctx.fillStyle = shadeC;
   for(const s of [-1, 1]){ ctx.beginPath(); ctx.ellipse(s * 12 + step * s * 3, -4, 10, 6, 0, 0, TAU); ctx.fill(); }
@@ -542,7 +609,7 @@ function drawYeti(b){
   ctx.strokeStyle = 'rgba(90,130,180,0.45)'; ctx.lineWidth = 1.2;
   for(let i = 0; i < 7; i++){ const tx = -18 + i * 6, ty = -18 - (i % 3) * 9; ctx.beginPath(); ctx.moveTo(tx, ty); ctx.lineTo(tx + 2, ty + 5); ctx.stroke(); }
   // arms
-  const armA = charging ? -0.9 : roar ? -2.2 : 0.3 + step * 0.2;
+  const armA = charging ? -0.9 : roar || flying ? -2.2 : crouch ? 0.9 : 0.3 + step * 0.2;
   for(const s of [-1, 1]){
     ctx.save(); ctx.translate(s * 22, -38); ctx.rotate(s > 0 ? -armA : armA * 0.7);
     ctx.fillStyle = fur; ctx.strokeStyle = '#3a5a86'; ctx.lineWidth = 1.8;
