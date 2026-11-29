@@ -239,6 +239,9 @@ function loadRoom(ci, ri){
   signs = (room.signs || []).map(s => ({...s, show:0}));
   npcs = (room.npcs || []).map(n => ({...n, t:Math.random() * 6, blink:0, near:0}));
   nearNpc = null; talk = null; cine = null; fightPop = 0; heartFill = null; camZoom.z = 1;
+  // le tuto d'un boss (bossDemo) laissé ouvert (fenêtre quittée → pause → menu) ne suit pas XELIAX dans une autre salle :
+  // avant, il figeait la partie suivante (step s'arrête tant qu'il est ouvert) et le dessin plantait hors d'une salle de boss
+  bossDemo = null;
   // already-collected coins / power-ups stay collected when a room is reloaded after a game over
   coins = (room.coins || []).map(([x, y], i) => ({x, y, id:`c${ci}-${ri}-${i}`, got:collected.has(`c${ci}-${ri}-${i}`), t:Math.random()*6}));
   powerUps = (room.powerUps || [])

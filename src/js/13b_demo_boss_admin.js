@@ -197,7 +197,7 @@ function drawBossDemo(){
   ctx.globalAlpha = Math.min(1, d.t / 8 + (d.i > 0 ? 1 : 0));
   const px = 64, py = 46, pw = W - 128, ph = 268;
   rr(px, py, pw, ph, 18); ctx.fillStyle = 'rgba(24,16,58,0.97)'; ctx.fill(); ctx.strokeStyle = '#ffd54a'; ctx.lineWidth = 2; ctx.stroke();
-  txt('Comment battre ' + (room.boss.name || 'le boss'), W / 2, py + 30, 17, '#ffd54a', 700);
+  txt('Comment battre ' + ((room.boss && room.boss.name) || 'le boss'), W / 2, py + 30, 17, '#ffd54a', 700);
   // ---- the little stage
   ctx.save();
   rr(S.x, S.y, S.w, S.h, 12); ctx.fillStyle = 'rgba(255,255,255,0.07)'; ctx.fill(); ctx.strokeStyle = 'rgba(255,255,255,0.18)'; ctx.lineWidth = 1; ctx.stroke();

@@ -345,6 +345,9 @@ window.addEventListener('keyup', e => {
   if(k === 'j') input.shootHeld = false;
 });
 window.addEventListener('blur', () => { input.left = input.right = input.jumpHeld = input.shootHeld = false; if(state === 'play') setState('pause'); });
+// onglet fermé ou page rechargée en pleine partie : on retient la salle comme avec « pause → menu » (keepResume),
+// sinon tout le chapitre en cours était perdu et il fallait le recommencer depuis la première salle
+window.addEventListener('pagehide', () => { try{ if(['play', 'pause', 'over', 'talk'].includes(state) && fadeDir === 0) keepResume(); }catch(e){} });
 
 // menus : clics de souris, glisser (les cartes, les curseurs, les crédits) et molette ; en jeu, un clic valide un écran par-dessus
 // (v63 : plus de commandes tactiles, le jeu se joue au clavier ou à la manette, voir 13e_manette.js)

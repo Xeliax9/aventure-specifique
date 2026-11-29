@@ -1234,7 +1234,7 @@ function drawLook(act){
   if(foc.desc) txt(foc.desc, 438, 280, 11, '#ffb3e6', 600);
   txt(foc.name, 438, 296, 17, '#ffffff', 700);
   txt(focOpen ? (foc.id === cur.id ? 'La couleur de XELIAX en ce moment' : 'Clique dessus pour la choisir') : skinHint(foc), 438, 314, 11, focOpen ? '#c9c1f0' : '#ffd54a', 500);
-  txt(`🪙 ${Math.round(UIA.bank === null ? save.bank : UIA.bank)} pièces   ·   💎 ${Math.round(UIA.gems === null ? gemCount() : UIA.gems)} gemmes`, 438, 74, 12, '#ffe58a', 700);   // v63 : les compteurs défilent
+  txt(`🪙 ${nb(Math.round(UIA.bank === null ? save.bank : UIA.bank), 'pièce')}   ·   💎 ${nb(Math.round(UIA.gems === null ? gemCount() : UIA.gems), 'gemme')}`, 438, 74, 12, '#ffe58a', 700);   // v63 : les compteurs défilent
   promptLine([{key:'◀'}, {key:'▶'}, {text:'changer de couleur'}, {gap:10}, {key:'Échap'}, {text:'retour'}], 338, '#e0d4ff');
 }
 // page Commandes : chaque action a une touche lettre qu'on peut changer (+ des touches fixes)
@@ -1510,7 +1510,7 @@ function drawPause(){
   const pad = PAD.on, ps = clamp(PAD.sel, 0, rows.length - 1);
   const b = panelBox(320, 108 + rows.length * 25 + (pad ? 22 : 0), CH_ACCENT[chIndex]);
   heading('Pause', W / 2, b.y + 48, 32, '#ffffff');
-  txt(`${chName(chIndex)}, salle ${rIndex + 1}, ${score} points`, W / 2, b.y + 70, 12.5, '#bfb6f0', 500);
+  txt(`${chName(chIndex)}, salle ${rIndex + 1}, ${nb(score, 'point')}`, W / 2, b.y + 70, 12.5, '#bfb6f0', 500);
   pauseBtns = [];
   rows.forEach(([key2, label, act], i) => {
     const ry = b.y + 104 + i * 25;
