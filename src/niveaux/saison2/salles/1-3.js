@@ -27,7 +27,7 @@
   flips:[{x:2010, y:290}, {x:2800, y:0, w:16, h:360, set:1}],
   spikes:[{x:300, y:320, w:260}, {x:2150, y:40, w:310, down:true}],
   enemies:[{on:0, from:60, to:250, speed:1}, {on:5, from:270, to:640, speed:1.1, spiky:true}, {on:15, from:520, to:800, speed:1.3, ceil:true}, {on:19, from:60, to:150, speed:1.2}],
-  bats:[{x:1250, y:110, ax:60, ay:25, speed:0.04}, {x:2620, y:150, ax:90, ay:30, speed:0.04}],
+  bats:[{x:1275, y:110, ax:40, ay:25, speed:0.04}, {x:2620, y:150, ax:90, ay:30, speed:0.04}],
   signs:[
     {x:150, y:320, text:'Les planches tombent… et restent : fais-toi un pont !'},
     {x:640, y:320, text:'Le hérisson pique ! Fais-lui tomber la planche dessus'},

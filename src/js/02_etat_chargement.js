@@ -20,6 +20,7 @@ let frame = 0, shake = 0, fade = 0, fadeDir = 0, pendingAction = null;
 let bannerT = 0, toast = {text:'', t:0, max:1}, respawnT = 0;
 let camX = 0, camY = 0, prevCamX = 0, prevCamY = 0, camFocusY = 0, lookX = 0, viewX = 0, viewY = 0;
 let lavaY = 1e9, lavaDelay = 0, phaseT = 0, launch = null;   // launch: the lava throws XELIAX onto a ledge (final escape)
+let lavaT = 0;                        // v63 : images depuis que la lave monte (pour sa poussée du départ, room.lava.surge)
 let collected = new Set();
 let roomEntry = null;                 // ce qu'on avait en entrant dans la salle (pause : « Recommencer la salle »)
 let exitT = 0, exitKind = null, finaleT = 0;
@@ -226,7 +227,7 @@ function loadRoom(ci, ri){
     move: p.move ? {...p.move, dir:1} : null,
   }));
   (room.walls || []).forEach((w, k) => platforms.push({x:w.x, y:w.y, w:w.w, h:w.h, solid:true, dx:0, dy:0, cT:0, gone:false, rT:0, appear:1,
-    seed:(ci * 1000 + ri * 100 + 60 + k) * 7919, move:null, gate:!!w.hp, hp:w.hp || 0, maxHp:w.hp || 0, flash:0, glass:!!w.glass, slick:!!w.slick, ice:!!w.ice}));
+    seed:(ci * 1000 + ri * 100 + 60 + k) * 7919, move:null, gate:!!w.hp, hp:w.hp || 0, maxHp:w.hp || 0, flash:0, lock:!!w.lock, tink:0, shake:0, glass:!!w.glass, slick:!!w.slick, ice:!!w.ice}));
   // gravity orbs (a point) and gravity lines (a band); 'set' forces a direction instead of toggling
   flips = (room.flips || []).map(f => f.w ? {...f, armed:true, t:0, line:true} : {...f, cx:f.x, cy:f.y, x:f.x - 12, y:f.y - 12, w:24, h:24, armed:true, t:0, line:false});
   solids = platforms.filter(p => p.solid);
@@ -257,7 +258,7 @@ function loadRoom(ci, ri){
   idleReset();
   if(room.armed) canShoot = true;
   lavaY = room.lava ? room.lava.start : 1e9; launch = null;
-  lavaDelay = room.lava ? room.lava.delay : 0;
+  lavaDelay = room.lava ? room.lava.delay : 0; lavaT = 0;
   phaseT = 0;
   gdir = room.startG || 1;
   checkpoint = {x:room.start.x, y:room.start.y, g:gdir};

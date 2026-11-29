@@ -91,6 +91,7 @@ function restartRoom(){
 //  - les pouvoirs et la gemme trouvés dans la salle retournent à leur place ;
 //  - le chrono continue de tourner, et ça ne compte pas comme un « continue ».
 function pauseRestartRoom(){
+  if(finaleT > 0) return;   // v63 : pas de « recommencer » pendant la scène de fin (pause réduite, voir drawPause)
   transition(() => {
     const e = roomEntry, l = lives;
     if(e && e.ci === chIndex && e.ri === rIndex){

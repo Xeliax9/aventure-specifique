@@ -212,9 +212,10 @@ function bgIce(cx, cy, by, th){
     if(hash(k * 19) < 0.4) continue;
     const x = k * step - off + hash(k * 5) * 50, h = 70 + hash(k * 9) * 110, b = H + 20 + by * 0.7;
     const g = ctx.createLinearGradient(x - 14, 0, x + 14, 0);
-    g.addColorStop(0, 'rgba(220,244,255,0.75)'); g.addColorStop(1, 'rgba(120,170,220,0.75)');
-    ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(x - 16, b); ctx.lineTo(x - 3, b - h); ctx.lineTo(x + 2, b - h * 0.96); ctx.lineTo(x + 16, b); ctx.closePath(); ctx.fill();
-    ctx.strokeStyle = 'rgba(255,255,255,0.6)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x - 3, b - h); ctx.lineTo(x - 8, b); ctx.stroke();
+    // v64 : colonnes de glace au sommet coupé en biais, plus transparentes : pointues, elles passaient pour des piques
+    g.addColorStop(0, 'rgba(220,244,255,0.45)'); g.addColorStop(1, 'rgba(120,170,220,0.45)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(x - 16, b); ctx.lineTo(x - 8, b - h); ctx.lineTo(x + 7, b - h * 0.92); ctx.lineTo(x + 16, b); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,0.4)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x - 8, b - h); ctx.lineTo(x - 12, b); ctx.stroke();
   }
 }
 
@@ -501,17 +502,24 @@ function drawNightCard(w, h){
   ctx.restore();
 }
 
-// v63 (vitesse) : une rangée de stalactites ou de stalagmites du fond : bande gardée en image (drawBand)
-function spikesRow(off, baseY, col, step, maxH, dir, seed, f = 0){
-  const sgn = dir === 'down' ? 1 : -1, reach = 15 + maxH + 2;
-  drawBand(`spikes|${col}|${step}|${maxH}|${dir}|${seed}`, f, off, baseY, sgn > 0 ? -3 : -reach, sgn > 0 ? reach : 3, (g, wx0, wx1) => {
+// v64 : rochers du fond de la grotte au bout ARRONDI (round) : avant, leurs pointes ressemblaient à des piques
+// v63 (vitesse) : la rangée est une bande gardée en image (drawBand) ; f = sa parallaxe (off = cx * f)
+function spikesRow(off, baseY, col, step, maxH, dir, seed, round, f = 0){
+  const sgn = dir === 'down' ? 1 : -1, reach = 15 + maxH * 1.1 + 2;
+  drawBand(`spikes|${col}|${step}|${maxH}|${dir}|${seed}|${!!round}`, f, off, baseY, sgn > 0 ? -3 : -reach, sgn > 0 ? reach : 3, (g, wx0, wx1) => {
     g.fillStyle = col;
     g.beginPath();
     for(let k = Math.floor(wx0 / step) - 2; k * step < wx1 + step; k++){
       const x = k * step, h = 15 + hash(k * 13 + seed) * maxH, w = step * (0.55 + hash(k * 7 + seed) * 0.5);
       g.moveTo(x, -2 * sgn);
-      g.quadraticCurveTo(x + w * 0.35, h * 0.5 * sgn, x + w / 2, h * sgn);
-      g.quadraticCurveTo(x + w * 0.65, h * 0.5 * sgn, x + w, -2 * sgn);
+      if(round){
+        g.quadraticCurveTo(x + w * 0.2, h * 0.75 * sgn, x + w * 0.36, h * 0.9 * sgn);
+        g.quadraticCurveTo(x + w / 2, h * 1.08 * sgn, x + w * 0.64, h * 0.9 * sgn);
+        g.quadraticCurveTo(x + w * 0.8, h * 0.75 * sgn, x + w, -2 * sgn);
+      } else {
+        g.quadraticCurveTo(x + w * 0.35, h * 0.5 * sgn, x + w / 2, h * sgn);
+        g.quadraticCurveTo(x + w * 0.65, h * 0.5 * sgn, x + w, -2 * sgn);
+      }
     }
     g.fill();
   }, null);
@@ -540,21 +548,16 @@ function bgCave(cx, by, th){
     gr.addColorStop(0, 'rgba(127,246,230,0.10)'); gr.addColorStop(1, 'rgba(127,246,230,0)');
     ctx.fillStyle = gr; ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x + 50, 0); ctx.lineTo(x + 160, H); ctx.lineTo(x + 70, H); ctx.closePath(); ctx.fill();
   }
-  spikesRow(cx * 0.2, 0, th.far, 46, 70, 'down', 3, 0.2);
-  spikesRow(cx * 0.2, H + by, th.far, 40, 60, 'up', 5, 0.2);
-  const off = cx * 0.32, step = 150, first = Math.floor(off / step) - 1;
-  for(let k = first; k < first + W / step + 3; k++){
-    if(hash(k * 41) < 0.35) continue;
-    const x = k * step + hash(k * 9) * 60 - off;
-    // v63 : les cristaux du fond restent au loin (plus petits, plus pâles, posés sur les rochers lointains) :
-    // avant, ils montaient jusqu'au sol de la salle et semblaient pousser entre les piques
-    crystalCluster(x, H - 50 + by * 0.6, 0.6 + hash(k * 3) * 0.45, th.crystal[Math.floor(hash(k * 5) * 3)], 0.5);
-  }
+  // v64 : « des pics dans le vide » : les cônes du fond et les cristaux pâles flottaient juste au-dessus des piques
+  // de la salle et passaient pour des pièges. Le sol du fond est maintenant fait de rochers bas, arrondis et sombres,
+  // posés tout en bas de l'écran, et les cristaux pâles du fond sont retirés.
+  spikesRow(cx * 0.2, 0, th.far, 46, 70, 'down', 3, true, 0.2);
+  spikesRow(cx * 0.2, H + by + 22, shade(th.far, -0.25), 54, 26, 'up', 5, true, 0.2);
   // un voile sombre entre le fond et la salle (profondeur)
   const fog = ctx.createLinearGradient(0, H * 0.45, 0, H);
   fog.addColorStop(0, 'rgba(8,24,32,0)'); fog.addColorStop(1, 'rgba(8,24,32,0.35)');
   ctx.fillStyle = fog; ctx.fillRect(0, H * 0.45, W, H * 0.55);
-  spikesRow(cx * 0.45, 0, th.mid, 64, 46, 'down', 9, 0.45);
+  spikesRow(cx * 0.45, 0, th.mid, 64, 46, 'down', 9, true, 0.45);
 }
 
 function towersLayer(off, base, col, scale, seed, windows){
@@ -1052,10 +1055,23 @@ function drawCrumble(p, x, y, w, h){
   for(let i = 0; i < 4; i++){ ctx.beginPath(); ctx.arc(x + 6 + hash(p.seed + i * 11) * (w - 12), y + 4 + hash(p.seed + i * 13) * (h - 7), 1.1, 0, TAU); ctx.fill(); }
   const k = p.cT > 0 ? Math.min(1, p.cT / 40) : 0;
   ctx.strokeStyle = '#5e3a1c'; ctx.lineWidth = 1.2 + k * 1.2;
+  // v63 : les deux fêlures dessinaient « > < » (on y voyait des flèches) : une vraie fissure en zigzag sur toute la largeur,
+  // avec une branche, et des miettes qui tombent dessous en continu : on lit « fragile, ça va céder »
   ctx.beginPath();
-  ctx.moveTo(x + w * 0.32, y); ctx.lineTo(x + w * 0.4, y + h * 0.55); ctx.lineTo(x + w * 0.3, y + h);
-  ctx.moveTo(x + w * 0.7, y); ctx.lineTo(x + w * 0.6, y + h * 0.6); ctx.lineTo(x + w * 0.72, y + h);
+  ctx.moveTo(x + 3, y + h * 0.45); ctx.lineTo(x + w * 0.22, y + h * 0.3); ctx.lineTo(x + w * 0.38, y + h * 0.7);
+  ctx.lineTo(x + w * 0.55, y + h * 0.35); ctx.lineTo(x + w * 0.72, y + h * 0.65); ctx.lineTo(x + w - 3, y + h * 0.4);
+  ctx.moveTo(x + w * 0.38, y + h * 0.7); ctx.lineTo(x + w * 0.42, y + h);
+  ctx.moveTo(x + w * 0.72, y + h * 0.65); ctx.lineTo(x + w * 0.68, y);
   ctx.stroke();
+  // les miettes : deux petits cailloux qui se détachent et tombent, chacun à son rythme
+  ctx.fillStyle = '#b8844f';
+  for(let i = 0; i < 2; i++){
+    const per = 70 + i * 23, t = (frame + p.seed * (i + 1)) % per, k = t / per;
+    if(k > 0.55) continue;
+    const fx = x + w * (i ? 0.66 : 0.3), fy = y + h + 1 + k * k * 40;
+    ctx.globalAlpha = 1 - k / 0.55; ctx.fillRect(fx, fy, 2.4, 2.4);
+  }
+  ctx.globalAlpha = 1;
   if(k > 0){ ctx.fillStyle = `rgba(255,240,200,${0.25 * k})`; rr(x, y, w, h, 5); ctx.fill(); }
 }
 
@@ -1237,6 +1253,8 @@ function drawGate(p, x, y, w, h){
     ctx.stroke();
   }
   ctx.restore();
+  // v63 : la porte au cadenas : chaînes et cadenas à la place de la cible (05e_cadenas.js)
+  if(p.lock){ drawLock(p, x, y, w, h); return; }
   // a target mark so it reads as "shoot me"
   const pulse = 0.5 + 0.5 * Math.sin(frame * 0.12);
   ctx.strokeStyle = `rgba(255,214,90,${0.45 + 0.4 * pulse})`; ctx.lineWidth = 1.5;

@@ -201,6 +201,7 @@ const DIE_FX = {slime:['#b45be3', 'goo'], swoop:['#8da2ff', 'crumb'], gecko:['#5
 // XELIAX sur sa corniche (startEscape → startLaunch) et la fuite commence. XELIAX ne bouge pas pendant ce temps.
 // Mort pendant la fuite : on reprend à son cri (restartPhase, phase 'escape') : la scène rejoue, puis la fuite (v61).
 const ASCENT_OUTRO = 200, OUTRO_ZOOM = 1.8;
+const ASCENT_LAVA = 112;   // image de la scène où il lève les bras : la lave se met à monter (et la musique de fuite démarre, v63)
 const ASCENT_SHOUT = 'Nonnnn, tu vas le payerrr !!';
 const camZoom = {z:1, fx:0, fy:0};
 const bossOutro = () => !!(boss && boss.dying && boss.mode === 'ascent');
@@ -213,12 +214,12 @@ function updateAscentOutro(b, k){
   b.x += Math.sin(k * 0.9) * (k > 30 && k < 120 ? 0.6 : 0);   // il tremble de rage
   if(k === 34){ b.shout = 1; SFX.bossFlee(); addShake(5); }
   if(b.shout) b.shout++;
-  if(k > 34 && k < 112 && k % 9 === 0) tone(140 + (k % 18) * 6, 0.12, 'sawtooth', 0.03, 90);   // il gronde
-  if(k === 112){ b.shout = 0; SFX.thud(); addShake(12); ring(cx, cy, '#ff8a3c', 8, 110, 32); burst(cx, cy, 26, '#ff6a3c', 5, 45); }
+  if(k > 34 && k < ASCENT_LAVA && k % 9 === 0) tone(140 + (k % 18) * 6, 0.12, 'sawtooth', 0.03, 90);   // il gronde
+  if(k === ASCENT_LAVA){ b.shout = 0; SFX.thud(); addShake(12); ring(cx, cy, '#ff8a3c', 8, 110, 32); burst(cx, cy, 26, '#ff6a3c', 5, 45); }
   // les bras levés : la lave du sol se met à monter (assez peu pour ne toucher personne sur les corniches)
-  if(k >= 112 && room.hotFloor){
+  if(k >= ASCENT_LAVA && room.hotFloor){
     const base = room.hotFloor.y + 4;
-    if(k === 112) lavaY = Math.min(lavaY, base);
+    if(k === ASCENT_LAVA) lavaY = Math.min(lavaY, base);
     lavaY = Math.max(base - 30, lavaY - 0.4);
     if(k % 3 === 0) particles.push({x:Math.random() * W, y:lavaY - 2, vx:(Math.random() - 0.5) * 0.6, vy:-1.2 - Math.random() * 1.5, life:34, max:34, color:Math.random() < 0.5 ? '#ffb347' : '#ff5a2a', grav:0.02, size:3, type:'dot'});
     if(k % 20 === 0) tone(70, 0.3, 'sawtooth', 0.035, 50);
@@ -345,7 +346,7 @@ function enterPhase3(announce){
 // final boss beaten at the bottom of the shaft: barrier drops, lava rises, key waits at the top
 function startEscape(announce){
   key = {x:room.keySpot.x - 17, y:room.keySpot.y - 8, w:34, h:16, got:false, kind:room.finale ? 'ficelle' : 'key'};
-  lavaDelay = room.lava.delay;
+  lavaDelay = room.lava.delay; lavaT = 0;
   if(room.launchTo) startLaunch();
   if(announce){
     sparkle(room.keySpot.x, room.keySpot.y, 14, '#ffe066');

@@ -1,0 +1,58 @@
+VERSION 63 (v0.9.63) — Manette, musique, menus animés et grand nettoyage
+
+Jouer
+- Manette (Xbox, PlayStation, autres) : en jeu et dans tous les menus. A / Croix = sauter, X / Carré = tirer
+  (garder = super tir), B / Rond = dash, Start = pause. Les touches affichées deviennent les boutons de la manette.
+  Brancher une manette affiche « Manette connectée » ; la débrancher en pleine partie met le jeu en pause.
+- Plus de jeu sur téléphone ni tablette : un écran explique que le jeu se joue sur ordinateur, au clavier ou à la
+  manette, avec l'adresse du site et un bouton « Copier le lien ».
+- Dash en diagonale : garder ▲ (ou ▼) en dashant fait partir XELIAX en biais. Espace seul donne toujours le dash droit.
+  La vitre de 4-1 (saison 2) est plus haute pour qu'on ne passe pas par-dessus.
+- Le contre-la-montre de la saison 2 est retiré.
+
+Son
+- Bruitages refaits : plus riches, sans clics, un peu différents à chaque fois.
+- Nouveau : de la musique ! 16 thèmes (menu, chaque monde, chaque boss, résultats).
+- Nouvel interrupteur « Musique » dans Paramètres > Son.
+- Fuite finale de la saison 1 : au moment où la lave se met à monter, un grand coup puis une musique de fuite plus
+  rapide.
+
+Menus
+- Animations : pages qui glissent, boutons qui rebondissent, lignes qui arrivent l'une après l'autre, XELIAX qui
+  saute sur l'accueil, pétales, compteurs de pièces qui défilent, cadenas qui tremble, cartes de chapitres qui
+  se penchent. « Animations réduites » les coupe.
+- Écran de fin de chapitre : deux étoiles (chapitre fini, toutes les pièces).
+- Pause : la ligne sous la souris ne tremble plus.
+- Bonus secret : « 1 défi » au lieu de « 2 défis ».
+
+Décors
+- Toutes les textures retouchées : plateformes, murs, lave, pièces, piques ; montagnes enneigées au fond de la prairie.
+- Le reflet qui dépassait des arbres est corrigé.
+- Les cristaux ne se posent plus sur les piques ni dans la pierre.
+- Grotte et Glacier : plus rien au fond qui ressemble à des piques flottant dans le vide.
+
+Niveaux
+- Beaucoup moins de drapeaux (en général 1 ou 2 par salle).
+- Saison 1, 2-3 : la petite plateforme inutile est retirée.
+- Saison 1 : les gemmes de 3-4 et 4-2 sont maintenant vraiment atteignables (un peu plus basses ; en 4-2, la porte en
+  bois casse en un seul tir).
+- Saison 1, 4-1 : on apprend le tir chargé. Un tir normal ouvre une porte en bois ; ensuite, un cadenas doré renvoie
+  les tirs normaux et montre « Garde » + la touche de tir ; seul le super tir le casse. Un anneau autour de XELIAX
+  montre la charge.
+- Les pierres fragiles ont une vraie fissure en zigzag (on les prenait pour des flèches « > < »).
+- Cinq chauves-souris ne passent plus à travers les murs.
+
+Boss
+- Roi Gluant : il crache de la gelée sur XELIAX au début du combat et englue son double saut (un seul saut pendant
+  le combat). Le double saut se décolle après la victoire.
+- Fuite du Seigneur Pourpre : la lave part tout de suite et monte vite au début, puis reprend sa vitesse normale.
+
+Fin de la saison 1
+- Le carton « À suivre… Saison 2 » est refait : ciel étoilé, lune détaillée, lac de lave, XELIAX sur son rocher,
+  la pie qui passe devant la lune, titre doré animé.
+- Pendant la scène de fin, la pause ne propose plus que « Reprendre » et « Couper le son ».
+
+Corrections
+- Le jeu pouvait se figer complètement : quitter un combat de boss pendant son tutoriel, puis lancer un autre chapitre.
+- Fermer l'onglet en pleine partie garde maintenant la progression du chapitre.
+- Plus de « 0 points » ni de « 1 pièces ».

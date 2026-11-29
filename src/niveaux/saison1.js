@@ -126,8 +126,8 @@ const CHAPTERS = [
           {on:0, from:1262, to:1388, speed:1.4},
           {on:0, from:1735, to:1840, speed:1.1},
         ],
-        bats:[{x:1095, y:170, ax:80, ay:25, speed:0.035}, {x:1560, y:175, ax:90, ay:25, speed:0.04}], signs:[{x:120, y:340, text:'Attention aux pointes !'}],
         checkpoints:[{x:1262, y:340}],
+        bats:[{x:1095, y:170, ax:80, ay:25, speed:0.035}, {x:1560, y:175, ax:76, ay:25, speed:0.04}], signs:[{x:120, y:340, text:'Attention aux pointes !'}],
         npcs:[{who:'gaston', x:186, y:340}],
         powerUps:[{x:1832, y:-26, type:'gem'}],   // v60 : sur le toit du rocher qui pend du plafond (hors écran) ; seuls indices : la pierre fissurée et les 2 pièces qui montent vers la droite
         coins:[[150, 312], [290, 280], [400, 312], [520, 280], [610, 232], [740, 280], [1000, 280], [1095, 220], [1200, 280], [1450, 280], [1530, 232], [1660, 280], [1810, 312], [1693, 112], [1730, 44]],
@@ -338,9 +338,15 @@ const CHAPTERS = [
           {x:990, y:285, w:70},
           {x:1290, y:262, w:60},
         ],
+        // v63 : on apprend le tir en deux temps, au calme avant la lave :
+        //   1. une porte en bois qu'un seul tir ouvre (x 294) ;
+        //   2. derrière, une porte au cadenas (x 494) : un tir normal rebondit (« tink » + bulle « garde la touche »),
+        //      seul un super tir (touche de tir gardée) la casse (05e_cadenas.js)
         walls:[
+          {x:290, y:-200, w:40, h:400},
+          {x:294, y:200, w:32, h:140, hp:1},
           {x:490, y:-200, w:40, h:400},
-          {x:494, y:200, w:32, h:140, hp:3},
+          {x:494, y:200, w:32, h:140, hp:1, lock:true},
           {x:1380, y:180, w:80, h:180},
           {x:1690, y:-200, w:40, h:390},
           {x:1694, y:190, w:32, h:150, hp:4},
@@ -410,7 +416,8 @@ const CHAPTERS = [
         name:'L\'Ascension',
         label:'Boss, phase 2',
         height:1100, sky:['#1a0505', '#4a120c'], deco:'ascent', tint:'#2a0a08', armed:true, shootUp:true, finale:true,
-        lava:{start:1150, speed:1.35, min:160, delay:20},
+        // v63 : plus de calme au départ (delay 20 → 0) : la lave part à 3,4 px/image et retombe à 1,35 en ~1 s
+        lava:{start:1150, speed:1.35, min:160, delay:0, surge:3.4, surgeT:24},
         barrierY:770,
         hotFloor:{y:1080, x0:0, x1:640, lava:true},
         launchTo:{x:365, y:805},

@@ -19,7 +19,7 @@
   ],
   spikes:[{x:900, y:440, w:130}, {x:1330, y:250, h:110, side:'right'}, {x:1560, y:440, w:50}],
   enemies:[{on:2, from:120, to:300, speed:1.1}, {on:5, from:60, to:260, speed:1.3}, {on:7, from:300, to:360, speed:1.2}],
-  bats:[{x:990, y:330, ax:30, ay:40, speed:0.04}, {x:1500, y:330, ax:60, ay:30, speed:0.04}],
+  bats:[{x:965, y:330, ax:25, ay:40, speed:0.04}, {x:1500, y:330, ax:60, ay:30, speed:0.04}],
   signs:[
     {x:330, y:440, text:'Pousse contre un mur pour glisser, passe sous le pilier, puis saute de mur en mur !'},
     {x:1280, y:160, text:'Laisse-toi glisser sur le bon mur'},

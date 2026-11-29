@@ -123,7 +123,7 @@
           {on:15, from:520, to:800, speed:1.3, ceil:true},
           {on:19, from:60, to:150, speed:1.2},
         ],
-        bats:[{x:1250, y:110, ax:60, ay:25, speed:0.04}, {x:2620, y:150, ax:90, ay:30, speed:0.04}],
+        bats:[{x:1275, y:110, ax:40, ay:25, speed:0.04}, {x:2620, y:150, ax:90, ay:30, speed:0.04}],
         signs:[
           {x:150, y:320, text:'Les planches tombent… et restent : fais-toi un pont !'},
           {x:640, y:320, text:'Le hérisson pique ! Fais-lui tomber la planche dessus'},
@@ -289,7 +289,7 @@
           {on:5, from:60, to:260, speed:1.3},
           {on:7, from:300, to:360, speed:1.2},
         ],
-        bats:[{x:990, y:330, ax:30, ay:40, speed:0.04}, {x:1500, y:330, ax:60, ay:30, speed:0.04}], signs:[{x:330, y:440, text:'Pousse contre un mur pour glisser, passe sous le pilier, puis saute de mur en mur !'}, {x:1280, y:160, text:'Laisse-toi glisser sur le bon mur'}],
+        bats:[{x:965, y:330, ax:25, ay:40, speed:0.04}, {x:1500, y:330, ax:60, ay:30, speed:0.04}], signs:[{x:330, y:440, text:'Pousse contre un mur pour glisser, passe sous le pilier, puis saute de mur en mur !'}, {x:1280, y:160, text:'Laisse-toi glisser sur le bon mur'}],
         powerUps:[{x:800, y:246, type:'life'}],
         checkpoints:[{x:620, y:280}, {x:1460, y:440}],
         npcs:[{who:'gaston2', x:130, y:440, gives:'wall'}],
@@ -330,7 +330,7 @@
           {on:4, from:60, to:260, speed:1.3},
           {on:7, from:40, to:200, speed:1.3},
         ],
-        bats:[{x:1330, y:160, ax:60, ay:30, speed:0.04}, {x:1620, y:330, ax:50, ay:40, speed:0.045}],
+        bats:[{x:1330, y:160, ax:60, ay:30, speed:0.04}, {x:1643, y:330, ax:22, ay:40, speed:0.045}],
         signs:[
           {x:200, y:200, text:'Des piques sur les murs : change de côté en glissant'},
           {x:740, y:560, text:'Une cheminée sous le feu : attends le bon moment'},
@@ -620,7 +620,7 @@
           {on:6, from:310, to:400, speed:1.1},
         ],
         bats:[
-          {x:870, y:250, ax:30, ay:60, speed:0.04},
+          {x:860, y:250, ax:4, ay:60, speed:0.04},
           {x:1450, y:250, ax:120, ay:30, speed:0.04},
           {x:2050, y:200, ax:60, ay:40, speed:0.045},
         ],
