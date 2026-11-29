@@ -226,7 +226,7 @@ function loadRoom(ci, ri){
     move: p.move ? {...p.move, dir:1} : null,
   }));
   (room.walls || []).forEach((w, k) => platforms.push({x:w.x, y:w.y, w:w.w, h:w.h, solid:true, dx:0, dy:0, cT:0, gone:false, rT:0, appear:1,
-    seed:(ci * 1000 + ri * 100 + 60 + k) * 7919, move:null, gate:!!w.hp, hp:w.hp || 0, maxHp:w.hp || 0, flash:0, glass:!!w.glass, slick:!!w.slick, ice:!!w.ice}));
+    seed:(ci * 1000 + ri * 100 + 60 + k) * 7919, move:null, gate:!!w.hp, hp:w.hp || 0, maxHp:w.hp || 0, flash:0, lock:!!w.lock, tink:0, shake:0, glass:!!w.glass, slick:!!w.slick, ice:!!w.ice}));
   // gravity orbs (a point) and gravity lines (a band); 'set' forces a direction instead of toggling
   flips = (room.flips || []).map(f => f.w ? {...f, armed:true, t:0, line:true} : {...f, cx:f.x, cy:f.y, x:f.x - 12, y:f.y - 12, w:24, h:24, armed:true, t:0, line:false});
   solids = platforms.filter(p => p.solid);

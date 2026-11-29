@@ -434,12 +434,13 @@ function drawWorld(){
   for(const b of bullets) drawBullet(b);
   drawSrGhost();
   drawPlayer();
+  drawChargeRing();   // v63 : l'anneau du super tir qui se remplit (05e_cadenas.js)
   drawSteal();
   if(room.lava) drawRisingLava();
   if(barrierOn()) drawBarrier();
   drawParticles();
   drawPopups();
-  if(state === 'play'){ for(const s of signs) drawSignBubble(s); for(const n of npcs) drawNpcPrompt(n); }
+  if(state === 'play'){ for(const s of signs) drawSignBubble(s); for(const n of npcs) drawNpcPrompt(n); drawLockHints(); }
   drawIdleBubble();
   drawBossShout();   // v55 : « Nonnnn, tu vas le payerrr !! »
   PL_M = null;

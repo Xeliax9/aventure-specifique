@@ -661,7 +661,9 @@ function drawMagpie(b){
 
 // a wooden gate takes a few shots, then bursts into planks
 function hitGate(g, s){
-  g.hp--; g.flash = 8;
+  if(g.lock && !s.big){ lockTink(g, s); return; }   // v63 : le cadenas ne cède qu'à un super tir (05e_cadenas.js)
+  if(g.lock) lockBreak(g);
+  g.hp -= s.big ? 3 : 1; g.flash = 8;   // v63 : un super tir compte pour 3, comme sur les tourelles
   SFX.stomp(); addShake(2);
   crumbs(s.x + s.w / 2, s.y + s.h / 2, 4, '#c9874a');
   if(g.hp > 0) return;

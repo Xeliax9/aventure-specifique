@@ -338,9 +338,15 @@ const CHAPTERS = [
           {x:990, y:285, w:70},
           {x:1290, y:262, w:60},
         ],
+        // v63 : on apprend le tir en deux temps, au calme avant la lave :
+        //   1. une porte en bois qu'un seul tir ouvre (x 294) ;
+        //   2. derrière, une porte au cadenas (x 494) : un tir normal rebondit (« tink » + bulle « garde la touche »),
+        //      seul un super tir (touche de tir gardée) la casse (05e_cadenas.js)
         walls:[
+          {x:290, y:-200, w:40, h:400},
+          {x:294, y:200, w:32, h:140, hp:1},
           {x:490, y:-200, w:40, h:400},
-          {x:494, y:200, w:32, h:140, hp:3},
+          {x:494, y:200, w:32, h:140, hp:1, lock:true},
           {x:1380, y:180, w:80, h:180},
           {x:1690, y:-200, w:40, h:390},
           {x:1694, y:190, w:32, h:150, hp:4},
