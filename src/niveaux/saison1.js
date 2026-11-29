@@ -453,7 +453,7 @@ const CHAPTERS = [
     ],
   },
   {
-    name:'Les Étoiles', color:'#ffd54a', sky:['#070b26', '#2a1f5c'], deco:'night', tint:'#14103a', bonus:true, parTime:100000, grants:{dj:true, shoot:true},
+    name:'Les Étoiles', color:'#ffd54a', sky:['#070b26', '#2a1f5c'], deco:'night', tint:'#14103a', bonus:true, parTime:70000, grants:{dj:true, shoot:true},
     rooms:[
       {
         name:'La Course des Étoiles',
