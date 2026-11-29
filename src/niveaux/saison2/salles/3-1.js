@@ -12,7 +12,9 @@
     {x:1260, y:40, w:40, h:340, solid:true},
     {x:1600, y:120, w:40, h:440, solid:true},
     {x:1640, y:120, w:280, h:40, solid:true},
-    {x:150, y:-200, w:420, h:396, solid:true},   // gemme : le grenier au-dessus du couloir de départ (tunnel bas sous ce bloc, puis saut de mur sur sa face gauche)
+    {x:150, y:-200, w:400, h:396, solid:true},   // gemme : le grenier au-dessus du couloir de départ (tunnel bas sous ce bloc, puis saut de mur sur sa face gauche)
+    {x:550, y:-200, w:20, h:396, solid:true, slick:true},   // v63 : face droite du bloc en glace glissante : on ne grimpe plus par là jusqu'au-dessus de l'écran
+    {x:0, y:-80, w:150, h:40, solid:true},   // v63 : toit du grenier, au-dessus de la gemme : on ne grimpe plus la face gauche jusqu'au sommet du bloc
   ],
   walls:[{x:400, y:280, w:30, h:240, glass:true}, {x:1200, y:440, w:30, h:80, glass:true}, {x:440, y:196, w:24, h:44, glass:true}, {x:290, y:196, w:24, h:44, glass:true}],
   spikes:[{x:960, y:440, w:400, down:true}, {x:150, y:196, w:420, down:true}],
