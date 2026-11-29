@@ -3,7 +3,7 @@
   width:800, height:1440,
   start:{x:60, y:1360},
   platforms:[
-    {x:0, y:0, w:40, h:1440, solid:true},
+    {x:0, y:520, w:40, h:920, solid:true},   // mur de gauche (bas) : la cheminée
     {x:760, y:0, w:40, h:1440, solid:true},
     {x:40, y:1400, w:720, h:40, solid:true},
     {x:656, y:1000, w:24, h:320, solid:true, hang:true},   // v62 : cheminée de 80 px avec le mur de droite
@@ -14,6 +14,8 @@
     {x:260, y:520, w:300, h:24, solid:true},
     {x:400, y:240, w:360, h:24, solid:true},
     {x:40, y:0, w:720, h:40, solid:true},
+    {x:0, y:0, w:40, h:520, solid:true, slick:true},   // v63 : haut du mur de gauche glissant (on ne s'y accroche pas) : sinon, en remontant
+                                                       // ce seul mur (saut de mur + dash en diagonale), on montait au plafond sans l'orbe
   ],
   walls:[{x:300, y:1280, w:30, h:120, glass:true}],
   flips:[{x:600, y:440}],

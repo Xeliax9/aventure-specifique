@@ -8,12 +8,12 @@
     {x:0, y:440, w:900, h:40, solid:true},
     {x:820, y:60, w:24, h:330, solid:true, hang:true},
     {x:900, y:200, w:300, h:280, solid:true},
-    {x:1200, y:-200, w:620, h:240, solid:true},
+    {x:1200, y:-200, w:620, h:240, solid:true, slick:true},   // v63 : glissant : on ne grimpe plus sa face gauche (saut de mur + dash) pour passer par-dessus le couloir tête en bas
     {x:1760, y:300, w:200, h:180, solid:true},
     {x:2240, y:300, w:160, h:180, solid:true},
     {x:2400, y:400, w:500, h:80, solid:true},
     {x:1280, y:420, w:100, h:60, solid:true},   // gemme : corniche cachée au fond du gouffre, sous le couloir tête en bas (hors du champ de la caméra) ; trop loin du bloc suivant pour servir de raccourci
-    {x:2440, y:-200, w:240, h:480, solid:true},   // rocher au-dessus de la fosse : on ne peut pas sauter par-dessus
+    {x:2440, y:-200, w:240, h:480, solid:true, slick:true},   // rocher au-dessus de la fosse : on ne peut pas sauter par-dessus (v63 : glissant, on ne l'escalade pas non plus)
     {x:2404, y:330, w:138, fall:true},
     {x:2544, y:330, w:138, fall:true},
   ],
