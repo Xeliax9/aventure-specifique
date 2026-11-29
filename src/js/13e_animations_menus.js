@@ -1,0 +1,215 @@
+// =====================================================================
+//  ANIMATIONS DES MENUS (v63) : des couches posées sur les menus existants.
+//  Rien ici ne décide de la navigation : on regarde ce qui vient de changer
+//  (page, sélection, achat, refus…) et on anime le dessin. Une touche agit
+//  toujours tout de suite ; l'animation suit, courte (150 à 400 ms).
+//  Animations réduites (REDUCED) : pas de rebond, pas de cascade, pas de
+//  particules, compteurs posés d'emblée.
+// =====================================================================
+const UIA = {
+  page:null, pageAt:-99,   // page affichée et image où elle est arrivée (pour la cascade des lignes)
+  sel:{},                  // clé → {v, at} : valeur sélectionnée et image du dernier changement
+  hl:{},                   // clé → {y, to, at} : surligneur des listes, qui glisse d'une ligne à l'autre
+  no:{},                   // clé → image du dernier « non » (cadenas qui tremble)
+  bank:null, gems:null,    // compteurs affichés (ils défilent vers la vraie valeur)
+  buyAt:-99,               // achat d'une couleur : l'aperçu fait un tour sur lui-même
+  homeSel:0, heroAt:-99,   // accueil : XELIAX saute un peu quand on change de bouton
+  shakeT:0, nopeAt:-99,    // menu.shakeT qui remonte = un refus (chapitre verrouillé, démo…)
+  deckSel:-1, deckDir:1, deckNope:-99,
+};
+const uiNow = () => frame + ALPHA;
+
+// rebond amorti : 1 au départ, gonfle puis se pose (~0,5 s) ; amp = 0,08 → environ +5 %
+function uiBoing(t, amp = 0.08){
+  if(REDUCED || t < 0 || t >= 40) return 1;
+  return 1 + amp * Math.exp(-t / 7) * Math.sin(t * 0.42);
+}
+// âge (en images) de la valeur sélectionnée sous la clé `key` (le premier appel ne fait pas rebondir)
+function uiSelAge(key, v){
+  let s = UIA.sel[key];
+  if(!s) s = UIA.sel[key] = {v, at:-99};
+  else if(s.v !== v){ s.v = v; s.at = frame; }
+  return uiNow() - s.at;
+}
+// cascade : la ligne j de la page `page` apparaît un peu après la précédente (0 → 1)
+function uiIn(j, page, gap = 2.2, dur = 13){
+  if(REDUCED || page !== menu.page) return 1;
+  return clamp((uiNow() - UIA.pageAt - 1 - j * gap) / dur, 0, 1);
+}
+// même chose pour les écrans pause / résultats, d'après stateT
+function uiInState(j, delay = 4, gap = 3, dur = 12){
+  if(REDUCED) return 1;
+  return clamp((stateT + ALPHA - delay - j * gap) / dur, 0, 1);
+}
+// applique une entrée en cascade : fondu + petit glissement (à placer entre ctx.save() et ctx.restore())
+function uiSlideIn(k, dx = 22, dy = 0){
+  if(k >= 1) return;
+  const e = easeOutCubic(k);
+  ctx.globalAlpha *= k; ctx.translate((1 - e) * dx, (1 - e) * dy);
+}
+// un « non » : le cadenas `key` tremble (décalage x qui s'amortit en ~0,35 s)
+function uiNo(key){ UIA.no[key] = frame; }
+function uiShakeX(key, amp = 4){
+  const at = UIA.no[key];
+  if(at === undefined || REDUCED) return 0;
+  const t = uiNow() - at;
+  return t > 22 ? 0 : Math.sin(t * 1.9) * amp * (1 - t / 22);
+}
+// le surligneur d'une liste glisse vers la ligne choisie (indépendant de la fréquence d'affichage)
+function uiHl(key, to){
+  const now = uiNow();
+  let h = UIA.hl[key];
+  if(!h || REDUCED || now - UIA.pageAt < 1){ h = UIA.hl[key] = {y:to, at:now}; return to; }
+  const dt = clamp(now - h.at, 0, 4); h.at = now;
+  h.y += (to - h.y) * (1 - Math.pow(0.55, dt));
+  if(Math.abs(to - h.y) < 0.2) h.y = to;
+  return h.y;
+}
+// un compteur qui défile vers sa valeur (pièces, gemmes)
+function uiRoll(v, to){
+  if(v === null || REDUCED) return to;
+  const d = to - v;
+  return Math.abs(d) < 0.6 ? to : v + d * 0.2 + Math.sign(d) * 0.4;
+}
+// petit saut de XELIAX à l'accueil quand on navigue (px vers le haut)
+function uiHeroHop(){
+  if(REDUCED) return 0;
+  const k = (uiNow() - UIA.heroAt) / 16;
+  return k >= 0 && k < 1 ? Math.sin(k * Math.PI) * 7 : 0;
+}
+
+// ---------------------------------------------------------------- appelée à chaque image par updateMenu
+function updateMenuAnims(){
+  if(menu.page !== UIA.page){
+    UIA.page = menu.page; UIA.pageAt = frame;
+    if(menu.page === 'look'){ UIA.bank = 0; UIA.gems = 0; }   // en arrivant dans la boutique, les compteurs défilent depuis 0
+  }
+  UIA.bank = uiRoll(UIA.bank, save.bank || 0);
+  UIA.gems = uiRoll(UIA.gems, gemCount());
+  // accueil : XELIAX réagit quand on passe d'un bouton à l'autre
+  if(menu.sel.home !== UIA.homeSel){
+    UIA.homeSel = menu.sel.home;
+    if(menu.page === 'home' && !REDUCED){ UIA.heroAt = frame; homeHero.wobV += 0.28; }
+  }
+  // menu.shakeT qui remonte = un refus : on le note pour les cadenas et les cartes
+  if(menu.shakeT > UIA.shakeT) UIA.nopeAt = frame;
+  UIA.shakeT = menu.shakeT;
+}
+
+// ---------------------------------------------------------------- boutique : achat (tour sur lui-même + étincelles) et refus (cadenas)
+// on enveloppe buySkin / lookClick sans toucher à leur logique
+{
+  const buy0 = buySkin, click0 = lookClick;
+  buySkin = function(s){
+    const was = skinOpen(s), r = buy0(s);
+    if(!was && skinOpen(s)){ UIA.buyAt = frame; if(!REDUCED) menuFx(196, 236, 28); }
+    else if(r && !skinOpen(s)){ uiNo('skin' + SKINS.indexOf(s)); uiNo('preview'); }   // pas assez de pièces
+    return r;
+  };
+  lookClick = function(j){
+    const s = SKINS[j], was = s && skinOpen(s), r = click0(j);
+    if(s && !was && !skinOpen(s)){ uiNo('skin' + j); uiNo('preview'); }
+    return r;
+  };
+}
+// l'aperçu de la boutique : tour sur lui-même après un achat (échelle x = cosinus), petit rebond au changement de couleur
+function uiLookPreview(px, py){
+  const pop = uiBoing(uiSelAge('look', menu.sel.look), 0.07);
+  let sx = pop;
+  const k = (uiNow() - UIA.buyAt) / 30;
+  if(!REDUCED && k >= 0 && k < 1){
+    sx *= Math.cos(easeOutCubic(k) * TAU);
+    // un anneau doré qui s'élargit derrière lui
+    ctx.save(); ctx.globalAlpha *= 1 - k; ctx.strokeStyle = '#ffd54a'; ctx.lineWidth = 3 * (1 - k) + 0.5;
+    ctx.beginPath(); ctx.ellipse(px, py - 60, 40 + 70 * easeOutCubic(k), 40 + 60 * easeOutCubic(k), 0, 0, TAU); ctx.stroke();
+    ctx.restore();
+  }
+  ctx.translate(px + uiShakeX('preview', 3), py); ctx.scale(sx, pop); ctx.translate(-px, -py);
+}
+
+// ---------------------------------------------------------------- écran de résultats : deux étoiles qui « pop »
+// étoile 1 = chapitre fini, étoile 2 = toutes les pièces (comme « Complété ⭐⭐ » sur les cartes)
+function drawClearStars(b){
+  if(!clearInfo || clearInfo.bonus || clearInfo.tt) return;
+  const all = clearInfo.coins >= clearInfo.total && clearInfo.total > 0;
+  for(let i = 0; i < 2; i++){
+    const t = stateT + ALPHA - 46 - i * 9;   // elles arrivent quand les compteurs ont fini (animations réduites : posées sans rebond)
+    if(t <= 0) continue;
+    const on = i === 0 || all, x = W / 2 + (i ? 30 : -30), y = b.y + 24;
+    const s = REDUCED ? 1 : easeOutBack(clamp(t / 12, 0, 1)), rot = -Math.PI / 2 + (REDUCED ? 0 : (1 - s) * 2.4);
+    if(on && t < 20 && !REDUCED){   // éclat de l'apparition
+      const k = t / 20;
+      ctx.save(); ctx.globalAlpha *= 1 - k; ctx.strokeStyle = '#ffe58a'; ctx.lineWidth = 2 * (1 - k) + 0.5;
+      ctx.beginPath(); ctx.arc(x, y, 10 + 18 * easeOutCubic(k), 0, TAU); ctx.stroke(); ctx.restore();
+    }
+    ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
+    if(on){ ctx.fillStyle = '#b4841f'; star(0, 1.5, 11, rot); ctx.fillStyle = '#ffd54a'; star(0, 0, 11, rot); ctx.fillStyle = 'rgba(255,255,255,0.55)'; star(-2, -2.5, 4, rot); }
+    else { ctx.globalAlpha *= 0.5; ctx.fillStyle = 'rgba(255,255,255,0.22)'; star(0, 0, 11, rot); }
+    ctx.restore();
+  }
+}
+// une étiquette (« Record ! », « Toutes ! ») qui apparaît en rebondissant
+const TAG_AT = {'Record !':50, 'Toutes !':60, 'Or !':55};
+function uiTagPop(tag, cx, cy){
+  const t = stateT + ALPHA - (TAG_AT[tag] || 0);
+  const s = REDUCED ? 1 : easeOutBack(clamp(t / 10, 0, 1));
+  ctx.translate(cx, cy); ctx.scale(s, s); ctx.translate(-cx, -cy);
+}
+
+// ---------------------------------------------------------------- petites particules d'ambiance (accueil et pages sur fond d'accueil)
+// pétales et étincelles qui flottent doucement : calculés d'après frame, aucun objet créé par image
+const PETAL_COLS = ['#ffb3d9', '#ffd8a8', '#e0c8ff', '#ffe58a'];
+function drawMenuAmbient(){
+  if(REDUCED) return;
+  const t = uiNow(), ga = ctx.globalAlpha;
+  for(let i = 0; i < 9; i++){
+    const sp = 0.18 + hash(i * 41 + 7) * 0.22, span = H + 60;
+    const y = ((t * sp + hash(i * 19 + 2) * span) % span) - 30;
+    const x = ((hash(i * 23 + 9) * (W + 80) + t * 0.15 + Math.sin(t * 0.013 + i * 2.1) * 26) % (W + 80)) - 40;
+    const rot = t * 0.02 * (hash(i) - 0.5) * 3 + i, w = Math.cos(t * 0.03 + i);
+    ctx.globalAlpha = ga * (0.32 + 0.25 * hash(i * 5));
+    ctx.fillStyle = PETAL_COLS[i % 4];
+    ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.scale(Math.max(0.2, Math.abs(w)), 1);
+    ctx.beginPath(); ctx.ellipse(0, 0, 3.2, 1.8, 0, 0, TAU); ctx.fill();
+    ctx.restore();
+  }
+  ctx.globalAlpha = ga;
+}
+
+// ---------------------------------------------------------------- les cartes des chapitres (HTML) : entrée, carte choisie, refus
+const deckCan = el => !REDUCED && el && typeof el.animate === 'function';
+// la page des chapitres apparaît : les cartes montent en s'agrandissant, le bouton JOUER rebondit
+function deckEnterAnim(){
+  if(!deckCan(deck.deckEl)) return;
+  const back = 'cubic-bezier(.2,1.35,.4,1)';
+  deck.deckEl.animate([{transform:'translateY(16px) scale(.92)', opacity:0}, {transform:'none', opacity:1}], {duration:360, easing:back});
+  deck.head.animate([{transform:'translateY(-10px)', opacity:0}, {transform:'none', opacity:1}], {duration:300, easing:'ease-out'});
+  deck.play.animate([{transform:'translateX(-50%) scale(.6)', opacity:0}, {transform:'translateX(-50%) scale(1)', opacity:1}], {duration:340, delay:110, easing:back, fill:'backwards'});
+}
+// la carte choisie se penche dans le sens du mouvement et rebondit ; renvoie [échelle, inclinaison en degrés]
+const DECK_POP = [1, 0];   // réutilisé à chaque appel (pas de tableau créé par image)
+function deckCardPop(c){
+  DECK_POP[0] = 1; DECK_POP[1] = 0;
+  if(REDUCED || c.i !== menuSel) return DECK_POP;
+  const t = uiSelAge('deck', menuSel);
+  if(t >= 40) return DECK_POP;
+  DECK_POP[0] = uiBoing(t, 0.07); DECK_POP[1] = -UIA.deckDir * 4.5 * Math.exp(-t / 6) * Math.cos(t * 0.38);
+  return DECK_POP;
+}
+// appelée par syncDeck à chaque image (seulement des événements : aucun style écrit si rien ne change)
+function deckAnims(){
+  if(menuSel !== UIA.deckSel){
+    const a = appIndex(UIA.deckSel), b = appIndex(menuSel);
+    UIA.deckDir = a < 0 || b === a ? UIA.deckDir : Math.sign(b - a);
+    if(UIA.deckSel >= 0 && deckCan(deck.play))
+      deck.play.animate([{transform:'translateX(-50%) scale(1)'}, {transform:'translateX(-50%) scale(1.09)'}, {transform:'translateX(-50%) scale(1)'}], {duration:260, easing:'ease-out'});
+    UIA.deckSel = menuSel;
+  }
+  // chapitre verrouillé : le badge de la carte et le bouton secouent la tête
+  if(UIA.nopeAt !== UIA.deckNope && frame - UIA.nopeAt < 3){
+    UIA.deckNope = UIA.nopeAt;
+    const c = deck.cards.find(q => q.i === menuSel), no = [0, -6, 6, -4, 4, -2, 0];
+    if(c && deckCan(c.badge)) c.badge.animate(no.map(x => ({transform:`translateX(${x}px) rotate(${x * 2}deg)`})), {duration:360, easing:'ease-out'});
+    if(deckCan(deck.play)) deck.play.animate(no.map(x => ({transform:`translateX(calc(-50% + ${x}px))`})), {duration:360, easing:'ease-out'});
+  }
+}
