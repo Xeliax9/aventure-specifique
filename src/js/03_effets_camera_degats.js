@@ -550,10 +550,10 @@ function drawIdleBubble(){
     }
     if(idle.koT > 30){
       const a = clamp((idle.koT - 30) / 12, 0, 1);
-      const keyLabel = TOUCH ? '▲' : 'Espace';
+      const keyLabel = capKey('Espace');
       ctx.save(); ctx.globalAlpha = a;
       ctx.font = `700 11px ${FU}`;
-      const kw = Math.max(19, ctx.measureText(keyLabel).width + 13);
+      const kw = capW(keyLabel);
       ctx.font = `600 11px ${FU}`;
       const label = 'XELIAX est sonné : 3 fois';
       const lw = ctx.measureText(label).width, tw = lw + kw + 16 + 50;

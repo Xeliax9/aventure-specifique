@@ -14,6 +14,7 @@ const ix = e => e.px === undefined ? e.x : e.px + (e.x - e.px) * ALPHA;
 const iy = e => e.py === undefined ? e.y : e.py + (e.y - e.py) * ALPHA;
 
 function step(){
+  padPoll();   // v63 : la manette (13e_manette.js)
   snapshot();
   frame++; stateT++;
   updateParticles();
@@ -191,7 +192,7 @@ function drawFinalePrompt(){
   // au-dessus de la bande noire de cinématique du bas (22 px), pour ne plus être coupée
   rr(W / 2 - 86, H - 62, 172, 28, 14); ctx.fillStyle = 'rgba(13,8,32,0.86)'; ctx.fill();
   ctx.strokeStyle = 'rgba(255,224,102,' + (0.45 + 0.35 * Math.sin(frame * 0.12)) + ')'; ctx.lineWidth = 1.5; ctx.stroke();
-  promptLine(TOUCH ? [{key:'▲'}, {text:'continuer'}] : [{key:'Espace'}, {text:'continuer'}], H - 48);
+  promptLine([{key:'Espace'}, {text:'continuer'}], H - 48);
   ctx.restore();
 }
 

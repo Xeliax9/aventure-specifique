@@ -1207,9 +1207,9 @@ function drawPet(){
     ctx.restore();
   }
   // back button
-  const backKey = TOUCH ? '●' : 'Échap';
+  const backKey = capKey('Échap');
   ctx.font = `700 11px ${FU}`;
-  const bkw = Math.max(19, ctx.measureText(backKey).width + 13);
+  const bkw = capW(backKey);
   ctx.font = `600 12.5px ${FU}`;
   const bw = bkw + ctx.measureText('Retour').width + 28, bxx = W - 16 - bw;
   pet.back = {x:bxx, w:bw};
@@ -1223,7 +1223,7 @@ function drawPet(){
   txt(coinTxt, cpx + cpw / 2, 30.5, 13, '#ffe58a', 700);
   // the food tray
   for(let i = 0; i < FOODS.length; i++){
-    const x = trayX(i), sel = i === pet.sel && !TOUCH;
+    const x = trayX(i), sel = i === pet.sel;
     const lift = sel ? -3 : 0;
     rr(x, TRAY.y + lift, TRAY.w, TRAY.h, 12);
     ctx.fillStyle = sel ? '#fff7e6' : 'rgba(255,244,224,0.88)'; ctx.fill();
@@ -1253,11 +1253,11 @@ function drawPet(){
   }
   const ph = pet.phone;
   let hint = null;
-  if(ph && ph.stage === 'incoming') hint = TOUCH ? 'Le téléphone sonne : touche-le pour qu\'il décroche !' : 'Le téléphone sonne : clique dessus pour qu\'il décroche !';
+  if(ph && ph.stage === 'incoming') hint = 'Le téléphone sonne : clique dessus pour qu\'il décroche !';
   else if(ph && ph.stage === 'listen' && ph.t > 40) hint = 'Pose ta question dans ta tête, puis appuie encore sur le téléphone';
-  else if(ev && ev.type === 'sleep' && ev.t > 240) hint = TOUCH ? 'Chut… il dort. Touche-le pour le réveiller.' : 'Chut… il dort. Clique sur lui pour le réveiller.';
-  else if(ev && ev.type === 'fly' && ev.stage === 'buzz' && ev.t > 60) hint = TOUCH ? 'Touche la mouche !' : 'Clique sur la mouche !';
-  else if(pet.hint > 0) hint = TOUCH ? 'Touche un aliment, le téléphone, ou XELIAX' : 'Clique sur un aliment, le téléphone ou XELIAX (◀ ▶ et Espace pour choisir, E pour chatouiller)';
+  else if(ev && ev.type === 'sleep' && ev.t > 240) hint = 'Chut… il dort. Clique sur lui pour le réveiller.';
+  else if(ev && ev.type === 'fly' && ev.stage === 'buzz' && ev.t > 60) hint = 'Clique sur la mouche !';
+  else if(pet.hint > 0) hint = PAD.on ? `◀ ▶ et ${padName('a')} pour donner un aliment, ${padName('y')} pour chatouiller XELIAX` : 'Clique sur un aliment, le téléphone ou XELIAX (◀ ▶ et Espace pour choisir, E pour chatouiller)';
   if(hint){
     hint = frTypo(hint);
     ctx.font = `600 11px ${FU}`;
