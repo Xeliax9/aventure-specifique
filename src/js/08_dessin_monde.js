@@ -782,6 +782,16 @@ function platCap(p, x, y, w, th, deco){
   g.addColorStop(0, shade(th.top, 0.12)); g.addColorStop(1, shade(th.top, -0.12));
   rr(x - 1, y - 2, w + 2, 6, 3); ctx.fillStyle = g; ctx.fill(); ctx.strokeStyle = th.line; ctx.lineWidth = 1.3; ctx.stroke();
   ctx.fillStyle = 'rgba(255,255,255,0.45)'; ctx.fillRect(x + 3, y - 1, w - 6, 1.2);
+  if(deco === 'nest'){
+    // v63 : quelques brindilles qui dépassent des deux bouts du nid
+    ctx.strokeStyle = shade(th.top, -0.25); ctx.lineWidth = 1.3; ctx.lineCap = 'round';
+    ctx.beginPath();
+    for(const [ex, d] of [[x, -1], [x + w, 1]]) for(let k = 0; k < 3; k++){
+      const q = hash(p.seed + k * 7 + (d > 0 ? 3 : 0));
+      ctx.moveTo(ex - d * 6, y + 1 + k * 3); ctx.lineTo(ex + d * (4 + q * 7), y - 1 + k * 3 + (q - 0.5) * 6);
+    }
+    ctx.stroke();
+  }
   if(deco === 'hills' || deco === 'cave' || deco === 'canyon' || deco === 'ice' || deco === 'sky'){
     // petites coulures sous le rebord (herbe, mousse, sable, neige)
     ctx.fillStyle = deco === 'hills' ? th.topDark : shade(th.top, -0.08);
@@ -1399,6 +1409,13 @@ function drawLavaPool(s){
   ctx.beginPath(); ctx.moveTo(x0, bottom);
   for(const x of xs) ctx.lineTo(x, wave(x));
   ctx.lineTo(x1, bottom); ctx.closePath(); ctx.fill();
+  // v63 : plaques de croûte refroidie qui dérivent lentement, veinées de lumière
+  for(let i = 0; i < Math.floor(s.w / 70); i++){
+    const span = s.w - 30, u = ((hash(i * 13 + (s.x | 0)) * span + frame * (0.08 + hash(i * 3) * 0.08)) % span + span) % span;
+    const cx = s.x + 15 + u, cy = top + 9 + hash(i * 17) * 8, rw = 7 + hash(i * 5) * 9;
+    ctx.fillStyle = 'rgba(110,22,10,0.55)'; ctx.beginPath(); ctx.ellipse(cx, cy, rw, 2.4, 0, 0, TAU); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,190,90,0.5)'; ctx.lineWidth = 0.8; ctx.beginPath(); ctx.moveTo(cx - rw * 0.6, cy); ctx.lineTo(cx + rw * 0.1, cy - 0.8); ctx.lineTo(cx + rw * 0.5, cy + 0.6); ctx.stroke();
+  }
   ctx.strokeStyle = 'rgba(255,243,192,0.8)'; ctx.lineWidth = 1.4;
   ctx.beginPath(); xs.forEach((x, i) => i ? ctx.lineTo(x, wave(x)) : ctx.moveTo(x, wave(x))); ctx.stroke();
   ctx.fillStyle = 'rgba(255,170,90,0.55)';
