@@ -1514,11 +1514,14 @@ function drawPause(){
   heading('Pause', W / 2, b.y + 48, 32, '#ffffff');
   txt(`${chName(chIndex)}, salle ${rIndex + 1}, ${nb(score, 'point')}`, W / 2, b.y + 70, 12.5, '#bfb6f0', 500);
   pauseBtns = [];
+  // ligne sous la souris : calculée une seule fois (appeler uiSelAge ligne par ligne la remettait à zéro à chaque image : la ligne tremblait)
+  const hovI = pad ? -1 : rows.findIndex((_, i) => { const ry = b.y + 104 + i * 25; return menu.mx >= b.x + 66 && menu.mx <= b.x + b.w - 46 && menu.my >= ry - 15 && menu.my <= ry + 9; });
+  const hovAge = uiSelAge('pauseHover', hovI);
   rows.forEach(([key2, label, act], i) => {
     const ry = b.y + 104 + i * 25;
     // v63 : les lignes arrivent l'une après l'autre ; celle sous la souris s'éclaire et se décale un peu
-    const hov = !pad && menu.mx >= b.x + 66 && menu.mx <= b.x + b.w - 46 && menu.my >= ry - 15 && menu.my <= ry + 9;
-    const hk = uiBoing(uiSelAge('pauseHover', hov ? i : -1), 0.3);
+    const hov = i === hovI;
+    const hk = uiBoing(hovAge, 0.3);
     ctx.save(); uiSlideIn(uiInState(i, 7, 2.5, 11), -20);
     if(hov){ rr(b.x + 66, ry - 16, b.w - 112, 24, 8); ctx.fillStyle = 'rgba(255,255,255,0.08)'; ctx.fill(); ctx.translate(3 * hk, 0); }
     if(pad && i === ps){
