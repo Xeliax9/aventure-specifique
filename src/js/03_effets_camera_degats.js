@@ -358,7 +358,7 @@ function startEscape(announce){
 // XELIAX grabs the ficelle aux olives: a short celebration, then the ending
 function startFinale(){
   finaleT = 1;
-  if(isSpeedrun()) timerRunning = false;
+  if(isSpeedrun()) timerRunning = false;   // speedrun : le chrono s'arrête à l'instant où XELIAX attrape la ficelle
   key.got = true;
   player.invuln = 9999; player.hurtT = 0;
   for(const e of [...enemies, ...bats]) if(e.alive){ e.alive = false; burst(e.x + e.w / 2, e.y + e.h / 2, 8, '#ffffff', 1.6, 26, -0.01, 4, 'puff'); }

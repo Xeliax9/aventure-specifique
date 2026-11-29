@@ -238,6 +238,18 @@ const { chromium } = require('playwright');
   ok(await T(() => /Étoiles/.test(skinHint(SKINS.find(s => s.id === 'cristal'))) && /Or et Cristal/.test(skinHint(SKINS.find(s => s.id === 'or')))), 'the shop now says how: the golden ficelle of « Les Étoiles » (Or and Cristal)');
   await T(() => { newRun(4); fade = 0; fadeDir = 0; loadRoom(4, CHAPTERS[4].rooms.length - 1); setState('play'); bannerT = 0; for(let i = 0; i < 10; i++) step(); });
   ok(await T(() => key && key.kind === 'ficelle' && key.gold === 'gold'), 'the golden ficelle waits at the top of the last room');
+  // le chrono s'arrête à l'instant où XELIAX attrape la ficelle, même s'il bouge ou appuie pendant la fête
+  ok(await T(() => CHAPTERS[4].parTime === 70000), 'the time to beat in « Les Étoiles » is 1:10');
+  ok(await T(() => {
+    timerRunning = true; player.x = key.x; player.y = key.y - player.h + key.h; player.vx = player.vy = 0;
+    let n = 0; while(!finaleT && n++ < 30){ step(); }
+    const t0 = elapsed, f0 = srun.f;
+    for(let i = 0; i < 200; i++){ input.right = i % 2 === 0; input.jumpPressed = i % 3 === 0; input.shootPressed = i % 5 === 0; step(); render(1); }
+    input.right = false;
+    chapterClear();
+    return finaleT > 0 && !timerRunning && elapsed === t0 && srun.f === f0 && clearInfo.time === t0 - chStartTime;
+  }), 'the clock (time, ghost) freezes the moment the ficelle is grabbed');
+  await T(() => { setState('play'); finaleT = 0; key.got = false; save.goldFicelle = false; save.crystalFicelle = false; });
   await T(() => { elapsed = chStartTime + CHAPTERS[4].parTime + 5000; chapterClear(); });
   ok(await T(() => state === 'chapter' && clearInfo.bonus && !clearInfo.fast && !save.goldFicelle && !skinOpen(SKINS.find(s => s.id === 'or'))), 'too slow: no ficelle, no colour');
   await T(() => { setState('play'); elapsed = chStartTime + 50000; chapterClear(); stateT = 100; render(1); });
