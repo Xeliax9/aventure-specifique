@@ -787,6 +787,7 @@ function platCap(p, x, y, w, th, deco){
     ctx.strokeStyle = shade(th.top, -0.25); ctx.lineWidth = 1.3; ctx.lineCap = 'round';
     ctx.beginPath();
     for(const [ex, d] of [[x, -1], [x + w, 1]]) for(let k = 0; k < 3; k++){
+      if(!decoFree(p, x, d < 0 ? ex - 12 : ex + 1, d < 0 ? ex - 1 : ex + 12)) break;   // pas dans un mur ou une planche voisine
       const q = hash(p.seed + k * 7 + (d > 0 ? 3 : 0));
       ctx.moveTo(ex - d * 6, y + 1 + k * 3); ctx.lineTo(ex + d * (4 + q * 7), y - 1 + k * 3 + (q - 0.5) * 6);
     }
