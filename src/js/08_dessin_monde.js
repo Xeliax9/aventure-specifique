@@ -188,13 +188,20 @@ function bgIce(cx, cy, by, th){
     ctx.fillStyle = `rgba(255,255,255,${0.3 + 0.5 * Math.abs(Math.sin(frame * 0.03 + i))})`; ctx.fillRect(x, y, 1.4, 1.4);
   }
   // snowy mountains
-  const mount = (f, base, hmax, col, snow, seed) => {
-    const off = cx * f, step = 200, first = Math.floor(off / step) - 1;
-    for(let k = first; k < first + W / step + 3; k++){
-      const x = k * step - off + hash(k * 3 + seed) * 60, h = hmax * (0.6 + hash(k * 7 + seed) * 0.5), w = 150 + hash(k * 11 + seed) * 80, b = base + by * f * 2;
-      ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(x - w / 2, b + 300); ctx.lineTo(x, b - h); ctx.lineTo(x + w / 2, b + 300); ctx.closePath(); ctx.fill();
-      ctx.fillStyle = snow; ctx.beginPath(); ctx.moveTo(x, b - h); ctx.lineTo(x + w * 0.16, b - h * 0.7); ctx.lineTo(x + w * 0.05, b - h * 0.74); ctx.lineTo(x - w * 0.04, b - h * 0.66); ctx.lineTo(x - w * 0.16, b - h * 0.72); ctx.closePath(); ctx.fill();
+  // les montagnes enneigées : la chaîne est une bande gardée en image (drawBand) qui descend 70 px sous sa base ;
+  // si l'écran montre plus bas (rare), elle est dessinée comme avant
+  const paintMount = (g, off, wx0, wx1, b, hmax, col, snow, seed) => {
+    const step = 200;
+    for(let k = Math.floor((wx0 + off) / step) - 2; k * step - off < wx1 + step; k++){
+      const x = k * step - off + hash(k * 3 + seed) * 60, h = hmax * (0.6 + hash(k * 7 + seed) * 0.5), w = 150 + hash(k * 11 + seed) * 80;
+      g.fillStyle = col; g.beginPath(); g.moveTo(x - w / 2, b + 300); g.lineTo(x, b - h); g.lineTo(x + w / 2, b + 300); g.closePath(); g.fill();
+      g.fillStyle = snow; g.beginPath(); g.moveTo(x, b - h); g.lineTo(x + w * 0.16, b - h * 0.7); g.lineTo(x + w * 0.05, b - h * 0.74); g.lineTo(x - w * 0.04, b - h * 0.66); g.lineTo(x - w * 0.16, b - h * 0.72); g.closePath(); g.fill();
     }
+  };
+  const mount = (f, base, hmax, col, snow, seed) => {
+    const off = cx * f, b = base + by * f * 2;
+    if(H + 6 - b > 70){ paintMount(ctx, off, -20, W + 20, b, hmax, col, snow, seed); return; }
+    drawBand(`mount|${col}|${seed}`, f, off, b, -hmax * 1.1 - 4, 70, (g, wx0, wx1) => paintMount(g, 0, wx0, wx1, 0, hmax, col, snow, seed), null);
   };
   drawFarStrip(farStrip('ice', 260, farIceStrip), cx * 0.035, 118 + by * 0.07);   // v62 : plan le plus lointain
   mount(0.08, H - 40, 160, '#8fb4dc', '#f4fbff', 2);
@@ -255,19 +262,88 @@ function bgNest(cx, cy, by, th){
   branch(0.26, 250, th.mid, 9, 26);
 }
 
+const CLOUD_BLOBS = [[0, 0, 14], [15, -6, 17], [33, 0, 13], [17, 4, 15], [-10, 4, 9], [44, 5, 9]];
+function cloudPaint(g, x, y, s, th){
+  g.fillStyle = th.cloudShade;
+  g.beginPath(); for(const [bx, b2, r] of CLOUD_BLOBS){ g.moveTo(x + (bx + r) * s, y + (b2 + 3) * s); g.arc(x + bx * s, y + (b2 + 3) * s, r * s, 0, TAU); } g.fill();
+  g.fillStyle = th.cloud;
+  g.beginPath(); for(const [bx, b2, r] of CLOUD_BLOBS){ g.moveTo(x + (bx + r) * s, y + b2 * s); g.arc(x + bx * s, y + b2 * s, r * s, 0, TAU); } g.fill();
+}
+// v63 (vitesse) : chaque nuage (une taille, deux couleurs) est gardé en image à la résolution de l'écran, puis posé au
+// pixel près : 12 cercles remplis par nuage et par image coûtaient cher au GPU sur un grand écran
+const CLOUD_SPR = new Map();
 function cloud(x, y, s, th){
-  const blobs = [[0, 0, 14], [15, -6, 17], [33, 0, 13], [17, 4, 15], [-10, 4, 9], [44, 5, 9]];
-  ctx.fillStyle = th.cloudShade;
-  ctx.beginPath(); for(const [bx, b2, r] of blobs){ ctx.moveTo(x + (bx + r) * s, y + (b2 + 3) * s); ctx.arc(x + bx * s, y + (b2 + 3) * s, r * s, 0, TAU); } ctx.fill();
-  ctx.fillStyle = th.cloud;
-  ctx.beginPath(); for(const [bx, b2, r] of blobs){ ctx.moveTo(x + (bx + r) * s, y + b2 * s); ctx.arc(x + bx * s, y + b2 * s, r * s, 0, TAU); } ctx.fill();
+  const m = ctx.getTransform(), k = Math.hypot(m.a, m.b) || 1;
+  if(m.b || m.c || m.a !== m.d || k * s > 12){ cloudPaint(ctx, x, y, s, th); return; }   // tourné, étiré ou énorme : dessiné tel quel
+  const key = th.cloud + '|' + th.cloudShade + '|' + s.toFixed(4) + '|' + k.toFixed(4);
+  // le nuage tient dans x −19 … 53, y −23 … 22 (fois s), plus 2 pixels de marge
+  const X0 = -19 * s - 2 / k, Y0 = -23 * s - 2 / k;
+  let c = CLOUD_SPR.get(key);
+  if(!c){
+    if(CLOUD_SPR.size > 80) CLOUD_SPR.clear();
+    c = document.createElement('canvas');
+    c.width = Math.ceil((72 * s + 4 / k) * k); c.height = Math.ceil((45 * s + 4 / k) * k);
+    const g = c.getContext('2d'); g.setTransform(k, 0, 0, k, -X0 * k, -Y0 * k);
+    cloudPaint(g, 0, 0, s, th);
+    CLOUD_SPR.set(key, c);
+  }
+  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.drawImage(c, Math.round(m.e + (x + X0) * k), Math.round(m.f + (y + Y0) * k));
+  ctx.restore();
 }
 
-function hillsLayer(off, base, amp, f1, f2, col, trees, th){
-  ctx.fillStyle = col;
-  ctx.beginPath(); ctx.moveTo(-10, H + 400);
-  for(let x = -10; x <= W + 10; x += 8){ const wx = x + off; ctx.lineTo(x, base + Math.sin(wx * f1) * amp + Math.sin(wx * f2 + 1.3) * amp * 0.45); }
-  ctx.lineTo(W + 10, H + 400); ctx.closePath(); ctx.fill();
+// v63 (vitesse) : bandes de décor en parallaxe gardées en image. Une colline ou une chaîne de montagnes ne fait que glisser
+// avec la caméra (décalage off) et monter ou descendre (base) : on la dessine une fois, pour toute la largeur de la salle,
+// dans des canvas hors écran à la résolution de l'écran, puis on la pose avec drawImage. Les grands tracés remplis
+// (collines de 650 px de large jusqu'au bas de l'écran) coûtaient jusqu'à 2 ms par image au GPU, à chaque image.
+// key : nom de la bande ; f : sa parallaxe (off = cx * f) ; top / bot : hauteur de la bande autour de base ;
+// paint(g, wx0, wx1) dessine la bande en coordonnées « couche » (x = wx - wx0, y = 0 à la base) ; under : couleur qui
+// remplit tout ce qui est sous la bande (jusqu'en bas de l'écran), ou null.
+const BANDS = new Map(), BAND_TILE = 2048;
+function bandScale(){ const m = ctx.getTransform(); return Math.hypot(m.a, m.b) || 1; }
+function drawBand(key, f, off, base, top, bot, paint, under){
+  const k = bandScale(), rw = room ? room.w : W;
+  let b = BANDS.get(key);
+  const need0 = off - 12, need1 = off + W + 12;
+  if(!b || b.k !== k || b.room !== room || need0 < b.wx0 || need1 > b.wx1){
+    // toute la salle d'un coup (et plus si la caméra en sort, comme pour le gros plan d'une fin de boss) ;
+    // sans parallaxe connue (f = 0 : l'ouverture du jeu), deux écrans de chaque côté, refaits quand on en sort
+    const wx0 = Math.floor(f ? Math.min(need0, -W * f - 12) : need0 - 2 * W), wx1 = Math.ceil(f ? Math.max(need1, (rw + W) * f + W + 12) : need1 + 2 * W);
+    const hDev = Math.ceil((bot - top) * k), tw = BAND_TILE / k, tiles = [];
+    for(let i = 0, x = wx0; x < wx1; i++, x = wx0 + i * tw){
+      const c = document.createElement('canvas');
+      c.width = Math.max(1, Math.ceil(Math.min(tw, wx1 - x) * k)); c.height = hDev;
+      const g = c.getContext('2d');
+      g.setTransform(k, 0, 0, k, -x * k, -top * k);
+      paint(g, x - 12, x + tw + 12);   // un peu plus large que la tuile : le tracé ne s'arrête jamais au bord d'une tuile
+      tiles.push(c);
+    }
+    b = {k, room, wx0, wx1, tiles, hDev};
+    BANDS.set(key, b);
+  }
+  // posée au pixel près de l'écran : tuiles bout à bout (BAND_TILE pixels chacune), sans joint ni flou
+  const m = ctx.getTransform();
+  ctx.save();
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  const y0 = Math.round(m.f + (base + top) * k), x0 = Math.round(m.e + (b.wx0 - off) * k), right = m.e + W * k + 4;
+  for(let i = 0; i < b.tiles.length; i++){
+    const x = x0 + i * BAND_TILE, c = b.tiles[i];
+    if(x > right || x + c.width < m.e - 4) continue;
+    ctx.drawImage(c, x, y0);
+  }
+  const yb = y0 + b.hDev, bottom = Math.ceil(m.f + (H + 40) * k);
+  if(under && bottom > yb){ ctx.fillStyle = under; ctx.fillRect(Math.floor(m.e - 20 * k), yb, Math.ceil((W + 40) * k), bottom - yb); }
+  ctx.restore();
+}
+const hillY = (wx, base, amp, f1, f2) => base + Math.sin(wx * f1) * amp + Math.sin(wx * f2 + 1.3) * amp * 0.45;
+function hillsLayer(off, base, amp, f1, f2, col, trees, th, f = 0){
+  // la colline : une bande gardée en image (drawBand), le dessous rempli d'un aplat de la même couleur
+  const lo = -amp * 1.45 - 3, hi = amp * 1.45 + 3;
+  drawBand(`hills|${col}|${amp}|${f1}|${f2}`, f, off, base, lo, hi, (g, wx0, wx1) => {
+    g.fillStyle = col; g.beginPath(); g.moveTo(wx0, hi + 2);
+    for(let wx = wx0; wx <= wx1 + 4; wx += 4) g.lineTo(wx, hillY(wx, 0, amp, f1, f2));
+    g.lineTo(wx1 + 4, hi + 2); g.closePath(); g.fill();
+  }, col);
   if(!trees) return;
   const first = Math.floor(off / 90) - 1;
   for(let k = first; k < first + W / 90 + 3; k++){
@@ -289,26 +365,31 @@ function hillsLayer(off, base, amp, f1, f2, col, trees, th){
   }
 }
 
-function farMountains(off, base, th){
+function farMountains(off, base, th, f = 0){
+  // v63 (vitesse) : la chaîne entière (sommets et neige) est une bande gardée en image (drawBand), comme les collines
   const col = 'rgba(150,196,214,0.55)', snow = 'rgba(255,255,255,0.6)';
-  const step = 170, first = Math.floor(off / step) - 1;
-  ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(-10, H + 400);
-  const peaks = [];
-  for(let k = first; k < first + W / step + 3; k++){
-    const x = k * step - off + hash(k * 23) * 50, h = 44 + hash(k * 29) * 46;
-    ctx.lineTo(x - 70, base + 8); ctx.lineTo(x, base - h); ctx.lineTo(x + 70, base + 8);
-    peaks.push([x, base - h]);
-  }
-  ctx.lineTo(W + 10, H + 400); ctx.closePath(); ctx.fill();
-  ctx.fillStyle = snow; ctx.beginPath();
-  for(const [x, y] of peaks){ ctx.moveTo(x, y); ctx.lineTo(x - 14, y + 14); ctx.lineTo(x - 5, y + 11); ctx.lineTo(x + 2, y + 16); ctx.lineTo(x + 14, y + 14); ctx.closePath(); }
-  ctx.fill();
+  const step = 170;
+  drawBand('mountains', f, off, base, -94, 10, (g, wx0, wx1) => {
+    const first = Math.floor((wx0 - 120) / step) - 1, last = Math.ceil((wx1 + 120) / step) + 1;
+    g.fillStyle = col; g.beginPath(); g.moveTo(wx0 - 80, 14);
+    const peaks = [];
+    for(let k = first; k <= last; k++){
+      const x = k * step + hash(k * 23) * 50, h = 44 + hash(k * 29) * 46;
+      g.lineTo(x - 70, 8); g.lineTo(x, -h); g.lineTo(x + 70, 8);
+      peaks.push([x, -h]);
+    }
+    g.lineTo(wx1 + 200, 14); g.closePath(); g.fill();
+    g.fillStyle = snow; g.beginPath();
+    for(const [x, y] of peaks){ g.moveTo(x, y); g.lineTo(x - 14, y + 14); g.lineTo(x - 5, y + 11); g.lineTo(x + 2, y + 16); g.lineTo(x + 14, y + 14); g.closePath(); }
+    g.fill();
+  }, col);
 }
 function bgHills(cx, by, th){
   const sx = 520 - cx * 0.02, sy = 66 + by * 0.25;
-  const halo = ctx.createRadialGradient(sx, sy, 8, sx, sy, 95);
-  halo.addColorStop(0, 'rgba(255,250,215,0.95)'); halo.addColorStop(1, 'rgba(255,250,215,0)');
-  ctx.fillStyle = halo; ctx.fillRect(sx - 95, sy - 95, 190, 190);
+  // le halo du soleil : l'image du dégradé (glowSprite), pas un dégradé recréé à chaque image
+  const ga = ctx.globalAlpha; ctx.globalAlpha = ga * 0.95;
+  ctx.drawImage(glowSprite('255,250,215', true), sx - 95, sy - 95, 190, 190);
+  ctx.globalAlpha = ga;
   ctx.fillStyle = '#fff6c9'; ctx.beginPath(); ctx.arc(sx, sy, 24, 0, TAU); ctx.fill();
   const span = W + 240;
   for(let i = 0; i < 6; i++){
@@ -318,9 +399,9 @@ function bgHills(cx, by, th){
     cloud(x, y, 0.65 + hash(i * 19) * 0.55, th);
   }
   // v63 : un plan de plus, des montagnes bleutées très loin (profondeur)
-  farMountains(cx * 0.08, 214 + by, th);
-  hillsLayer(cx * 0.18, 236 + by, 26, 0.011, 0.027, th.far);
-  hillsLayer(cx * 0.38, 278 + by, 18, 0.017, 0.041, th.mid, true, th);
+  farMountains(cx * 0.08, 214 + by, th, 0.08);
+  hillsLayer(cx * 0.18, 236 + by, 26, 0.011, 0.027, th.far, false, th, 0.18);
+  hillsLayer(cx * 0.38, 278 + by, 18, 0.017, 0.041, th.mid, true, th, 0.38);
 }
 
 // bonus world: a starry night above the clouds, with floating islands, a big moon and aurora ribbons
@@ -420,25 +501,28 @@ function drawNightCard(w, h){
   ctx.restore();
 }
 
-function spikesRow(off, baseY, col, step, maxH, dir, seed){
-  ctx.fillStyle = col;
-  const first = Math.floor(off / step) - 1;
-  ctx.beginPath();
-  for(let k = first; k < first + W / step + 3; k++){
-    const x = k * step - off, h = 15 + hash(k * 13 + seed) * maxH, w = step * (0.55 + hash(k * 7 + seed) * 0.5);
-    const sgn = dir === 'down' ? 1 : -1;
-    ctx.moveTo(x, baseY - 2 * sgn);
-    ctx.quadraticCurveTo(x + w * 0.35, baseY + h * 0.5 * sgn, x + w / 2, baseY + h * sgn);
-    ctx.quadraticCurveTo(x + w * 0.65, baseY + h * 0.5 * sgn, x + w, baseY - 2 * sgn);
-  }
-  ctx.fill();
+// v63 (vitesse) : une rangée de stalactites ou de stalagmites du fond : bande gardée en image (drawBand)
+function spikesRow(off, baseY, col, step, maxH, dir, seed, f = 0){
+  const sgn = dir === 'down' ? 1 : -1, reach = 15 + maxH + 2;
+  drawBand(`spikes|${col}|${step}|${maxH}|${dir}|${seed}`, f, off, baseY, sgn > 0 ? -3 : -reach, sgn > 0 ? reach : 3, (g, wx0, wx1) => {
+    g.fillStyle = col;
+    g.beginPath();
+    for(let k = Math.floor(wx0 / step) - 2; k * step < wx1 + step; k++){
+      const x = k * step, h = 15 + hash(k * 13 + seed) * maxH, w = step * (0.55 + hash(k * 7 + seed) * 0.5);
+      g.moveTo(x, -2 * sgn);
+      g.quadraticCurveTo(x + w * 0.35, h * 0.5 * sgn, x + w / 2, h * sgn);
+      g.quadraticCurveTo(x + w * 0.65, h * 0.5 * sgn, x + w, -2 * sgn);
+    }
+    g.fill();
+  }, null);
 }
 
 function crystalCluster(x, y, s, col, alpha){
   const pulse = 0.5 + 0.5 * Math.sin(frame * 0.04 + x * 0.01);
-  const gr = ctx.createRadialGradient(x, y - 14 * s, 2, x, y - 14 * s, 42 * s);
-  gr.addColorStop(0, rgba(col, 0.38 * alpha * (0.6 + 0.4 * pulse))); gr.addColorStop(1, rgba(col, 0));
-  ctx.fillStyle = gr; ctx.fillRect(x - 42 * s, y - 56 * s, 84 * s, 84 * s);
+  // v63 (vitesse) : le halo est l'image du dégradé (glowSprite), plus un dégradé recréé par cristal et par image
+  const ga = ctx.globalAlpha; ctx.globalAlpha = ga * 0.38 * alpha * (0.6 + 0.4 * pulse);
+  ctx.drawImage(glowSprite(col, true), x - 42 * s, y - 56 * s, 84 * s, 84 * s);
+  ctx.globalAlpha = ga;
   const shards = [[0, 28, 7, 0], [-8, 18, 5, -0.35], [8, 20, 5, 0.3]];
   for(const [dx, h, w, rot] of shards){
     ctx.save(); ctx.translate(x + dx * s, y); ctx.rotate(rot);
@@ -456,8 +540,8 @@ function bgCave(cx, by, th){
     gr.addColorStop(0, 'rgba(127,246,230,0.10)'); gr.addColorStop(1, 'rgba(127,246,230,0)');
     ctx.fillStyle = gr; ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x + 50, 0); ctx.lineTo(x + 160, H); ctx.lineTo(x + 70, H); ctx.closePath(); ctx.fill();
   }
-  spikesRow(cx * 0.2, 0, th.far, 46, 70, 'down', 3);
-  spikesRow(cx * 0.2, H + by, th.far, 40, 60, 'up', 5);
+  spikesRow(cx * 0.2, 0, th.far, 46, 70, 'down', 3, 0.2);
+  spikesRow(cx * 0.2, H + by, th.far, 40, 60, 'up', 5, 0.2);
   const off = cx * 0.32, step = 150, first = Math.floor(off / step) - 1;
   for(let k = first; k < first + W / step + 3; k++){
     if(hash(k * 41) < 0.35) continue;
@@ -470,7 +554,7 @@ function bgCave(cx, by, th){
   const fog = ctx.createLinearGradient(0, H * 0.45, 0, H);
   fog.addColorStop(0, 'rgba(8,24,32,0)'); fog.addColorStop(1, 'rgba(8,24,32,0.35)');
   ctx.fillStyle = fog; ctx.fillRect(0, H * 0.45, W, H * 0.55);
-  spikesRow(cx * 0.45, 0, th.mid, 64, 46, 'down', 9);
+  spikesRow(cx * 0.45, 0, th.mid, 64, 46, 'down', 9, 0.45);
 }
 
 function towersLayer(off, base, col, scale, seed, windows){
@@ -1191,14 +1275,19 @@ function drawPlatform(p){
 // v54 : plateformes fixes (sol, murs, corniches) gardées en image, à la résolution de l'écran ;
 // l'image est posée au pixel près, les détails animés sont redessinés par-dessus dans le bon ordre.
 const PL_PAD = 18, PL_MAXPX = 4.2e6;
-function platBake(p, x, y, w, h, th, pass, S, deco){
-  const cw = Math.ceil((w + PL_PAD * 2) * S), ch = Math.ceil((h + PL_PAD * 2) * S);
-  if(cw > 8192 || ch > 8192 || cw * ch > PL_MAXPX) return null;
+// tuiles des grandes plateformes : 1024 pixels de côté ; au plus PL_TILE_MAX pixels de tuiles par salle (≈ 200 Mo)
+const PL_TILE = 1024, PL_TILE_MAX = 5e7;
+let PL_TILE_ROOM = null, PL_TILE_PX = 0;
+// tile : [tx, ty] = une tuile de PL_TILE pixels d'une grande plateforme (voir platCached), sinon toute la plateforme
+function platBake(p, x, y, w, h, th, pass, S, deco, tile){
+  let cw = Math.ceil((w + PL_PAD * 2) * S), ch = Math.ceil((h + PL_PAD * 2) * S), ox = 0, oy = 0;
+  if(tile){ ox = tile[0] * PL_TILE; oy = tile[1] * PL_TILE; cw = Math.min(PL_TILE, cw - ox); ch = Math.min(PL_TILE, ch - oy); }
+  else if(cw > 8192 || ch > 8192 || cw * ch > PL_MAXPX) return null;
   const cv = document.createElement('canvas'); cv.width = cw; cv.height = ch;
   const g = cv.getContext('2d'), keep = ctx, kp = PL_PASS;
   ctx = g; PL_PASS = pass;
   try{
-    g.setTransform(S, 0, 0, S, (PL_PAD - x) * S, (PL_PAD - y) * S);
+    g.setTransform(S, 0, 0, S, (PL_PAD - x) * S - ox, (PL_PAD - y) * S - oy);
     if(p.solid){
       if(p.hang){ g.translate(0, y + h / 2); g.scale(1, -1); g.translate(0, -(y + h / 2)); }
       drawWall(p, x, y, w, h, th);
@@ -1213,21 +1302,50 @@ function platCached(p, x, y, w, h, th){
   const deco = decoOf(), S = m.a;
   const key = S + '|' + deco + '|' + w + '|' + h + '|' + (deco === 'canyon' ? y : '');
   let c = p._spr;
+  const mid = p.solid ? WALL_MID(deco) : SOLID_MID(deco);
+  // v63 (vitesse) : une très grande plateforme (sol de 1000 × 500, mur de 1280 de haut…) ne tenait pas dans une seule
+  // image à 2560 px de large : elle était redessinée en entier à chaque image (des milliers de petits motifs). Elle est
+  // maintenant gardée en tuiles de PL_TILE pixels, cuites seulement quand elles passent à l'écran.
+  const big = Math.ceil((w + PL_PAD * 2) * S) * Math.ceil((h + PL_PAD * 2) * S) > PL_MAXPX;
   if(!c || c.key !== key){
     if(c && c.fail === key) return false;
-    if(PL_BAKES <= 0) return false;      // pas plus de quelques cuissons par image (pas de saccade quand beaucoup de plateformes apparaissent)
-    PL_BAKES--;
-    const mid = p.solid ? WALL_MID(deco) : SOLID_MID(deco);
-    const a = platBake(p, x, y, w, h, th, 1, S, deco), b = a && mid ? platBake(p, x, y, w, h, th, 3, S, deco) : null;
-    if(!a || (mid && !b)){ p._spr = {fail:key}; return false; }
-    c = p._spr = {key, a, b, mid};
+    if(big) c = p._spr = {key, big:true, mid, tiles:new Map()};
+    else {
+      if(PL_BAKES <= 0) return false;      // pas plus de quelques cuissons par image (pas de saccade quand beaucoup de plateformes apparaissent)
+      PL_BAKES--;
+      const a = platBake(p, x, y, w, h, th, 1, S, deco), b = a && mid ? platBake(p, x, y, w, h, th, 3, S, deco) : null;
+      if(!a || (mid && !b)){ p._spr = {fail:key}; return false; }
+      c = p._spr = {key, a, b, mid};
+    }
   }
   // position au pixel près de l'écran (au plus un demi-pixel d'écart)
   const dx = Math.round(m.a * (x - PL_PAD) + m.e), dy = Math.round(m.d * (y - PL_PAD) + m.f);
   const sx = (dx - m.e) / m.a + PL_PAD, sy = (dy - m.f) / m.d + PL_PAD;
+  let vis = null;
+  if(c.big){
+    // les tuiles visibles (cuites au besoin, quelques-unes par image ; s'il en manque, la plateforme est dessinée en entier)
+    if(room !== PL_TILE_ROOM){ PL_TILE_ROOM = room; PL_TILE_PX = 0; }
+    const cw = Math.ceil((w + PL_PAD * 2) * S), ch = Math.ceil((h + PL_PAD * 2) * S), vw = ctx.canvas.width, vh = ctx.canvas.height;
+    const t0 = Math.max(0, Math.floor(-dx / PL_TILE)), t1 = Math.min(Math.ceil(cw / PL_TILE) - 1, Math.floor((vw - dx) / PL_TILE));
+    const u0 = Math.max(0, Math.floor(-dy / PL_TILE)), u1 = Math.min(Math.ceil(ch / PL_TILE) - 1, Math.floor((vh - dy) / PL_TILE));
+    vis = [];
+    for(let ty = u0; ty <= u1; ty++) for(let tx = t0; tx <= t1; tx++){
+      const id = tx + ty * 1000;
+      let t = c.tiles.get(id);
+      if(!t){
+        if(PL_BAKES <= 0 || PL_TILE_PX > PL_TILE_MAX) return false;
+        PL_BAKES--;
+        const a = platBake(p, x, y, w, h, th, 1, S, deco, [tx, ty]), b = mid ? platBake(p, x, y, w, h, th, 3, S, deco, [tx, ty]) : null;
+        t = {a, b, x:tx * PL_TILE, y:ty * PL_TILE};
+        c.tiles.set(id, t); PL_TILE_PX += a.width * a.height * (b ? 2 : 1);
+      }
+      vis.push(t);
+    }
+  }
+  const blit = k => { if(vis) for(const t of vis) ctx.drawImage(t[k], dx + t.x, dy + t.y); else ctx.drawImage(c[k], dx, dy); };
   ctx.save();
   ctx.setTransform(1, 0, 0, 1, 0, 0);
-  ctx.drawImage(c.a, dx, dy);
+  blit('a');
   ctx.setTransform(m);
   const flip = p.solid && p.hang;
   const dyn = pass => {
@@ -1239,7 +1357,7 @@ function platCached(p, x, y, w, h, th){
   };
   if(c.mid){
     dyn(2);
-    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(c.b, dx, dy); ctx.setTransform(m);
+    ctx.setTransform(1, 0, 0, 1, 0, 0); blit('b'); ctx.setTransform(m);
   }
   dyn(4);
   if(p.ice) iceTop(sx, sy, w);
