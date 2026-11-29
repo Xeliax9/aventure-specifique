@@ -136,7 +136,7 @@ function cardInfo(i){
 function syncDeck(){
   const show = deckLive();
   if(show && !deck.built) buildDeck();
-  if(show !== deck.on){ deck.on = show; deck.root.classList.toggle('on', show); deck.root.setAttribute('aria-hidden', show ? 'false' : 'true'); if(!show && deck.drag){ deck.drag = null; menu.drag = null; } }
+  if(show !== deck.on){ deck.on = show; deck.root.classList.toggle('on', show); deck.root.setAttribute('aria-hidden', show ? 'false' : 'true'); if(!show && deck.drag){ deck.drag = null; menu.drag = null; } if(show) deckEnterAnim(); }   // v63 : entrée animée (13e)
   if(!show) return;
   placeDeck();
   const acc = CH_ACCENT[menuSel];
@@ -154,8 +154,9 @@ function syncDeck(){
     if(c.i === menuSel && menu.shakeT > 0) x += Math.sin(menu.shakeT * 1.7) * menu.shakeT * 0.5;
     const z = -n * 100 - Math.max(0, a - 1) * 70;
     const ry = -sg * n * 25;
-    const sc = (1.13 + (1 - n) * pulse) * (1 - n) + 0.85 * n - Math.max(0, a - 1) * 0.04;
-    setCss(c.el, 'transform', `translateX(${x.toFixed(2)}px) translateZ(${z.toFixed(1)}px) rotateY(${ry.toFixed(2)}deg) scale(${sc.toFixed(4)})`);
+    const [pop, rz] = deckCardPop(c);   // v63 : la carte choisie se penche et rebondit (13e)
+    const sc = ((1.13 + (1 - n) * pulse) * (1 - n) + 0.85 * n - Math.max(0, a - 1) * 0.04) * pop;
+    setCss(c.el, 'transform', `translateX(${x.toFixed(2)}px) translateZ(${z.toFixed(1)}px) rotateY(${ry.toFixed(2)}deg) rotateZ(${rz.toFixed(2)}deg) scale(${sc.toFixed(4)})`);
     setCss(c.el, 'opacity', (a <= 1 ? 1 - 0.4 * n : Math.max(0, 0.6 - (a - 1) * 0.3)).toFixed(3));
     setCss(c.el, 'zIndex', String(100 - Math.round(a * 10)));
     setCss(c.shade, 'opacity', (0.42 * n).toFixed(3));
@@ -169,6 +170,7 @@ function syncDeck(){
     // v54 : la carte du milieu est redessinée 1 image sur 3, ses voisines 1 sur 8, les autres presque jamais
     if(frame - c.painted >= (a < 0.5 ? 3 : a < 1.5 ? 8 : 30) && (paints < 3 || a < 0.5)){ paintCard(c); paints++; }
   }
+  deckAnims();   // v63 : JOUER rebondit au changement de carte, le badge secoue la tête sur un refus (13e)
   const locked = !isUnlocked(menuSel);
   deck.play.classList.toggle('locked', locked);
   setText(deck.play, locked ? (cardInfo(menuSel).badge[0] === 'Démo 🔒' ? 'DÉMO 🔒' : 'VERROUILLÉ 🔒') : 'JOUER');
@@ -422,7 +424,12 @@ canvas.addEventListener('pointerdown', ev => {
 canvas.addEventListener('pointermove', ev => {
   const [x, y] = canvasPoint(ev);
   if(state === 'title') menuPointerMove(x, y, (ev.buttons & 1) === 1 || ev.pointerType === 'touch');
-  else if(canvas.style.cursor) canvas.style.cursor = '';
+  else {
+    menu.mx = x; menu.my = y;   // v63 : la pause éclaire la ligne sous la souris (et le bouton « avis » de fin de démo)
+    const over = state === 'pause' && pauseBtns.some(q => x >= q.x && x <= q.x + q.w && y >= q.y && y <= q.y + q.h);
+    const cur = over ? 'pointer' : '';
+    if(canvas.style.cursor !== cur) canvas.style.cursor = cur;
+  }
 });
 canvas.addEventListener('pointerup', ev => { if(state === 'title'){ const [x, y] = canvasPoint(ev); menuPointerUp(x, y); } });
 canvas.addEventListener('pointercancel', () => { menu.drag = null; menu.down = null; });
