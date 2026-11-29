@@ -321,6 +321,8 @@ window.addEventListener('keydown', e => {
   }
   if(k === 'a' || k === 'arrowleft') input.left = true;
   if(k === 'd' || k === 'arrowright') input.right = true;
+  if(k === 'w' || k === 'arrowup') input.up = true;       // ▲ / ▼ gardés : dash en diagonale
+  if(k === 's' || k === 'arrowdown') input.down = true;
   if((k === 'w' || k === ' ' || k === 'arrowup' || k === 'enter') && !e.repeat) pressJump();
   if(k === 'j' && !e.repeat && state === 'play'){ input.shootPressed = true; input.shootHeld = true; }
   if((k === 'k' || k === 'shift') && !e.repeat && state === 'play') input.dashPressed = true;
@@ -341,10 +343,12 @@ window.addEventListener('keyup', e => {
   const k = gameKey(e.key.toLowerCase());
   if(k === 'a' || k === 'arrowleft') input.left = false;
   if(k === 'd' || k === 'arrowright') input.right = false;
+  if(k === 'w' || k === 'arrowup') input.up = false;
+  if(k === 's' || k === 'arrowdown') input.down = false;
   if(k === 'w' || k === ' ' || k === 'arrowup' || k === 'enter'){ input.jumpHeld = false; menu.credFast = false; }
   if(k === 'j') input.shootHeld = false;
 });
-window.addEventListener('blur', () => { input.left = input.right = input.jumpHeld = input.shootHeld = false; if(state === 'play') setState('pause'); });
+window.addEventListener('blur', () => { input.left = input.right = input.jumpHeld = input.shootHeld = input.up = input.down = false; if(state === 'play') setState('pause'); });
 // onglet fermé ou page rechargée en pleine partie : on retient la salle comme avec « pause → menu » (keepResume),
 // sinon tout le chapitre en cours était perdu et il fallait le recommencer depuis la première salle
 window.addEventListener('pagehide', () => { try{ if(['play', 'pause', 'over', 'talk'].includes(state) && fadeDir === 0) keepResume(); }catch(e){} });

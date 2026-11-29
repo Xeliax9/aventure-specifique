@@ -17,7 +17,7 @@
     {x:2404, y:330, w:138, fall:true},
     {x:2544, y:330, w:138, fall:true},
   ],
-  walls:[{x:420, y:240, w:30, h:200, glass:true}],   // vitre trop haute pour être sautée : dash !
+  walls:[{x:420, y:150, w:30, h:290, glass:true}],   // vitre trop haute pour être sautée : dash ! (v63 : 290 px de haut, sinon saut + double saut + dash en diagonale passaient par-dessus)
   flips:[{x:1250, y:110}, {x:1790, y:134}, {x:1340, y:228}],   // 3e orbe : en trop, pour descendre vers la gemme (et remonter)
   spikes:[{x:640, y:440, w:60}, {x:1420, y:40, w:60, down:true}, {x:2400, y:400, w:280}],
   enemies:[{on:0, from:520, to:620, speed:1.2}, {on:2, from:60, to:260, speed:1.3}, {on:3, from:60, to:200, speed:1.2, ceil:true}, {on:3, from:300, to:460, speed:1.3, ceil:true}, {on:4, from:20, to:170, speed:1.3}, {on:6, from:310, to:400, speed:1.1}],

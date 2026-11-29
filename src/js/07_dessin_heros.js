@@ -807,7 +807,9 @@ function drawPlayer(){
     if(gh.g < 0){ ctx.translate(0, gcy); ctx.scale(1, -1); ctx.translate(0, -gcy); }
     ctx.globalAlpha = 0.32 * a;
     ctx.fillStyle = POWER_COLORS.dash;
-    ctx.beginPath(); ctx.ellipse(gh.x + player.w / 2, gh.y + player.h - 19, 14 * (0.7 + a * 0.3), 8 * (0.7 + a * 0.3), 0, 0, TAU); ctx.fill();
+    // traînée orientée comme le dash (en diagonale, l'ombre penche ; tête en bas, le dessin est retourné)
+    const rot = gh.a ? (gh.g < 0 ? -gh.a : gh.a) : 0;
+    ctx.beginPath(); ctx.ellipse(gh.x + player.w / 2, gh.y + player.h - 19, 14 * (0.7 + a * 0.3), 8 * (0.7 + a * 0.3), rot, 0, TAU); ctx.fill();
     ctx.restore();
   }
   ctx.save();

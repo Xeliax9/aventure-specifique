@@ -437,6 +437,7 @@
         spikes:[{x:960, y:440, w:400, down:true}, {x:150, y:196, w:420, down:true}], turrets:[{x:1300, y:300, dir:'right', rate:120}, {x:1300, y:120, dir:'right', rate:150}], enemies:[{on:2, from:20, to:220, speed:1}],
         signs:[
           {x:300, y:520, text:'{dash} : dash ! Fonce dans le mur de glace'},
+          {x:500, y:520, text:'▲ + {dash} : dash en diagonale (▼ : vers le bas)'},
           {x:890, y:520, text:'Plafond piquant : dash au ras du sol'},
           {x:1420, y:520, text:'Trop large ? Saut de mur, puis dash !'},
         ],
@@ -599,7 +600,7 @@
           {x:2404, y:330, w:138, fall:true},
           {x:2544, y:330, w:138, fall:true},
         ],
-        walls:[{x:420, y:240, w:30, h:200, glass:true}],
+        walls:[{x:420, y:150, w:30, h:290, glass:true}],
         flips:[
           {x:1250, y:110},
           {x:1790, y:134},

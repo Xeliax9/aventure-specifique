@@ -223,6 +223,11 @@ const SFX = {
   dash(){ if(!sOn()) return; const t = sT(), p = pv(0.05);
     sn(t, 0.22, 0.09, 'bandpass', 500 * p, 3500 * p, 1.4, 0.01); sv('sawtooth', 160 * p, 700 * p, t, 0.15, 0.03, {lp:1800});
     sv('sine', 1300 * p, 500 * p, t + 0.02, 0.09, 0.022); },
+  // dash en diagonale : le souffle du dash, mais la note monte (▲) ou plonge (▼)
+  dashDiag(up){ if(!sOn()) return; const t = sT(), p = pv(0.05);
+    sn(t, 0.22, 0.09, 'bandpass', (up ? 700 : 400) * p, (up ? 5000 : 1500) * p, 1.4, 0.01);
+    sv('sawtooth', (up ? 220 : 150) * p, (up ? 1200 : 480) * p, t, 0.15, 0.03, {lp:1800});
+    sv('sine', (up ? 1500 : 900) * p, (up ? 900 : 300) * p, t + 0.02, 0.09, 0.022); },
   gravity(g){ if(!sOn()) return; const t = sT(), up = g < 0;
     sv('sine', up ? 420 : 840, up ? 1100 : 300, t, 0.22, 0.06); sv('triangle', up ? 630 : 1260, up ? 1600 : 500, t + 0.04, 0.14, 0.03);
     sn(t, 0.25, 0.022, 'bandpass', up ? 1500 : 4000, up ? 5000 : 1200, 2); },

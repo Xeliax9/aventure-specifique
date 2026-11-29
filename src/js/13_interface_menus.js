@@ -1244,7 +1244,7 @@ const KEY_ROWS = [
   // pad : les boutons de la manette (v63, 13e_manette.js) ; ◀ ▶ = stick gauche ou croix
   {id:'left', label:'Aller à gauche', fixed:['◀'], pad:['◀']}, {id:'right', label:'Aller à droite', fixed:['▶'], pad:['▶']},
   {id:'jump', label:'Sauter, double saut', fixed:['Espace', '▲'], pad:['@a']}, {id:'shoot', label:'Tirer (garder : super tir)', fixed:[], pad:['@x', '@lb']},
-  {id:'dash', label:'Dash', fixed:['Maj'], pad:['@b', '@rb']}, {id:'talk', label:'Parler', fixed:['▼'], pad:['@y']},
+  {id:'dash', label:'Dash (▲ ▼ : diagonale)', fixed:['Maj'], pad:['@b', '@rb']}, {id:'talk', label:'Parler', fixed:['▼'], pad:['@y']},
   {id:'pause', label:'Pause', fixed:['Échap'], pad:['@start']},
 ];
 // v54 : keyRows() = seulement les actions déjà reçues (pas de dash avant de l'avoir), voir 02b_pouvoirs_vus.js

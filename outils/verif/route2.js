@@ -1,11 +1,13 @@
 // Route checker for season 2: a frame-accurate copy of the player physics with gravity orbs/lines,
 // upside-down floors, wall slide / wall jump, dash, ice walls (dash-breakable), slick walls, ice floors.
 // Nodes = places where XELIAX can stop (standing on a surface, either gravity) or cling (sliding on a wall).
-// usage: node route2.js chapters.js [roomTag] [--gates] [--verbose]
+// usage: node route2.js chapters.js [roomTag] [--gates] [--verbose] [--nodiag]
+// --nodiag : sans le dash en diagonale (comme avant la v63), pour comparer
 const fs = require('fs');
+const OPT = {nodiag:process.argv.includes('--nodiag')};
 const NOLONE = !!process.env.NOLONE;   // forbid climbing a single wall (jump away, come back to the same face)
 const C = {G:0.55, MAXF:12, JV:-10.6, DJV:-9.2, SV:-15, RUN:3.6, AG:0.35, AA:0.2, COY:6, BUF:7, PW:22, PH:28,
-  WALL_SLIDE:2.2, WJ_VX:4.8, WJ_VY:-9.9, WALL_LOCK:11, WALL_COY:6, DASH_V:8.6, DASH_T:11, DASH_CD:18, ICE:0.06};
+  WALL_SLIDE:2.2, WJ_VX:4.8, WJ_VY:-9.9, WALL_LOCK:11, WALL_COY:6, DASH_V:8.6, DASH_T:11, DASH_CD:18, ICE:0.06, DIAG:Math.SQRT1_2, DASH_END_VY:2};
 const ov = (ax, ay, aw, ah, b) => ax < b.x + b.w && ax + aw > b.x && ay < b.y + b.h && ay + ah > b.y;
 
 // ---------------------------------------------------------------- geometry with a spatial grid
@@ -62,25 +64,31 @@ function buildGeo(room, abil, removed = new Set()){
 const cellAt = (geo, x, y) => geo.grid.get(Math.floor((x + 11) / CELL) * 10007 + Math.floor((y + 14) / CELL)) || geo.empty;
 
 // ---------------------------------------------------------------- one frame of player physics (mirrors updatePlayer)
-function frameStep(geo, s, dir, pressed, held, dashPress, broken){
+// dashDY : -1 / 0 / 1 = ▲ gardé, rien, ▼ gardé au moment du dash (haut / bas de l'écran)
+function frameStep(geo, s, dir, pressed, held, dashPress, broken, dashDY = 0){
   const A = geo.abil, G = s.g;
   if(dir && s.dashT <= 0) s.facing = dir;
   let accel = s.onGround ? (s.ice ? C.ICE : C.AG) : C.AA;
   if(s.wallLock > 0){ s.wallLock--; accel = s.wallLock > 3 ? 0 : C.AA * 0.4; }
   if(s.dashT > 0){
-    s.dashT--; s.vx = s.dashDir * C.DASH_V; s.vy = 0;
-    if(s.dashT === 0) s.vx = s.dashDir * C.RUN * 1.1;
+    s.dashT--;
+    const k = s.dashDY ? C.DIAG : 1;
+    s.vx = s.dashDir * C.DASH_V * k; s.vy = s.dashDY * C.DASH_V * k;
+    if(s.dashT === 0){ s.vx = s.dashDir * C.RUN * 1.1; s.vy = s.dashDY * C.DASH_END_VY; }
   } else { s.vx += (dir * C.RUN - s.vx) * accel; if(Math.abs(s.vx) < 0.05) s.vx = 0; }
   if(s.dashCD > 0) s.dashCD--;
   // dash, with the same 6-frame buffer as the game (a press while cooling down fires as soon as it can)
-  if(dashPress && A.dash) s.dashBuf = 6;
+  if(dashPress && A.dash){ s.dashBuf = 6; s.dashWant = dashDY; }
   if(s.dashBuf > 0){
     s.dashBuf--;
     if(A.dash && s.dashT <= 0 && s.dashReady && s.dashCD <= 0){
       s.dashBuf = 0;
       const d = dir || s.facing;
-      s.dashT = C.DASH_T; s.dashDir = d; s.dashCD = C.DASH_CD; s.facing = d;
-      if(!s.onGround) s.dashReady = false;
+      let dy = s.dashWant || 0;
+      if(s.onGround && dy === G) dy = 0;
+      s.dashT = C.DASH_T; s.dashDir = d; s.dashDY = dy; s.dashCD = C.DASH_CD; s.facing = d;
+      if(!s.onGround || dy) s.dashReady = false;
+      if(dy) s.diag++;
       s.vy = 0; s.noCut = true; s.wallLock = 0; s.dashes++;
     }
   }
@@ -140,7 +148,8 @@ function frameStep(geo, s, dir, pressed, held, dashPress, broken){
       if(s.x + C.PW > p.x + 2 && s.x < p.x + p.w - 2 && prevTop >= pb - 1 && s.y <= pb){ s.y = pb; s.vy = 0; s.onGround = true; s.land = p; s.usedDJ = false; s.ice = p.ice; }
     }
   }
-  if(s.onGround){ s.dashReady = true; s.wallT = 0; s.banWall = null; s.banX = null; s.banSide = 0; }
+  if(s.onGround){ if(!(s.dashT > 0 && s.dashDY * G < 0)) s.dashReady = true; s.wallT = 0; s.banWall = null; s.banX = null; s.banSide = 0; }
+  if(s.onGround && s.dashT > 0 && s.dashDY * G > 0){ s.dashT = 0; s.vx = s.dashDir * C.RUN * 1.1; }   // dash vers le sol : s'arrête en le touchant
   s.coyote = s.onGround ? C.COY : Math.max(0, s.coyote - 1);
   s.sliding = false; s.wallObj = null;
   if(A.wall && !s.onGround && s.dashT <= 0){
@@ -179,16 +188,17 @@ function makeProgs(abil, multi){
   }
   if(abil.dash){
     for(const vx0 of [-R3, 0, R3]) for(const d of [-1, 1]) for(const pt of [{d1:d, k:999, d2:d}, {d1:d, k:20, d2:0}, {d1:d, k:30, d2:-d}])
-      for(const jump of ['walk', 'full']) for(const df of [0, 6, 12, 20, 30, 42, 54, 66, 78]) for(const dj of (abil.dj ? [-1, 4, 16, 28, 40] : [-1])){
+      for(const jump of ['walk', 'full']) for(const df of [0, 6, 12, 20, 30, 42, 54, 66, 78]) for(const dj of (abil.dj ? [-1, 4, 16, 28, 40] : [-1])) for(const ddy of (OPT.nodiag ? [0] : [0, -1, 1])){
         if(Math.sign(vx0) && Math.sign(vx0) !== d) continue;
         if(jump === 'walk' && df === 0 && dj >= 0) continue;
-        out.push({vx0, ...pt, jump, dj, dash:df, ddir:d});
+        if(jump === 'walk' && df === 0 && ddy > 0) continue;          // au sol, ▼ = dash tout droit
+        out.push({vx0, ...pt, jump, dj, dash:df, ddir:d, ddy});
       }
     // chains: orbs give the dash back in mid-air, so try a second (and third) dash
     if(multi) for(const vx0 of [-R3, 0, R3]) for(const d of [-1, 1]) for(const jump of ['tap', 'full']) for(const df of [0, 6, 12, 20]) for(const dj of (abil.dj ? [-1, 4, 16] : [-1]))
-      for(const g2 of [18, 24]) for(const g3 of [0, 18, 24]){
+      for(const g2 of [18, 24]) for(const g3 of [0, 18, 24]) for(const ddy of (OPT.nodiag ? [0] : [0, -1])){
         if(Math.sign(vx0) && Math.sign(vx0) !== d) continue;
-        out.push({vx0, d1:d, k:999, d2:d, jump, dj, dash:df, ddir:d, dash2:df + g2, dash3:g3 ? df + g2 + g3 : -1});
+        out.push({vx0, d1:d, k:999, d2:d, jump, dj, dash:df, ddir:d, dash2:df + g2, dash3:g3 ? df + g2 + g3 : -1, ddy});
       }
   }
   return out;
@@ -199,12 +209,12 @@ function makeWallProgs(abil, side, multi){
   const away = -side;
   const pats = [];
   for(const d1 of [away, 0, side]) for(const k of [6, 14, 999]) for(const d2 of [away, 0, side]){ if(k === 999 && d2 !== d1) continue; pats.push({d1, k, d2}); }
-  for(const pt of pats) for(const jump of ['walk', 'tap', 'full']) for(const dj of (abil.dj ? [-1, 6, 14, 24, 34] : [-1])) for(const dash of (abil.dash ? [-1, 4, 12, 22, 34] : [-1])) for(const ddir of (dash >= 0 ? [away, side] : [0])){
+  for(const pt of pats) for(const jump of ['walk', 'tap', 'full']) for(const dj of (abil.dj ? [-1, 6, 14, 24, 34] : [-1])) for(const dash of (abil.dash ? [-1, 4, 12, 22, 34] : [-1])) for(const ddir of (dash >= 0 ? [away, side] : [0])) for(const ddy of (dash >= 0 ? (OPT.nodiag ? [0] : [0, -1, 1]) : [0])){
     if(jump === 'walk' && pt.d1 === side && pt.d2 === side) continue;    // that just keeps sliding
-    out.push({vx0:0, ...pt, jump, dj, dash, ddir});
+    out.push({vx0:0, ...pt, jump, dj, dash, ddir, ddy});
   }
   if(multi && abil.dash) for(const jump of ['tap', 'full']) for(const dash of [4, 12]) for(const g2 of [18, 24]) for(const g3 of [0, 18]) for(const dj of (abil.dj ? [-1, 6] : [-1]))
-    out.push({vx0:0, d1:-side, k:999, d2:-side, jump, dj, dash, ddir:-side, dash2:dash + g2, dash3:g3 ? dash + g2 + g3 : -1});
+    for(const ddy of (OPT.nodiag ? [0] : [0, -1])) out.push({vx0:0, d1:-side, k:999, d2:-side, jump, dj, dash, ddir:-side, dash2:dash + g2, dash3:g3 ? dash + g2 + g3 : -1, ddy});
   return out;
 }
 
@@ -212,7 +222,7 @@ function makeWallProgs(abil, side, multi){
 function sim(geo, st, prog, start, pre){
   const s = Object.assign({x:0, y:0, vx:0, vy:0, onGround:true, coyote:C.COY, buffer:0, usedDJ:false, noCut:false, g:1, facing:1,
     wallSide:0, wallT:0, wallLock:0, sliding:false, dashT:0, dashDir:1, dashReady:true, dashCD:0, dashBuf:0, ice:false,
-    jumps:0, wjumps:0, djs:0, dashes:0, broke:0, flipped:false, left:false}, st);
+    jumps:0, wjumps:0, djs:0, dashes:0, diag:0, broke:0, flipped:false, left:false, dashDY:0, dashWant:0}, st);
   s.disarmed = new Set(geo.orbs.filter(o => ov(s.x, s.y, C.PW, C.PH, o)).map(o => o.i));
   s.vx = prog.vx0;
   const broken = new Set(pre || []);
@@ -224,7 +234,7 @@ function sim(geo, st, prog, start, pre){
     if(prog.dj >= 0){ if(f === prog.dj) pressed = true; if(f >= prog.dj && f < prog.dj + 45) held = true; }
     const dashPress = (prog.dash >= 0 && f === prog.dash) || (prog.dash2 > 0 && f === prog.dash2) || (prog.dash3 > 0 && f === prog.dash3);
     const dd = dashPress && prog.ddir ? prog.ddir : dir;
-    frameStep(geo, s, dashPress ? dd : dir, pressed, held, dashPress, broken);
+    frameStep(geo, s, dashPress ? dd : dir, pressed, held, dashPress, broken, prog.ddy || 0);
     if(!s.onGround) s.left = true;
     // hazards & goals
     if(s.g > 0 && s.y > geo.H + 30) return {dead:true, touched};
@@ -424,4 +434,4 @@ if(require.main === module){
     });
   });
 }
-module.exports = {C, buildGeo, sim, frameStep, analyse, goalCost, makeProgs};
+module.exports = {C, OPT, buildGeo, sim, frameStep, analyse, goalCost, makeProgs};

@@ -799,11 +799,12 @@ function updatePlayer(){
   // just after a wall jump you are kicked away from the wall for a moment
   if(player.wallLock > 0){ player.wallLock--; accel = player.wallLock > 3 ? 0 : ACCEL_AIR * 0.4; }
   if(player.dashT > 0){
-    // dashing: straight, fast, no gravity
+    // dashing: straight (or diagonal), fast, no gravity
     player.dashT--;
-    player.vx = player.dashDir * DASH_V; player.vy = 0;
-    if(player.dashT % 2 === 0) player.ghosts.push({x:player.x, y:player.y, t:16, f:player.facing, g:G});
-    if(player.dashT === 0) player.vx = player.dashDir * RUN * 1.1;
+    const k = player.dashDY ? DASH_DIAG : 1;
+    player.vx = player.dashDir * DASH_V * k; player.vy = player.dashDY * DASH_V * k;
+    if(player.dashT % 2 === 0) player.ghosts.push({x:player.x, y:player.y, t:16, f:player.facing, g:G, a:Math.atan2(player.dashDY, player.dashDir)});
+    if(player.dashT === 0){ player.vx = player.dashDir * RUN * 1.1; player.vy = player.dashDY * DASH_END_VY; }
   } else {
     player.vx += (dir * RUN - player.vx) * accel;
     if(Math.abs(player.vx) < 0.05) player.vx = 0;
@@ -819,7 +820,7 @@ function updatePlayer(){
   }
   if(player.dashBuf > 0){
     player.dashBuf--;
-    if(hasDash && player.dashT <= 0 && player.dashReady && player.dashCD <= 0){ player.dashBuf = 0; startDash(dir || player.facing); }
+    if(hasDash && player.dashT <= 0 && player.dashReady && player.dashCD <= 0){ player.dashBuf = 0; startDash(dir || player.facing, dashUpDown()); }
   }
 
   // option « saut automatique » : saut gardé appuyé = XELIAX ressaute dès qu'il touche le sol (jamais de double saut tout seul)
@@ -946,7 +947,10 @@ function updatePlayer(){
     else if(m === left){ player.x = w.x - player.w; player.vx = Math.min(0, player.vx); }
     else { player.x = w.x + w.w; player.vx = Math.max(0, player.vx); }
   }
-  if(player.onGround){ player.dashReady = true; player.wallT = 0; }
+  // (un dash en diagonale qui décolle du sol ne rend pas le dash à sa première image, encore posée)
+  if(player.onGround){ if(!(player.dashT > 0 && player.dashDY * G < 0)) player.dashReady = true; player.wallT = 0; }
+  // un dash en diagonale vers le sol s'arrête en touchant le sol (il repart en courant)
+  if(player.onGround && player.dashT > 0 && player.dashDY * G > 0){ player.dashT = 0; player.vx = player.dashDir * RUN * 1.1; }
   if(player.onGround && !wasGround){
     const k = Math.min(impact / 12, 1);
     player.sx = 1 + 0.35*k; player.sy = 1 - 0.3*k;
@@ -1339,16 +1343,25 @@ function wallJump(){
   SFX.walljump();
 }
 
-function startDash(d){
-  player.dashT = DASH_T; player.dashDir = d; player.dashCD = DASH_CD; player.facing = d;
-  if(!player.onGround) player.dashReady = false;
+// ▲ / ▼ gardés au moment du dash : -1 = vers le haut de l'écran, 1 = vers le bas, 0 = tout droit.
+// C'est le haut de l'écran, même tête en bas (comme les flèches). input.up / input.down : clavier (W / ▲, S / ▼)
+// et manette (haut / bas du stick ou de la croix, voir 13e_manette.js).
+function dashUpDown(){
+  const up = input.up, down = input.down;
+  return up && !down ? -1 : down && !up ? 1 : 0;
+}
+// d : 1 / -1 (droite / gauche) ; dy : -1 / 0 / 1 (diagonale haut, tout droit, diagonale bas)
+function startDash(d, dy = 0){
+  if(player.onGround && dy === gdir) dy = 0;          // au sol, on ne dashe pas dans le sol : dash tout droit
+  player.dashT = DASH_T; player.dashDir = d; player.dashDY = dy; player.dashCD = DASH_CD; player.facing = d;
+  if(!player.onGround || dy) player.dashReady = false;  // un seul dash en l'air (un dash qui décolle du sol compte pour celui-là)
   player.vy = 0; player.noCut = true; player.wallLock = 0;
-  player.sx = 1.35; player.sy = 0.72;
+  if(dy){ player.sx = 0.85; player.sy = 1.2; } else { player.sx = 1.35; player.sy = 0.72; }
   anim.wobV += 0.4;
   ring(player.x + player.w / 2, player.y + player.h / 2, POWER_COLORS.dash, 4, 26, 14);
-  burst(player.x + player.w / 2 - d * 8, player.y + player.h / 2, 6, '#ffffff', 2, 18, 0, 3, 'puff');
+  burst(player.x + player.w / 2 - d * 8, player.y + player.h / 2 - dy * 8, 6, '#ffffff', 2, 18, 0, 3, 'puff');
   addShake(1.5);
-  SFX.dash();
+  if(dy) SFX.dashDiag(dy < 0); else SFX.dash();
 }
 
 // flip the world: XELIAX falls towards the other side
