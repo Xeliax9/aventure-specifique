@@ -336,6 +336,7 @@ function drawCine(){
     return;
   }
   if(cine.kind === 'ready'){ drawReady(cine); return; }
+  if(cine.kind === 'glue'){ drawGlue(cine); return; }   // Roi Gluant : le double saut englué (05d_gelee_gluant.js)
   const c = cine, k = cineBars(), bar = 22 * k;
   ctx.fillStyle = '#07040f';
   ctx.fillRect(0, 0, W, bar); ctx.fillRect(0, H - bar, W, bar);

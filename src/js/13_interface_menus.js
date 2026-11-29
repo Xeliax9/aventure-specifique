@@ -84,8 +84,8 @@ function drawHUD(){
   x += cw + 6;
 
   const badges = [];
-  if(hasDJ) badges.push('dj');
-  else if(room && room.noDJ) badges.push('djx');
+  if(hasDJ || glueShowsDJ()) badges.push('dj');
+  else if(room && (room.noDJ || room.glueDJ)) badges.push('djx');   // glueDJ : englué par le Roi Gluant
   if(canShoot) badges.push('shoot');
   if(hasWall) badges.push('wall');
   if(hasDash) badges.push('dash');
@@ -102,7 +102,8 @@ function drawHUD(){
         ctx.lineCap = 'round'; ctx.lineJoin = 'round';
         for(const dy of [2.2, -2.2]){ ctx.beginPath(); ctx.moveTo(bx - 4, by + dy + 2); ctx.lineTo(bx, by + dy - 2); ctx.lineTo(bx + 4, by + dy + 2); ctx.strokeStyle = POWER_COLORS.doubleJump; ctx.lineWidth = 2; ctx.stroke(); }
         ctx.restore();
-        if(b === 'djx'){ ctx.strokeStyle = '#ff5d6c'; ctx.lineWidth = 2; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(bx - 6, by + 6); ctx.lineTo(bx + 6, by - 6); ctx.stroke(); }
+        glueBadge(b, bx, by);
+        if(b === 'djx' && !room.glueDJ){ ctx.strokeStyle = '#ff5d6c'; ctx.lineWidth = 2; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(bx - 6, by + 6); ctx.lineTo(bx + 6, by - 6); ctx.stroke(); }
       } else if(b === 'shoot'){
         ctx.beginPath(); ctx.moveTo(bx + 1, by - 6); ctx.lineTo(bx - 4, by + 1); ctx.lineTo(bx, by + 1); ctx.lineTo(bx - 1.5, by + 6); ctx.lineTo(bx + 4, by - 1); ctx.lineTo(bx, by - 1); ctx.closePath();
         ctx.fillStyle = POWER_COLORS.shoot; ctx.fill();

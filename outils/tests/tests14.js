@@ -8,7 +8,7 @@ const { chromium } = require('playwright');
     const ok = (c, msg) => o.push((c ? 'PASS ' : 'FAIL ') + msg);
     const clean = () => { fade=0; fadeDir=0; pendingAction=null; };
     // v55 : après la présentation d'un boss vient « Prêt ? » (les cœurs se remplissent) : on passe les deux
-    const skipIntro = () => { finishCine(); if(cine && cine.kind === 'ready') finishCine(); };
+    const skipIntro = () => { finishCine(); if(cine && cine.kind === 'glue') finishCine(); if(cine && cine.kind === 'ready') finishCine(); };   // glue : Roi Gluant, double saut englué
     input.left = input.right = false;
     save.demoSeen = {slime:1, swoop:1, arena:1, ascent:1, gecko:1, yeti:1, magpie:1};
     // ---- random play in every room (no exceptions allowed)
@@ -41,6 +41,8 @@ const { chromium } = require('playwright');
     ok(elapsed === t0, 'timer paused during the cinematic');
     ok(bullets.length === 0, 'boss does not attack during the cinematic');
     run(170);
+    ok(cine && cine.kind === 'glue', 'Roi Gluant : after the intro, the double jump gets glued (05d_gelee_gluant.js)');
+    for(let i = 0; i < 200 && cine && cine.kind === 'glue'; i++) step();
     ok(cine && cine.kind === 'ready' && boss.onGround && boss.y + boss.h === FLOOR, 'intro ends after ~5 s with the slime on the floor, then « Prêt ? »');
     { const bx = boss.x, by = boss.y, hop = boss.hopT, px = player.x; input.right = true; const fills = [];
       let moved = false;
