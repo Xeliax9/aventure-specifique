@@ -31,7 +31,7 @@
     {x:220, y:1500, text:'D\'un mur à l\'autre : saut de mur, puis double saut ! Gare au canon'},
     {x:440, y:940, text:'Plafond piquant : ne saute pas, dash dans la glace !'},
   ],
-  checkpoints:[{x:450, y:940}, {x:700, y:940}],
+  checkpoints:[{x:700, y:940}],
   coins:[[100, 1470], [290, 1440], [290, 1320], [290, 1200], [290, 1080], [380, 920], [520, 910], [560, 900], [700, 800], [730, 720], [640, 640], [570, 580], [660, 500], [730, 440], [640, 360], [570, 300], [560, 220], [600, 130], [680, 130]],
   door:{x:740, y:120},
 }
