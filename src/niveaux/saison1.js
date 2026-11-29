@@ -41,7 +41,7 @@ const CHAPTERS = [
         ],
         enemies:[{on:1, from:70, to:220, speed:1.2}], signs:[{x:40, y:340, text:'Cristal bleu : saute, puis saute encore en l\'air !'}],
         powerUps:[{x:110, y:306, type:'doubleJump'}],
-        checkpoints:[{x:1180, y:340}],
+        checkpoints:[],   // drapeau retiré : il était juste avant la porte, après le passage difficile
         coins:[[270, 206], [420, 190], [530, 150], [640, 150], [775, 170], [870, 150], [990, 100], [1090, 200], [1260, 312], [1340, 312]],
         door:{x:1390, y:300},
       },
@@ -127,7 +127,7 @@ const CHAPTERS = [
           {on:0, from:1735, to:1840, speed:1.1},
         ],
         bats:[{x:1095, y:170, ax:80, ay:25, speed:0.035}, {x:1560, y:175, ax:90, ay:25, speed:0.04}], signs:[{x:120, y:340, text:'Attention aux pointes !'}],
-        checkpoints:[{x:812, y:340}, {x:1262, y:340}],
+        checkpoints:[{x:1262, y:340}],
         npcs:[{who:'gaston', x:186, y:340}],
         powerUps:[{x:1832, y:-26, type:'gem'}],   // v60 : sur le toit du rocher qui pend du plafond (hors écran) ; seuls indices : la pierre fissurée et les 2 pièces qui montent vers la droite
         coins:[[150, 312], [290, 280], [400, 312], [520, 280], [610, 232], [740, 280], [1000, 280], [1095, 220], [1200, 280], [1450, 280], [1530, 232], [1660, 280], [1810, 312], [1693, 112], [1730, 44]],
@@ -164,7 +164,6 @@ const CHAPTERS = [
           {x:200, y:650, w:440, h:24, solid:true},
           {x:0, y:820, w:440, h:24, solid:true},
           {x:0, y:1000, w:640, h:80},
-          {x:120, y:240, w:70, opt:true},
         ],
         spikes:[
           {x:250, y:140, w:70},
@@ -187,7 +186,7 @@ const CHAPTERS = [
           {x:540, y:900, ax:50, ay:40, speed:0.035},
         ],
         signs:[],
-        checkpoints:[{x:30, y:480}, {x:30, y:820}],
+        checkpoints:[{x:30, y:480}],
         coins:[[200, 110], [285, 110], [540, 230], [370, 280], [100, 400], [225, 450], [540, 560], [425, 620], [100, 740], [240, 790], [540, 920], [320, 970], [160, 970]],
         door:{x:60, y:960},
       },
@@ -225,7 +224,7 @@ const CHAPTERS = [
           {x:1390, y:255, w:60},
         ],
         walls:[{x:980, y:150, w:80, h:210}, {x:1500, y:160, w:80, h:200}], turrets:[{x:1280, y:316, dir:'aim', rate:140}, {x:1470, y:316, dir:'left', rate:115}], enemies:[{on:1, from:40, to:240, speed:1.3}, {on:2, from:40, to:220, speed:1.4}], bats:[{x:760, y:150, ax:60, ay:35, speed:0.04}, {x:1700, y:200, ax:70, ay:30, speed:0.035}], signs:[{x:1110, y:340, text:'Les tourelles tirent : saute par-dessus !'}],
-        checkpoints:[{x:1078, y:340}, {x:1600, y:340}],
+        checkpoints:[{x:1078, y:340}],
         npcs:[{who:'olivia', x:250, y:340}],
         coins:[[200, 312], [505, 255], [580, 220], [675, 170], [760, 220], [885, 240], [950, 200], [1020, 125], [1150, 312], [1350, 312], [1420, 225], [1480, 140], [1680, 312], [1790, 312]],
         door:{x:1860, y:300},
@@ -250,7 +249,7 @@ const CHAPTERS = [
         spikes:[{x:240, y:800, w:60}],
         turrets:[{x:240, y:496, dir:'right', rate:150}],
         enemies:[{on:7, from:90, to:300, speed:1.1}],
-        signs:[],        checkpoints:[{x:360, y:800}, {x:400, y:280}],
+        signs:[],        checkpoints:[{x:360, y:800}],
         coins:[[245, 1030], [385, 950], [525, 850], [320, 770], [165, 700], [165, 620], [300, 490], [430, 490], [590, 400], [330, 250], [200, 250], [75, 165], [120, 80]],
         door:{x:40, y:70},
       },
@@ -272,7 +271,7 @@ const CHAPTERS = [
         ],
         spikes:[{x:840, y:220, w:70}], turrets:[{x:976, y:196, dir:'left', rate:105}, {x:1940, y:166, dir:'aim', rate:130}], enemies:[{on:5, from:30, to:160, speed:1.4}, {on:9, from:10, to:60, speed:1}], bats:[{x:1190, y:150, ax:55, ay:25, speed:0.035}, {x:2130, y:140, ax:70, ay:30, speed:0.04}], signs:[],
         powerUps:[{x:1600, y:140, type:'life'}],
-        checkpoints:[{x:775, y:220}, {x:1316, y:200}, {x:1835, y:190}],
+        checkpoints:[{x:775, y:220}, {x:1835, y:190}],
         coins:[[150, 312], [340, 250], [595, 150], [690, 170], [790, 190], [835, 170], [930, 190], [1040, 210], [1160, 220], [1245, 200], [1370, 170], [1520, 210], [1600, 220], [1720, 180], [1900, 160], [2050, 200], [2130, 200], [2180, 170], [2330, 150]],
         door:{x:2340, y:140},
       },
@@ -297,8 +296,8 @@ const CHAPTERS = [
         enemies:[{on:4, from:40, to:180, speed:1.2}],
         bats:[{x:1150, y:170, ax:50, ay:25, speed:0.035}],
         signs:[],
-        powerUps:[{x:680, y:-68, type:'gem'}],   // au-dessus de l'écran : double saut tout droit depuis la 3e pierre ; la pièce à y 30 est le seul indice
-        checkpoints:[{x:810, y:200}, {x:1336, y:200}],
+        powerUps:[{x:680, y:-50, type:'gem'}],   // au-dessus de l'écran : double saut tout droit depuis la 3e pierre ; la pièce à y 30 est le seul indice (abaissée de 18 px : avant, il ne restait que 9 px de marge)
+        checkpoints:[{x:1336, y:200}],
         coins:[[150, 312], [430, 240], [560, 180], [690, 120], [690, 30], [850, 170], [950, 170], [1125, 220], [1240, 200], [1370, 170], [1425, 150], [1620, 220], [1720, 200], [1860, 190], [1940, 190]],
         door:{x:1980, y:180},
       },
@@ -349,7 +348,7 @@ const CHAPTERS = [
         signs:[
           {x:110, y:340, text:'{shoot} pour tirer : tourelles et portes en bois y passent !'},
         ],
-        checkpoints:[{x:1200, y:340}, {x:1480, y:340}],
+        checkpoints:[{x:1200, y:340}],
         coins:[[100, 312], [440, 312], [645, 255], [720, 230], [820, 185], [920, 230], [1025, 255], [1110, 280], [1320, 232], [1420, 126], [1560, 312], [1650, 312], [1780, 312]],
         door:{x:1800, y:300},
       },
@@ -372,7 +371,7 @@ const CHAPTERS = [
         walls:[
           {x:240, y:-200, w:760, h:290},             // plafond, à gauche de la fente
           {x:1000, y:-200, w:60, h:210},             // haut de la fente (y 10)
-          {x:1060, y:20, w:24, h:60, hp:2},          // porte en bois : 2 tirs depuis la pierre fragile (vite, avant qu'elle tombe ; les coups restent)
+          {x:1060, y:20, w:24, h:60, hp:1},          // porte en bois : 1 tir depuis la pierre fragile (avec 2 tirs, la pierre tombait avant qu'on ait le temps d'entrer)
           {x:1060, y:80, w:180, h:10},               // sol du couloir caché
           {x:1060, y:-200, w:120, h:220},            // toit du couloir (y 20)
           {x:1180, y:-200, w:60, h:50},              // haut de la cheminée (y −150)
@@ -384,10 +383,10 @@ const CHAPTERS = [
           {x:1180, y:90, w:150, down:true},
         ],
         turrets:[{x:1820, y:316, dir:'left', rate:85, hp:2}], bats:[{x:690, y:175, ax:70, ay:22, speed:0.035}, {x:1310, y:175, ax:70, ay:22, speed:0.04}],
-        powerUps:[{x:1200, y:-136, type:'gem'}],   // tout en haut de la cheminée (hors écran) : le plus grand double saut possible depuis le sol du couloir
+        powerUps:[{x:1200, y:-110, type:'gem'}],   // en haut de la cheminée (hors écran) : double saut depuis le sol du couloir (abaissée de 26 px : l'ancienne place demandait un double saut parfait au pixel près)
         checkpoints:[{x:1025, y:225}],
         npcs:[{who:'levain', x:132, y:340}],
-        coins:[[100, 312], [290, 270], [380, 255], [460, 220], [575, 200], [680, 230], [790, 250], [920, 230], [1045, 195], [1150, 240], [1240, 255], [1330, 240], [1430, 200], [1560, 260], [1640, 300], [1780, 312], [1130, 60], [1210, 50], [1210, -20], [1210, -80]],
+        coins:[[100, 312], [290, 270], [380, 255], [460, 220], [575, 200], [680, 230], [790, 250], [920, 230], [1045, 195], [1150, 240], [1240, 255], [1330, 240], [1430, 200], [1560, 260], [1640, 300], [1780, 312], [1130, 60], [1210, 50], [1210, -20], [1210, -60]],
         door:{x:1760, y:300},
       },
       {

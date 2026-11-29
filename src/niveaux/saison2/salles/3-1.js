@@ -25,7 +25,7 @@
     {x:1420, y:520, text:'Trop large ? Saut de mur, puis dash !'},
   ],
   powerUps:[{x:64, y:0, type:'gem'}],   // gemme tout en haut à gauche du grenier ; la pièce à (690, 205) et les vitres qui dépassent du plafond sont les indices
-  checkpoints:[{x:900, y:520}, {x:1460, y:520}],
+  checkpoints:[{x:900, y:520}],
   npcs:[{who:'olivia2', x:100, y:520}],
   coins:[[160, 490], [340, 490], [470, 490], [600, 400], [690, 205], [700, 360], [820, 420], [940, 490], [1040, 490], [1160, 490], [1240, 490], [1340, 460], [1450, 400], [1540, 300], [1350, 240], [1480, 160], [1580, 80], [1700, 90], [1800, 90]],
   door:{x:1860, y:80},
