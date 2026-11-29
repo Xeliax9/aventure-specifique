@@ -40,7 +40,7 @@ function skyIsland(x, y, s, col, grass, flip){
   ctx.beginPath(); ctx.moveTo(-50, 0); ctx.quadraticCurveTo(-36, -8, 0, -9); ctx.quadraticCurveTo(36, -8, 50, 0); ctx.quadraticCurveTo(0, 5, -50, 0); ctx.fill();
   // a little tree and a crystal
   ctx.fillStyle = col; ctx.fillRect(-23, -22, 3, 14);
-  ctx.fillStyle = grass; ctx.beginPath(); ctx.arc(-21.5, -25, 8, 0, TAU); ctx.arc(-27, -19, 5.5, 0, TAU); ctx.arc(-16, -19, 5.5, 0, TAU); ctx.fill();
+  ctx.fillStyle = grass; ctx.beginPath(); ctx.moveTo(-13.5, -25); ctx.arc(-21.5, -25, 8, 0, TAU); ctx.moveTo(-21.5, -19); ctx.arc(-27, -19, 5.5, 0, TAU); ctx.moveTo(-10.5, -19); ctx.arc(-16, -19, 5.5, 0, TAU); ctx.fill();
   ctx.fillStyle = 'rgba(255,140,224,0.85)'; ctx.beginPath(); ctx.moveTo(18, -8); ctx.lineTo(22, -22); ctx.lineTo(26, -8); ctx.closePath(); ctx.fill();
   ctx.restore();
 }
@@ -278,10 +278,12 @@ function hillsLayer(off, base, amp, f1, f2, col, trees, th){
     const sway = Math.sin(frame * 0.02 + k) * 0.8 * s;
     ctx.fillStyle = shade(th.tree, -0.3); ctx.fillRect(x - 1.5 * s, y - 11 * s, 3 * s, 12 * s);
     ctx.fillStyle = th.tree;
+    // v63 : chaque boule de feuillage est un cercle à part (sans moveTo, l'arc suivant était relié au précédent
+    // par un trait, ce qui laissait un petit triangle clair en haut à droite de l'arbre)
     ctx.beginPath();
-    ctx.arc(x + sway, y - 16 * s, 8 * s, 0, TAU);
-    ctx.arc(x - 5 * s + sway * 0.7, y - 11 * s, 6 * s, 0, TAU);
-    ctx.arc(x + 5 * s + sway * 0.7, y - 11 * s, 6 * s, 0, TAU);
+    for(const [bx, by, br] of [[sway, -16, 8], [-5 * s + sway * 0.7, -11, 6], [5 * s + sway * 0.7, -11, 6]]){
+      ctx.moveTo(x + bx + br * s, y + by * s); ctx.arc(x + bx, y + by * s, br * s, 0, TAU);
+    }
     ctx.fill();
   }
 }
@@ -617,13 +619,53 @@ function drawRail(p){
   }
 }
 
+// v63 : les décorations posées sur une plateforme (herbe, cristaux, lierre) laissent la place aux objets du niveau :
+// piques, lave, pièces, panneaux, drapeaux, porte, ressorts, pouvoirs, ennemis au départ, personnages, murs posés dessus.
+// Zones interdites en x (monde), calculées une fois par plateforme (et refaites si des piques apparaissent).
+function decoSpans(p, under){
+  const k = room && (spikes.length + '|' + (room.boss ? (boss && boss.phase) : 0) + '|' + (under ? 1 : 0));
+  const memo = under ? '_decoU' : '_decoT';
+  if(p[memo] && p[memo].room === room && p[memo].k === k) return p[memo].list;
+  // la face décorée : le dessus (le dessous pour un pilier qui pend, ou pour le lierre)
+  const down = !!(p.solid && p.hang) !== !!under, face = down ? p.y + p.h : p.y;
+  const y0 = down ? face - 3 : face - 46, y1 = down ? face + 46 : face + 3;
+  const list = [], pad = 5;
+  const add = (ax, ay, aw, ah) => { if(ax + aw > p.x - 12 && ax < p.x + p.w + 12 && ay + ah > y0 && ay < y1) list.push([ax - pad, ax + aw + pad]); };
+  for(const s of spikes){
+    if(s.side) add(s.side === 'left' ? s.x - 12 : s.x, s.y, 12, s.h);
+    else if(s.lava) add(s.x, s.y - 4, s.w, (s.h || 20) + 4);
+    else add(s.x, s.down ? s.y - 9 : s.y - 12, s.w, 21);
+  }
+  for(const c of coins) add(c.x - 8, c.y - 10, 16, 20);
+  for(const sg of signs) add(sg.x - 2, sg.ceil ? sg.y : sg.y - 32, 24, 32);
+  for(const c of checkpoints) add(c.x - 6, c.ceil ? c.y : c.y - 40, 30, 40);
+  if(door) add(door.x - 6, door.y - 6, (door.w || 26) + 12, (door.h || 40) + 6);
+  for(const s of springs) add(s.x - 3, s.base - 16, s.w + 6, 16);
+  for(const q of powerUps) add(q.x - 6, q.y - 6, 32, 32);
+  for(const n of npcs) add(n.x - 18, n.y - 40, 36, 40);
+  for(const t of turrets) add(t.x - 2, t.y - 2, (t.w || 24) + 4, (t.h || 24) + 4);
+  for(const e of enemies){ const q = platforms[e.on]; if(q === p) add(p.x + (e.from || 0), down ? face : face - 18, 24, 18); }
+  if(key) add(key.x, key.y - 8, key.w, key.h + 16);
+  // un mur ou une autre plateforme posée sur cette face
+  for(const q of platforms) if(q !== p && !q.move && !q.fall) add(q.x, q.y, q.w, q.h);
+  p[memo] = {room, k, list};
+  return list;
+}
+// x0..x1 en coordonnées de dessin (x = position dessinée de la plateforme)
+function decoFree(p, x, x0, x1, under){
+  const d = p.x - x;
+  for(const [a, b] of decoSpans(p, under)) if(x1 + d > a && x0 + d < b) return false;
+  return true;
+}
+
 function grassTufts(p, x, y, w, th){
   ctx.strokeStyle = th.topDark; ctx.lineWidth = 1.2; ctx.lineCap = 'round';
   for(let i = 0; i < w / 10; i++){
     const r = hash(p.seed + i * 7);
     if(r > 0.55) continue;
     const bx = x + 5 + i * 10 + r * 4;
-    if(bx + 5 > x + w) continue;          // never past the edge of the ledge
+    if(bx - 4 < x + 2 || bx + 5 > x + w - 2) continue;          // never past the edge of the ledge
+    if(!decoFree(p, x, bx - 4, bx + 4)) continue;
     const sw = Math.sin(frame * 0.05 + (p.x + i * 10) * 0.05) * 1.2;
     ctx.beginPath();
     ctx.moveTo(bx - 2, y - 1); ctx.quadraticCurveTo(bx - 2.5, y - 4, bx - 3.5 + sw, y - 6);
@@ -642,7 +684,8 @@ function crystalsOn(p, x, y, w, th){
     const r = hash(p.seed + i * 13);
     if(r > 0.3) continue;
     const bx = x + 8 + i * 22 + r * 8, col = th.crystal[Math.floor(hash(p.seed + i) * 3)];
-    if(bx + 7 > x + w - 2) continue;      // keep every crystal on its ledge
+    if(bx - 4 < x + 3 || bx + 7 > x + w - 3) continue;      // keep every crystal on its ledge
+    if(!decoFree(p, x, bx - 4, bx + 7)) continue;
     const glow = 0.6 + 0.4 * Math.sin(frame * 0.06 + i + p.seed);
     // v54 : halo en image (dégradé linéaire de 1 à 0), même rendu que le dégradé radial recréé à chaque image
     const ga = ctx.globalAlpha; ctx.globalAlpha = ga * 0.32 * glow;
@@ -660,6 +703,7 @@ function ivy(p, x, y, w, h, th){
     if(r > 0.4) continue;
     const bx = x + 8 + i * 26 + r * 10, len = 6 + r * 14;
     if(bx > x + w - 6) continue;
+    if(!decoFree(p, x, bx - 5, bx + 6, true)) continue;
     const sw = Math.sin(frame * 0.04 + i + p.seed) * 1.5;
     ctx.beginPath(); ctx.moveTo(bx, y + h - 1); ctx.quadraticCurveTo(bx + sw, y + h + len * 0.5, bx + sw * 1.5, y + h + len); ctx.stroke();
     ctx.fillStyle = '#6fb85f';
@@ -873,11 +917,8 @@ function drawWall(p, x, y, w, h, th){
     ctx.strokeStyle = 'rgba(255,214,150,0.16)'; ctx.lineWidth = 2;
     for(let i = 0; i < w / 10; i++){ const xx = x + 5 + i * 10 + hash(p.seed + i) * 4; ctx.beginPath(); ctx.moveTo(xx, y); ctx.quadraticCurveTo(xx + 4, y + h / 2, xx - 2, y + h); ctx.stroke(); }
   }
-  if(deco === 'cave'){
-    for(let i = 0; i < h / 50; i++){ const q = hash(p.seed + i * 17); if(q > 0.6) continue;
-      const col = th.crystal[Math.floor(q * 5) % 3], cx = x + 5 + q * (w - 10), cy = y + 14 + i * 50;
-      ctx.fillStyle = rgba(col, 0.75); ctx.beginPath(); ctx.moveTo(cx - 3, cy + 4); ctx.lineTo(cx, cy - 6); ctx.lineTo(cx + 3, cy + 4); ctx.closePath(); ctx.fill(); }
-  } else if(deco === 'hills'){
+  // v63 : plus de petits cristaux roses dessinés dans la pierre des murs de la grotte (ils semblaient flotter)
+  if(deco === 'hills'){
     ctx.fillStyle = rgba(th.line, 0.16);
     for(let i = 0; i < (w * h) / 700; i++){ const q = hash(p.seed + i * 5), q2 = hash(p.seed + i * 9 + 1); ctx.beginPath(); ctx.ellipse(x + 4 + q * (w - 8), y + 10 + q2 * (h - 14), 2 + q, 1.3, 0, 0, TAU); ctx.fill(); }
   }
