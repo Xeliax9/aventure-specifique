@@ -61,7 +61,7 @@ function step(){
   }
   if(cine) updateCine();
   if(launch){ updateLaunch(); clearPresses(); return; }
-  if(!timerRunning && !cine && (input.left || input.right || input.jumpPressed || input.shootPressed)){ timerRunning = true; if((chapter.bonus || timeTrial) && chapter.parTime && rIndex === 0 && elapsed - chStartTime < 100) showToast(`Temps à battre : ${fmt(chapter.parTime)} — fonce !`, 200); }
+  if(!timerRunning && !cine && (input.left || input.right || input.jumpPressed || input.shootPressed)){ timerRunning = true; if(chapter.bonus && chapter.parTime && rIndex === 0 && elapsed - chStartTime < 100) showToast(`Temps à battre : ${fmt(chapter.parTime)} — fonce !`, 200); }
   if(timerRunning && !cine) elapsed += STEP;        // the clock waits during cinematics
   if(phaseT > 0 && --phaseT === 0) transition(() => loadRoom(chIndex, rIndex + 1));
 
@@ -80,7 +80,7 @@ function step(){
     if(!room.ending2) updateFireworks(finaleT);
     if(steal) updateSteal(finaleT);
     else if(frame % 22 === 0) confetti(player.x + player.w / 2, player.y - 6, finaleT < finaleEnd() ? 12 : 4);
-    if(go){ SFX.menu(); if(room.ending2 && !timeTrial) startEnding(); else chapterClear(); }
+    if(go){ SFX.menu(); if(room.ending2) startEnding(); else chapterClear(); }
     clearPresses();
     return;
   }
