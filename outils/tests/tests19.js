@@ -183,7 +183,7 @@ const { chromium } = require('playwright');
   // ---------------------------------------------------------------- season 2 finished: the bonus shows up
   await T(() => { save.s2Done = true; save.unlocked2 = 4; persist(); });
   ok(await T(() => bonusVisible() && isUnlocked(4)), 'season 2 finished: « Les Étoiles » opens');
-  ok(await T(() => settingsRows().some(r => r.id === 'bonus' && r.badge && r.value === '2 défis')), 'a « Bonus secret » row with a Nouveau badge');
+  ok(await T(() => settingsRows().some(r => r.id === 'bonus' && r.badge && r.value === '1 défi')), 'a « Bonus secret » row with a Nouveau badge');
   await T(() => { goPage('home', -1); for(let i = 0; i < 20; i++) step(); render(1); });
   await T(() => { menu.sel.home = 1; }); await key('Enter'); await steps(20);
   await T(() => { menu.sel.settings = settingsRows().findIndex(r => r.id === 'bonus'); }); await key('Enter'); await steps(20);

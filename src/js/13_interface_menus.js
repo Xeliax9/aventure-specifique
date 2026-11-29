@@ -408,7 +408,7 @@ function settingsRows(){
   }});
   if(SET.creator) rows.push({kind:'link', id:'test', label:'Tester une salle ou un boss', icon:'game', tile:'#ffb020', to:'test'});
   if(bonusVisible()) rows.push({kind:'link', id:'bonus', label:'Bonus secret', icon:'secret', tile:'#c9930e', to:'bonus',
-    value:`${BONUS_CH.filter(isUnlocked).length * 2} défis`, badge:!save.bonusFolderSeen});
+    value:(n => `${n} défi${n > 1 ? 's' : ''}`)(BONUS_CH.filter(isUnlocked).length), badge:!save.bonusFolderSeen});
   // démo : seuls Son, Jeu et Commandes s'ouvrent ; le reste dit « Pas disponible dans la démo »
   if(demoOn()) for(const r of rows) if(!['son', 'jeu', 'controls', 'admin'].includes(r.id)){ r.demoOff = true; r.value = 'Démo 🔒'; r.badge = false; }
   return rows;
@@ -1353,7 +1353,7 @@ function drawBonus(act){
     if(s && menu.shakeT > 0) ax += Math.sin(menu.shakeT * 1.7) * menu.shakeT * 0.35;
     drawAppIcon(i, ax, cy - (s ? 3 : 0) + (REDUCED || !s ? 0 : Math.sin(frame * 0.05) * 1.4), 84 * (s ? 1.14 : 1), {sel:s});
     txt(c.name, cx, cy + 68, 14.5, open ? '#ffffff' : '#a49cd0', 600);
-    txt(open ? `2 défis géants · à battre : ${fmt(c.parTime)}` : lockText(i), cx, cy + 86, 11.5, open ? '#d6ceff' : '#ff9aa8', 500);
+    txt(open ? `${c.rooms.length} salles · à battre : ${fmt(c.parTime)}` : lockText(i), cx, cy + 86, 11.5, open ? '#d6ceff' : '#ff9aa8', 500);
     if(open){
       const got = !!save.goldFicelle, label = `Ficelle dorée : ${got ? 'gagnée !' : 'à gagner'}`;
       ctx.font = `600 11.5px ${FU}`; const lw = ctx.measureText(label).width;
