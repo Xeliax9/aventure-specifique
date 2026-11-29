@@ -205,9 +205,10 @@ function bgIce(cx, cy, by, th){
     if(hash(k * 19) < 0.4) continue;
     const x = k * step - off + hash(k * 5) * 50, h = 70 + hash(k * 9) * 110, b = H + 20 + by * 0.7;
     const g = ctx.createLinearGradient(x - 14, 0, x + 14, 0);
-    g.addColorStop(0, 'rgba(220,244,255,0.75)'); g.addColorStop(1, 'rgba(120,170,220,0.75)');
-    ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(x - 16, b); ctx.lineTo(x - 3, b - h); ctx.lineTo(x + 2, b - h * 0.96); ctx.lineTo(x + 16, b); ctx.closePath(); ctx.fill();
-    ctx.strokeStyle = 'rgba(255,255,255,0.6)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x - 3, b - h); ctx.lineTo(x - 8, b); ctx.stroke();
+    // v64 : colonnes de glace au sommet coupé en biais, plus transparentes : pointues, elles passaient pour des piques
+    g.addColorStop(0, 'rgba(220,244,255,0.45)'); g.addColorStop(1, 'rgba(120,170,220,0.45)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(x - 16, b); ctx.lineTo(x - 8, b - h); ctx.lineTo(x + 7, b - h * 0.92); ctx.lineTo(x + 16, b); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,0.4)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x - 8, b - h); ctx.lineTo(x - 12, b); ctx.stroke();
   }
 }
 
@@ -420,7 +421,8 @@ function drawNightCard(w, h){
   ctx.restore();
 }
 
-function spikesRow(off, baseY, col, step, maxH, dir, seed){
+// v64 : rochers du fond de la grotte au bout ARRONDI (round) : avant, leurs pointes ressemblaient à des piques
+function spikesRow(off, baseY, col, step, maxH, dir, seed, round){
   ctx.fillStyle = col;
   const first = Math.floor(off / step) - 1;
   ctx.beginPath();
@@ -428,8 +430,14 @@ function spikesRow(off, baseY, col, step, maxH, dir, seed){
     const x = k * step - off, h = 15 + hash(k * 13 + seed) * maxH, w = step * (0.55 + hash(k * 7 + seed) * 0.5);
     const sgn = dir === 'down' ? 1 : -1;
     ctx.moveTo(x, baseY - 2 * sgn);
-    ctx.quadraticCurveTo(x + w * 0.35, baseY + h * 0.5 * sgn, x + w / 2, baseY + h * sgn);
-    ctx.quadraticCurveTo(x + w * 0.65, baseY + h * 0.5 * sgn, x + w, baseY - 2 * sgn);
+    if(round){
+      ctx.quadraticCurveTo(x + w * 0.2, baseY + h * 0.75 * sgn, x + w * 0.36, baseY + h * 0.9 * sgn);
+      ctx.quadraticCurveTo(x + w / 2, baseY + h * 1.08 * sgn, x + w * 0.64, baseY + h * 0.9 * sgn);
+      ctx.quadraticCurveTo(x + w * 0.8, baseY + h * 0.75 * sgn, x + w, baseY - 2 * sgn);
+    } else {
+      ctx.quadraticCurveTo(x + w * 0.35, baseY + h * 0.5 * sgn, x + w / 2, baseY + h * sgn);
+      ctx.quadraticCurveTo(x + w * 0.65, baseY + h * 0.5 * sgn, x + w, baseY - 2 * sgn);
+    }
   }
   ctx.fill();
 }
@@ -456,21 +464,16 @@ function bgCave(cx, by, th){
     gr.addColorStop(0, 'rgba(127,246,230,0.10)'); gr.addColorStop(1, 'rgba(127,246,230,0)');
     ctx.fillStyle = gr; ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x + 50, 0); ctx.lineTo(x + 160, H); ctx.lineTo(x + 70, H); ctx.closePath(); ctx.fill();
   }
-  spikesRow(cx * 0.2, 0, th.far, 46, 70, 'down', 3);
-  spikesRow(cx * 0.2, H + by, th.far, 40, 60, 'up', 5);
-  const off = cx * 0.32, step = 150, first = Math.floor(off / step) - 1;
-  for(let k = first; k < first + W / step + 3; k++){
-    if(hash(k * 41) < 0.35) continue;
-    const x = k * step + hash(k * 9) * 60 - off;
-    // v63 : les cristaux du fond restent au loin (plus petits, plus pâles, posés sur les rochers lointains) :
-    // avant, ils montaient jusqu'au sol de la salle et semblaient pousser entre les piques
-    crystalCluster(x, H - 50 + by * 0.6, 0.6 + hash(k * 3) * 0.45, th.crystal[Math.floor(hash(k * 5) * 3)], 0.5);
-  }
+  // v64 : « des pics dans le vide » : les cônes du fond et les cristaux pâles flottaient juste au-dessus des piques
+  // de la salle et passaient pour des pièges. Le sol du fond est maintenant fait de rochers bas, arrondis et sombres,
+  // posés tout en bas de l'écran, et les cristaux pâles du fond sont retirés.
+  spikesRow(cx * 0.2, 0, th.far, 46, 70, 'down', 3, true);
+  spikesRow(cx * 0.2, H + by + 22, shade(th.far, -0.25), 54, 26, 'up', 5, true);
   // un voile sombre entre le fond et la salle (profondeur)
   const fog = ctx.createLinearGradient(0, H * 0.45, 0, H);
   fog.addColorStop(0, 'rgba(8,24,32,0)'); fog.addColorStop(1, 'rgba(8,24,32,0.35)');
   ctx.fillStyle = fog; ctx.fillRect(0, H * 0.45, W, H * 0.55);
-  spikesRow(cx * 0.45, 0, th.mid, 64, 46, 'down', 9);
+  spikesRow(cx * 0.45, 0, th.mid, 64, 46, 'down', 9, true);
 }
 
 function towersLayer(off, base, col, scale, seed, windows){
