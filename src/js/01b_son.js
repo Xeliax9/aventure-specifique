@@ -258,6 +258,8 @@ const DRUMS = {
   half:  {k:'x...........x...', s:'........x.......', h:'x.o.x.o.x.o.x.o.', t:'..............o.'},
   tribal:{k:'x..x....x..x....', s:'......o.......x.', h:'x...x...x...x...', t:'....x.....x.x...'},
   boss:  {k:'x..x..x.x..x..x.', s:'....x.......x..o', h:'x.xox.xox.xox.xo'},
+  // v63 : la fuite : grosse caisse à chaque temps, charleston en doubles croches, toms qui poussent en fin de mesure
+  run:   {k:'x...x...x...x.x.', s:'....x.......x.o.', h:'xxoxxxoxxxoxxxox', t:'..........o.x.xx'},
   none:  {k:'................', s:'................', h:'................'},
 };
 const FILL = '....x...x.x.xxxx';   // roulement de caisse claire à la fin de chaque partie
@@ -265,6 +267,7 @@ const FILL = '....x...x.x.xxxx';   // roulement de caisse claire à la fin de ch
 const BASSES = {
   calm:'r-----r-5-------', pop:'r..r..r.o..r..5.', drive:'r.r.r.r.r.r.r.r.', walk:'r...5...o...5...',
   boss:'rrr.rr.rrr.ro.5.', half:'r-------5-------',
+  gallop:'r.rrr.rrr.rrr.o5',   // v63 : la fuite, un galop qui ne s'arrête jamais
 };
 // arpèges : 0 1 2 = notes de l'accord, 3 = la fondamentale une octave plus haut
 const ARPS = { up:'0123012301230123', eighth:'0.1.2.3.2.1.0.1.', sparse:'0...2...3...2...' };
@@ -287,7 +290,13 @@ const MUSIC = {
            B:'4-4-5-4- 3-2-1-0- 2-4-5-7- 6---4--- 7-6-7-9- 8-7-6-4- 3-5-7-a- 6---6.6.'},
   ascent: {bpm:152, root:62, sc:'hmin', prog:[0, 5, 0, 5, 3, 4, 5, 4], lead:'saw', pad:null, bass:'drive', bassI:'saw', dr:'boss', arp:'up', arpI:'pluck', arpA:true,
            A:'4.4.2.0. 5.5.4.2. 4.4.7.4. 5-4-2-0- 3.3.5.7. 6.6.4.1. 5.5.7.9. 8---6---'},
-  night:  {bpm:140, root:72, sc:'lyd', prog:[0, 1, 0, 1, 5, 2, 1, 4], lead:'bell', pad:'glass', bass:'pop', bassI:'sub', dr:'pop', arp:'up', arpI:'bell', arpA:true, dv:0.7,
+  // v63 : « Ascension (la fuite) » : la musique de la lave qui monte. Même tonalité que L'Ascension, mais plus
+  // rapide (176), un galop à la basse, l'arpège tout le temps et une mélodie qui grimpe d'une marche à chaque
+  // mesure. Elle démarre d'un coup (sting : coup de grosse caisse + cymbale + accord de cuivres, puis un roulement).
+  escape: {bpm:176, root:62, sc:'hmin', prog:[0, 0, 5, 5, 3, 3, 4, 4], lead:'brass', pad:'dark', bass:'gallop', bassI:'saw', dr:'run', arp:'up', arpI:'pluck', arpA:true, av:0.4,
+           fadeIn:0.01, sting:true,
+           A:'0.0.4.0. 5.4.2.4. 1.1.5.1. 6.5.4.5. 2.2.6.2. 7.6.5.6. 4.5.6.7. 8-7-6-4-'},
+  night: {bpm:140, root:72, sc:'lyd', prog:[0, 1, 0, 1, 5, 2, 1, 4], lead:'bell', pad:'glass', bass:'pop', bassI:'sub', dr:'pop', arp:'up', arpI:'bell', arpA:true, dv:0.7,
            A:'4-2-4-7- 8-5-3-1- 2-4-7-9- 8------- 7-5-2-5- 6-4-2-4- 5-3-5-8- 6---4---'},
   sky:    {bpm:112, root:62, sc:'lyd', prog:[0, 1, 5, 4, 0, 1, 2, 4], lead:'flute', pad:'glass', bass:'calm', bassI:'sub', dr:'pop', arp:'eighth', arpI:'bell', dv:0.75,
            A:'4---7-6- 5-4-3-1- 2-0-5--- 4---6-8- 9-7-4-7- 8-a-8-5- 6-4-2-4- 1-------',
@@ -429,7 +438,30 @@ function musStart(id){
   const m = MUSIC[id], now = ac.currentTime, out = ac.createGain();
   out.gain.setValueAtTime(0, now); out.gain.linearRampToValueAtTime(m.vol || 1, now + (m.fadeIn || 1));
   out.connect(AU.mus);
-  return {id, m, out, step:0, t:now + 0.06, end:null};
+  // v63 : un thème à « sting » commence par un coup marqué, et la mélodie part juste après
+  const t0 = now + 0.06, lead = m.sting ? musSting(m, out, t0) : 0;
+  return {id, m, out, step:0, t:t0 + lead, end:null};
+}
+// v63 : l'entrée de la musique de fuite : BOUM (grosse caisse doublée + cymbale + accord de cuivres sur la
+// tonique), un souffle qui monte, puis un roulement de caisse claire sur un temps, au tempo du thème :
+// la musique part pile sur le temps suivant. Renvoie la durée (en secondes) avant la première note.
+function musSting(m, out, t){
+  const st = 60 / m.bpm / 4;
+  dKick(out, t, 1.3); dKick(out, t + 0.012, 0.8); dTom(out, t, 1.1);
+  // la cymbale : un bruit aigu qui s'éteint lentement
+  const cg = ac.createGain(), ce = envPerc(cg, t, 0.002, 1.3, 0.16), cn = auNoise(t, ce), ch = auFilter('highpass', 5200, 0.6);
+  cn.connect(ch); ch.connect(cg); cg.connect(out);
+  // l'accord de cuivres (tonique, quinte, octave), court et appuyé
+  for(const d of [0, 4, 7]) LEADS.brass(out, t, mtof(degMidi(m, d, m.root - 12)), st * 6, 1.1);
+  playBass(out, 'saw', t, m.root - 24, st * 6, 1.3);
+  // le souffle qui monte jusqu'au départ du thème
+  const rise = st * 8, rg = ac.createGain(), rn = auNoise(t + st * 2, t + st * 2 + rise + 0.05), rf = auFilter('bandpass', 400, 1.6);
+  rf.frequency.setValueAtTime(400, t + st * 2); rf.frequency.exponentialRampToValueAtTime(6000, t + st * 2 + rise);
+  rg.gain.setValueAtTime(0, t + st * 2); rg.gain.linearRampToValueAtTime(0.09, t + st * 2 + rise); rg.gain.linearRampToValueAtTime(0, t + st * 2 + rise + 0.05);
+  rn.connect(rf); rf.connect(rg); rg.connect(out);
+  // le roulement : quatre doubles croches de plus en plus fortes
+  for(let k = 0; k < 4; k++) dSnare(out, t + st * (6 + k), 0.45 + k * 0.18);
+  return st * 10;
 }
 function musStop(p, sec){
   const now = ac.currentTime, g = p.out.gain;
@@ -501,6 +533,9 @@ function musWant(){
   }
   if(!room || !chapter) return 'menu';
   if(finaleT > 0 || (steal && chIndex === STORY_END)) return null;   // fin de la saison 1 : la scène a ses propres bruits
+  // v63 : le Seigneur Pourpre vaincu : silence pendant son cri, puis la musique de fuite dès que la lave
+  // se met à monter (ses bras levés, ASCENT_LAVA), jusqu'à la ficelle aux olives
+  if(room.boss && boss && boss.mode === 'ascent' && (boss.dying || !boss.alive)) return boss.dying && boss.dying < ASCENT_LAVA ? null : 'escape';
   if(room.boss && boss && boss.alive){
     const md = boss.mode;
     if(md === 'arena') return 'lord';
@@ -524,7 +559,10 @@ function audioTick(){
   // changement de musique : fondu enchaîné
   const want = musWant(), cur = MUS.cur;
   if(want !== (cur ? cur.id : null)){
-    if(cur) musStop(cur, want ? 1.2 : 1.6);
+    // v63 : fondus courts autour de la fuite : la musique du combat se coupe vite au coup final, et le sting
+    // de la fuite ne doit pas être noyé sous l'ancienne musique
+    const sec = want && MUSIC[want].sting ? 0.25 : !want && cur && (cur.id === 'escape' || bossOutro()) ? 0.7 : want ? 1.2 : 1.6;
+    if(cur) musStop(cur, sec);
     MUS.cur = want ? musStart(want) : null;
   }
   if(MUS.cur) musSchedule(MUS.cur, now);

@@ -20,6 +20,7 @@ let frame = 0, shake = 0, fade = 0, fadeDir = 0, pendingAction = null;
 let bannerT = 0, toast = {text:'', t:0, max:1}, respawnT = 0;
 let camX = 0, camY = 0, prevCamX = 0, prevCamY = 0, camFocusY = 0, lookX = 0, viewX = 0, viewY = 0;
 let lavaY = 1e9, lavaDelay = 0, phaseT = 0, launch = null;   // launch: the lava throws XELIAX onto a ledge (final escape)
+let lavaT = 0;                        // v63 : images depuis que la lave monte (pour sa poussée du départ, room.lava.surge)
 let collected = new Set();
 let roomEntry = null;                 // ce qu'on avait en entrant dans la salle (pause : « Recommencer la salle »)
 let exitT = 0, exitKind = null, finaleT = 0;
@@ -257,7 +258,7 @@ function loadRoom(ci, ri){
   idleReset();
   if(room.armed) canShoot = true;
   lavaY = room.lava ? room.lava.start : 1e9; launch = null;
-  lavaDelay = room.lava ? room.lava.delay : 0;
+  lavaDelay = room.lava ? room.lava.delay : 0; lavaT = 0;
   phaseT = 0;
   gdir = room.startG || 1;
   checkpoint = {x:room.start.x, y:room.start.y, g:gdir};

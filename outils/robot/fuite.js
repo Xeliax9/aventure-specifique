@@ -1,0 +1,93 @@
+﻿// Robot de la fuite finale (saison 1, L'Ascension) : il bat le Seigneur Pourpre, laisse la scène se jouer,
+// puis grimpe de plateforme en plateforme dans le vrai moteur jusqu'à la ficelle aux olives, la lave aux trousses.
+// usage : node outils/robot/fuite.js [vitesse de croisière de la lave (sinon celle du niveau)] [--verbose] [--trace]
+// Il affiche : arrivé ou non, temps de montée, marge la plus faible entre ses pieds et la lave.
+// Aussi utilisé par outils/tests/tests_fuite.js (fonction playEscape, injectée dans la page).
+const path = require('path');
+
+// le robot lui-même (s'exécute DANS la page du jeu)
+function playEscape(opt){
+  opt = opt || {};
+  const log = [], V = !!opt.verbose;
+  const clean = () => { fade = 0; fadeDir = 0; pendingAction = null; };
+  const skipIntro = () => { finishCine(); if(cine && cine.kind === 'glue') finishCine(); if(cine && cine.kind === 'ready') finishCine(); };
+  save.demoSeen = {slime:1, swoop:1, arena:1, ascent:1, gecko:1, yeti:1, magpie:1};
+  input.left = input.right = input.jumpHeld = false;
+  newRun(3); clean(); loadRoom(3, 3); setState('play'); skipIntro(); if(cine) finishCine();
+  if(opt.speed) room.lava.speed = opt.speed;
+  lives = 5; hasDJ = true; canShoot = true;
+  // on le bat d'un coup (le combat n'est pas ce qu'on teste)
+  for(let i = 0; i < 40 && boss.alive && !boss.dying; i++){ boss.inv = 0; bossDamage(); step(); }
+  // la scène (gros plan, cri, lave), puis l'envol sur la corniche
+  let launched = false;
+  for(let i = 0; i < 600 && !(launched && !launch); i++){ step(); if(launch) launched = true; }
+  if(!launched) return {ok:false, log:['pas d envol'], frames:0, margin:0, firstSec:0, lives};
+  if(opt.wait) for(let i = 0; i < opt.wait; i++) step();   // un joueur qui réagit en retard
+  // ---- la montée : liste des plateformes visées (indices de room.platforms)
+  const route = [3, 4, 5, 6, 7, 8, 9, 10, 11];
+  const P = player, cx = () => P.x + P.w / 2, feet = () => P.y + P.h;
+  let idx = 0, phase = 'ground', dir = 0, djDone = false, f = 0, margin = 1e9, firstSec = 1e9, hit = false;
+  const L0 = lives, steps = [];
+  for(f = 0; f < 3000; f++){
+    input.jumpPressed = false; input.shootPressed = false;
+    if(finaleT > 0){ log.push('FICELLE @' + f); break; }
+    if(state !== 'play'){ log.push('ÉTAT ' + state + ' @' + f); break; }
+    const tgt = idx < route.length ? platforms[route[idx]] : null;
+    if(!tgt){
+      // sur la dernière plateforme : on court vers la ficelle (et on tire devant, au cas où)
+      const kx = key.x + key.w / 2; dir = Math.sign(kx - cx());
+      if(f % 12 === 0) input.shootPressed = true;
+    } else {
+      const lo = tgt.x + 12, hi = tgt.x + tgt.w - 12;
+      const vx = tgt.dx || 0, lead = vx * 18;   // une plateforme qui bouge : on vise où elle sera
+      if(phase === 'ground'){
+        // on marche vers la cible sans quitter la plateforme où l'on est
+        const on = P.standingOn;
+        let want = clamp(cx(), lo + lead, hi + lead); if(on) want = clamp(want, on.x + 8, on.x + on.w - 8);
+        const d = want - cx();
+        dir = Math.abs(d) > 2 ? Math.sign(d) : 0;
+        // on saute quand la cible est assez proche à l'horizontale (on se dirige ensuite en l'air)
+        const gap = cx() < lo + lead ? lo + lead - cx() : cx() > hi + lead ? cx() - hi - lead : 0;
+        const stuck = on && Math.abs(d) <= 2 && gap > 0;   // au bord de sa plateforme : on ne peut pas s'approcher plus
+        if(P.onGround && (gap < (opt.reach || 90) || (stuck && gap < (opt.reachEdge || 150)))){ input.jumpPressed = true; input.jumpHeld = true; phase = 'air'; djDone = false; }
+        if(f % 10 === 0) input.shootPressed = true;
+      } else {
+        const d = (tgt.x + tgt.w / 2 + vx * 6) - cx();
+        dir = Math.abs(d) > 3 ? Math.sign(d) : 0;
+        // double saut si l'on n'arrive pas assez haut pour passer au-dessus de la cible
+        const over = cx() > tgt.x + 3 && cx() < tgt.x + tgt.w - 3;
+        if(!djDone && P.vy > -1 && feet() > tgt.y - 8 && !(over && feet() <= tgt.y)){ input.jumpPressed = true; input.jumpHeld = true; djDone = true; }
+        if(P.onGround){
+          if(P.standingOn === tgt){ steps.push(Math.round(lavaY - feet())); if(V) log.push('sur ' + route[idx] + ' @' + f + ', lave ' + Math.round(lavaY - feet()) + ' px sous les pieds'); idx++; }
+          phase = 'ground';
+        }
+      }
+    }
+    input.left = dir < 0; input.right = dir > 0;
+    if(opt.trace && f % 4 === 0) log.push(`f${f} ${phase} cible ${route[idx]} x${Math.round(P.x)} pieds ${Math.round(feet())} vy ${P.vy.toFixed(1)} sol ${P.onGround ? platforms.indexOf(P.standingOn) : '-'} dir ${dir} lave ${Math.round(lavaY)}`);
+    step();
+    const m = lavaY - feet();
+    margin = Math.min(margin, m); if(f < 60) firstSec = Math.min(firstSec, m);
+    if(lives < L0 && !hit){ hit = true; log.push('TOUCHÉ @' + f + ' (' + Math.round(P.x) + ', ' + Math.round(P.y) + ')'); }
+  }
+  input.left = input.right = input.jumpHeld = false;
+  return {ok:finaleT > 0, frames:f, margin:Math.round(margin), firstSec:Math.round(firstSec), lives, steps, log};
+}
+module.exports = {playEscape};
+
+if(require.main === module){
+  const { chromium } = require('playwright');
+  (async () => {
+    const a = process.argv.slice(2), speed = a[0] && !a[0].startsWith('--') ? +a[0] : 0;
+    const b = await chromium.launch(); const p = await b.newPage({viewport:{width:1280, height:800}});
+    const errs = []; p.on('pageerror', e => errs.push(e.message));
+    await p.goto(require('url').pathToFileURL(process.env.GAME || path.resolve(__dirname, '../../dist/aventure.html')).href); await p.waitForTimeout(500);
+    await p.evaluate(() => { window.requestAnimationFrame = () => 0; localStorage.clear(); });
+    const wait = a.includes('--wait') ? +a[a.indexOf('--wait') + 1] : 0;
+    const r = await p.evaluate(`(${playEscape.toString()})(${JSON.stringify({speed, wait, verbose:a.includes('--verbose'), trace:a.includes('--trace')})})`);
+    console.log((r.ok ? 'ARRIVÉ' : 'ÉCHEC') + ` en ${r.frames} images (${(r.frames / 60).toFixed(1)} s), marge mini ${r.margin} px, 1re seconde ${r.firstSec} px, vies ${r.lives}`);
+    console.log('  lave sous les pieds à chaque plateforme : ' + r.steps.join(', '));
+    r.log.forEach(l => console.log('  ' + l)); errs.forEach(e => console.log('ERREUR ' + e));
+    await b.close();
+  })();
+}

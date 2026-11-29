@@ -416,7 +416,8 @@ const CHAPTERS = [
         name:'L\'Ascension',
         label:'Boss, phase 2',
         height:1100, sky:['#1a0505', '#4a120c'], deco:'ascent', tint:'#2a0a08', armed:true, shootUp:true, finale:true,
-        lava:{start:1150, speed:1.35, min:160, delay:20},
+        // v63 : plus de calme au départ (delay 20 → 0) : la lave part à 3,4 px/image et retombe à 1,35 en ~1 s
+        lava:{start:1150, speed:1.35, min:160, delay:0, surge:3.4, surgeT:24},
         barrierY:770,
         hotFloor:{y:1080, x0:0, x1:640, lava:true},
         launchTo:{x:365, y:805},

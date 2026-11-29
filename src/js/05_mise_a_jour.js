@@ -92,7 +92,7 @@ function step(){
     if(--respawnT <= 0){
       resetPlayer();
       // a climb against rising lava starts again from the bottom
-      if(room.lava && !room.boss){ lavaY = room.lava.start; lavaDelay = room.lava.delay; }
+      if(room.lava && !room.boss){ lavaY = room.lava.start; lavaDelay = room.lava.delay; lavaT = 0; }
       player.invuln = 90;
       anim.appear = 0;
       ring(player.x + player.w/2, player.y + player.h/2, HERO.light, 4, 36, 24);
@@ -400,12 +400,21 @@ function updateLaunch(){
   if(k >= 1){ launch = null; anim.spin = 0; player.vy = 0; showToast('La lave monte vite ! Cours, grimpe !', 120); }
 }
 
+// v63 : la vitesse de la lave, t images après le début de sa montée. Avec `surge` (la fuite finale), elle part
+// d'un coup à `surge` px/image puis ralentit en douceur jusqu'à sa vitesse de croisière `speed`
+// (en `surgeT` images environ) : la menace se sent tout de suite, sans moment de calme, mais la croisière
+// ne change pas (1,35 px/image ; le robot sans erreur ne tient plus vers 1,8).
+function lavaSpeed(L, t){
+  if(!L.surge) return L.speed;
+  return L.speed + (L.surge - L.speed) * Math.exp(-t / (L.surgeT || 30));
+}
+
 function updateWorld(){
   // rising lava
   if(room.lava){
     if(boss && boss.alive){ /* the lava waits until the boss is beaten */ }
     else if(lavaDelay > 0){ if(--lavaDelay === 0) showToast('La lave monte ! Grimpe !', 100); }
-    else lavaY = Math.max(room.lava.min, lavaY - room.lava.speed);
+    else lavaY = Math.max(room.lava.min, lavaY - lavaSpeed(room.lava, lavaT++));
     if(frame % 6 === 0) particles.push({x:Math.random()*W, y:lavaY, vx:0, vy:-0.8 - Math.random(), life:30, max:30, color:'#ffb347', grav:0.02, size:2.5, type:'dot'});
   }
 
