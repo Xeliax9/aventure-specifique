@@ -45,7 +45,12 @@ XELIAX ; tête en bas, elle monte). `free:true` : libre dès le début, suit la 
 Hérisson (`spiky:true`) : ni saut dessus, ni dash, ni tir — seule une planche qui tombe le bat.
 Sortir par le haut de l'écran la tête en bas = mort ; passer sous le bas de l'écran la tête en bas = mort.
 
-## État (v62 = v0.9.62, 26 novembre 2026, faite, testée, commitée et poussée sur main, pas publiée : pas de tag ; la v60 est la dernière publiée, tag v0.9.60 ; v61 = commit 0949963)
+## État (v63 = v0.9.63, 29 novembre 2026, en cours, poussée sur main ; dernière publiée : v0.9.60)
+- v63 : contre-la-montre retiré ; manette (`13e_manette.js`, `PAD`, `capKey`) ; plus de tactile (`TOUCH` n'existe plus), écran mobile (`13f_ecran_mobile.js`) ; animations de menus (`13e_animations_menus.js`, `UIA`, `uiBoing`, `uiSelAge` : un seul appel par clé et par image) ; son refait + 16 musiques (`01b_son.js`) ; dash diagonal (▲/▼ + dash, route2 le simule, `--nodiag`) ; Roi Gluant englue le double saut (`glueDJ`, `05d_gelee_gluant.js`) ; cadenas du tir chargé en S1 4-1 (`05e_cadenas.js`) ; fuite : `lavaSpeed()`, `surge`, musique `escape` ; carton de fin S1 refait (`drawFinCard`) ; moins de drapeaux ; `outils/verif/ennemis_murs.js`.
+- Nouveaux tests : tests_manette, tests_gluant, tests_dash_diag, tests_gemmes, tests_cadenas, tests_fuite, tests_camera.
+- Google Drive crée des liens physiques dans .git : worktrees d'agents impossibles ; utiliser des clones dans `C:/Users/Xeliax9/agents-aventure/<nom>` (branche `agent-<nom>`, puis `git fetch` depuis le dépôt principal).
+
+## État v62 (v0.9.62, 26 novembre 2026, pas publiée)
 - v62 : netteté : `fitCanvas` (device-pixel-content-box), `snapCanvasBox`, `canvasModeSync` / `UI_STATES` : menus toujours en pleine résolution, `RES_K` seulement en jeu (jusqu à 2560 px) ; bonus : Le Cosmos supprimé (`save.cosmosGone` nettoie les sauvegardes), Les Étoiles visibles après la saison 2 (`save.s2Done`, ou admin), `bonusSkinsWon` → ficelle dorée = Or + Cristal ; boutique : couleur non obtenue = grisée + cadenas (`skinGrey`, `skinShadow`), Émeraude/Galaxie débloquées au clic avec assez de gemmes (`save.gemSkinsV62`) ; Paramètres > Jeu sans « Mode créateur » (il ne s ouvre que par « Connexion admin ») ; babioles de la pie détruites d un tir (`kind:'trinket'`, +1 pièce) ; `p2crumble` sorti dans `enterPhase2`, plateforme du milieu de 2-4 fragile en phase 2 ;
   contre-la-montre saison 2 (`timeTrial`, `srOneHit`, bouton à côté de JOUER / touche C, `parTime` dans `entetes.js`) ;
   graphismes : `drawAirShadow` (ombre de contact), `dust()` avec gravité/poussée, `stompStop` (3 images), `shotFx`, iris aux couleurs du chapitre centré sur la porte, `drawLavaHeat`, `drawClearStamp`, plans lointains Glacier et Nid.
