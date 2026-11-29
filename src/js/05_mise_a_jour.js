@@ -149,7 +149,8 @@ function drawFinaleOverlay(cx, cy){
   if(t >= S0 && t < S0 + 10){ ctx.fillStyle = 'rgba(255,255,255,' + ((S0 + 10 - t) / 10 * 0.3) + ')'; ctx.fillRect(0, 0, W, H); }
   if(t >= Q0 && t < Q1){
     const a = clamp((t - Q0) / 5, 0, 1) * clamp((Q1 - t) / 12, 0, 1), pop = 1 + 0.5 * Math.max(0, 1 - (t - Q0) / 8);
-    const px = player.x + player.w / 2 - cx + 30, py = player.y - cy - 34;
+    const px = player.x + player.w / 2 - cx - player.facing * 70, py   // v63 : du côté opposé à la pie, pour ne plus cacher « CLAC ! »
+     = player.y - cy - 34;
     ctx.save(); ctx.globalAlpha = a; ctx.translate(clamp(px, 70, W - 70), clamp(py, 40, H - 40)); ctx.scale(pop, pop); ctx.rotate(-0.12);
     ctx.beginPath();
     for(let i = 0; i < 18; i++){ const r = i % 2 ? 30 : 44, an = i * Math.PI / 9; ctx.lineTo(Math.cos(an) * r * 1.5, Math.sin(an) * r * 0.85); }
@@ -157,30 +158,8 @@ function drawFinaleOverlay(cx, cy){
     outlined('QUOI ?!', 0, 8, 26, '#ff3d5a', '#1a1430', 5);
     ctx.restore();
   }
-  if(t >= FIN.card){
-    // the title card: letterbox, darkness, a big moon with the magpie flying across it
-    const C = FIN.card, k = clamp((t - C) / 30, 0, 1), e = k * k * (3 - 2 * k);
-    ctx.save();
-    ctx.fillStyle = 'rgba(8,4,20,' + (0.62 * e) + ')'; ctx.fillRect(0, 0, W, H);
-    const mx = W * 0.72, my = H * 0.38, mr = 64;
-    ctx.globalAlpha = e;
-    const g = ctx.createRadialGradient(mx, my, mr * 0.2, mx, my, mr * 1.8);
-    g.addColorStop(0, 'rgba(255,240,200,0.5)'); g.addColorStop(1, 'rgba(255,240,200,0)');
-    ctx.fillStyle = g; ctx.fillRect(mx - mr * 2, my - mr * 2, mr * 4, mr * 4);
-    ctx.beginPath(); ctx.arc(mx, my, mr, 0, TAU); ctx.fillStyle = '#fff3d0'; ctx.fill();
-    // v55 : la vraie pie (en couleurs, ailes qui battent) passe devant la lune, la ficelle au bec
-    const q = clamp((t - C - 10) / 220, 0, 1), bx = mx + 150 - q * 300, by = my + 10 - Math.sin(q * Math.PI) * 30;
-    if(q > 0 && q < 1) drawPie(bx, by, -1, 1.25, {wing:'flap', flap:t * 0.35, ang:-0.08 + Math.sin(t * 0.35) * 0.05, ficelle:true, tilt:-0.1});
-    // bars
-    const bh = 26 * e;
-    ctx.globalAlpha = 1; ctx.fillStyle = '#000000'; ctx.fillRect(0, 0, W, bh); ctx.fillRect(0, H - bh, W, bh);
-    const ta = clamp((t - C - 30) / 25, 0, 1);
-    ctx.globalAlpha = ta;
-    txt('À suivre…', W * 0.3, H * 0.4, 16, '#e9e2ff', 600);
-    heading('Saison 2', W * 0.3, H * 0.4 + 36 + (1 - ta) * 8, 34, '#ffffff');
-    txt('La Pie Voleuse', W * 0.3, H * 0.4 + 62, 17, '#ffd27a', 700);
-    ctx.restore();
-  }
+  // v63 : le carton « À suivre… » est dessiné par drawFinCard (05c_fin_saison1.js)
+  drawFinCard(t);
 }
 
 function finaleEnd(){ return room && room.ending2 ? 80 : steal ? STEAL_END : 150; }   // STEAL_END : voir 05c_fin_saison1.js
@@ -189,9 +168,13 @@ function drawFinalePrompt(){
   const a = Math.min(1, (finaleT - finaleEnd() + 1) / 14) * (REDUCED ? 1 : 0.88 + 0.12 * Math.sin(frame * 0.12));
   ctx.save(); ctx.globalAlpha = a;
   // au-dessus de la bande noire de cinématique du bas (22 px), pour ne plus être coupée
-  rr(W / 2 - 86, H - 62, 172, 28, 14); ctx.fillStyle = 'rgba(13,8,32,0.86)'; ctx.fill();
-  ctx.strokeStyle = 'rgba(255,224,102,' + (0.45 + 0.35 * Math.sin(frame * 0.12)) + ')'; ctx.lineWidth = 1.5; ctx.stroke();
-  promptLine(TOUCH ? [{key:'▲'}, {text:'continuer'}] : [{key:'Espace'}, {text:'continuer'}], H - 48);
+  // v63 : la pastille épouse la ligne (avant : trop large, et la touche collée en haut) ; centrée sur la touche
+  const items = TOUCH ? [{key:'▲'}, {text:'continuer'}] : [{key:'Espace'}, {text:'continuer'}];
+  ctx.font = `700 11px ${FU}`; const kw = Math.max(19, ctx.measureText(items[0].key).width + 13);
+  ctx.font = `500 12.5px ${FU}`; const bw = kw + 6 + ctx.measureText(items[1].text).width + 32, ly = H - 44;
+  rr(W / 2 - bw / 2, ly - 18.5, bw, 28, 14); ctx.fillStyle = 'rgba(13,8,32,0.86)'; ctx.fill();
+  ctx.strokeStyle = 'rgba(255,224,102,' + (REDUCED ? 0.6 : 0.45 + 0.35 * Math.sin(frame * 0.12)) + ')'; ctx.lineWidth = 1.5; ctx.stroke();
+  promptLine(items, ly);
   ctx.restore();
 }
 

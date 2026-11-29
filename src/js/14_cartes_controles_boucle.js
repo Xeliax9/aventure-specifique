@@ -216,7 +216,7 @@ function render(alpha){
   ctx.restore();
 
   // the HUD steps aside while a boss makes its entrance
-  const ck = cineBars();
+  const ck = Math.max(cineBars(), finHudFade());   // v63 : le HUD s'efface aussi pendant la scène de fin (vol de la ficelle)
   if(ck < 0.99){ ctx.save(); ctx.globalAlpha = 1 - ck; drawHUD(); ctx.restore(); }
   drawCine();
   drawFinaleOverlay(cx, cy);
@@ -274,11 +274,14 @@ function pressJump(){
   input.jumpPressed = true;
 }
 
-function backToMenu(){ if(state === 'pause' || state === 'over'){ keepResume(); toMenu(); } else if(state === 'pet') closePet(); }
+// v63 : pendant la scène de fin (feux d'artifice, « QUOI ?! », carton « À suivre… »), la pause est réduite :
+// reprendre ou couper le son ; quitter ou recommencer n'y aurait pas de sens (la fin ne serait pas enregistrée)
+function backToMenu(){ if(state === 'pause' && finaleT > 0) return; if(state === 'pause' || state === 'over'){ keepResume(); toMenu(); } else if(state === 'pet') closePet(); }
 
 // pause : dans une salle de boss on recommence tout le combat (phase 1, cœurs pleins, comme après une mort ;
 // v55 : avant, on reprenait la phase en cours sans rendre de cœurs) ; ça ne compte pas comme un « continue »
 function pauseRestart(){
+  if(finaleT > 0) return;   // v63 : pause réduite pendant la scène de fin
   transition(() => {
     if(room.boss) restartPhase(false);
     else { startChapter(chIndex, false); anim.appear = 0; setState('play'); }
@@ -286,6 +289,7 @@ function pauseRestart(){
 }
 // pause : la page Commandes s'ouvre par-dessus la partie, qui reste en attente ; le retour ramène à la pause
 function openPauseKeys(){
+  if(finaleT > 0) return;   // v63 : pause réduite pendant la scène de fin
   menu.pauseKeys = true; menu.splash = null; menu.page = 'controls'; menu.from = null; menu.t = 1;
   menu.sel.controls = 0; menu.bindWait = null; menu.drag = null; menu.down = null; menu.hits = [];
   SFX.menu(); setState('title');

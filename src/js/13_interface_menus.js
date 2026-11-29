@@ -211,7 +211,7 @@ function drawBanner(){
 }
 
 function drawToast(){
-  if(toast.t <= 0 || state !== 'play') return;
+  if(toast.t <= 0 || state !== 'play' || finCardK(finaleT) > 0) return;   // v63 : rien par-dessus le carton « À suivre… »
   const el = toast.max - toast.t;
   const inP = clamp(el / 14, 0, 1), outA = clamp(toast.t / 12, 0, 1);
   ctx.font = `600 13px ${FU}`;
@@ -1486,12 +1486,16 @@ function drawPause(){
   const again = room.boss ? [['R', 'Recommencer le combat', pauseRestart]]
     : isSpeedrun() ? [['R', 'Recommencer le défi', srRestart], ['C', 'Recommencer la salle', pauseRestartRoom]]
     : [['R', 'Recommencer la salle', pauseRestartRoom], ['C', 'Recommencer le chapitre', pauseRestart]];
-  const rows = TOUCH ? [['▲', 'Reprendre', resume], ['↺', room.boss ? 'Recommencer le combat' : 'Recommencer la salle', room.boss ? pauseRestart : pauseRestartRoom], ['●', 'Retour au menu', backToMenu]]
+  const mute = ['M', muted ? 'Activer le son' : 'Couper le son', () => setMuted(!muted)];
+  // v63 : pendant la scène de fin (finaleT > 0), seulement reprendre et le son : ni recommencer ni quitter
+  const fin = finaleT > 0;
+  const rows = fin ? (TOUCH ? [['▲', 'Reprendre', resume], ['♪', mute[1], mute[2]]] : [['P', 'Reprendre', resume], mute])
+    : TOUCH ? [['▲', 'Reprendre', resume], ['↺', room.boss ? 'Recommencer le combat' : 'Recommencer la salle', room.boss ? pauseRestart : pauseRestartRoom], ['●', 'Retour au menu', backToMenu]]
     : [['P', 'Reprendre', resume], ...again, ['T', 'Changer les touches', openPauseKeys],
-       ['Q', 'Retour au menu', backToMenu], ['M', muted ? 'Activer le son' : 'Couper le son', () => setMuted(!muted)]];
+       ['Q', 'Retour au menu', backToMenu], mute];
   const b = panelBox(320, 108 + rows.length * 25, CH_ACCENT[chIndex]);
   heading('Pause', W / 2, b.y + 48, 32, '#ffffff');
-  txt(`${chName(chIndex)}, salle ${rIndex + 1}, ${score} points`, W / 2, b.y + 70, 12.5, '#bfb6f0', 500);
+  txt(fin ? (steal ? 'Fin de la saison 1 : la suite arrive…' : 'La scène de fin continue après la pause') : `${chName(chIndex)}, salle ${rIndex + 1}, ${score} points`, W / 2, b.y + 70, 12.5, '#bfb6f0', 500);
   pauseBtns = [];
   rows.forEach(([key2, label, act], i) => {
     const ry = b.y + 104 + i * 25;

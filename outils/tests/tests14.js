@@ -180,7 +180,14 @@ const { chromium } = require('playwright');
       ok(Math.abs(player.y + player.h - 805) < 3, 'escape retry: thrown onto the ledge again'); }
     run(130); ok(!boss.alive, 'the death scene ends'); ok(key && key.kind === 'ficelle', 'escape: ficelle waits at the top');
     player.x = key.x + 6; player.y = key.y - 10; player.vy = 0; run(3);
-    ok(finaleT > 0, 'finale started'); run(STEAL_END - 30); pressJump(); step(); ok(state === 'play', 'Space does nothing before the end of the scene'); run(60); ok(state === 'play' && finaleT >= finaleEnd() && steal && steal.got, 'the magpie steals the ficelle, then the finale waits for Space'); pressJump(); step(); ok(state === 'win', 'win screen');
+    ok(finaleT > 0, 'finale started');
+    // v63 : pause pendant la scène de fin (ici, sur le carton « À suivre… ») : seulement Reprendre et le son ; ni recommencer, ni quitter
+    { run(FIN.card + 60 - finaleT); const ft = finaleT; togglePause(); render(1);
+      ok(state === 'pause' && pauseBtns.length === 2, 'finale pause: only 2 rows (' + pauseBtns.length + ')');
+      pauseRestart(); pauseRestartRoom(); backToMenu(); openPauseKeys(); run(40);
+      ok(state === 'pause' && fadeDir === 0 && finaleT === ft && rIndex === 3, 'finale pause: restart / menu / keys do nothing');
+      togglePause(); ok(state === 'play', 'finale pause: resume'); }
+    run(STEAL_END - 30 - finaleT); pressJump(); step(); ok(state === 'play', 'Space does nothing before the end of the scene'); run(60); ok(state === 'play' && finaleT >= finaleEnd() && steal && steal.got, 'the magpie steals the ficelle, then the finale waits for Space'); pressJump(); step(); ok(state === 'win', 'win screen');
     render(1);
     // game over rules (v55 : dans une salle de boss, tout le combat recommence, à la phase 1, cœurs pleins)
     // v61 : quitter un chapitre en cours (pause → menu) puis le relancer : on revient dans la salle quittée
