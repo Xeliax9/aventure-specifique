@@ -42,7 +42,7 @@ function giftRoom(){
   // le temps intermédiaire de la salle d'avant est déjà pris (srSplit, au début de loadRoom) : le chrono s'arrête ici
   timerRunning = false;
   bannerT = 0;          // le nom de la salle viendra après la cinématique
-  gift.ax = player.x + player.w / 2; gift.ay = player.y + player.h / 2;
+  gift.ax = clamp(player.x + player.w / 2, 150, (room.width || W) - 150); gift.ay = player.y + player.h / 2;   // l'arc et les noms restent dans l'écran (départ près d'un bord)
   startCine('gift');
   cine.dur = REDUCED ? GIFT_DUR_REDUCED : GIFT_DUR;
   cine.bandY = 104;

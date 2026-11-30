@@ -74,6 +74,11 @@ Bonus Les Étoiles
   double saut, cheminée (sauts de mur), couloir au plafond piquant (dash au-dessus du trou, dash dans la vitre),
   montée en biais (▲ + dash), porte en bois (2 tirs), cadenas doré (super tir), orbe rose (on tombe vers le haut),
   ascenseur, plateformes fragiles au-dessus des piques, puis la ficelle dorée au sommet. Deux drapeaux.
+- En arrivant au Grand Sommet, une animation rend à XELIAX tous ses pouvoirs (double saut, super tir, escalade,
+  dash) ; le chrono et la lave attendent qu'il bouge (le dash relance aussi le chrono).
+- Salle 1 « La Course des Étoiles » : une porte en bois à casser d'un tir en courant, une tour où le double saut est
+  obligatoire, une tourelle à abattre au-dessus du grand écart, et la dernière porte fermée par un cadenas doré
+  (super tir chargé en courant).
 
 Saison 2
 - Yéti : il saute souvent sur les plateformes. Il s'accroupit d'abord, et une ombre avec une flèche montre où il va
