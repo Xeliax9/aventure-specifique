@@ -14,7 +14,7 @@ const abil = {dj:true, wall:true, dash:true};
 if(process.argv.includes('--nowall')) abil.wall = false;
 if(process.argv.includes('--nodash')) abil.dash = false;
 // --sans=3,w0,f0 : enlève ces éléments (plateforme i, mur wi, orbe fi) pour voir s'ils sont obligatoires
-const sans = (process.argv.find(x => x.startsWith('--sans=')) || '').slice(7).split(',').filter(Boolean).map(x => /^d+$/.test(x) ? +x : x);
+const sans = (process.argv.find(x => x.startsWith('--sans=')) || '').slice(7).split(',').filter(Boolean).map(x => /^[0-9]+$/.test(x) ? +x : x);
 const t0 = Date.now();
 const a = R2.analyse(room, abil, new Set(sans));
 if(sans.length) console.log('sans', sans.join(','));
