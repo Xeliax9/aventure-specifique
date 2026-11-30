@@ -457,7 +457,15 @@ const CHAPTERS = [
     rooms:[
       {
         name:'La Course des Étoiles',
-        width:6434,
+        // v63 : la course utilise tout ce que XELIAX a (double saut et tir) :
+        //   1. le couloir au plafond piquant se ferme sur une porte en bois : un tir en courant l'ouvre ;
+        //   2. la Tour (x 2705) : trop haute pour un saut simple, il faut le double saut ;
+        //   3. une tourelle garde le bord du grand écart (x 3052) : on l'abat en courant (2 tirs, ou un super tir),
+        //      puis double saut au-dessus du vide où vole la chauve-souris (un tir, ou on l'évite) ;
+        //   4. la dernière porte a un cadenas doré : seul un super tir le casse. On commence à charger
+        //      (touche de tir gardée) sur la plate-forme du panneau, on traverse les piliers en chargeant,
+        //      et on lâche en arrivant : la porte saute sans qu'on s'arrête.
+        width:6560,
         start:{x:24, y:300},
         platforms:[
           {x:0, y:340, w:180, h:20, solid:true},
@@ -469,11 +477,11 @@ const CHAPTERS = [
           {x:1200, y:280, w:50, move:{axis:'y', min:200, max:300, speed:1.8}},
           {x:1370, y:230, w:50, move:{axis:'y', min:160, max:290, speed:2}},
           {x:1530, y:340, w:520, h:20, solid:true},
-          {x:1530, y:0, w:520, h:236, solid:true},
+          {x:1530, y:-300, w:520, h:536, solid:true},      // plafond du couloir : monte haut, on ne passe pas par-dessus
           {x:2180, y:300, w:50, h:60, solid:true},
           {x:2355, y:250, w:50, h:110, solid:true},
           {x:2530, y:300, w:50, h:60, solid:true},
-          {x:2705, y:220, w:60, h:140, solid:true},
+          {x:2705, y:160, w:60, h:200, solid:true},         // la Tour : 140 px plus haut que le pilier d'avant = double saut
           {x:2940, y:300, w:140, h:60, solid:true},
           {x:3295, y:300, w:100, h:60, solid:true},
           {x:3610, y:270, w:100, h:90, solid:true},
@@ -490,19 +498,29 @@ const CHAPTERS = [
           {x:5636, y:300, w:46, h:60, solid:true},
           {x:5832, y:250, w:46, h:110, solid:true},
           {x:6038, y:290, w:46, h:70, solid:true},
-          {x:6214, y:340, w:220, h:20, solid:true},
+          {x:6214, y:340, w:346, h:20, solid:true},
+        ],
+        walls:[
+          // fin du couloir : une porte en bois sous le plafond (un tir)
+          {x:1990, y:236, w:32, h:104, hp:1},
+          // la dernière porte : un mur jusqu'en haut, et en bas une porte au cadenas (super tir seulement, 05e_cadenas.js)
+          {x:6326, y:-200, w:40, h:400},
+          {x:6330, y:200, w:32, h:140, hp:1, lock:true},
         ],
         spikes:[
-          {x:1530, y:236, w:520, down:true},
+          {x:1530, y:236, w:460, down:true},
           {x:4070, y:150, w:300, down:true},
         ],
-        turrets:[{x:2690, y:60, dir:'aim', rate:95, hp:3}],
+        turrets:[{x:3052, y:276, dir:'left', rate:130, hp:2}],
         enemies:[{on:8, from:150, to:300, speed:1.6}],
         bats:[{x:3190, y:230, ax:30, ay:40, speed:0.06}],
-        signs:[{x:1550, y:340, text:'Plafond piquant : petits sauts et tirs !'}],
+        signs:[
+          {x:1550, y:340, text:'Plafond piquant : petits sauts, et tire sur la porte !'},
+          {x:5200, y:200, text:'Garde {shoot} en courant : un super tir pour le cadenas !'},
+        ],
         checkpoints:[{x:1550, y:340}, {x:3650, y:270}],
-        coins:[[90, 310], [312, 260], [477, 215], [642, 260], [807, 220], [1050, 270], [1225, 170], [1395, 130], [1790, 310], [2205, 270], [2380, 220], [2555, 270], [2735, 190], [3010, 270], [3190, 200], [3345, 270], [3505, 200], [3660, 240], [3860, 260], [4190, 230], [4490, 310], [4662, 270], [4782, 220], [4902, 170], [5022, 120], [5473, 230], [5659, 270], [5855, 220], [6061, 260], [6324, 310]],
-        door:{x:6354, y:300},
+        coins:[[90, 310], [312, 260], [477, 215], [642, 260], [807, 220], [1050, 270], [1225, 170], [1395, 130], [1790, 310], [1940, 310], [2205, 270], [2380, 220], [2555, 270], [2650, 170], [2735, 130], [2985, 270], [3190, 200], [3345, 270], [3505, 200], [3660, 240], [3860, 260], [4190, 230], [4490, 310], [4662, 270], [4782, 220], [4902, 170], [5022, 120], [5240, 170], [5473, 230], [5659, 270], [5855, 220], [6061, 260], [6260, 310], [6420, 310]],
+        door:{x:6470, y:300},
       },
       {
         name:'Le Grand Sommet',
