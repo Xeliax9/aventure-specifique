@@ -277,6 +277,7 @@ function loadRoom(ci, ri){
   if(boss && !srOneHit()) heartFill = 0;   // v55 : cœurs vides pendant la présentation, ils se remplissent juste après (startReady)
   if(boss && state === 'play') maybeBossDemo(false);   // the first time: how to beat it
   if(djScene){ bannerT = 0; startCine('dj'); }    // the magpie snatches the double jump and drops it into the gorge
+  giftRoom();   // salle `giftAll` : tous les pouvoirs rendus (05f_cadeau_pouvoirs.js)
 }
 
 function makeBoss(def){

@@ -506,6 +506,7 @@ const CHAPTERS = [
       },
       {
         name:'Le Grand Sommet',
+        giftAll:true,   // tous les pouvoirs rendus en entrant (05f_cadeau_pouvoirs.js)
         height:3600,
         finale:true,
         gold:'gold',

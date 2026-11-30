@@ -326,6 +326,7 @@ function drawReady(c){
 // letterbox bars, the boss's name card, and "Combat !" when it starts
 function drawCine(){
   if(!cine){
+    drawGiftHint();   // « Le chrono reprend quand tu bouges » (salle giftAll)
     if(fightPop > 0 && state === 'play'){
       const t = 60 - fightPop;
       const s = easeOutBack(clamp(t / 12, 0, 1)), a = clamp(fightPop / 15, 0, 1);
@@ -337,6 +338,7 @@ function drawCine(){
   }
   if(cine.kind === 'ready'){ drawReady(cine); return; }
   if(cine.kind === 'glue'){ drawGlue(cine); return; }   // Roi Gluant : le double saut englué (05d_gelee_gluant.js)
+  if(cine.kind === 'gift'){ drawGift(cine); return; }   // tous les pouvoirs rendus (05f_cadeau_pouvoirs.js)
   const c = cine, k = cineBars(), bar = 22 * k;
   ctx.fillStyle = '#07040f';
   ctx.fillRect(0, 0, W, bar); ctx.fillRect(0, H - bar, W, bar);
