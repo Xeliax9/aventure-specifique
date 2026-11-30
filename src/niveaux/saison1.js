@@ -523,55 +523,86 @@ const CHAPTERS = [
         door:{x:6470, y:300},
       },
       {
+        // v63 : refaite : une tour de 8 étages séparés par des dalles percées d'un trou, chaque étage demande un pouvoir.
+        // giftAll : à l'entrée, XELIAX récupère tous les pouvoirs (double saut, tir et super tir, murs, dash et dash en biais).
+        //   1. double saut (plateforme mobile, plateforme fragile)        5. cadenas doré (super tir), chauve-souris, plateformes fragiles
+        //   2. ennemi à abattre, puis cheminée (sauts de mur)              6. orbe rose : on tombe vers le haut, un rideau rose ramène sur la corniche
+        //   3. couloir au plafond piquant : dash au-dessus du trou,       7. ennemi qui marche, ascenseur, plateforme fragile
+        //      dash dans la vitre, puis montée en biais (▲ + dash)        8. sol piquant, plateformes fragiles, rocher, sommet et ficelle dorée
+        //   4. porte en bois (2 tirs), double saut, plateforme fragile
+        // Les dalles bouchent les raccourcis ; les gros blocs à côté des portes sont glissants (on ne les escalade pas).
         name:'Le Grand Sommet',
         giftAll:true,   // tous les pouvoirs rendus en entrant (05f_cadeau_pouvoirs.js)
-        height:3600,
+        height:3280,
         finale:true,
         gold:'gold',
-        lava:{start:3660, speed:0.62, min:140, delay:150},
-        keySpot:{x:290, y:84},
-        start:{x:300, y:3540},
+        lava:{start:3400, speed:1.15, min:190, delay:150},
+        keySpot:{x:400, y:134},
+        start:{x:520, y:3220},
         platforms:[
-          {x:0, y:3580, w:640, h:20},
-          {x:170, y:3475, w:56},
-          {x:360, y:3371, w:56},
-          {x:520, y:3267, w:50, crumble:true},
-          {x:330, y:3163, w:56, move:{axis:'x', min:270, max:390, speed:1.6}},
-          {x:130, y:3059, w:56, move:{axis:'y', min:3029, max:3089, speed:1.3}},
-          {x:280, y:2955, w:50, crumble:true},
-          {x:470, y:2851, w:56},
-          {x:560, y:2747, w:56},
-          {x:380, y:2643, w:50, crumble:true},
-          {x:190, y:2539, w:56, move:{axis:'x', min:130, max:250, speed:1.6}},
-          {x:60, y:2435, w:56, move:{axis:'y', min:2405, max:2465, speed:1.3}},
-          {x:250, y:2331, w:50, crumble:true},
-          {x:440, y:2227, w:56},
-          {x:170, y:2123, w:56},
-          {x:360, y:2019, w:50, crumble:true},
-          {x:520, y:1915, w:56, move:{axis:'x', min:460, max:570, speed:1.6}},
-          {x:330, y:1811, w:56, move:{axis:'y', min:1781, max:1841, speed:1.3}},
-          {x:130, y:1707, w:50, crumble:true},
-          {x:280, y:1603, w:56},
-          {x:470, y:1499, w:56},
-          {x:560, y:1395, w:50, crumble:true},
-          {x:380, y:1291, w:56, move:{axis:'x', min:320, max:440, speed:1.6}},
-          {x:190, y:1187, w:56, move:{axis:'y', min:1157, max:1217, speed:1.3}},
-          {x:60, y:1083, w:50, crumble:true},
-          {x:250, y:979, w:56},
-          {x:440, y:875, w:56},
-          {x:170, y:771, w:50, crumble:true},
-          {x:360, y:667, w:56, move:{axis:'x', min:300, max:420, speed:1.6}},
-          {x:520, y:563, w:56, move:{axis:'y', min:533, max:593, speed:1.3}},
-          {x:330, y:459, w:50, crumble:true},
-          {x:130, y:355, w:56},
-          {x:280, y:251, w:56},
-          {x:200, y:100, w:180},
+          {x:0, y:3260, w:640, h:20, solid:true},                                        // 0  sol
+          // étage 1 : double saut
+          {x:420, y:3110, w:110},                                                         // 1
+          {x:220, y:3040, w:64, move:{axis:'x', min:170, max:270, speed:1.5}},            // 2
+          {x:20, y:3000, w:80, crumble:true},                                             // 3  sous le trou de la dalle
+          {x:100, y:2860, w:540, h:20, solid:true},                                       // 4  dalle 1 (trou x 0-100)
+          // étage 2 : cheminée de 70 px (x 545-615)
+          {x:505, y:2460, w:40, h:340, solid:true},                                       // 5
+          {x:615, y:2440, w:25, h:360, solid:true},                                       // 6
+          // étage 3 : couloir de dash sous un plafond piquant, puis montée en biais
+          {x:0, y:2440, w:250, h:20, solid:true},                                         // 7  dalle 2 (gauche)
+          {x:335, y:2440, w:210, h:20, solid:true},                                       // 8  dalle 2 (droite) ; trou à piques x 250-335
+          {x:250, y:2470, w:85, h:20, solid:true},                                        // 9  fond du trou (piques)
+          {x:150, y:2120, w:330, h:250, solid:true, slick:true},                          // 10 gros bloc au-dessus du couloir
+          {x:0, y:2240, w:90},                                                            // 11 corniche : saut + double saut + dash en biais
+          {x:90, y:2100, w:550, h:20, solid:true},                                        // 12 dalle 3 (trou x 0-90)
+          // étage 4 : porte en bois, double saut
+          {x:296, y:1720, w:36, h:260, solid:true, slick:true},                           // 13 au-dessus de la porte
+          {x:390, y:1970, w:70},                                                          // 14
+          {x:545, y:1830, w:75, crumble:true},                                            // 15 sous le trou
+          {x:0, y:1700, w:540, h:20, solid:true},                                         // 16 dalle 4 (trou x 540-640)
+          // étage 5 : cadenas doré (super tir)
+          {x:296, y:1340, w:36, h:240, solid:true, slick:true},                           // 17 au-dessus du cadenas
+          {x:160, y:1580, w:64, crumble:true},                                            // 18
+          {x:10, y:1460, w:70, crumble:true},                                             // 19 sous le trou
+          {x:90, y:1320, w:550, h:20, solid:true},                                        // 20 dalle 5 (trou x 0-90)
+          // étage 6 : orbe rose
+          {x:0, y:880, w:560, h:20, solid:true},                                          // 21 dalle 6 (trou x 560-640) : on marche dessous, tête en bas
+          {x:460, y:1020, w:180, h:20, solid:true},                                       // 22 corniche où l'on retombe (pleine : on ne la traverse pas tête en bas)
+          // étage 7 : ennemi, ascenseur
+          {x:30, y:810, w:70, move:{axis:'y', min:640, max:810, speed:2.2}},              // 23 ascenseur
+          {x:200, y:620, w:110, crumble:true},                                            // 24 sous le trou
+          {x:0, y:480, w:220, h:20, solid:true},                                          // 25 dalle 7 (gauche)
+          {x:310, y:480, w:330, h:20, solid:true},                                        // 26 dalle 7 (droite) ; trou x 220-310
+          // étage 8 : le sommet
+          {x:410, y:410, w:44, crumble:true},                                             // 27
+          {x:500, y:370, w:44, crumble:true},                                             // 28
+          {x:580, y:280, w:60, h:200, solid:true},                                        // 29 rocher
+          {x:300, y:150, w:200, h:20, solid:true},                                        // 30 sommet : la ficelle dorée
         ],
-        turrets:[{x:616, y:2469, dir:'left', rate:115}, {x:0, y:909, dir:'right', rate:115}],
-        bats:[{x:320, y:1657, ax:130, ay:25, speed:0.05}],
-        signs:[{x:430, y:3580, text:'La lave monte vite : fonce jusqu\'à la ficelle dorée !'}],
-        checkpoints:[{x:270, y:2331}, {x:210, y:1187}],
-        coins:[[198, 3445], [388, 3341], [548, 3237], [358, 3133], [158, 3029], [308, 2925], [498, 2821], [588, 2717], [408, 2613], [218, 2509], [88, 2405], [278, 2301], [468, 2197], [198, 2093], [388, 1989], [548, 1885], [358, 1781], [158, 1677], [308, 1573], [498, 1469], [588, 1365], [408, 1261], [218, 1157], [88, 1053], [278, 949], [468, 845], [198, 741], [388, 637], [548, 533], [358, 429], [158, 325], [308, 221]],
+        walls:[
+          {x:165, y:2370, w:16, h:70, glass:true},          // vitre au bout du couloir : dash !
+          {x:300, y:1980, w:28, h:120, hp:2},               // porte en bois : 2 tirs
+          {x:300, y:1580, w:28, h:120, hp:1, lock:true},    // porte au cadenas : un super tir (garder la touche de tir)
+        ],
+        // orbe : on tombe vers le haut, jusque sous la dalle 6. Rideau (de la dalle 6 à la corniche) : il remet la tête en haut,
+        // on retombe sur la corniche. Un rideau et pas une 2e orbe : on ne peut pas le sauter (pas de passage tête en bas vers le trou)
+        flips:[{x:300, y:1295}, {x:520, y:900, w:24, h:120, set:1}],
+        spikes:[
+          {x:250, y:2470, w:85},
+          {x:150, y:2370, w:330, down:true},
+          {x:370, y:480, w:200},
+        ],
+        enemies:[{on:4, from:120, to:400, speed:1.5}, {on:21, from:230, to:430, speed:1.4}],   // étages 2 et 7
+        bats:[{x:380, y:1674, ax:50, ay:8, speed:0.04}],   // étage 5 : entre l'arrivée et le cadenas : on l'abat d'un tir
+        signs:[
+          {x:440, y:2440, text:'{dash} : saute le trou, casse la vitre !'},
+          {x:120, y:2440, text:'▲ + {dash} : dash en biais !'},
+          {x:200, y:1320, text:'Orbe rose : tu tombes vers le haut !'},
+        ],
+        checkpoints:[{x:130, y:2100}, {x:520, y:880}],
+        // les pièces montrent le chemin (celles du couloir sont à hauteur de dash)
+        coins:[[475, 3070], [250, 3005], [60, 2965], [60, 2850], [200, 2830], [580, 2780], [580, 2650], [580, 2520], [440, 2425], [292, 2425], [210, 2425], [110, 2330], [45, 2200], [200, 2070], [425, 1935], [582, 1790], [520, 1670], [420, 1680], [192, 1550], [45, 1430], [45, 1340], [250, 1295], [300, 1100], [400, 925], [600, 990], [330, 850], [65, 700], [255, 590], [432, 385], [522, 345], [610, 250], [340, 120]],
         door:null,
       },
     ],
