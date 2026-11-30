@@ -647,6 +647,7 @@ function updateCine(){
   input.jumpPressed = false;
   if(c.kind === 'dj') updateDJScene(c);
   if(c.kind === 'glue') updateGlue(c);   // Roi Gluant : il englue le double saut
+  if(c.kind === 'gift') updateGift(c);   // salle `giftAll` : les quatre orbes des pouvoirs
   if(c.kind === 'ready') updateReady(c);   // le boss ne bouge pas : rien d'autre à faire
   else if(b && b.alive && c.kind === 'intro'){
     if(b.mode === 'slime'){
@@ -725,6 +726,7 @@ function finishCine(){
   const b = boss, k = cine ? cine.kind : null;
   cine = null;
   if(k === 'ready') heartFill = null;
+  if(k === 'gift'){ giftEnd(); return; }   // pas de « Combat ! » après le cadeau des pouvoirs
   if(b && b.alive && k !== 'ready'){
     b.appear = 1; b.cineGlow = false; b.hitT = 0;
     if(k === 'intro'){
@@ -807,7 +809,7 @@ function drawDJOrb(){
 
 // how far the letterbox bars are in (0 to 1)
 function cineBars(){
-  if(!cine || cine.kind === 'ready' || cine.kind === 'glue') return 0;   // « Prêt ? », double saut englué : pas de bandes noires
+  if(!cine || cine.kind === 'ready' || cine.kind === 'glue' || cine.kind === 'gift') return 0;   // « Prêt ? », double saut englué, cadeau des pouvoirs : pas de bandes noires
   return easeOutCubic(clamp(Math.min(cine.t / 18, (cine.dur - cine.t) / 18), 0, 1));
 }
 
