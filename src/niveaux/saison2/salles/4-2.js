@@ -4,7 +4,8 @@
   start:{x:60, y:1360},
   platforms:[
     {x:0, y:520, w:40, h:920, solid:true},   // mur de gauche (bas) : la cheminée
-    {x:760, y:0, w:40, h:1440, solid:true},
+    {x:760, y:960, w:40, h:480, solid:true},   // mur de droite (bas) : la cheminée avec la colonne
+    {x:760, y:0, w:40, h:960, solid:true, slick:true},   // v63 : haut du mur de droite glissant : sinon, en le remontant seul, on sautait une partie de la salle
     {x:40, y:1400, w:720, h:40, solid:true},
     {x:656, y:1000, w:24, h:320, solid:true, hang:true},   // v62 : cheminée de 80 px avec le mur de droite
     {x:360, y:1000, w:220, h:24, solid:true},

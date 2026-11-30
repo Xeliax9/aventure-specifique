@@ -340,6 +340,8 @@ function enterPhase3(announce){
   b.inv = 90; b.hitT = 0; b.state = 'rise'; b.chain = 0; b.nestT = 0;
   if(gdir < 0) setGravity(1);
   if(announce){ score += 200; burst(b.x + b.w/2, b.y + b.h/2, 60, '#ff3d3d', 7, 60); }
+  // v63 : la pie est hors d'elle : XELIAX reçoit 3 cœurs en plus pour la dernière phase (pas en speedrun, un coup = mort)
+  if(!srOneHit()){ lives += 3; hud.lastLives = lives; sparkle(player.x + player.w / 2, player.y, 12, '#ff6b8a'); showToast('+3 cœurs pour la dernière phase !', 150); }
   startCine('phase3');
 }
 
