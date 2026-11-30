@@ -70,6 +70,10 @@ Fluidité
 Bonus Les Étoiles
 - Le chrono s'arrête au moment où XELIAX attrape la ficelle aux olives (avant, une touche pendant la fête le relançait).
 - Temps à battre : 1 min 10 s (avant 1 min 40 s). Argent : 1:27.50, bronze : 1:45.
+- Salle 2 « Le Grand Sommet » refaite : une tour de 8 étages, un pouvoir par étage, la lave qui monte derrière :
+  double saut, cheminée (sauts de mur), couloir au plafond piquant (dash au-dessus du trou, dash dans la vitre),
+  montée en biais (▲ + dash), porte en bois (2 tirs), cadenas doré (super tir), orbe rose (on tombe vers le haut),
+  ascenseur, plateformes fragiles au-dessus des piques, puis la ficelle dorée au sommet. Deux drapeaux.
 
 Saison 2
 - Yéti : il saute souvent sur les plateformes. Il s'accroupit d'abord, et une ombre avec une flèche montre où il va
