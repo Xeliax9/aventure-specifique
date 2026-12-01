@@ -64,7 +64,7 @@ function step(){
   if(cine) updateCine();
   if(launch){ updateLaunch(); clearPresses(); return; }
   // le chrono ne repart pas une fois la ficelle attrapée (finaleT) : en mode speedrun, il reste figé à cet instant
-  if(!timerRunning && !cine && !finaleT && (input.left || input.right || input.jumpPressed || input.shootPressed || input.dashPressed)){ timerRunning = true; giftGo(); if(chapter.bonus && chapter.parTime && rIndex === 0 && elapsed - chStartTime < 100) showToast(`Temps à battre : ${fmt(chapter.parTime)}`, 200); }
+  if(!timerRunning && !cine && !finaleT && (input.left || input.right || input.jumpPressed || input.shootPressed || input.dashPressed)){ timerRunning = true; giftGo(); }   // v64 : le temps à battre est écrit sur le chrono du speedrun (13c), plus de toast
   if(timerRunning && !cine) elapsed += STEP;        // the clock waits during cinematics
   if(phaseT > 0 && --phaseT === 0) transition(() => loadRoom(chIndex, rIndex + 1));
 

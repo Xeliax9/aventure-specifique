@@ -48,8 +48,9 @@ function drawPadCap(label, x, y){
   ctx.save();
   if(PAD_FACE[c]){
     const cx = x + 9.5, ps = PAD.kind === 'ps', col = PAD_FACE[c][ps ? 1 : 0];
-    ctx.fillStyle = 'rgba(8,4,24,0.35)'; ctx.beginPath(); ctx.arc(cx, cy + 2, 9.5, 0, TAU); ctx.fill();
-    ctx.fillStyle = ps ? '#221a4a' : col; ctx.beginPath(); ctx.arc(cx, cy, 9.5, 0, TAU); ctx.fill();
+    // v64 (passe 2, A4) : ombre dure pleine, comme les touches du clavier (keycap) ; couleurs des vraies manettes gardées
+    ctx.fillStyle = KEY_OMBRE; ctx.beginPath(); ctx.arc(cx, cy + 2.5, 9.5, 0, TAU); ctx.fill();
+    ctx.fillStyle = ps ? PAL.prune : col; ctx.beginPath(); ctx.arc(cx, cy, 9.5, 0, TAU); ctx.fill();
     ctx.strokeStyle = ps ? 'rgba(255,255,255,0.35)' : 'rgba(255,255,255,0.55)'; ctx.lineWidth = 1; ctx.stroke();
     if(!ps) txt(PAD_NAMES.xbox[c], cx, cy + 4, 11, '#ffffff', 700);
     else {
@@ -62,10 +63,12 @@ function drawPadCap(label, x, y){
       ctx.stroke();
     }
   } else {
-    // gâchettes, Start, Select : une petite pastille sombre avec leur nom
-    rr(x, y - 13.5, w, 18, 9); ctx.fillStyle = '#2a2158'; ctx.fill();
-    ctx.strokeStyle = '#8f80d8'; ctx.lineWidth = 1; ctx.stroke();
-    txt(padName(c), x + w / 2, y - 0.5, 9.5, '#ffffff', 700);
+    // gâchettes, Start, Select : une petite pastille avec leur nom
+    // v64 (passe 2, A4) : mêmes valeurs que les touches du clavier (crème, texte encre, ombre dure de 2,5 px, coins 5)
+    rr(x, y - 11, w, 18, 5); ctx.fillStyle = KEY_OMBRE; ctx.fill();
+    rr(x, y - 13.5, w, 18, 5); ctx.fillStyle = PAL.creme; ctx.fill();
+    ctx.strokeStyle = KEY_OMBRE; ctx.lineWidth = 1; ctx.stroke();
+    txt(padName(c), x + w / 2, y - 0.5, 9.5, PAL.encre, 700);
   }
   ctx.restore();
   return w;
