@@ -1524,6 +1524,10 @@ function overlayDim(a=0.55){
   ctx.fillRect(0, 0, W, H);
 }
 function panelIn(){ return REDUCED ? 1 : easeOutBack(clamp(stateT / 18, 0, 1)); }
+// passe 2 (lot D) : la pause s'ouvre 50 fois par partie : le carnet arrive en 6 images, fondu + 8 px vers le bas,
+// sans rebond ni changement de taille. Les écrans rares (game over, résultats, victoire) gardent leur « pop ».
+const PANEL_QUICK = 6;
+function panelAlpha(b){ return clamp(stateT / (b.kind === 'carnet' ? PANEL_QUICK : 10), 0, 1); }
 // v63 (menus) : chaque écran a son matériau (avant : le même rectangle violet nuit à coins de 20 px partout).
 //   carnet = pause (papier sombre, spirale, lignes) · pierre = game over (dalle fissurée, braises, un peu penchée)
 //   bois   = fin de chapitre (planches clouées, ficelle dorée en haut) · or = victoire (aplat doré, ficelle aux olives)
@@ -1532,20 +1536,24 @@ const PANEL_TILT = {pierre:-0.022};
 // les fissures de la dalle du game over : x, y à la suite (négatif = compté depuis le bord droit / bas)
 const CRACKS = [{lw:2, p:[-46, 0, -58, 22, -50, 34, -70, 58, -66, 72]}, {lw:1.6, p:[0, -58, 16, -50, 24, -36, 44, -30]}];
 function panelBox(w, h, accent, y0, kind = 'carnet'){
-  const s = 0.88 + 0.12 * panelIn();
   const x = W / 2 - w / 2, y = y0 === undefined ? H / 2 - h / 2 + 10 : y0;
   const b = {x, y, w, h, kind, tilt:PANEL_TILT[kind] || 0};
-  ctx.globalAlpha = clamp(stateT / 10, 0, 1);
-  panelXf(b, s);
+  ctx.globalAlpha = panelAlpha(b);
+  panelXf(b);
   panelSkin(b, accent);
   return b;
 }
-function panelXf(b, s){
+function panelXf(b){
+  if(b.kind === 'carnet'){   // pause : 8 px vers le bas, sans dépassement
+    if(!REDUCED) ctx.translate(0, -8 * (1 - easeOutCubic(clamp(stateT / PANEL_QUICK, 0, 1))));
+    return;
+  }
+  const s = 0.88 + 0.12 * panelIn();
   ctx.translate(W / 2, b.y + b.h / 2); ctx.scale(s, s); if(b.tilt) ctx.rotate(b.tilt); ctx.translate(-W / 2, -(b.y + b.h / 2));
 }
 function panelContent(b){
-  ctx.globalAlpha = clamp(stateT / 10, 0, 1);
-  panelXf(b, 0.88 + 0.12 * panelIn());
+  ctx.globalAlpha = panelAlpha(b);
+  panelXf(b);
 }
 function panelSkin(b, accent){
   const {x, y, w, h, kind} = b;
@@ -1637,26 +1645,27 @@ function drawPause(){
   const pad = PAD.on, ps = clamp(PAD.sel, 0, rows.length - 1);
   const b = panelBox(320, 108 + rows.length * 25 + (pad ? 22 : 0), CH_ACCENT[chIndex], undefined, 'carnet');
   heading('Pause', W / 2, b.y + 48, 32, PAL.creme);
-  txt(fin ? (steal ? 'Fin de la saison 1 : la suite arrive…' : 'La scène de fin continue après la pause') : `${chName(chIndex)}, salle ${rIndex + 1}, ${nb(score, 'point')}`, W / 2, b.y + 70, 12.5, '#b9b0cc', 500);
+  // passe 2 (lot D) : le nom du chapitre (comme sur les cartes), sans le score qui n'aide à rien ici
+  txt(fin ? (steal ? 'Fin de la saison 1 : la suite arrive…' : 'La scène de fin continue après la pause') : `${chapter.name}, salle ${rIndex + 1}`, W / 2, b.y + 70, 12.5, PAL.texte2, 500);
   pauseBtns = [];
   // ligne sous la souris : calculée une seule fois (appeler uiSelAge ligne par ligne la remettait à zéro à chaque image : la ligne tremblait)
   const hovI = pad ? -1 : rows.findIndex((_, i) => { const ry = b.y + 104 + i * 25; return menu.mx >= b.x + 66 && menu.mx <= b.x + b.w - 46 && menu.my >= ry - 15 && menu.my <= ry + 9; });
   const hovAge = uiSelAge('pauseHover', hovI);
   rows.forEach(([key2, label, act], i) => {
     const ry = b.y + 104 + i * 25;
-    // v63 : les lignes arrivent l'une après l'autre ; celle sous la souris se décale un peu
+    // passe 2 (lot D) : les lignes sont posées d'emblée (plus de cascade à chaque pause) ; celle sous la souris se décale un peu
     // v63 (menus) : ligne choisie (souris ou manette) = texte jaune + flèche jaune dans la marge du carnet, sans pastille
     const hov = i === hovI, on = hov || (pad && i === ps);
     const hk = uiBoing(hovAge, 0.3);
-    ctx.save(); uiSlideIn(uiInState(i, 7, 2.5, 11), -20);
+    ctx.save();
     if(on) rowMarker(pad && i > 0 ? b.x + 96 : b.x + 66, ry - 4, 0.85);   // à la manette, les lignes sans bouton : la flèche juste avant le texte
     if(hov) ctx.translate(3 * hk, 0);
     const kw = pad ? (i === 0 ? keycap('@start', b.x + 78, ry) : 19) : keycap(key2, b.x + 78, ry);
-    txt(label, b.x + 78 + kw + 10, ry, 13, on ? PAL.jaune : pad ? '#cfc6dd' : PAL.creme, 600, 'left');
+    txt(label, b.x + 78 + (pad ? kw : Math.max(kw, 21)) + 10, ry, 13, on ? PAL.jaune : pad ? PAL.texte2 : PAL.creme, 600, 'left');
     ctx.restore();
     pauseBtns.push({x:b.x + 66, y:ry - 15, w:b.w - 112, h:24, act});
   });
-  if(pad) promptLine([{key:'▲'}, {key:'▼'}, {text:'choisir'}, {gap:8}, {key:'@a'}, {text:'valider'}, {gap:8}, {key:'@b'}, {text:'reprendre'}], b.y + 104 + rows.length * 25 + 8, '#b9b0cc');
+  if(pad) promptLine([{key:'▲'}, {key:'▼'}, {text:'choisir'}, {gap:8}, {key:'@a'}, {text:'valider'}, {gap:8}, {key:'@b'}, {text:'reprendre'}], b.y + 104 + rows.length * 25 + 8, PAL.texte2);
   ctx.restore();
 }
 
@@ -1669,9 +1678,9 @@ function drawGameOver(){
   panelContent(b);
   drawHero(uiHero, W / 2, b.y + 4 + Math.sin(frame * 0.04) * 1.5, 1.8, {});
   heading('Game over', W / 2, b.y + 72, 34, '#ff9a6a');
-  txt(chapter.bonus ? `XELIAX est tombé dans le bonus « ${chapter.name} », salle ${rIndex + 1}` : `XELIAX est tombé au chapitre ${chNum(chIndex)}${chapter.season === 2 ? ' (saison 2)' : ''}, salle ${rIndex + 1}`, W / 2, b.y + 94, 12.5, '#c9c2d0', 500);
+  txt(chapter.bonus ? `XELIAX est tombé dans le bonus « ${chapter.name} », salle ${rIndex + 1}` : `XELIAX est tombé au chapitre ${chNum(chIndex)}${chapter.season === 2 ? ' (saison 2)' : ''}, salle ${rIndex + 1}`, W / 2, b.y + 94, 12.5, PAL.texte2, 500);
   const again = room.boss ? (boss && boss.mode === 'ascent' && currentPhase() === 'escape' ? 'reprendre la fuite' : 'recommencer le combat') : chapter.bonus ? 'recommencer la salle' : 'recommencer le chapitre';
-  promptLine([{key:'Espace'}, {text:again}], b.y + 134, PAL.creme); promptLine([{key:'Q'}, {text:'menu'}], b.y + 162, '#c9c2d0');
+  promptLine([{key:'Espace'}, {text:again}], b.y + 134, PAL.creme); promptLine([{key:'Q'}, {text:'menu'}], b.y + 162, PAL.texte2);
   ctx.restore();
 }
 
@@ -1685,8 +1694,11 @@ function drawChapterClear(){
   ctx.save();
   panelContent(b);
   drawHero(uiHero, W / 2, b.y + 2 - Math.abs(Math.sin(frame * 0.16)) * 10, 1.8, {});
+  // passe 2 (lot D) : titre crème à l'ombre dure (plus de lilas néon sur le bois) ; la couleur du chapitre passe sur
+  // l'onglet qui porte son nom, et sur les confettis du tampon
   drawClearStamp(clearInfo.bonus ? 'Défi bonus réussi !' : `Chapitre ${chNum(chIndex)} terminé`, W / 2, b.y + 64, CH_ACCENT[chIndex]);
-  txt(clearInfo.bonus ? (!clearInfo.fast ? 'Trop lent pour la ficelle : R pour retenter.' : clearInfo.newSkins ? 'La ficelle dorée est à toi : Or et Cristal débloqués.' : 'La ficelle dorée est à toi.') : chapter.name, W / 2, b.y + 85, 12.5, PAL.boisTexte, 500);
+  if(clearInfo.bonus) txt(!clearInfo.fast ? 'Trop lent pour la ficelle : R pour retenter.' : clearInfo.newSkins ? 'La ficelle dorée est à toi : Or et Cristal débloqués.' : 'La ficelle dorée est à toi.', W / 2, b.y + 85, 12.5, PAL.boisTexte, 500);
+  else { ctx.font = `700 12px ${FU}`; cartTab(chapter.name, W / 2 - (ctx.measureText(chapter.name).width + 18) / 2, b.y + 72, CH_ACCENT[chIndex]); }
   const rows = [
     ['Temps', fmt(counted(clearInfo.time, 10)), clearInfo.newBest && stateT > 50 ? 'Record' : ''],
     clearInfo.bonus ? ['Médaille', stateT > 40 ? (clearInfo.medal ? clearInfo.medal[0].toUpperCase() + clearInfo.medal.slice(1) : 'aucune') : '', clearInfo.medal === 'or' && stateT > 55 ? 'Médaille d\'or' : '']
@@ -1705,32 +1717,50 @@ function drawChapterClear(){
     ctx.restore();
   });
   const nextTxt = clearInfo.bonus ? 'retour au menu' : demoOn() && !isUnlocked(chIndex + 1) ? 'fin de la démo' : 'chapitre suivant';
-  if(stateT >= 45 && (Math.floor(frame / 30) % 2 === 0 || REDUCED)) promptLine([{key:'Espace'}, {text:nextTxt}], b.y + b.h - 15, PAL.creme);
   // fin de la démo : un bouton pour donner son avis (page GitHub des retours, comme les amis l'ont fait)
+  // passe 2 (lot D) : il est posé dans la bande du bas du panneau, à droite de « Espace », qui ne clignote plus
   feedbackBtn = null;
-  if(demoOn() && !clearInfo.bonus && !isUnlocked(chIndex + 1) && stateT >= 45){
-    const label = PAD.on ? `Donne ton avis (bouton ${padName('y')})` : 'Donne ton avis (touche A)';
-    ctx.font = `700 13px ${FU}`;
-    const bw = ctx.measureText(label).width + 30, bh = 28, bx = W / 2 - bw / 2, by = b.y + b.h + 12;
-    const hov = menu.mx >= bx && menu.mx <= bx + bw && menu.my >= by && menu.my <= by + bh;
-    hardShadow(bx, by, bw, bh, 14, 4, PAL.croute);   // v63 (menus) : aplat mie dorée, ombre dure ; le survol l'éclaire
-    rr(bx, by, bw, bh, 14); ctx.fillStyle = hov ? PAL.mieClair : PAL.mie; ctx.fill();
-    ctx.strokeStyle = PAL.croute; ctx.lineWidth = 1.5; ctx.stroke();
-    txt(label, W / 2, by + 18.5, 13, PAL.encre, 700);
-    feedbackBtn = {x:bx, y:by, w:bw, h:bh};
+  const fbOn = demoOn() && !clearInfo.bonus && !isUnlocked(chIndex + 1) && stateT >= 45;
+  if(stateT >= 45){
+    let shift = 0, fb = null;
+    if(fbOn){
+      const cap = PAD.on ? '@y' : 'A', label = 'Donne ton avis';
+      ctx.font = `700 12.5px ${FU}`;
+      const cw = capW(cap), bw = cw + ctx.measureText(label).width + 26, bh = 24;
+      ctx.font = `500 12.5px ${FU}`;
+      const pw = capW(capKey('Espace')) + 6 + ctx.measureText(nextTxt).width, gap = 16;
+      shift = -(bw + gap) / 2;   // la ligne « Espace » glisse à gauche, le bouton prend la droite
+      fb = {x:W / 2 + shift + pw / 2 + gap, y:b.y + b.h - 30, w:bw, h:bh, cap, cw, label};
+    }
+    ctx.save(); ctx.translate(shift, 0);
+    promptLine([{key:'Espace'}, {text:nextTxt}], b.y + b.h - 15, PAL.creme);
+    ctx.restore();
+    if(fb){
+      const {x:bx, y:by, w:bw, h:bh} = fb;
+      const hov = menu.mx >= bx && menu.mx <= bx + bw && menu.my >= by && menu.my <= by + bh;
+      hardShadow(bx, by, bw, bh, 6, 3, PAL.croute);   // aplat mie dorée, coins 6, ombre dure ; le survol l'éclaire
+      rr(bx, by, bw, bh, 6); ctx.fillStyle = hov ? PAL.mieClair : PAL.mie; ctx.fill();
+      ctx.strokeStyle = PAL.croute; ctx.lineWidth = 1.5; ctx.stroke();
+      keycap(fb.cap, bx + 8, by + 17);
+      txt(fb.label, bx + 8 + fb.cw + 8, by + 16.5, 12.5, PAL.encre, 700, 'left');
+      feedbackBtn = {x:bx, y:by, w:bw, h:bh};
+    }
   }
   ctx.restore();
 }
 // v62 : le titre de fin de chapitre se pose comme un tampon (1,6 → 1), puis un anneau et des confettis partent de lui.
 // Tout est calculé d'après stateT (aucune particule ni tableau créé ici) ; animations réduites : le titre est posé d'emblée.
 // v63 (menus) : confettis aux couleurs du jeu (miettes, olives, croûte, crème, indigo de XELIAX) plutôt que l'arc-en-ciel
+// passe 2 (lot D) : le titre est crème à l'ombre dure (PAL.fente) ; col = couleur du chapitre, pour l'anneau (le seul
+// anneau qui s'élargit du jeu) et un confetti sur trois
 const STAMP_T = 12, STAMP_COLS = ['#ffd54a', '#f3ead6', '#a9bd52', '#e9b04f', '#7b56ff', '#c98a3a'];
+function stampTitle(text, x, y){ heading(text, x + 2, y + 2, 27, PAL.fente, 'center', false); heading(text, x, y, 27, PAL.creme, 'center', false); }
 function drawClearStamp(text, x, y, col){
   const t = REDUCED ? 99 : stateT + ALPHA;
   if(t < STAMP_T){
     const e = easeOutBack(clamp(t / STAMP_T, 0, 1)), s = 1.6 - 0.6 * e;
     ctx.save(); ctx.globalAlpha *= clamp(t / 4, 0, 1);
-    ctx.translate(x, y - 9); ctx.scale(s, s); heading(text, 0, 9, 27, col);
+    ctx.translate(x, y - 9); ctx.scale(s, s); stampTitle(text, 0, 9);
     ctx.restore();
     return;
   }
@@ -1741,14 +1771,14 @@ function drawClearStamp(text, x, y, col){
     ctx.beginPath(); ctx.ellipse(x, y - 9, 120 + 70 * easeOutCubic(k), 24 + 26 * easeOutCubic(k), 0, 0, TAU); ctx.stroke();
     ctx.restore();
   }
-  heading(text, x, y, 27, col);
+  stampTitle(text, x, y);
   if(u > 70) return;
   ctx.save();
   for(let i = 0; i < 26; i++){
     const a = -Math.PI / 2 + (hash(i * 7 + 3) - 0.5) * 2.6, sp = 2.2 + hash(i * 13 + 1) * 3.4;
     const px = x + (hash(i * 5) - 0.5) * 120 + Math.cos(a) * sp * u * 1.6, py = y - 9 + Math.sin(a) * sp * u * 0.9 + 0.045 * u * u;
     ctx.globalAlpha = clamp((70 - u) / 25, 0, 1);
-    ctx.fillStyle = STAMP_COLS[i % 6];
+    ctx.fillStyle = i % 3 === 0 ? col : STAMP_COLS[i % 6];
     ctx.save(); ctx.translate(px, py); ctx.rotate(u * 0.15 * (hash(i) - 0.5) * 4 + i);
     ctx.fillRect(-1.5, -2.5, 3, 5); ctx.restore();
   }
@@ -1759,19 +1789,39 @@ const FEEDBACK_URL = 'https://github.com/Xeliax9/aventure-specifique/issues/new?
   + '&body=' + encodeURIComponent('Version : ' + VERSION + '\n\nCe qui m\'a plu :\n\nCe qui ne va pas / bugs :\n\nIdées :\n');
 function openFeedback(){ SFX.menu(); window.open(FEEDBACK_URL, '_blank', 'noopener'); }
 
+// passe 2 (lot D) : une seule pluie de confettis (~3 s, d'après stateT) au lieu d'une pluie sans fin ; ensuite, de temps
+// en temps, une miette se détache de la ficelle posée sur le panneau (winCrumbs). Animations réduites : ni l'une ni l'autre.
+const WIN_RAIN = 180;
+function drawWinRain(){
+  const t = stateT + ALPHA;
+  if(REDUCED || t > WIN_RAIN + 20) return;
+  for(let i = 0; i < 60; i++){
+    const k = t - hash(i * 3) * 50;   // chacun part un peu après les autres, depuis le haut de l'écran
+    if(k <= 0) continue;
+    const sp = 2.4 + hash(i * 7) * 1.8;
+    const y = -10 - hash(i * 5) * 60 + k * sp;
+    if(y > H + 10) continue;
+    const x = hash(i * 11) * W + Math.sin(k * 0.05 + i) * 12;
+    ctx.save(); ctx.translate(x, y); ctx.rotate(k * 0.05 * (hash(i) - 0.5) * 4);
+    ctx.fillStyle = STAMP_COLS[i % STAMP_COLS.length]; ctx.fillRect(-2, -3, 4, 6);
+    ctx.restore();
+  }
+}
+const WIN_CRUMB = 80;   // une miette toutes les 80 images (~1,3 s)
+function winCrumbs(b){
+  const t = stateT + ALPHA - WIN_RAIN;
+  if(REDUCED || t <= 0) return;
+  const n = Math.floor(t / WIN_CRUMB), u = t - n * WIN_CRUMB;
+  if(u > 40) return;
+  const x = b.x + 40 + hash(n * 17 + 3) * (b.w - 80), y = b.y + 4 + 0.035 * u * u;
+  ctx.save(); ctx.globalAlpha *= clamp((40 - u) / 14, 0, 1);
+  ctx.translate(x, y); ctx.rotate(u * 0.08 * (hash(n) < 0.5 ? -1 : 1));
+  ctx.fillStyle = n % 2 ? PAL.croute : PAL.olive; ctx.fillRect(-1.5, -1.5, 3, 3);   // une miette ou un éclat d'olive (lisibles sur l'or)
+  ctx.restore();
+}
 function drawWin(){
   overlayDim(0.55);
-  if(!REDUCED){
-    const cols = STAMP_COLS;
-    for(let i = 0; i < 60; i++){
-      const sp = 0.6 + hash(i * 7) * 1.2;
-      const y = ((frame * sp + hash(i * 3) * (H + 40)) % (H + 40)) - 20;
-      const x = hash(i * 11) * W + Math.sin(frame * 0.03 + i) * 12;
-      ctx.save(); ctx.translate(x, y); ctx.rotate(frame * 0.05 * (hash(i) - 0.5) * 4);
-      ctx.fillStyle = cols[i % cols.length]; ctx.fillRect(-2, -3, 4, 6);
-      ctx.restore();
-    }
-  }
+  drawWinRain();
   if(!clearInfo) return;
   ctx.save();
   const b = panelBox(370, clearInfo.bonusNew ? 268 : 250, '#ffd54a', H / 2 - (clearInfo.bonusNew ? 104 : 98), 'or');
@@ -1805,6 +1855,7 @@ function drawWin(){
     ctx.restore();
   }
   if(stateT >= 45) promptLine([{key:'Espace'}, {text:'retour au menu'}], b.y + b.h - 14, PAL.encre);
+  winCrumbs(b);
   ctx.restore();
 }
 
