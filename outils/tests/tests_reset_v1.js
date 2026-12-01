@@ -1,0 +1,42 @@
+// v63 : à la sortie de la version 1.0.0, la sauvegarde est remise à zéro une seule fois (save.resetV1) ;
+// en 0.9.x rien ne change. On charge dist/aventure.html tel quel (0.9.x), puis une copie où VERSION = 'v1.0.0'.
+const { chromium } = require('playwright');
+const fs = require('fs'), path = require('path'), os = require('os');
+(async()=>{
+  const src = path.resolve(__dirname, '../../dist/aventure.html');
+  const html = fs.readFileSync(src, 'utf8');
+  const m = html.match(/const VERSION = '([^']*)'/);
+  const v1File = path.join(os.tmpdir(), 'aventure_v1_test.html');
+  fs.writeFileSync(v1File, html.replace(/const VERSION = '[^']*'/, "const VERSION = 'v1.0.0'"));
+  const b = await chromium.launch();
+  const o = []; const ok = (c, msg) => o.push((c ? 'PASS ' : 'FAIL ') + msg);
+  const old = {unlocked:5, unlocked2:3, bank:777, owned:{nuit:true}, gems:[true,true], s2Done:true, nuitPaid:true,
+    settings:{vol:3, sound:false, keys:{jump:'KeyZ'}, skin:'nuit', creator:true, reduced:true}};
+  async function open(file, store){
+    const ctx = await b.newContext(); const p = await ctx.newPage();
+    const errs = []; p.on('pageerror', e => errs.push(e.message));
+    await p.addInitScript(st => { if(st && !sessionStorage.getItem('done')){ localStorage.clear(); localStorage.setItem('platformer_save_v2', st); sessionStorage.setItem('done', '1'); } }, store);
+    await p.goto(require('url').pathToFileURL(file).href); await p.waitForTimeout(500);
+    return {ctx, p, errs};
+  }
+  // 1. version actuelle (0.9.x) : la sauvegarde reste
+  ok(m && /^v0\./.test(m[1]), 'le jeu est encore en 0.9.x (' + (m && m[1]) + ')');
+  let {ctx, p, errs} = await open(src, JSON.stringify(old));
+  let r = await p.evaluate(() => ({bank:save.bank, u:save.unlocked, nuit:!!save.owned.nuit, skin:SET.skin, flag:!!save.resetV1}));
+  ok(r.bank === 777 && r.u === 5 && r.nuit && r.skin === 'nuit' && !r.flag, 'en 0.9.x : rien n\'est effacé (' + JSON.stringify(r) + ')');
+  ok(!errs.length, 'pas d\'erreur (0.9.x) ' + errs.join(' | ')); await ctx.close();
+  // 2. version 1.0.0 : remise à zéro, réglages de confort gardés
+  ({ctx, p, errs} = await open(v1File, JSON.stringify(old)));
+  r = await p.evaluate(() => ({bank:save.bank, u:save.unlocked, u2:save.unlocked2, nuit:!!save.owned.nuit, s2:!!save.s2Done, gems:save.gems.some(g => g), skin:SET.skin, creator:SET.creator, vol:SET.vol, sound:SET.sound, keys:SET.keys && SET.keys.jump, reduced:SET.reduced, flag:!!save.resetV1, v:VERSION}));
+  ok(r.v === 'v1.0.0' && r.bank === 0 && r.u === 1 && r.u2 === 1 && !r.nuit && !r.s2 && !r.gems && r.flag, 'en 1.0.0 : toute la progression est effacée (' + JSON.stringify(r) + ')');
+  ok(r.skin === 'indigo' && !r.creator, 'couleur remise à Indigo, mode créateur coupé');
+  ok(r.vol === 3 && r.sound === false && r.keys === 'KeyZ' && r.reduced === true, 'volume, son, touches et animations réduites gardés');
+  // 3. on joue un peu en 1.0.0, on relance : plus de remise à zéro
+  await p.evaluate(() => { save.bank = 42; save.unlocked = 2; persist(); });
+  await p.reload(); await p.waitForTimeout(500);
+  r = await p.evaluate(() => ({bank:save.bank, u:save.unlocked, flag:!!save.resetV1}));
+  ok(r.bank === 42 && r.u === 2 && r.flag, 'relancer en 1.0.0 ne remet plus à zéro (' + JSON.stringify(r) + ')');
+  ok(!errs.length, 'pas d\'erreur (1.0.0) ' + errs.join(' | ')); await ctx.close();
+  await b.close(); fs.unlinkSync(v1File);
+  console.log(o.join('\n')); console.log(o.some(l => l.startsWith('FAIL')) ? 'SOME FAIL' : 'ALL PASS');
+})();

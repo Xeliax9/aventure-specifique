@@ -90,3 +90,7 @@ Saison 2
   en escaladant le mur de gauche ou celui de droite : plafonds ajoutés et murs glissants.
 - 3-2 : la corniche inutile contre le grand mur est retirée (sa pièce est déplacée vers la porte).
 - 4-1 : la chauve-souris ne bouche plus la cheminée ; elle vole au-dessus du grand bloc en bois.
+
+Sauvegarde
+- Préparé pour la sortie du jeu complet : en version 1.0.0, la sauvegarde sera remise à zéro une seule fois (on
+  garde seulement le son, la musique, les touches et les réglages de confort). En 0.9.x, rien ne change.

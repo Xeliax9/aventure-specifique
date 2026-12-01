@@ -47,6 +47,7 @@ Sortir par le haut de l'écran la tête en bas = mort ; passer sous le bas de l'
 
 ## État (v63 = v0.9.63, 29 novembre 2026, en cours, poussée sur main ; dernière publiée : v0.9.60)
 - v63 : contre-la-montre retiré ; manette (`13e_manette.js`, `PAD`, `capKey`) ; plus de tactile (`TOUCH` n'existe plus), écran mobile (`13f_ecran_mobile.js`) ; animations de menus (`13e_animations_menus.js`, `UIA`, `uiBoing`, `uiSelAge` : un seul appel par clé et par image) ; son refait + 16 musiques (`01b_son.js`) ; dash diagonal (▲/▼ + dash, route2 le simule, `--nodiag`) ; Roi Gluant englue le double saut (`glueDJ`, `05d_gelee_gluant.js`) ; cadenas du tir chargé en S1 4-1 (`05e_cadenas.js`) ; fuite : `lavaSpeed()`, `surge`, musique `escape` ; carton de fin S1 refait (`drawFinCard`) ; moins de drapeaux ; `outils/verif/ennemis_murs.js`.
+- Sortie 1.0.0 : la sauvegarde est remise à zéro UNE fois (`save.resetV1`, `isV1(VERSION)` dans 01 ; seuls vol, son, musique, touches, animations réduites, chrono, fps sont gardés ; test `tests_reset_v1.js`). Pour sortir en 1.0.0, changer `outils/build.js` (il écrit `v0.9.NN`) pour qu'il écrive `v1.0.0`.
 - Nouveaux tests : tests_manette, tests_gluant, tests_dash_diag, tests_gemmes, tests_cadenas, tests_fuite, tests_camera, tests_fps60, tests_yeti.
 - Google Drive crée des liens physiques dans .git : worktrees d'agents impossibles ; utiliser des clones dans `C:/Users/Xeliax9/agents-aventure/<nom>` (branche `agent-<nom>`, puis `git fetch` depuis le dépôt principal).
 

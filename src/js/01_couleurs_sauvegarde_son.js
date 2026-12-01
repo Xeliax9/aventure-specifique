@@ -77,6 +77,19 @@ const SAVE_KEY = 'platformer_save_v2';
 const freshSave = () => ({ unlocked:1, gems:CHAPTERS.map(() => false), bestRun:null, bestCh:CHAPTERS.map(() => null), recipe:[false,false,false,false], unlocked2:1, bestRun2:null, seen:{}, bank:0, owned:{} });
 let save = freshSave();
 try{ const s = JSON.parse(localStorage.getItem(SAVE_KEY)); if(s) save = Object.assign(save, s); }catch(e){}
+// v63 : remise à zéro complète, une seule fois, à la sortie du jeu complet (version 1.0.0 ou plus : VERSION commence
+// par « v1. », « v2. »…). Tant que le jeu est en 0.9.x (démo), rien ne change. On efface toute la progression
+// (chapitres, records, gemmes, pièces, couleurs achetées, reprises, cinématiques vues…) ; on ne garde que le confort
+// (volume, son, musique, touches, tremblements, animations réduites, chrono affiché). `save.resetV1` évite de recommencer.
+const isV1 = v => /^v?([1-9]d*)./.test(v || '');
+if(isV1(VERSION) && !save.resetV1){
+  const old = save.settings || {}, keep = {};
+  for(const k of ['vol', 'sound', 'music', 'shake', 'reduced', 'timer', 'keys', 'autoJump', 'fps', 'cap60']) if(k in old) keep[k] = old[k];
+  save = freshSave();
+  save.settings = keep;
+  save.resetV1 = true;
+  try{ localStorage.setItem(SAVE_KEY, JSON.stringify(save)); }catch(e){}
+}
 if(!Array.isArray(save.recipe) || save.recipe.length !== 4) save.recipe = [false,false,false,false];
 // v62 : le Cosmos (ancien chapitre 9, le dernier de la liste) n'existe plus. Ses restes sont effacés une fois pour toutes,
 // pour qu'un chapitre ajouté plus tard à la place 9 ne récupère jamais son record, sa médaille ni sa reprise.
