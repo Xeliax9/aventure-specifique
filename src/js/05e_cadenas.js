@@ -8,8 +8,8 @@
 //  - un super tir casse le cadenas (puis la porte, comme une porte en bois).
 // =====================================================================
 
-// la touche de tir à dessiner : la touche choisie au clavier, ou le bouton X / Carré de la manette
-const shootCap = () => PAD.on ? '@x' : keyName('shoot');
+// la touche de tir à dessiner : la touche choisie au clavier, ou le bouton de tir choisi pour la manette
+const shootCap = () => PAD.on ? padCap('shoot') : keyName('shoot');   // v63 : le bouton choisi (SET.padKeys)
 // la charge de XELIAX, de 0 à 1
 const chargeK = () => clamp((player.charge || 0) / CHARGE_FULL, 0, 1);
 

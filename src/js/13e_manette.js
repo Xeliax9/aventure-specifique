@@ -5,12 +5,15 @@
 //  elle « appuie » sur les mêmes touches que le clavier (événements clavier
 //  simulés, voir padSend), si bien que tout ce que le clavier sait faire
 //  (menus, cinématiques, pause…) marche aussi à la manette.
-//  Boutons (noms Xbox / PlayStation) :
+//  Boutons de départ (noms Xbox / PlayStation) :
 //    stick gauche ou croix : bouger, choisir dans les menus (répétition si on garde)
 //    A / Croix : sauter, valider          B / Rond : dash, retour dans les menus
 //    X / Carré : tirer (garder : super tir)   Y / Triangle : parler
 //    RB, RT / R1, R2 : dash aussi          LB, LT / L1, L2 : tir aussi (saison dans les chapitres)
 //    Start / Options : pause              Select / Share : pause (bonus : recommencer)
+//  Les boutons des actions de jeu (sauter, tirer, dash, parler, pause) se changent dans Paramètres > Commandes
+//  (SET.padKeys, 01_couleurs_sauvegarde_son.js) ; ceux des menus restent fixes (A valide, B revient, croix et stick
+//  pour choisir), pour qu'on ne puisse jamais se bloquer.
 //  PAD.on = on joue à la manette en ce moment : les touches dessinées (keycap)
 //  montrent alors les boutons de la manette ; le clavier ou un clic de souris
 //  rendent la main au clavier.
@@ -21,6 +24,19 @@ const PAD_REP0 = 20, PAD_REP = 7;   // menus : 1re répétition après 20 pas (1
 const PAD_BTN = {a:0, b:1, x:2, y:3, lb:4, rb:5, lt:6, rt:7, select:8, start:9};
 const PAD_DIR = {up:'ArrowUp', down:'ArrowDown', left:'ArrowLeft', right:'ArrowRight'};
 const PAD_CTRL = ['up', 'down', 'left', 'right', 'a', 'b', 'x', 'y', 'lb', 'rb', 'lt', 'rt', 'select', 'start'];
+const PAD_CODE = ['a', 'b', 'x', 'y', 'lb', 'rb', 'lt', 'rt', 'select', 'start'];   // numéro du bouton -> son nom ici
+// v63 : boutons choisis par le joueur. padBtn('jump') = le bouton qui fait sauter ('a', 'rb'…), padCap = sa touche dessinée
+const padBtn = a => PAD_CODE[SET.padKeys[a]] || PAD_CODE[PAD_DEF[a]];
+const padCap = a => '@' + padBtn(a);
+// en jeu : bouton appuyé -> action. Un bouton qui n'a pas d'action choisie garde son rôle d'appoint
+// (LB, LT : tir ; RB, RT : dash ; Back : recommencer le bonus ; Start : pause) ; A, B, X, Y libres ne font plus rien.
+const PAD_SPARE = {lb:'shoot', lt:'shoot', rb:'dash', rt:'dash', select:'select', start:'pause'};
+function padAction(c){
+  const i = PAD_BTN[c];
+  if(i === undefined) return '';
+  for(const a in PAD_DEF) if(SET.padKeys[a] === i) return a;
+  return PAD_SPARE[c] || '';
+}
 
 // ---- noms et dessins des boutons
 const PAD_NAMES = {
@@ -32,7 +48,14 @@ const padName = c => PAD_NAMES[PAD.kind][c] || c;
 const PAD_FACE = {a:['#3fae49', '#7fa8ff'], b:['#e0393e', '#ff6b7a'], x:['#2f7de1', '#e69ad6'], y:['#e8a800', '#43d6a8']};
 // touche dessinée du clavier -> bouton de la manette (quand on joue à la manette)
 const CAP_PAD = {'Espace':'@a', 'Entrée':'@a', 'Échap':'@b', 'Q':'@b', 'P':'@start'};
-function capKey(label){ return PAD.on && CAP_PAD[label] ? CAP_PAD[label] : label; }
+function capKey(label){
+  if(!PAD.on || !CAP_PAD[label]) return label;
+  if(label === 'P') return padCap('pause');
+  // en jeu, Espace = sauter et Échap = pause (les boutons choisis) ; ailleurs, A valide et B revient
+  if(state === 'play' && label === 'Espace') return padCap('jump');
+  if(state === 'play' && label === 'Échap') return padCap('pause');
+  return CAP_PAD[label];
+}
 // largeur d'une touche dessinée (clavier ou manette), comme keycap
 function capW(label){
   ctx.font = `700 11px ${FU}`;
@@ -132,6 +155,8 @@ function padPoll(){
     if(state === 'play' && fadeDir === 0) setState('pause');   // comme quand la fenêtre perd la main
   }
   if(PAD.last !== state){ if(state === 'pause') PAD.sel = 0; PAD.last = state; }
+  // page Commandes, en attente d'un bouton : abandon au bout de 6 s, si on quitte la page ou si la manette part
+  if(menu.padWait && (state !== 'title' || menu.page !== 'controls' || !pads.length || ++menu.padWaitT > 360)) padBindCancel(pads.length ? 'Trop long : rien n\'a changé' : '');
   const gp = pads[0];
   if(!gp) return;
   // Sony (vendeur 054c, DualShock, DualSense…) : noms PlayStation ; Xbox et toutes les autres : A B X Y
@@ -147,6 +172,7 @@ function padPoll(){
     } else if(now){
       // menus : une direction gardée se répète
       PAD.t[c]++;
+      if(c === 'b' && PAD.waitB && menu.padWait && PAD.t.b >= 45){ PAD.waitB = false; padBindCancel(); }   // B gardé 3/4 s : on annule
       if(PAD_DIR[c] && PAD.t[c] >= PAD_REP0 && (PAD.t[c] - PAD_REP0) % PAD_REP === 0 && (state === 'title' || state === 'pet' || state === 'pause')) padNav(c);
     } else if(was){
       PAD.held[c] = false;
@@ -167,7 +193,7 @@ function padNav(c){
     }
     return;
   }
-  if(state === 'title' && menu.bindWait) return;
+  if(state === 'title' && (menu.bindWait || menu.padWait)) return;
   padSend('keydown', PAD_DIR[c]);
   padSend('keyup', PAD_DIR[c]);
 }
@@ -177,6 +203,12 @@ function padDown(c){
   const st = state;
   if(adminOpen){ if(c === 'b') closeAdmin(); return null; }   // le mot de passe se tape au clavier
   if(st === 'title'){
+    if(menu.padWait){   // page Commandes : le prochain bouton devient celui de l'action (B : au relâché, s'il n'a pas été gardé)
+      if(PAD_DIR[c]) return null;
+      if(c !== 'b'){ padBind(c); return null; }
+      PAD.waitB = true;
+      return () => { if(PAD.waitB && menu.padWait){ PAD.waitB = false; padBind('b'); } };
+    }
     if(menu.bindWait){ if(c === 'b' || c === 'start') padSend('keydown', 'Escape'); return null; }
     if(PAD_DIR[c]){ padNav(c); return null; }
     if(c === 'a' || c === 'start') return padTap('Enter');
@@ -196,7 +228,7 @@ function padDown(c){
   if(st === 'pause'){
     if(c === 'up' || c === 'down'){ padNav(c); return null; }
     if(c === 'a'){ const b = pauseBtns[clamp(PAD.sel, 0, pauseBtns.length - 1)]; if(b){ SFX.menu(); b.act(); } return null; }
-    if(c === 'b' || c === 'start' || c === 'select') padSend('keydown', 'Escape');   // reprendre
+    if(c === 'b' || c === 'start' || c === 'select' || padAction(c) === 'pause') padSend('keydown', 'Escape');   // reprendre
     return null;
   }
   // en jeu, dialogues, cinématiques, game over, résultats
@@ -205,6 +237,13 @@ function padDown(c){
   if(c === 'up' || c === 'down'){   // haut / bas : retenus pour les pouvoirs qui en ont besoin (pas de saut au stick)
     input[c] = true;
     return () => { input[c] = false; };
+  }
+  if(st === 'play') return padPlay(c);
+  // dialogues : les boutons choisis pour sauter et parler font aussi avancer (A reste le bouton « suite »)
+  if(st === 'talk' && c !== 'a' && c !== 'b'){
+    const act = padAction(c);
+    if(act === 'jump') return padTap(' ');
+    if(act === 'talk'){ interact(); return null; }
   }
   if(c === 'a') return padTap(' ');
   if(c === 'x' || c === 'lb' || c === 'lt'){
@@ -234,6 +273,42 @@ function padDown(c){
     return null;
   }
   return null;
+}
+// en pleine partie : chaque bouton fait l'action que le joueur lui a donnée (SET.padKeys)
+function padPlay(c){
+  const act = padAction(c);
+  if(act === 'jump') return padTap(' ');
+  if(act === 'shoot'){
+    if(fadeDir === 0){ input.shootPressed = true; input.shootHeld = true; return () => { input.shootHeld = false; }; }
+    return null;
+  }
+  if(act === 'dash') padSend('keydown', 'Shift');
+  else if(act === 'talk') interact();
+  else if(act === 'pause') padSend('keydown', 'Escape');
+  else if(act === 'select'){ if(isSpeedrun()) srRestart(); else padSend('keydown', 'Escape'); }   // bonus : recommencer le défi
+  else if(c === 'a') confirmAction();   // A sans action : valide quand même ce qui s'affiche par-dessus le jeu (sans sauter)
+  return null;
+}
+
+// ---- page Commandes : changer le bouton d'une action (menu.padWait = l'action qui attend son bouton)
+function padBind(c){
+  const a = menu.padWait; menu.padWait = null; PAD.waitB = false;
+  const i = PAD_BTN[c];
+  if(!a || i === undefined) return;
+  const rows = keyRows(), name = id => (rows.find(r => r.id === id) || KEY_ROWS.find(r => r.id === id) || {}).label;
+  const other = Object.keys(SET.padKeys).find(o => o !== a && SET.padKeys[o] === i);
+  if(other) SET.padKeys[other] = SET.padKeys[a];
+  SET.padKeys[a] = i; persist(); SFX.coin();
+  showToast(other ? `${name(a)} : ${padName(c)} (échangé avec « ${name(other)} »)` : `${name(a)} : bouton ${padName(c)}`, 130);
+}
+function padBindCancel(msg){
+  menu.padWait = null; PAD.waitB = false;
+  if(msg) showToast(msg, 90);
+  SFX.menu();
+}
+function padKeysReset(){
+  SET.padKeys = Object.assign({}, PAD_DEF); persist(); menu.padWait = null;
+  showToast('Boutons de départ remis', 90); SFX.menu();
 }
 window.addEventListener('gamepadconnected', () => padPoll());
 window.addEventListener('gamepaddisconnected', () => padPoll());

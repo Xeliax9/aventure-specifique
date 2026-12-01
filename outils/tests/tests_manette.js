@@ -62,8 +62,9 @@ const GAME = url.pathToFileURL(path.resolve(__dirname, '../../dist/aventure.html
   ok(await T(() => menu.page === 'controls'), 'A : page Commandes');
   const ctl = await T(() => { const caps = []; const kc = keycap; keycap = (l, x, y) => { caps.push(l); return kc(l, x, y); }; try{ render(1); } finally { keycap = kc; } return caps; });
   ok(['@a', '@x', '@b', '@y', '@start'].every(c => ctl.includes(c)), 'page Commandes : les boutons de la manette sont dessinés (' + ctl.filter(c => c[0] === '@').join(' ') + ')');
+  ok(await T(() => menu.ctrlCol === 1), 'page Commandes à la manette : on arrive dans la colonne « Manette »');
   await press(A);
-  ok(await T(() => !menu.bindWait && /manette sont fixes/.test(toast.text)), 'A sur une ligne : pas d\'attente de touche, les boutons de la manette sont fixes');
+  ok(await T(() => !menu.bindWait && !menu.padWait && /stick gauche/.test(toast.text)), 'A sur « Aller à gauche » : pas d\'attente, le stick et la croix servent toujours à bouger');
   if(shots) await p.screenshot({path:path.join(shots, 'manette-commandes.png')});
   await press(B); await run(20); await press(B); await run(20);
   ok(await T(() => menu.page === 'home'), 'B, B : retour à l\'accueil');
