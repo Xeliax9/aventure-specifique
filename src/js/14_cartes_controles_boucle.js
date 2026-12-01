@@ -469,7 +469,7 @@ let last = null, acc = 0;
 let fpsShown = 0, fpsAcc = 0, fpsN = 0;
 // v54 : qualité automatique. perfQ.ref = durée d'un rafraîchissement de l'écran (≈4,2 ms à 240 Hz, 16,7 ms à 60 Hz),
 // mesurée en continu ; si les images prennent nettement plus longtemps pendant ~1 s, on dessine en plus petit.
-const perfQ = {avg:16.7, slow:0, ref:16.7};
+const perfQ = {avg:16.7, slow:0, ref:16.7, fast:0, drops:0};
 const UI_STATES = new Set(['title', 'pause', 'chapter', 'win', 'over', 'pet']);   // v62 : écrans d'interface, toujours nets
 function autoQuality(dt){
   if(dt > 100 || document.hidden || CANVAS_UI) return;   // v62 : les menus restent toujours nets
@@ -477,9 +477,19 @@ function autoQuality(dt){
   perfQ.avg = perfQ.avg * 0.95 + dt * 0.05;
   // v63 : avec la limite à 60 images/s, l'intervalle normal est ~16,7 ms même sur un écran 240 Hz : ne pas le prendre pour de la lenteur
   const ref = SET.cap60 ? Math.max(perfQ.ref, 15.5) : perfQ.ref;
-  if(perfQ.avg > ref * 1.45 && RES_K > 0.5){
-    if(++perfQ.slow > Math.round(1000 / ref)){ RES_K = Math.max(0.5, RES_K * 0.85); perfQ.slow = 0; perfQ.avg = ref; fitCanvas(); }
-  } else perfQ.slow = 0;
+  if(perfQ.avg > ref * 1.45 && RES_K > 0.6){
+    perfQ.fast = 0;
+    if(++perfQ.slow > Math.round(1000 / ref)){ RES_K = Math.max(0.6, RES_K * 0.85); perfQ.drops++; perfQ.slow = 0; perfQ.avg = ref; fitCanvas(); }
+  } else {
+    perfQ.slow = 0;
+    // v63 : la qualité REMONTE quand le PC suit de nouveau (avant, elle ne faisait que baisser : un seul moment lent
+    // — chargement, autre programme, onglet en arrière-plan — laissait le jeu flou jusqu'au rechargement de la page).
+    // Il faut ~3 s d'images rapides pour remonter d'un cran (plus longtemps après plusieurs baisses).
+    if(RES_K < 1 && perfQ.avg < ref * 1.15){
+      if(++perfQ.fast > Math.round(3000 * Math.min(5, 1 + perfQ.drops) / ref)){   // attente plus longue si ça a déjà ramé (pas de va-et-vient)
+        RES_K = Math.min(1, RES_K / 0.85); if(RES_K > 0.97) RES_K = 1; perfQ.fast = 0; fitCanvas(); }
+    } else perfQ.fast = 0;
+  }
 }
 // v54 : on dessine à chaque rafraîchissement de l'écran (60, 144, 240 Hz…) ; option SET.cap60 pour se limiter à 60 images/s si le PC rame.
 let nextDraw = 0, lastDraw = null;
