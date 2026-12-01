@@ -1,31 +1,16 @@
 
 /* Mise en page : le canvas 16:9 remplit la fenêtre. Sur téléphone ou tablette, seul l'écran #mobile s'affiche (v63). */
+/* Palette « nuit de grenier » : l'indigo de XELIAX ; le reste vient de la ficelle aux olives (mie, croûte, olive)
+   et du bois des panneaux des salles. Des aplats et des ombres dures, pas de lueur. */
 :root{
-  --bg:#ebe5ff;
-  --bg-glow:#d6caff;
-  --ink:#1d1442;
-  --ink-soft:#5d5590;
-  --hero:#3b0cad;
-  --hero-deep:#1c0552;
-  --on-hero:#ffffff;
-  --key:#ffffff;
-  --key-edge:#c4b6f2;
-  --shadow:rgba(40,16,120,.32);
+  --nuit:#14102a; --indigo:#3b0cad; --indigo-fonce:#1c0552; --creme:#f3ead6; --lilas:#a99bf0;
+  --mie:#e9b04f; --croute:#a86a1f; --encre-mie:#2a1a06;
+  --bois:#e0a764; --bois-clair:#efc98f; --bois-bord:#5a3418; --poteau:#7a4f2a; --brou:#2a1a0e;
+  --herbe:#5aa83c; --herbe-fonce:#2f6b22; --terre:#3d2616; --olive:#5f6f24; --olive-clair:#cfe39a;
   --font-display:'Young Serif',Georgia,'Times New Roman',serif;
   --font-ui:'Barlow Semi Condensed','Arial Narrow','Helvetica Neue',sans-serif;
-}
-@media (prefers-color-scheme: dark){
-  :root:not([data-theme="light"]){
-    --bg:#110b24; --bg-glow:#23174d; --ink:#ece8ff; --ink-soft:#a59dd8;
-    --hero:#5a2ee6; --hero-deep:#22077a; --on-hero:#ffffff;
-    --key:#1f1844; --key-edge:#3c3274; --shadow:rgba(0,0,0,.6);
-    color-scheme:dark;
-  }
-}
-:root[data-theme="dark"]{
-  --bg:#110b24; --bg-glow:#23174d; --ink:#ece8ff; --ink-soft:#a59dd8;
-  --hero:#5a2ee6; --hero-deep:#22077a; --on-hero:#ffffff;
-  --key:#1f1844; --key-edge:#3c3274; --shadow:rgba(0,0,0,.6);
+  /* texte long hors du canvas (écran mobile) : Atkinson Hyperlegible Next, chargée seulement sur téléphone (13f_ecran_mobile.js) */
+  --font-texte:'Atkinson Hyperlegible Next',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
   color-scheme:dark;
 }
 html,body{height:100%; margin:0}
@@ -33,7 +18,7 @@ html,body{height:100%; margin:0}
 body{
   box-sizing:border-box;
   background:#07041a;
-  color:var(--ink);
+  color:var(--creme);
   font-family:var(--font-ui);
   display:flex; align-items:center; justify-content:center;
   padding:0;
@@ -47,21 +32,8 @@ body{
   aspect-ratio:16/9;
   height:auto;
   touch-action:none;
-  background:var(--hero-deep);
+  background:var(--indigo-fonce);
   outline:none;
-}
-/* les touches sont dans Paramètres > Commandes */
-.legend{
-  display:none !important;
-  margin:0; display:flex; flex-wrap:wrap; justify-content:center; gap:6px 18px;
-  font-size:15px; font-weight:500; color:var(--ink-soft);
-}
-.legend span{ display:inline-flex; align-items:center; gap:5px; }
-kbd{
-  font-family:var(--font-ui); font-weight:600; font-size:13px; line-height:1.5;
-  color:var(--ink); background:var(--key);
-  border:1px solid var(--key-edge); border-bottom-width:3px; border-radius:7px;
-  padding:0 7px; min-width:12px; text-align:center;
 }
 /* Chapter select: a 3D stack of cards (like the recent-apps switcher of a phone), laid over the canvas.
    Everything inside .stage is in game units (640 x 360) and scaled to the canvas size. */
@@ -139,38 +111,43 @@ kbd{
   box-shadow:inset 0 0 0 1.5px #ffd54a, 0 8px 22px rgba(0,0,0,.45); transition:opacity .25s ease, transform .25s ease;}
 #padnote.on{opacity:1; transform:translateY(0);}
 
-/* v63 : téléphone ou tablette : le jeu se joue sur ordinateur. Seul cet écran s'affiche (html.mobile, 13f_ecran_mobile.js). */
+/* Téléphone ou tablette : le jeu se joue sur ordinateur. Seul cet écran s'affiche (html.mobile, 13f_ecran_mobile.js).
+   Un ciel de nuit uni, le titre, un panneau en bois (comme ceux des salles) planté dans l'herbe du chapitre 1, XELIAX à côté. */
 #mobile{display:none;}
 html.mobile, html.mobile body{height:auto; min-height:100%;}
-html.mobile body{display:block; overflow:auto; -webkit-user-select:text; user-select:text;
-  background:radial-gradient(120% 70% at 50% 0%, #2a1260 0%, #0b0626 60%, #07041a 100%) fixed #07041a;}
+html.mobile body{display:block; overflow:auto; -webkit-user-select:text; user-select:text; background:var(--nuit);}
 html.mobile #game, html.mobile #chapters, html.mobile #admin, html.mobile #padnote{display:none !important;}
-html.mobile #mobile:not([hidden]){display:flex; min-height:100vh; min-height:100dvh; align-items:center; justify-content:center;
-  padding:28px 16px; box-sizing:border-box; position:relative; overflow:hidden; color:#fff; font-family:var(--font-ui); text-align:center;}
-#mobile .m-stars{position:absolute; inset:0; pointer-events:none; opacity:.8;
-  background-image:radial-gradient(1.4px 1.4px at 12% 18%, #fff8e6 50%, transparent 51%), radial-gradient(1px 1px at 78% 12%, #fff 50%, transparent 51%),
-    radial-gradient(1.6px 1.6px at 88% 46%, #ffe58a 50%, transparent 51%), radial-gradient(1px 1px at 24% 64%, #fff 50%, transparent 51%),
-    radial-gradient(1.2px 1.2px at 60% 82%, #d6caff 50%, transparent 51%), radial-gradient(1px 1px at 6% 90%, #fff 50%, transparent 51%),
-    radial-gradient(1.3px 1.3px at 44% 6%, #fff 50%, transparent 51%), radial-gradient(1px 1px at 94% 78%, #fff 50%, transparent 51%);
-  animation:mTwinkle 4s ease-in-out infinite alternate;}
-@keyframes mTwinkle{from{opacity:.45} to{opacity:.95}}
-#mobile .m-card{position:relative; width:100%; max-width:380px; padding:18px 22px 22px; box-sizing:border-box; border-radius:24px;
-  background:linear-gradient(#21164c, #140d33); box-shadow:0 24px 50px -14px rgba(0,0,0,.8), inset 0 0 0 1px rgba(255,255,255,.13);}
-#mobile .m-hero{display:block; width:120px; height:120px; margin:-4px auto -6px;}
-#mobile .m-kick{margin:2px 0 0; font:400 20px/1.1 var(--font-display); color:#f3ead6;}
-#mobile h1{margin:0; font:400 44px/1.05 var(--font-display); color:#fff; text-shadow:0 3px 0 rgba(8,4,24,.55);}
-#mobile .m-ficelle{width:72%; height:5px; margin:6px auto 16px; border-radius:3px; transform:rotate(-1.2deg);
-  background:repeating-linear-gradient(90deg, #ff5d73 0 9px, #ffd54a 9px 18px); box-shadow:0 2px 0 rgba(0,0,0,.3);}
-#mobile .m-lead{margin:0 0 14px; font-size:19px; font-weight:600; line-height:1.3; color:#f4f1ff;}
-#mobile .m-lead b{color:#ffd54a; font-weight:700;}
-#mobile .m-sub{margin:0 0 8px; font-size:15px; font-weight:500; color:#c9c1f0;}
-#mobile .m-url{display:block; padding:11px 12px; border-radius:14px; font:700 15px/1.3 var(--font-ui); color:#3a1600; text-decoration:none; word-break:break-all;
-  background:linear-gradient(#ffe27a, #ff9a3c); box-shadow:0 4px 0 #b4541f, 0 0 22px rgba(255,180,80,.4);}
-#mobile .m-copy{margin:14px auto 0; display:block; min-height:40px; padding:0 20px; border:0; border-radius:20px; cursor:pointer;
-  font:700 15px var(--font-ui); color:#fff; background:rgba(255,255,255,.1); box-shadow:inset 0 0 0 1.5px #8cc4ff;}
-#mobile .m-copy.done{box-shadow:inset 0 0 0 1.5px #9fe8b0; color:#9fe8b0;}
-#mobile .m-copy:focus-visible, #mobile .m-url:focus-visible{outline:3px solid #ffd54a; outline-offset:3px;}
-#mobile .m-ways{list-style:none; margin:18px 0 0; padding:0; display:flex; flex-wrap:wrap; justify-content:center; gap:8px;}
-#mobile .m-ways li{padding:6px 12px; border-radius:999px; font-size:14px; font-weight:600; color:#e9e2ff; background:rgba(14,9,34,.7); box-shadow:inset 0 0 0 1px rgba(255,255,255,.14);}
-#mobile .m-foot{margin:16px 0 0; font-size:13px; color:#a49cd0;}
-@media (prefers-reduced-motion: reduce){ #mobile .m-stars{animation:none;} }
+html.mobile #mobile:not([hidden]){display:flex; flex-direction:column; min-height:100vh; min-height:100dvh; box-sizing:border-box;
+  padding-top:max(32px, env(safe-area-inset-top)); color:var(--creme); font-family:var(--font-texte); text-align:center;}
+#mobile .m-titre{padding:0 16px;}
+#mobile .m-kick{margin:0; font:400 22px/1.1 var(--font-display); color:var(--creme);}
+#mobile h1{margin:0; font:400 46px/1.05 var(--font-display); color:#fff;}
+#mobile .m-ficelle{display:block; width:min(230px, 68%); height:auto; margin:8px auto 0; transform:rotate(-1.5deg);}
+#mobile .m-scene{flex:1; display:flex; flex-direction:column; justify-content:flex-end; align-items:center; padding:28px 16px 0;}
+/* le panneau : un aplat de bois, bord brun, un liseré clair en haut, ombre dure */
+#mobile .m-panneau{width:100%; max-width:360px; box-sizing:border-box; padding:16px 18px 18px; text-align:left; color:var(--brou);
+  background:var(--bois);
+  border:3px solid var(--bois-bord); border-radius:8px; box-shadow:inset 0 3px 0 var(--bois-clair), 0 5px 0 var(--bois-bord);}
+#mobile .m-lead{margin:0 0 14px; font-size:19px; font-weight:700; line-height:1.35;}
+#mobile .m-sub{margin:0 0 2px; font-size:16px; line-height:1.4;}
+#mobile .m-url{font-size:17px; font-weight:700; line-height:1.4; color:var(--brou); overflow-wrap:anywhere;
+  text-decoration:underline dotted 2px; text-underline-offset:4px;}
+#mobile .m-url:focus-visible{outline:3px solid var(--indigo); outline-offset:2px; border-radius:2px;}
+/* sous le panneau : son poteau, et XELIAX debout dans l'herbe */
+#mobile .m-pied{position:relative; width:100%; max-width:360px; height:92px; margin-top:5px;}
+#mobile .m-poteau{position:absolute; left:20%; top:0; bottom:-6px; width:12px; background:var(--poteau); border:solid var(--bois-bord); border-width:0 2px;}
+#mobile .m-hero{position:absolute; right:14%; bottom:-3px; width:96px; height:96px;}
+/* le sol : une rangée de touffes, l'herbe, puis la terre qui porte le bouton */
+#mobile .m-sol{position:relative; padding:22px 16px max(22px, env(safe-area-inset-bottom)); background:var(--terre); border-top:12px solid var(--herbe);}
+#mobile .m-sol::before{content:""; position:absolute; left:0; right:0; top:-20px; height:9px;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='9'%3E%3Cpath d='M0 9L3 3l3 6 3-8 3 8 4-5 3 5 3-7 2 7z' fill='%235aa83c'/%3E%3C/svg%3E") repeat-x left bottom / 24px 9px;}
+#mobile .m-sol::after{content:""; position:absolute; left:0; right:0; top:0; height:4px; background:var(--herbe-fonce);}
+#mobile .m-envoi{display:block; width:100%; max-width:360px; min-height:52px; margin:6px auto 0; padding:0 20px; cursor:pointer;
+  font:700 18px/1.2 var(--font-texte); color:var(--encre-mie); background:var(--mie);
+  border:0; border-bottom:4px solid var(--croute); border-radius:8px; box-shadow:0 3px 0 #1a0f08;}
+#mobile .m-envoi:active{transform:translateY(3px); border-bottom-width:2px; box-shadow:0 1px 0 #1a0f08;}
+#mobile .m-envoi:focus-visible{outline:3px solid var(--creme); outline-offset:3px;}
+#mobile .m-etat{min-height:1.4em; margin:10px 0 0; font-size:16px; font-weight:700; color:var(--olive-clair);}
+#mobile .m-etat.ko{color:var(--bois-clair);}
+#mobile .m-foot{margin:6px 0 0; font-size:15px; color:var(--bois-clair);}
+@media (prefers-reduced-motion: reduce){ #mobile .m-envoi:active{transform:none;} }

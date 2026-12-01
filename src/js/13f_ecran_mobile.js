@@ -2,7 +2,7 @@
 //  v63 : PAS DE JEU SUR TÉLÉPHONE NI TABLETTE
 //  Le jeu se joue sur ordinateur, au clavier ou à la manette. Sur un appareil
 //  tactile sans souris, on montre dès l'ouverture un écran qui le dit, avec
-//  l'adresse à ouvrir sur un PC (#mobile dans page.html) ; le jeu ne démarre
+//  l'adresse à ouvrir sur un ordinateur (#mobile dans page.html) ; le jeu ne démarre
 //  pas derrière (start, dans 14_cartes_controles_boucle.js).
 // =====================================================================
 const SITE_URL = 'https://xeliax9.github.io/aventure-specifique/';
@@ -20,34 +20,47 @@ function isMobileDevice(){
 const MOBILE = isMobileDevice();
 if(MOBILE) document.documentElement.classList.add('mobile');
 
-// l'écran pour téléphone : XELIAX qui fait coucou (dessiné par le jeu lui-même), l'adresse et un bouton pour la copier
+// l'écran pour téléphone : un panneau en bois avec l'adresse, XELIAX qui fait coucou à côté (dessiné par le jeu lui-même),
+// et un seul bouton, « M'envoyer le lien » : le menu de partage du téléphone, sinon une copie dans le presse-papiers
 function showMobileScreen(){
   const el = document.getElementById('mobile');
   if(!el) return;
   el.hidden = false;
-  const btn = el.querySelector('.m-copy'), cv = el.querySelector('.m-hero');
+  // police du texte : Atkinson Hyperlegible Next (très lisible), chargée seulement ici, car sur téléphone on est en ligne ;
+  // sans réseau, la police du système prend le relais (--font-texte dans style.css)
+  try{ const l = document.createElement('link'); l.rel = 'stylesheet';
+    l.href = 'https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;700&display=swap'; document.head.appendChild(l); }catch(e){}
+  const btn = el.querySelector('.m-envoi'), etat = el.querySelector('.m-etat'), cv = el.querySelector('.m-hero');
+  const say = (t, ko) => { if(etat){ etat.textContent = t; etat.classList.toggle('ko', !!ko); } };
+  const copy = async () => {
+    try{ await navigator.clipboard.writeText(SITE_URL); return true; }catch(e){}
+    try{   // vieux navigateurs : on passe par une zone de texte cachée
+      const t = document.createElement('textarea'); t.value = SITE_URL; t.setAttribute('readonly', ''); t.style.position = 'fixed'; t.style.opacity = '0';
+      document.body.appendChild(t); t.select(); const ok = document.execCommand('copy'); t.remove(); return ok;
+    }catch(e){ return false; }
+  };
   if(btn) btn.addEventListener('click', async () => {
-    let ok = false;
-    try{ await navigator.clipboard.writeText(SITE_URL); ok = true; }catch(e){}
-    if(!ok){   // vieux navigateurs : on passe par une zone de texte cachée
-      try{ const t = document.createElement('textarea'); t.value = SITE_URL; t.setAttribute('readonly', ''); t.style.position = 'fixed'; t.style.opacity = '0';
-        document.body.appendChild(t); t.select(); ok = document.execCommand('copy'); t.remove(); }catch(e){}
+    say('');
+    if(navigator.share){
+      try{ await navigator.share({title:'L\'aventure spécifique', text:'Le jeu à ouvrir sur un ordinateur :', url:SITE_URL}); return; }
+      catch(e){ if(e && e.name === 'AbortError') return; }   // menu fermé sans rien choisir : rien à dire ; autre refus : on copie
     }
-    btn.textContent = ok ? 'Lien copié ✓' : 'Copie impossible : recopie l\'adresse';
-    btn.classList.toggle('done', ok);
+    if(await copy()) say('Lien copié');
+    else say('Copie impossible : recopie l\'adresse du panneau.', true);
   });
   if(!cv || !cv.getContext) return;
   const g = cv.getContext('2d'), hero = makeCharAnim();
   const paint = () => {
     const dpr = Math.min(window.devicePixelRatio || 1, 3), r = cv.getBoundingClientRect();
-    const w = Math.max(1, Math.round((r.width || 120) * dpr)), h = Math.max(1, Math.round((r.height || 120) * dpr));
+    const w = Math.max(1, Math.round((r.width || 96) * dpr)), h = Math.max(1, Math.round((r.height || 96) * dpr));
     if(cv.width !== w || cv.height !== h){ cv.width = w; cv.height = h; }
     frame++;
-    stepCharAnim(hero, {vx:0, vy:0, onGround:true, facing:1, wave:(frame % 300) < 150});
+    stepCharAnim(hero, {vx:0, vy:0, onGround:true, facing:-1, wave:REDUCED || (frame % 300) < 150});
     const prev = ctx;
     g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, w, h);
     ctx = g;
-    try{ const k = w / 120; g.setTransform(k, 0, 0, k, 0, 0); drawHero(hero, 60, 114 - (REDUCED ? 0 : Math.abs(Math.sin(frame * 0.05)) * 8), 2.4, {}); }
+    // debout dans l'herbe : les pieds en bas du petit canvas (120 unités de côté)
+    try{ const k = w / 120; g.setTransform(k, 0, 0, k, 0, 0); drawHero(hero, 60, 117, 2.4, {}); }
     catch(e){}
     finally{ ctx = prev; }
     if(!REDUCED) requestAnimationFrame(paint);

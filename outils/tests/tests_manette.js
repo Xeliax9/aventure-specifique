@@ -151,9 +151,17 @@ const GAME = url.pathToFileURL(path.resolve(__dirname, '../../dist/aventure.html
         link:el.querySelector('.m-url').href, wide:document.documentElement.scrollWidth <= window.innerWidth + 1};
     });
     ok(r.mobile && r.shown && r.game === 'none', `${dev} : l'écran pour téléphone s'affiche, le jeu est caché`);
-    ok(/ordinateur/.test(r.text) && /Ouvre cette page sur un PC/.test(r.text) && /clavier/.test(r.text) && /manette/.test(r.text), `${dev} : le texte (ordinateur, clavier ou manette, « Ouvre cette page sur un PC »)`);
+    ok(/se joue sur ordinateur/.test(r.text) && /Ouvre-la sur un ordinateur/.test(r.text) && /clavier/.test(r.text) && /manette/.test(r.text), `${dev} : le texte (ordinateur, clavier ou manette, « Ouvre-la sur un ordinateur »)`);
     ok(r.link === 'https://xeliax9.github.io/aventure-specifique/' && /xeliax9\.github\.io\/aventure-specifique/.test(r.text), `${dev} : l'adresse du jeu`);
     ok(!r.room, `${dev} : le jeu ne démarre pas derrière`);
+    // un seul bouton, « M'envoyer le lien » : sans menu de partage, il copie l'adresse et le dit
+    const cp = await m.evaluate(async () => {
+      let got = null; try{ Object.defineProperty(navigator, 'share', {value:undefined, configurable:true}); }catch(e){}
+      Object.defineProperty(navigator, 'clipboard', {value:{writeText:async t => { got = t; }}, configurable:true});
+      const btns = [...document.querySelectorAll('#mobile button')]; btns[0].click(); await new Promise(r => setTimeout(r, 50));
+      return {n:btns.length, label:btns[0].textContent, got, said:document.querySelector('#mobile .m-etat').textContent};
+    });
+    ok(cp.n === 1 && cp.label === "M'envoyer le lien" && cp.got === 'https://xeliax9.github.io/aventure-specifique/' && cp.said === 'Lien copié', `${dev} : « M'envoyer le lien » copie l'adresse (${JSON.stringify(cp)})`);
     ok(r.wide, `${dev} : pas de défilement de côté`);
     ok(!me.length, `${dev} : aucune erreur JavaScript ` + me.join(' | '));
     if(shots) await m.screenshot({path:path.join(shots, 'mobile-' + dev.replace(/\W+/g, '-') + '.png')});
