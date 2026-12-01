@@ -103,3 +103,6 @@ Style plus sobre
   bonne taille sur un vrai téléphone.
 - Petite icône de XELIAX dans l'onglet, aperçu quand on partage le lien, polices incluses (le jeu garde son style
   hors ligne).
+- Menus : nouvelle palette (bois, mie dorée, jaune de sélection). Paramètres en panneau de bois avec interrupteurs
+  OUI / NON ; pause en carnet, game over en pierre, fin de chapitre en bois, victoire dorée ; plus de halo ni de
+  reflet sur les cartes de chapitres et le bouton JOUER.
