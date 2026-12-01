@@ -215,7 +215,7 @@ function drawOpening(){
   const k = t - OP_SHOTS.E;
   ctx.fillStyle = '#0d0820'; ctx.fillRect(0, 0, W, H);
   for(let i = 0; i < 44; i++){ ctx.fillStyle = `rgba(255,246,220,${0.2 + 0.5 * Math.abs(Math.sin(frame * 0.03 + i))})`; ctx.fillRect(hash(i * 13) * W, hash(i * 7) * H, 1.5, 1.5); }
-  softGlow(W / 2, 170, 300, 150, '90,50,200', 0.3);
+  // v64 : plus de halo violet derrière le titre (la nuit étoilée suffit)
   const a = easeOutCubic(clamp(k / 18, 0, 1));
   ctx.save(); ctx.globalAlpha = a; heading('L\'aventure', W / 2, 118 + (1 - a) * 10, 26, '#f3ead6'); ctx.restore();
   // le titre de l'accueil : ses lettres arrivent une à une, réglées par menu.introT

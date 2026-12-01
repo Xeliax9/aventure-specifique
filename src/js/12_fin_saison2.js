@@ -283,8 +283,7 @@ function drawSkipHint(){
 function bubbleAt(text, x, y){
   ctx.font = `600 14px ${FU}`;
   const tw = ctx.measureText(text).width + 24, th = 30;
-  rr(x, y - th, tw, th, 14); ctx.fillStyle = '#ffffff'; ctx.fill(); ctx.strokeStyle = '#1d1442'; ctx.lineWidth = 1.6; ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(x + 12, y - 1); ctx.lineTo(x - 2, y + 12); ctx.lineTo(x + 28, y - 1); ctx.closePath(); ctx.fillStyle = '#ffffff'; ctx.fill();
+  bdBox(x, y - th, tw, th, x - 2, y + 12, {lw:1.6, tailW:8});   // v64 : bulle de BD, coins 6, ombre dure
   txt(text, x + 12, y - 10, 14, '#1d1442', 600, 'left');
 }
 

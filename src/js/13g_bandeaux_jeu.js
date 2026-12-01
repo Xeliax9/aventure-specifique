@@ -1,0 +1,116 @@
+// =====================================================================
+//  v64 : BANDEAUX EN JEU (titres de salle, cinématiques des boss, cadeaux, bulles).
+//  Un seul style, celui du jeu : cartouche plein, ombre dure décalée (pas de flou), coins de 6 px,
+//  un seul accent (l'onglet qui porte le petit titre). Plus de bandes en dégradé ni de halos.
+//  Chargé après 13_interface_menus.js : son drawBanner remplace l'ancien (qui peut être supprimé).
+// =====================================================================
+const CART = {night:'#20154a', shadow:'#0b0620', ink:'#1d1442', cream:'#f3ead6', soft:'#cfc6ef',
+  crumb:'#e9b04f', crust:'#a86a1f', sel:'#ffd54a', boss:'#ff8aa0'};
+
+// un cartouche : l'ombre dure (décalée vers le bas à droite), puis l'aplat ; o.edge = un bord net, o.tab = onglet à gauche
+function cartouche(x, y, w, h, o = {}){
+  const r = o.r == null ? 6 : o.r, d = o.d == null ? 4 : o.d;
+  if(d){ rr(x + d, y + d, w, h, r); ctx.fillStyle = o.shadow || CART.shadow; ctx.fill(); }
+  rr(x, y, w, h, r); ctx.fillStyle = o.fill || CART.night; ctx.fill();
+  if(o.tab){ ctx.save(); rr(x, y, w, h, r); ctx.clip(); ctx.fillStyle = o.tab; ctx.fillRect(x, y, o.tabW || 5, h); ctx.restore(); }
+  if(o.edge){ rr(x, y, w, h, r); ctx.strokeStyle = o.edge; ctx.lineWidth = o.lw || 2; ctx.stroke(); }
+}
+
+// une bulle de BD : blanc, trait encre, ombre dure courte ; la queue (tx, ty = sa pointe) part du bord haut ou bas
+function bdBox(x, y, w, h, tx, ty, o = {}){
+  const r = o.r == null ? 6 : o.r, d = o.d == null ? 3 : o.d, fill = o.fill || '#ffffff', ink = o.ink || CART.ink;
+  const down = ty > y + h / 2, by = down ? y + h : y, half = o.tailW || 5;
+  const bx = clamp(tx, x + r + half, x + w - r - half);
+  const shape = (ox, oy) => {
+    rr(x + ox, y + oy, w, h, r);
+    ctx.moveTo(bx - half + ox, by + oy); ctx.lineTo(tx + ox, ty + oy); ctx.lineTo(bx + half + ox, by + oy); ctx.closePath();
+  };
+  if(d){ shape(d, d); ctx.fillStyle = o.shadow || 'rgba(11,6,32,0.55)'; ctx.fill(); }
+  rr(x, y, w, h, r); ctx.fillStyle = fill; ctx.fill(); ctx.strokeStyle = ink; ctx.lineWidth = o.lw || 1.5; ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(bx - half, by); ctx.lineTo(tx, ty); ctx.lineTo(bx + half, by); ctx.closePath(); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(bx - half, by); ctx.lineTo(tx, ty); ctx.lineTo(bx + half, by); ctx.stroke();
+  // efface le bout de trait sous la base de la queue
+  ctx.fillStyle = fill; ctx.fillRect(bx - half + 1, by - (down ? 1 : 0.5), half * 2 - 2, 1.5);
+}
+
+// le petit onglet au-dessus d'un cartouche (« Phase 2 », « Chapitre 3 »…) : le seul accent du bandeau
+function cartTab(text, x, y, col){
+  ctx.font = `700 12px ${FU}`;
+  const w = ctx.measureText(text).width + 18;
+  cartouche(x, y, w, 21, {fill:col, d:3, r:4});
+  txt(text, x + w / 2, y + 15, 12, CART.ink, 700);
+  return w;
+}
+
+// le grand cartouche centré des cinématiques : onglet, titre, une ou deux lignes dessous
+// o = {cx, cy, title, size, col, kicker, kickerCol, sub, subCol, sub2, sub2Col, sub2A, minW, scale, drawTitle(x, base)}
+function titleCard(o){
+  const size = o.size || 30;
+  ctx.font = `400 ${size}px ${FD}`;
+  const tw = ctx.measureText(o.title).width;
+  ctx.font = `500 13px ${FU}`;
+  const sw = o.sub ? ctx.measureText(o.sub).width : 0, sw2 = o.sub2 ? ctx.measureText(o.sub2).width : 0;
+  const w = Math.min(W - 24, Math.max(tw, sw, sw2, o.minW || 0) + 56);
+  const top = o.kicker ? 20 : 14, h = top + size * 0.82 + (o.sub ? 21 : 0) + (o.sub2 ? 20 : 0) + 15;
+  const x = o.cx - w / 2, y = o.cy - h / 2;
+  ctx.save();
+  if(o.scale != null && o.scale !== 1){ ctx.translate(o.cx, o.cy); ctx.scale(o.scale, o.scale); ctx.translate(-o.cx, -o.cy); }
+  cartouche(x, y, w, h);
+  if(o.kicker) cartTab(o.kicker, x + 16, y - 11, o.kickerCol || CART.sel);
+  let base = y + top + size * 0.82;
+  if(o.drawTitle) o.drawTitle(o.cx, base);
+  else heading(o.title, o.cx, base + (o.rise || 0), size, o.col || CART.cream, 'center', false);
+  if(o.sub){ base += 21; txt(o.sub, o.cx, base, 13, o.subCol || CART.soft, 500); }
+  if(o.sub2){ base += 20; ctx.save(); ctx.globalAlpha *= o.sub2A == null ? 1 : o.sub2A; txt(o.sub2, o.cx, base, 13, o.sub2Col || CART.cream, 500); ctx.restore(); }
+  ctx.restore();
+}
+
+// un tampon penché (« Combat ! ») : aplat jaune, texte encre, ombre dure
+function stamp(text, cx, cy, size, col = CART.sel, tilt = -0.05){
+  ctx.font = `400 ${size}px ${FD}`;
+  const w = ctx.measureText(text).width + 34, h = size * 1.25;
+  ctx.save(); ctx.translate(cx, cy); ctx.rotate(tilt);
+  cartouche(-w / 2, -h / 2, w, h, {fill:col, d:5, edge:CART.ink, lw:2.5});
+  heading(text, 0, size * 0.32, size, CART.ink, 'center', false);
+  ctx.restore();
+}
+
+// ---- le titre de la salle (et celui du chapitre, dans sa première salle)
+function drawBanner(){
+  if(state !== 'play' || bannerT <= 0) return;
+  const max = rIndex === 0 ? 240 : 150, t = max - bannerT, acc = CH_ACCENT[chIndex];
+  if(rIndex === 0){
+    const a = Math.min(clamp(t / 20, 0, 1), clamp(bannerT / 24, 0, 1));
+    const k2 = clamp((t - 30) / 20, 0, 1);
+    const name = chapter.name, size = 36;
+    const sub2 = STORY[chIndex] || '';
+    ctx.save(); ctx.globalAlpha = a;
+    titleCard({cx:W / 2, cy:150, title:name, size, kicker:chName(chIndex), kickerCol:acc, sub:room.name, subCol:CART.soft,
+      sub2, sub2Col:CART.cream, sub2A:k2, minW:300,
+      // le nom du chapitre monte lettre par lettre (comme avant)
+      drawTitle(cx, base){
+        ctx.font = `400 ${size}px ${FD}`;
+        const ws = [...name].map(ch => ctx.measureText(ch).width);
+        let x = cx - ws.reduce((p, c) => p + c, 0) / 2;
+        [...name].forEach((ch, i) => {
+          const k = REDUCED ? 1 : easeOutCubic(clamp((t - 6 - i * 1.5) / 18, 0, 1));
+          ctx.save(); ctx.globalAlpha = a * k;
+          heading(ch, x + ws[i] / 2, base + (1 - k) * 10, size, CART.cream, 'center', false);
+          ctx.restore();
+          x += ws[i];
+        });
+      }});
+    if(chIndex === 0 && !timerRunning){ ctx.globalAlpha = a * k2; outlined('Le chrono démarre à ton premier mouvement', W / 2, 228, 12, CART.cream, CART.ink, 4, FU, 600, 'center'); }
+    ctx.restore();
+  } else {
+    const inP = easeOutCubic(clamp(t / 18, 0, 1)), outP = easeInCubic(clamp(1 - bannerT / 18, 0, 1));
+    ctx.font = `400 17px ${FD}`;
+    const bw = Math.max(220, ctx.measureText(room.name).width + 40);
+    const bx = lerp(-bw - 20, 16, inP) - outP * (bw + 40), by = 78;
+    ctx.save();
+    cartouche(bx, by, bw, 46, {tab:acc, tabW:6});
+    txt(room.label || `Salle ${roomTag()}`, bx + 18, by + 18, 11.5, acc, 700, 'left');
+    heading(room.name, bx + 18, by + 38, 17, CART.cream, 'left', false);
+    ctx.restore();
+  }
+}

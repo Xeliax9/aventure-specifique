@@ -105,20 +105,17 @@ function rvWrap(text, maxW){
 // une carte comme celles du paquet des chapitres (136 × 196), dessinée sur le canevas
 function rvCard(i, flash){
   const acc = CH_ACCENT[i], ch = CHAPTERS[i], open = isUnlocked(i);
+  // v64 : aplat nuit, ombre dure, coins 8 (plus de lueur qui pulse ni de dégradé violet)
+  cartouche(0, 0, 136, 196, {r:8, d:6});
   ctx.save();
-  ctx.shadowColor = acc; ctx.shadowBlur = 18 + 10 * Math.sin(frame * 0.08);
-  rr(0, 0, 136, 196, 18);
-  const g = ctx.createLinearGradient(0, 0, 0, 196); g.addColorStop(0, '#21164c'); g.addColorStop(1, '#140d33');
-  ctx.fillStyle = g; ctx.fill();
-  ctx.restore();
-  ctx.save();
-  rr(0, 0, 136, 196, 18); ctx.clip();
+  rr(0, 0, 136, 196, 8); ctx.clip();
   ctx.save(); ctx.beginPath(); ctx.rect(0, 0, 136, 108); ctx.clip(); ctx.translate(0, -14); ctx.scale(1.36, 1.36); appArt(i); ctx.restore();
   // la pastille en haut à droite
   ctx.font = `700 9.5px ${FU}`;
   const bt = open ? 'Nouveau' : 'Bientôt {i:lock}', bw = txtIcW(bt, 9.5, 700) + 14;   // v64 : cadenas dessiné
-  rr(136 - 8 - bw, 8, bw, 18, 9); ctx.fillStyle = open ? '#3a9bff' : 'rgba(14,9,34,0.78)'; ctx.fill();
-  txtIc(bt, 136 - 8 - bw / 2, 21, 9.5, '#ffffff', 700);
+  // v64 : étiquette jaune du jeu (plus le bleu des téléphones), coins 3
+  rr(136 - 8 - bw, 8, bw, 18, 3); ctx.fillStyle = open ? CART.sel : CART.night; ctx.fill();
+  txtIc(bt, 136 - 8 - bw / 2, 21, 9.5, open ? CART.ink : '#ffffff', 700);
   txt(`SAISON 2 · CH. ${ch.num}`, 10, 124, 8.5, acc, 700, 'left');
   ctx.font = `400 15px ${FD}`; ctx.textAlign = 'left'; ctx.fillStyle = '#ffffff';
   const nw = ctx.measureText(ch.name).width;
@@ -126,11 +123,10 @@ function rvCard(i, flash){
   ctx.fillText(ch.name, 10, 142);
   ctx.font = `500 10px ${FU}`;
   rvWrap(tagline(i), 116).forEach((l, k) => txt(l, 10, 157 + k * 12, 10, '#d2cbf6', 500, 'left'));
-  txt(`${ch.rooms.length} salles`, 10, 189, 9.5, open ? '#9fe8b0' : '#bfb6f0', 600, 'left');
+  txt(`${ch.rooms.length} salles`, 10, 189, 9.5, CART.soft, 600, 'left');
   if(flash > 0){ ctx.fillStyle = `rgba(255,255,255,${flash})`; ctx.fillRect(0, 0, 136, 196); }
   ctx.restore();
-  rr(0, 0, 136, 196, 18); ctx.strokeStyle = 'rgba(255,255,255,0.16)'; ctx.lineWidth = 1; ctx.stroke();
-  rr(1, 1, 134, 194, 17); ctx.strokeStyle = rgba(acc, 0.55 + 0.35 * Math.sin(frame * 0.09)); ctx.lineWidth = 2; ctx.stroke();
+  rr(1, 1, 134, 194, 7); ctx.strokeStyle = acc; ctx.lineWidth = 2; ctx.stroke();   // v64 : un bord net et fixe
 }
 function rvFeather(p){
   ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot);
@@ -144,23 +140,15 @@ function drawReveal(){
   const R = menu.reveal; if(!R) return;
   const t = R.t, out = R.out >= 0 ? easeInOutCubic(R.out / RV_OUT) : 0, vis = 1 - out;
   ctx.save();
-  // l'écran s'assombrit, une lueur rose et violette au milieu
+  // l'écran s'assombrit (v64 : plus de lueurs rose et violette ni de rayons qui tournent)
   ctx.fillStyle = `rgba(10,6,28,${0.84 * clamp(t / 24, 0, 1) * vis})`; ctx.fillRect(-20, -20, W + 40, H + 40);
   ctx.globalAlpha = vis;
-  softGlow(W / 2, 190, 330, 150, '199,155,255', 0.22 * clamp(t / 40, 0, 1));
-  softGlow(W / 2, 46, 160, 50, '255,122,224', 0.2 * clamp((t - 18) / 20, 0, 1));
-  // des rayons qui tournent derrière le titre
-  if(t > 18 && !REDUCED){
-    ctx.save(); ctx.translate(W / 2, 48); ctx.rotate(frame * 0.004);
-    ctx.globalAlpha = vis * 0.07 * clamp((t - 18) / 30, 0, 1); ctx.fillStyle = '#ffe58a';
-    for(let k = 0; k < 14; k++){ ctx.rotate(TAU / 14); ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(380, -26); ctx.lineTo(380, 26); ctx.closePath(); ctx.fill(); }
-    ctx.restore();
-  }
-  // « SAISON 2 » surgit
+  // « Saison 2 » surgit (contour encre et ombre dure, comme les titres des cinématiques)
   if(t >= 18){
     const k = clamp((t - 18) / 22, 0, 1), s = REDUCED ? 1 : easeOutBack(k);
     ctx.save(); ctx.globalAlpha = vis * clamp(k * 2, 0, 1); ctx.translate(W / 2, 54); ctx.scale(s, s);
-    heading('SAISON 2', 0, 0, 38, '#ffd54a');
+    outlined('Saison 2', 3, 3, 38, CART.shadow, CART.shadow, 6);
+    outlined('Saison 2', 0, 0, 38, CART.sel, CART.ink, 6);
     ctx.restore();
   }
   if(t >= 34){ ctx.save(); ctx.globalAlpha = vis * clamp((t - 34) / 16, 0, 1); txt('La pie voleuse', W / 2, 76, 13, '#ff9ad8', 700); ctx.restore(); }
@@ -168,7 +156,7 @@ function drawReveal(){
   RV_POP.forEach((p, j) => {
     if(t < p) return;
     const i = S2_FIRST + j, k = clamp((t - p) / 20, 0, 1), s = (REDUCED ? 1 : easeOutBack(k)) * RV_CARD.k;
-    const cx = rvCardX(j), cy = RV_CARD.top + 98 * RV_CARD.k + Math.sin(frame * 0.05 + j * 1.3) * 2.5 * k;
+    const cx = rvCardX(j), cy = RV_CARD.top + 98 * RV_CARD.k;   // v64 : la carte se pose (elle ne flotte plus en boucle)
     ctx.save(); ctx.globalAlpha = vis * clamp(k * 3, 0, 1);
     ctx.translate(cx, cy); ctx.rotate((1 - k) * (j % 2 ? 0.35 : -0.35)); ctx.scale(s, s); ctx.translate(-68, -98);
     rvCard(i, clamp(1 - (t - p) / 14, 0, 1) * 0.85);

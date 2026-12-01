@@ -155,11 +155,9 @@ function drawGlue(c){
   if(a > 0){
     const cy = c.bandY, rise = easeOutCubic(clamp((t - GLUE_ICON + 4) / 20, 0, 1));
     ctx.save(); ctx.globalAlpha = a;
-    const band = ctx.createLinearGradient(0, 0, W, 0);
-    band.addColorStop(0, 'rgba(10,6,26,0)'); band.addColorStop(0.2, 'rgba(10,6,26,0.66)'); band.addColorStop(0.8, 'rgba(10,6,26,0.66)'); band.addColorStop(1, 'rgba(10,6,26,0)');
-    ctx.fillStyle = band; ctx.fillRect(0, cy - 34, W, 68);
-    heading('Le double saut est englué !', W / 2, cy + 6 + (1 - rise) * 8, 28, GLUE_LIGHT);
-    txt('Pendant ce combat : un seul saut. Saute-lui sur la tête.', W / 2, cy + 26, 12.5, '#e9e2ff', 500);
+    // v64 : cartouche plein (plus de bande en dégradé) ; la couleur de la gelée est le seul accent
+    titleCard({cx:W / 2, cy, title:'Le double saut est englué !', size:26, col:GLUE_LIGHT, rise:REDUCED ? 0 : (1 - rise) * 6,
+      kicker:'Roi Gluant', kickerCol:GLUE_LIGHT, sub:'Pendant ce combat : un seul saut. Saute-lui sur la tête.', subCol:CART.soft});
     ctx.restore();
   }
   if(c.skippable && !c.skip && t > 20){
