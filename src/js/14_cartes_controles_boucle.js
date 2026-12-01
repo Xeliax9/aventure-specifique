@@ -164,7 +164,6 @@ function syncDeck(){
     : '◀ ▶ ou glisser : choisir · ' + (s2Visible() ? 'S : saison · ' : '') + 'Espace : jouer · Échap : retour';
   setText(deck.hint, h);
   deck.head.classList.toggle('dim', toast.t > 0);
-  const pulse = REDUCED ? 0 : Math.sin(frame * 0.07) * 0.012;
   let paints = 0;   // v54 : au plus 3 cartes redessinées par image (sinon à-coup quand la page s'ouvre)
   for(const c of deck.cards){
     const k = appIndex(c.i), d = (appPos(k) - menu.scroll) / APP.step, a = Math.abs(d), sg = Math.sign(d), n = Math.min(a, 1);
@@ -175,7 +174,8 @@ function syncDeck(){
     const z = -n * 100 - Math.max(0, a - 1) * 70;
     const ry = -sg * n * 25;
     const [pop, rz] = deckCardPop(c);   // v63 : la carte choisie se penche et rebondit (13e)
-    const sc = ((1.13 + (1 - n) * pulse) * (1 - n) + 0.85 * n - Math.max(0, a - 1) * 0.04) * pop;
+    // v63 (menus) : plus de « respiration » continue de la carte choisie : son seul signal est le bord jaune (+ le rebond au changement)
+    const sc = (1.13 * (1 - n) + 0.85 * n - Math.max(0, a - 1) * 0.04) * pop;
     setCss(c.el, 'transform', `translateX(${x.toFixed(2)}px) translateZ(${z.toFixed(1)}px) rotateY(${ry.toFixed(2)}deg) rotateZ(${rz.toFixed(2)}deg) scale(${sc.toFixed(4)})`);
     setCss(c.el, 'opacity', (a <= 1 ? 1 - 0.4 * n : Math.max(0, 0.6 - (a - 1) * 0.3)).toFixed(3));
     setCss(c.el, 'zIndex', String(100 - Math.round(a * 10)));
