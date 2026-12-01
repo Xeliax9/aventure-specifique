@@ -1011,8 +1011,6 @@ function drawHomeScene(){
   // the sun setting behind XELIAX's island
   const sx = HERO_X + 4 - px * 10, sy = 222 - py * 6;
   softGlow(sx, sy, 240, 170, '255,170,120', 0.35);
-  ctx.strokeStyle = 'rgba(255,220,180,0.13)'; ctx.lineWidth = 2;
-  for(const r of [98, 116]){ ctx.beginPath(); ctx.arc(sx, sy, r + Math.sin(t * 0.02 + r) * 2, 0, TAU); ctx.stroke(); }
   const sun = ctx.createLinearGradient(0, sy - 82, 0, sy + 82);
   sun.addColorStop(0, '#ffeeb0'); sun.addColorStop(1, '#ff8a5e');
   ctx.fillStyle = sun; ctx.beginPath(); ctx.arc(sx, sy, 82, 0, TAU); ctx.fill();
@@ -1036,7 +1034,6 @@ function drawHomeScene(){
   for(let i = 0; i < 14; i++){
     const x = (hash(i * 31) * W + Math.sin(t * 0.01 + i) * 30 - px * 20 + W) % W, y = 120 + hash(i * 37) * 220 + Math.sin(t * 0.02 + i * 2) * 10;
     const a = 0.3 + 0.5 * Math.max(0, Math.sin(t * 0.04 + i * 1.3));
-    softGlow(x, y, 7, 7, '255,236,170', a * 0.5);
     ctx.fillStyle = `rgba(255,246,200,${a})`; ctx.beginPath(); ctx.arc(x, y, 1.3, 0, TAU); ctx.fill();
   }
 }
@@ -1112,10 +1109,9 @@ function drawHome(act){
       const tw = ctx.measureText(b.text).width + 28, bx = clamp(HERO_X + 30 - tw / 2, 336, W - 14 - tw), by = top - 196;
       ctx.save(); ctx.globalAlpha *= clamp(k, 0, 1);
       ctx.translate(HERO_X + 10, by + 32); ctx.scale(k, k); ctx.translate(-(HERO_X + 10), -(by + 32));
-      ctx.fillStyle = 'rgba(20,8,40,0.25)'; rr(bx, by + 3, tw, 30, 15); ctx.fill();
-      rr(bx, by, tw, 30, 15); ctx.fillStyle = '#ffffff'; ctx.fill();
-      ctx.beginPath(); ctx.moveTo(HERO_X - 2, by + 28); ctx.lineTo(HERO_X + 6, by + 40); ctx.lineTo(HERO_X + 14, by + 28); ctx.closePath(); ctx.fill();
-      txt(b.text, bx + tw / 2, by + 20, 13, '#2a1a5a', 600);
+      // passe 2 (B5) : la même bulle qu'en jeu (bdBox : coins 6, trait encre, ombre dure), plus de pilule à ombre floue
+      bdBox(bx, by, tw, 30, HERO_X + 6, by + 40, {lw:1.6, tailW:7});
+      txt(b.text, bx + tw / 2, by + 20, 13, CART.ink, 600);
       ctx.restore();
     }
   }
@@ -1134,13 +1130,13 @@ function drawHome(act){
     ctx.save(); ctx.globalAlpha *= sk;
     ctx.font = `500 12.5px ${FU}`; const a1 = 'un jeu de ', w1 = ctx.measureText(a1).width; ctx.font = `700 12.5px ${FU}`; const w2 = ctx.measureText('xeliax9').width;
     const sx = HOME_X - (w1 + w2) / 2;
-    txt(a1, sx, 345, 12.5, '#e0d4ff', 500, 'left'); txt('xeliax9', sx + w1, 345, 12.5, '#ffd54a', 700, 'left');
+    txt(a1, sx, 345, 12.5, PAL.texte2, 500, 'left'); txt('xeliax9', sx + w1, 345, 12.5, '#ffd54a', 700, 'left');
     ctx.restore();
     if(act) hit(HOME_X - 64, 332, 128, 20, {id:'sig', click:() => demoOn() ? demoNo() : goPage('credits')});
   }
   if(T > 70 && menu.pointerT > 300){
     ctx.save(); ctx.globalAlpha *= 0.85;
-    promptLine([{key:'▲'}, {key:'▼'}, {text:'choisir'}, {gap:8}, {key:'Espace'}, {text:'valider'}], 18, '#e0d4ff');
+    promptLine([{key:'▲'}, {key:'▼'}, {text:'choisir'}, {gap:8}, {key:'Espace'}, {text:'valider'}], 18, PAL.texte2);
     ctx.restore();
   }
 }
@@ -1454,41 +1450,49 @@ function openSplash(){
   menu.splash.open = true; menu.splash.t = 0; menu.introT = 0; menu.heroIn = false;
   tone(140, 0.5, 'sawtooth', 0.035, 60); tone(520, 0.35, 'triangle', 0.04, 1300, 0.05); tone(1040, 0.3, 'sine', 0.03, 2080, 0.12);
 }
+// passe 2 (B1, B2) : plus de « couverture IA » (dégradé violet, halo qui pulse, XELIAX en lévitation, couture lumineuse,
+// éclair blanc). Un aplat de nuit avec les étoiles et la crête de l'accueil ; XELIAX est debout sur le « s » de
+// « spécifique » ; la couverture s'ouvre le long de la ficelle aux olives : la ficelle se tend, puis les deux moitiés glissent.
+const COVER_SEAM = 214;   // y de la ficelle = la ligne d'ouverture
 function drawCover(){
-  const g = ctx.createLinearGradient(0, 0, 0, H);
-  g.addColorStop(0, '#0b0626'); g.addColorStop(0.5, '#2a1260'); g.addColorStop(1, '#0b0626');
-  ctx.fillStyle = g; ctx.fillRect(-20, -20, W + 40, H + 40);
-  for(let i = 0; i < 70; i++){
-    const tw = 0.4 + 0.6 * Math.abs(Math.sin(frame * 0.02 + i * 1.7));
-    ctx.fillStyle = `rgba(255,244,230,${0.15 + 0.6 * hash(i * 29) * tw})`;
-    ctx.beginPath(); ctx.arc(hash(i * 13 + 5) * W, hash(i * 17 + 3) * H, 0.5 + hash(i * 3) * 1.2, 0, TAU); ctx.fill();
+  ctx.fillStyle = PAL.nuit; ctx.fillRect(-20, -20, W + 40, H + 40);
+  const ga = ctx.globalAlpha;
+  ctx.fillStyle = PAL.creme;
+  for(let i = 0; i < 60; i++){
+    // quelques étoiles seulement scintillent (une sur quatre), et pas du tout avec « Animations réduites »
+    const tw = REDUCED || i % 4 ? 1 : 0.45 + 0.55 * Math.abs(Math.sin(frame * 0.02 + i * 1.7));
+    ctx.globalAlpha = ga * (0.18 + 0.55 * hash(i * 29)) * tw;
+    ctx.fillRect(Math.round(hash(i * 13 + 5) * W), Math.round(hash(i * 17 + 3) * 250), 1 + (hash(i * 3) > 0.8), 1 + (hash(i * 3) > 0.8));
   }
-  softGlow(W / 2, H / 2, 300, 120, '160,110,255', 0.35 + 0.08 * Math.sin(frame * 0.05));
-  heading('L\'aventure', W / 2, 140, 26, '#f3ead6');
+  ctx.globalAlpha = ga;
+  homeRidge(300, 18, PAL.prune, 0, 2);
+  heading('L\'aventure', W / 2, 140, 26, PAL.creme);
   heading('spécifique', W / 2, 196, 60, '#ffffff');
-  drawFicelle(W / 2 + 4, 214, 270, -0.015, false, 10);
-  const hop = Math.abs(Math.sin(frame * 0.06)) * 10;
-  drawHero(creditsHero, W / 2, 104 - hop, 1.8, {});
+  // XELIAX debout sur le « s » (haut de la lettre ≈ ligne de base − hauteur d'x)
+  ctx.font = `400 60px ${FD}`;
+  const left = W / 2 - ctx.measureText('spécifique').width / 2, sw = ctx.measureText('s').width;
+  drawHero(creditsHero, left + sw / 2 + 1, 196 - 34, 1.6, {});
   if(REDUCED || Math.floor(frame / 32) % 2 === 0 || (menu.splash && menu.splash.open)){
     promptLine([{text:'Appuie sur'}, {key:'Espace'}, {text:'pour commencer'}], 286, '#ffe58a');
   }
-  txt('un jeu de xeliax9', W / 2, 336, 12, '#a49cd0', 500);
+  txt('un jeu de xeliax9', W / 2, 336, 12, PAL.texte2, 500);
 }
 function drawSplash(){
   const sp = menu.splash; if(!sp) return;
-  const e = sp.open ? easeInOutCubic(clamp(sp.t / 54, 0, 1)) : 0;
-  const off = e * (H / 2 + 30);
-  for(const half of [0, 1]){
+  // 0-14 : la ficelle se tend (elle s'allonge et s'amincit) ; 14-54 : les deux moitiés glissent, la ficelle part avec le haut
+  const pull = sp.open ? easeOutCubic(clamp(sp.t / 14, 0, 1)) : 0;
+  const e = sp.open ? easeInOutCubic(clamp((sp.t - 14) / 40, 0, 1)) : 0;
+  const up = e * (COVER_SEAM + 40), down = e * (H - COVER_SEAM + 30);
+  if(!sp.open) drawCover();
+  else for(const half of [0, 1]){
     ctx.save();
-    ctx.translate(0, half ? off : -off);
-    ctx.beginPath(); ctx.rect(-20, half ? H / 2 : -20, W + 40, H / 2 + 20); ctx.clip();
+    ctx.translate(0, half ? down : -up);
+    ctx.beginPath(); ctx.rect(-20, half ? COVER_SEAM : -20, W + 40, half ? H - COVER_SEAM + 20 : COVER_SEAM + 20); ctx.clip();
     drawCover();
-    // a glowing seam where the cover splits
-    const sy = H / 2, a = sp.open ? 1 - e : 0.35 + 0.2 * Math.sin(frame * 0.08);
-    ctx.fillStyle = `rgba(255,214,120,${a})`; ctx.fillRect(-20, half ? sy : sy - 2, W + 40, 2);
     ctx.restore();
   }
-  if(sp.open && sp.t < 20){ ctx.fillStyle = `rgba(255,240,200,${0.5 * (1 - sp.t / 20)})`; ctx.fillRect(0, H / 2 - 40 * (1 - sp.t / 20), W, 80 * (1 - sp.t / 20)); }
+  const wob = sp.open && !REDUCED ? Math.sin(sp.t * 0.9) * (1 - pull) * 1.5 : 0;
+  drawFicelle(W / 2 + 4, COVER_SEAM - up + wob, 270 + 34 * pull, -0.015 * (1 - pull), false, 10 - 2 * pull);
 }
 function drawMenu(){
   menu.hits = [];
@@ -1503,7 +1507,6 @@ function drawMenu(){
   if(homeBg(to) || (from && homeBg(from))){
     // v63 (vitesse) : le ciel de l'accueil est redessiné une fois par étape de jeu (60 fois par seconde), pas à chaque image
     cachedLayer('accueil', `home|${frame}`, drawHomeScene);
-    drawMenuAmbient();   // v63 : pétales qui flottent (hors de la couche : ils glissent en douceur à chaque image)
     const dt = homeBg(to) ? PAGE_DIM[to] : 0, df = from && homeBg(from) ? PAGE_DIM[from] : 0;
     const dim = from ? (homeBg(to) && homeBg(from) ? lerp(df, dt, e) : homeBg(to) ? dt : df) : dt;
     if(dim > 0.003){ ctx.fillStyle = `rgba(10,6,28,${dim})`; ctx.fillRect(-20, -20, W + 40, H + 40); }

@@ -156,25 +156,7 @@ function uiTagPop(tag, cx, cy){
   ctx.translate(cx, cy); ctx.scale(s, s); ctx.translate(-cx, -cy);
 }
 
-// ---------------------------------------------------------------- petites particules d'ambiance (accueil et pages sur fond d'accueil)
-// pétales et étincelles qui flottent doucement : calculés d'après frame, aucun objet créé par image
-const PETAL_COLS = ['#ffb3d9', '#ffd8a8', '#e0c8ff', '#ffe58a'];
-function drawMenuAmbient(){
-  if(REDUCED) return;
-  const t = uiNow(), ga = ctx.globalAlpha;
-  for(let i = 0; i < 9; i++){
-    const sp = 0.18 + hash(i * 41 + 7) * 0.22, span = H + 60;
-    const y = ((t * sp + hash(i * 19 + 2) * span) % span) - 30;
-    const x = ((hash(i * 23 + 9) * (W + 80) + t * 0.15 + Math.sin(t * 0.013 + i * 2.1) * 26) % (W + 80)) - 40;
-    const rot = t * 0.02 * (hash(i) - 0.5) * 3 + i, w = Math.cos(t * 0.03 + i);
-    ctx.globalAlpha = ga * (0.32 + 0.25 * hash(i * 5));
-    ctx.fillStyle = PETAL_COLS[i % 4];
-    ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.scale(Math.max(0.2, Math.abs(w)), 1);
-    ctx.beginPath(); ctx.ellipse(0, 0, 3.2, 1.8, 0, 0, TAU); ctx.fill();
-    ctx.restore();
-  }
-  ctx.globalAlpha = ga;
-}
+// (passe 2, B4 : les pétales qui flottaient sur l'accueil, drawMenuAmbient, sont retirés : de l'animation pour remplir)
 
 // ---------------------------------------------------------------- les cartes des chapitres (HTML) : entrée, carte choisie, refus
 const deckCan = el => !REDUCED && el && typeof el.animate === 'function';
