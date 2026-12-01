@@ -45,7 +45,7 @@ function giftRoom(){
   gift.ax = clamp(player.x + player.w / 2, 150, (room.width || W) - 150); gift.ay = player.y + player.h / 2;   // l'arc et les noms restent dans l'écran (départ près d'un bord)
   startCine('gift');
   cine.dur = REDUCED ? GIFT_DUR_REDUCED : GIFT_DUR;
-  cine.bandY = 104;
+  cine.bandY = 124;   // v64 : sous le chrono et ses temps intermédiaires
 }
 
 // les orbes : temps d'apparition et d'impact de l'orbe i
@@ -136,10 +136,7 @@ function drawGift(c){
     }
     const [wx, wy] = giftOrbPos(i, t), x = wx - ox, y = wy - oy;
     ctx.save(); ctx.globalAlpha = a;
-    // un halo, puis l'icône du pouvoir (la même que dans les niveaux), un peu plus grande
-    const gl = ctx.createRadialGradient(x, y, 4, x, y, 30 * s);
-    gl.addColorStop(0, rgba(col, 0.45)); gl.addColorStop(1, rgba(col, 0));
-    ctx.fillStyle = gl; ctx.fillRect(x - 30 * s, y - 30 * s, 60 * s, 60 * s);
+    // l'icône du pouvoir (la même que dans les niveaux), un peu plus grande ; v64 : plus de halo en dégradé autour
     ctx.translate(x, y); ctx.scale(s, s);
     drawPowerUp({type:p.type, x:-10, y:-10});
     ctx.restore();
@@ -157,11 +154,9 @@ function drawGift(c){
   if(a > 0){
     const cy = c.bandY, rise = REDUCED ? 1 : easeOutCubic(clamp((t - from + 4) / 20, 0, 1));
     ctx.save(); ctx.globalAlpha = a;
-    const band = ctx.createLinearGradient(0, 0, W, 0);
-    band.addColorStop(0, 'rgba(10,6,26,0)'); band.addColorStop(0.2, 'rgba(10,6,26,0.66)'); band.addColorStop(0.8, 'rgba(10,6,26,0.66)'); band.addColorStop(1, 'rgba(10,6,26,0)');
-    ctx.fillStyle = band; ctx.fillRect(0, cy - 34, W, 68);
-    heading('Tous tes pouvoirs !', W / 2, cy + 6 + (1 - rise) * 8, 30, '#ffe58a');
-    txt('Double saut, super tir, escalade et dash : le chrono reprend quand tu bouges', W / 2, cy + 26, 12, '#e9e2ff', 500);
+    // v64 : cartouche plein (plus de bande en dégradé) ; le titre jaune est le seul accent
+    titleCard({cx:W / 2, cy, title:'Tous tes pouvoirs !', size:28, col:CART.sel, rise:(1 - rise) * 6,
+      sub:'Double saut, super tir, escalade et dash : le chrono reprend quand tu bouges', subCol:CART.soft});
     ctx.restore();
   }
   if(c.skippable && !c.skip && t > 20){
@@ -175,11 +170,15 @@ function drawGift(c){
   }
 }
 
-// après la cinématique, tant que le chrono attend : un petit rappel qui pulse (drawCine, sans cinématique)
+// après la cinématique, tant que le chrono attend : un petit rappel fixe (drawCine, sans cinématique)
+// v64 : un cartouche plein au lieu d'un texte contouré qui pulsait
 function drawGiftHint(){
   if(!gift.waiting || state !== 'play' || !giftHold() || player.dead) return;
+  const text = 'Le chrono reprend quand tu bouges';
+  ctx.font = `700 13px ${FU}`;
+  const w = ctx.measureText(text).width + 34;
   ctx.save();
-  ctx.globalAlpha = 0.85 + Math.sin(frame * 0.12) * 0.15;
-  outlined('Le chrono reprend quand tu bouges', W / 2, 96, 14, '#ffffff', '#1d1442', 4, FU, 700, 'center');
+  cartouche(W / 2 - w / 2, 80, w, 26, {d:3, tab:CART.sel});
+  txt(text, W / 2 + 3, 97.5, 13, CART.cream, 700);
   ctx.restore();
 }

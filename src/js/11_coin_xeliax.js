@@ -1191,9 +1191,7 @@ function drawPet(){
     const bx = PET.x + 62, by = 122 - th / 2 + pet.hy * 0.5;
     ctx.save(); ctx.globalAlpha = a;
     ctx.translate(bx, by + th); ctx.scale(s, s); ctx.translate(-bx, -(by + th));
-    rr(bx, by, tw, th, 14); ctx.fillStyle = '#ffffff'; ctx.fill(); ctx.strokeStyle = '#1d1442'; ctx.lineWidth = 1.6; ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(bx + 16, by + th - 1); ctx.lineTo(bx - 6, by + th + 16); ctx.lineTo(bx + 32, by + th - 1); ctx.closePath(); ctx.fillStyle = '#ffffff'; ctx.fill();
-    ctx.beginPath(); ctx.moveTo(bx + 16, by + th); ctx.lineTo(bx - 6, by + th + 16); ctx.lineTo(bx + 32, by + th); ctx.stroke();
+    bdBox(bx, by, tw, th, bx - 6, by + th + 16, {r:8, lw:1.6, tailW:8, shadow:'rgba(90,42,16,0.45)'});   // v64 : coins 8, ombre dure
     lines.forEach((ln, i) => txt(ln, bx + 14, by + 22 + i * 17, 13, '#1d1442', 600, 'left'));
     ctx.restore();
   }
@@ -1213,19 +1211,20 @@ function drawPet(){
   ctx.font = `600 12.5px ${FU}`;
   const bw = bkw + ctx.measureText('Retour').width + 28, bxx = W - 16 - bw;
   pet.back = {x:bxx, w:bw};
-  rr(bxx, 12, bw, 28, 14); ctx.fillStyle = 'rgba(90,42,16,0.85)'; ctx.fill();
+  cartouche(bxx, 12, bw, 28, {fill:'#5a2a10', shadow:'rgba(58,26,8,0.55)', d:3});   // v64 : bois plein, coins 6, ombre dure
   keycap(backKey, bxx + 8, 31);
   txt('Retour', bxx + 8 + bkw + 9, 30.5, 12.5, '#ffffff', 600, 'left');
   // your coins (to buy food) : une pastille à part, à gauche du bouton Retour (v54 : elle le recouvrait)
   ctx.font = `700 13px ${FU}`;
   const coinTxt = '{i:coin} ' + save.bank, cpw = Math.max(64, txtIcW(coinTxt, 13, 700) + 26), cpx = bxx - 8 - cpw;   // v64 : la pièce du jeu, pas un emoji
-  rr(cpx, 12, cpw, 28, 14); ctx.fillStyle = 'rgba(90,42,16,0.85)'; ctx.fill();
+  cartouche(cpx, 12, cpw, 28, {fill:'#5a2a10', shadow:'rgba(58,26,8,0.55)', d:3});
   txtIc(coinTxt, cpx + cpw / 2, 30.5, 13, '#ffe58a', 700);
   // the food tray
   for(let i = 0; i < FOODS.length; i++){
     const x = trayX(i), sel = i === pet.sel;
     const lift = sel ? -3 : 0;
-    rr(x, TRAY.y + lift, TRAY.w, TRAY.h, 12);
+    if(sel){ rr(x + 3, TRAY.y + lift + 3, TRAY.w, TRAY.h, 8); ctx.fillStyle = 'rgba(90,42,16,0.35)'; ctx.fill(); }   // v64 : ombre dure de l'aliment choisi
+    rr(x, TRAY.y + lift, TRAY.w, TRAY.h, 8);
     ctx.fillStyle = sel ? '#fff7e6' : 'rgba(255,244,224,0.88)'; ctx.fill();
     ctx.strokeStyle = sel ? '#5a2a10' : 'rgba(90,42,16,0.45)'; ctx.lineWidth = sel ? 2 : 1.2; ctx.stroke();
     const locked = !foodOpen(FOODS[i]);
@@ -1262,8 +1261,8 @@ function drawPet(){
     hint = frTypo(hint);
     ctx.font = `600 11px ${FU}`;
     const hw = ctx.measureText(hint).width + 22;
-    ctx.save(); ctx.globalAlpha = 0.8 + 0.2 * Math.sin(frame * 0.08);
-    rr(W / 2 - hw / 2, 274, hw, 18, 9); ctx.fillStyle = 'rgba(255,244,224,0.92)'; ctx.fill();
+    ctx.save();   // v64 : l'aide ne pulse plus ; coins 5, ombre dure
+    cartouche(W / 2 - hw / 2, 274, hw, 18, {r:5, d:2, fill:'#fff4e0', shadow:'rgba(90,42,16,0.4)'});
     txt(hint, W / 2, 287, 11, '#5a2a10', 600);
     ctx.restore();
   }

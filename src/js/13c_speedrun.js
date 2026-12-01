@@ -79,15 +79,15 @@ function drawSrHud(){
   const t = elapsed - chStartTime, best = srData();
   const medal = srMedal(chIndex, t);
   ctx.save();
-  rr(W / 2 - 74, 6, 148, 34, 12); ctx.fillStyle = 'rgba(14,9,34,0.82)'; ctx.fill();
-  ctx.strokeStyle = medal ? SR_MEDAL_COL[medal] : '#ff6a6a'; ctx.lineWidth = 2; ctx.stroke();
-  outlined(fmt(t), W / 2, 31, 20, '#ffffff', '#1d1442', 4, FU, 700, 'center');
-  txt(best ? 'record ' + fmt(best.t) : 'pas encore de record', W / 2, 52, 10.5, '#d6ceff', 600, 'center');
+  // v64 : cartouche plein, coins 6, ombre dure ; l'onglet de gauche a la couleur de la médaille visée (rouge : aucune)
+  cartouche(W / 2 - 74, 6, 148, 34, {tab:medal ? SR_MEDAL_COL[medal] : '#ff6a6a', tabW:7});
+  txt(fmt(t), W / 2 + 3, 31, 20, CART.cream, 700, 'center');
+  outlined(best ? 'record ' + fmt(best.t) : 'pas encore de record', W / 2, 55, 10.5, CART.soft, CART.ink, 3, FU, 600, 'center');
   if(srun.pop && srun.popT > 0){
     const p = srun.pop, a = Math.min(1, srun.popT / 20);
     ctx.globalAlpha = a;
     const s = p.d == null ? 'Drapeau ' + srun.splits.length + ' · ' + fmt(p.t) : (p.d <= 0 ? '−' : '+') + (Math.abs(p.d) / 1000).toFixed(2) + ' s';
-    const col = p.d == null ? '#ffffff' : p.d <= 0 ? '#5dff8a' : '#ff6a6a';
+    const col = p.d == null ? '#ffffff' : p.d <= 0 ? '#8fe39a' : '#ff8080';   // v64 : vert et rouge moins fluo
     outlined(s, W / 2, 74, 16, col, '#1d1442', 4, FU, 700, 'center');
     ctx.globalAlpha = 1;
   }

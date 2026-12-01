@@ -224,9 +224,9 @@ function drawNpcPrompt(n){
   ctx.save();
   ctx.globalAlpha = Math.min(1, n.near * 1.5);
   ctx.translate(n.x + 13, n.y - 48); ctx.scale(s, s);
-  rr(-tw / 2, -14, tw, 24, 12); ctx.fillStyle = 'rgba(14,9,34,0.86)'; ctx.fill();
-  ctx.strokeStyle = rgba(D.accent, 0.8); ctx.lineWidth = 1.2; ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(-4, 9.5); ctx.lineTo(0, 15); ctx.lineTo(4, 9.5); ctx.closePath(); ctx.fillStyle = 'rgba(14,9,34,0.86)'; ctx.fill();
+  // v64 : cartouche plein, coins 6, ombre dure ; le bord à la couleur du personnage
+  cartouche(-tw / 2, -14, tw, 24, {d:3, edge:D.accent, lw:1.5});
+  ctx.beginPath(); ctx.moveTo(-5, 9.2); ctx.lineTo(0, 15); ctx.lineTo(5, 9.2); ctx.closePath(); ctx.fillStyle = D.accent; ctx.fill();
   keycap(keyLabel, -tw / 2 + 8, 3);
   txt(label, -tw / 2 + 8 + kw + 6, 2.5, 11, '#ffffff', 600, 'left');
   ctx.restore();
@@ -253,8 +253,7 @@ function drawTalk(){
   const by = top ? 42 - (1 - inP) * 18 : H - 12 - bh + (1 - inP) * 18;
   ctx.save();
   ctx.globalAlpha = inP;
-  rr(bx, by, bw, bh, 16); ctx.fillStyle = 'rgba(14,9,34,0.94)'; ctx.fill();
-  ctx.strokeStyle = rgba(D.accent, 0.7); ctx.lineWidth = 1.5; ctx.stroke();
+  cartouche(bx, by, bw, bh, {r:8, d:5, edge:D.accent, lw:2});   // v64 : coins 8, ombre dure
   // portrait
   const pcx = bx + 56, pcy = by + 60;
   ctx.save();
@@ -272,7 +271,7 @@ function drawTalk(){
   const chip = D.step == null ? `Saison 2 : ${D.title}` : `Recette, étape ${D.step + 1} sur 4 : ${D.title}`;
   ctx.font = `600 11px ${FU}`;
   const cw = ctx.measureText(chip).width + 18;
-  rr(tx + nameW + 12, by + 14, cw, 19, 9.5); ctx.fillStyle = rgba(D.accent, 0.16); ctx.fill();
+  rr(tx + nameW + 12, by + 14, cw, 19, 3); ctx.fillStyle = rgba(D.accent, 0.16); ctx.fill();
   txt(chip, tx + nameW + 21, by + 27.5, 11, D.accent, 600, 'left');
   // the line being said, typed out letter by letter
   ctx.font = `500 14.5px ${FU}`;
@@ -308,18 +307,11 @@ function drawTalk(){
 function drawReady(c){
   const tIn = easeOutBack(clamp(c.t / 14, 0, 1)), a = clamp(c.t / 8, 0, 1) * clamp((c.dur - c.t) / 10, 0, 1);
   if(a <= 0) return;
-  ctx.save();
-  ctx.globalAlpha = a * 0.55;
-  const band = ctx.createLinearGradient(0, 0, W, 0);
-  band.addColorStop(0, 'rgba(10,6,26,0)'); band.addColorStop(0.3, 'rgba(10,6,26,0.6)'); band.addColorStop(0.7, 'rgba(10,6,26,0.6)'); band.addColorStop(1, 'rgba(10,6,26,0)');
-  ctx.fillStyle = band; ctx.fillRect(0, 146, W, 56);
-  ctx.globalAlpha = a;
-  ctx.translate(W / 2, 176); ctx.scale(tIn, tIn);
-  heading('Prêt ?', 0, 0, 36, '#ffffff');
-  ctx.restore();
+  // v64 : un cartouche plein (plus de bande en dégradé), le rebond court est gardé
   const n = Math.min(8, lives), filled = heartFill === null ? n : Math.min(heartFill, n);
   ctx.save(); ctx.globalAlpha = a;
-  txt(filled >= n ? 'Cœurs pleins' : 'Tes cœurs se remplissent…', W / 2, 196, 12.5, filled >= n ? '#ffd0da' : '#e9e2ff', 600);
+  titleCard({cx:W / 2, cy:172, title:'Prêt ?', size:34, minW:180, scale:REDUCED ? 1 : Math.max(0.01, tIn),
+    sub:filled >= n ? 'Cœurs pleins' : 'Tes cœurs se remplissent…', subCol:filled >= n ? '#ffb3c2' : CART.soft});
   ctx.restore();
 }
 
@@ -330,8 +322,9 @@ function drawCine(){
     if(fightPop > 0 && state === 'play'){
       const t = 60 - fightPop;
       const s = easeOutBack(clamp(t / 12, 0, 1)), a = clamp(fightPop / 15, 0, 1);
-      ctx.save(); ctx.globalAlpha = a; ctx.translate(W / 2, 176); ctx.scale(s, s);
-      heading('Combat !', 0, 0, 40, '#ffe58a');
+      // v64 : un tampon jaune penché, texte encre, ombre dure
+      ctx.save(); ctx.globalAlpha = a; ctx.translate(W / 2, 166); ctx.scale(s, s);
+      stamp('Combat !', 0, 0, 36);
       ctx.restore();
     }
     return;
@@ -347,21 +340,19 @@ function drawCine(){
     const cy = c.bandY;
     ctx.save();
     ctx.globalAlpha = a;
-    const band = ctx.createLinearGradient(0, 0, W, 0);
-    band.addColorStop(0, 'rgba(10,6,26,0)'); band.addColorStop(0.2, 'rgba(10,6,26,0.66)'); band.addColorStop(0.8, 'rgba(10,6,26,0.66)'); band.addColorStop(1, 'rgba(10,6,26,0)');
-    ctx.fillStyle = band; ctx.fillRect(0, cy - 40, W, 80);
-    const rise = easeOutCubic(clamp((c.t - 40) / 26, 0, 1));
+    // v64 : un cartouche plein ; l'onglet rose est le seul accent, la consigne en mie dorée
+    const rise = REDUCED ? 0 : (1 - easeOutCubic(clamp((c.t - 40) / 26, 0, 1))) * 6;
     if(c.kind === 'intro'){
-      txt(room.label || 'Combat de boss', W / 2, cy - 18, 12.5, '#ff8aa0', 600);
-      heading(boss.name, W / 2, cy + 14 + (1 - rise) * 8, 34, '#ffffff');
-      txt(BOSS_EPITHET[boss.mode] || '', W / 2, cy + 32, 13, '#e9e2ff', 500);
+      titleCard({cx:W / 2, cy, title:boss.name, size:32, rise, kicker:room.label || 'Combat de boss', kickerCol:CART.boss,
+        sub:BOSS_EPITHET[boss.mode] || '', subCol:CART.soft, minW:260});
     } else {
-      txt(c.kind === 'phase3' ? 'Phase 3 — dernière phase' : 'Phase 2', W / 2, cy - 18, 12.5, '#ff8aa0', 600);
-      heading(c.kind === 'phase3' ? `${boss.name} est hors d’elle !` : `${boss.name} est ${boss.fem ? 'furieuse' : 'furieux'} !`, W / 2, cy + 12 + (1 - rise) * 8, 28, '#ffffff');
-      if(c.kind === 'phase3') txt('Elle enchaîne les plongeons : quand elle est coincée, dash dedans.', W / 2, cy + 31, 12, '#ffd27a', 500);
-      else if(boss.mode === 'magpie') txt('Armure de babioles : un dash la sonne, puis tire.', W / 2, cy + 31, 13, '#ffd27a', 500);
-      else if(boss.mode === 'swoop') txt('Attention : les plateformes des côtés deviennent fragiles', W / 2, cy + 31, 13, '#ffd27a', 500);
-      else if(room.phase2Spikes) txt('Attention : des pics vont sortir du sol', W / 2, cy + 31, 13, '#ffd27a', 500);
+      const tip = c.kind === 'phase3' ? 'Elle enchaîne les plongeons : quand elle est coincée, dash dedans.'
+        : boss.mode === 'magpie' ? 'Armure de babioles : un dash la sonne, puis tire.'
+        : boss.mode === 'swoop' ? 'Attention : les plateformes des côtés deviennent fragiles'
+        : room.phase2Spikes ? 'Attention : des pics vont sortir du sol' : '';
+      titleCard({cx:W / 2, cy, size:28, rise, kicker:c.kind === 'phase3' ? 'Phase 3 — dernière phase' : 'Phase 2', kickerCol:CART.boss,
+        title:c.kind === 'phase3' ? `${boss.name} est hors d’elle !` : `${boss.name} est ${boss.fem ? 'furieuse' : 'furieux'} !`,
+        sub:tip, subCol:CART.crumb, minW:260});
     }
     ctx.restore();
   }

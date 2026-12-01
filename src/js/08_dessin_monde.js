@@ -1682,11 +1682,7 @@ function drawSignBubble(sg){
   // the tail points at the sign: down for a sign on the floor, up for a sign hanging from the ceiling
   const ty = sg.ceil ? by : by + bh, td = sg.ceil ? -1 : 1;
   ctx.translate(cx, ty); ctx.scale(s, s); ctx.translate(-cx, -ty);
-  rr(bx, by, tw, bh, 9); ctx.fillStyle = '#ffffff'; ctx.fill();
-  ctx.strokeStyle = '#1d1442'; ctx.lineWidth = 1.4; ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(cx - 5, ty - td * 0.8); ctx.lineTo(cx, ty + td * 7); ctx.lineTo(cx + 5, ty - td * 0.8); ctx.closePath();
-  ctx.fillStyle = '#ffffff'; ctx.fill();
-  ctx.beginPath(); ctx.moveTo(cx - 5, ty); ctx.lineTo(cx, ty + td * 7); ctx.lineTo(cx + 5, ty); ctx.stroke();
+  bdBox(bx, by, tw, bh, cx, ty + td * 7, {r:5, lw:1.4});   // v64 : bulle de BD, coins 5, ombre dure (13g_bandeaux_jeu.js)
   ctx.fillStyle = '#1d1442'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
   ctx.fillText(text, bx + 9, by + bh / 2 + 0.5);
   ctx.textBaseline = 'alphabetic';

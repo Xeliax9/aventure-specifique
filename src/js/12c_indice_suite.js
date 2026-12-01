@@ -41,9 +41,10 @@ function drawTeaser(){
   const op = easeOutBack(clamp((t - 8) / 30, 0.001, 1));
   ctx.save();
   ctx.translate(W / 2, fy + fh / 2); ctx.scale(op, op); ctx.translate(-W / 2, -(fy + fh / 2));
-  softGlow(W / 2, fy + fh / 2, fw * 0.7, fh * 0.8, hexRGB(acc).join(','), 0.35);
+  // v64 : une ombre dure décalée (plus de halo), coins 8
+  rr(fx + 6, fy + 6, fw, fh, 8); ctx.fillStyle = '#000000'; ctx.fill();
   ctx.save();
-  rr(fx, fy, fw, fh, 14); ctx.clip();
+  rr(fx, fy, fw, fh, 8); ctx.clip();
   const zm = 3.1 + t * 0.003;
   ctx.save();
   ctx.translate(W / 2, fy + fh / 2); ctx.scale(zm, zm); ctx.translate(-50, -56);
@@ -60,7 +61,7 @@ function drawTeaser(){
     ctx.restore();
   }
   ctx.restore();
-  rr(fx, fy, fw, fh, 14); ctx.strokeStyle = acc; ctx.lineWidth = 3; ctx.stroke();
+  rr(fx, fy, fw, fh, 8); ctx.strokeStyle = acc; ctx.lineWidth = 3; ctx.stroke();
   ctx.restore();
   // le nom du chapitre suivant
   const a1 = clamp((t - 120) / 20, 0, 1), a2 = clamp((t - 145) / 20, 0, 1);

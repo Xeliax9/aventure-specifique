@@ -52,9 +52,8 @@ function drawLock(p, x, y, w, h){
   const k = lockNear(p) ? chargeK() : 0;
   if(k > 0){
     const full = k >= 1, pulse = full ? 0.5 + 0.5 * Math.sin(frame * 0.4) : 0;
-    const gr = ctx.createRadialGradient(cx, cy, 2, cx, cy, 26);
-    gr.addColorStop(0, `rgba(255,213,74,${0.45 * k + 0.2 * pulse})`); gr.addColorStop(1, 'rgba(255,213,74,0)');
-    ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(cx, cy, 26, 0, TAU); ctx.fill();
+    // v64 : un disque plein derrière le cadenas (plus de halo en dégradé)
+    ctx.fillStyle = `rgba(255,213,74,${0.18 * k + 0.12 * pulse})`; ctx.beginPath(); ctx.arc(cx, cy, 17, 0, TAU); ctx.fill();
     ctx.lineCap = 'round';
     ctx.strokeStyle = 'rgba(255,255,255,0.25)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(cx, cy, 19, 0, TAU); ctx.stroke();
     ctx.strokeStyle = full ? '#ffd54a' : '#b9a2ff'; ctx.lineWidth = 3 + pulse;
@@ -84,12 +83,9 @@ function drawLockHints(){
     ctx.font = `700 12px ${FU}`;
     const word = full ? 'Lâche !' : 'Garde', ww = ctx.measureText(word).width, cw = full ? 0 : capW(cap);
     const iw = 18, bw = 12 + iw + 6 + ww + (full ? 0 : 6 + cw) + 12, bh = 26;
-    const cx = g.x + g.w / 2, by = g.y - 44 + Math.sin(frame * 0.08) * 1.5, bx = cx - bw / 2;
+    const cx = g.x + g.w / 2, by = g.y - 44, bx = cx - bw / 2;   // v64 : la bulle ne flotte plus en boucle
     ctx.save();
-    rr(bx, by, bw, bh, 10); ctx.fillStyle = '#ffffff'; ctx.fill();
-    ctx.strokeStyle = '#1d1442'; ctx.lineWidth = 1.4; ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(cx - 5, by + bh - 0.8); ctx.lineTo(cx, by + bh + 7); ctx.lineTo(cx + 5, by + bh - 0.8); ctx.closePath(); ctx.fill();
-    ctx.beginPath(); ctx.moveTo(cx - 5, by + bh); ctx.lineTo(cx, by + bh + 7); ctx.lineTo(cx + 5, by + bh); ctx.stroke();
+    bdBox(bx, by, bw, bh, cx, by + bh + 7, {lw:1.4});   // v64 : bulle de BD, coins 6, ombre dure
     // petite icône : un anneau qui se remplit (la vraie charge si XELIAX charge, sinon il se remplit en boucle pour montrer l'idée)
     const ik = k > 0 ? k : (frame % 90) / 70, icx = bx + 12 + iw / 2, icy = by + bh / 2;
     ctx.lineCap = 'round';

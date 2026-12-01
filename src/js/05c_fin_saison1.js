@@ -438,14 +438,13 @@ function finCardTitles(t){
   ctx.save(); ctx.globalAlpha = a1; spacing('2px');
   txt('À suivre…', cx, by - 52 + (REDUCED ? 0 : (1 - easeOutCubic(a1)) * 6), 15, '#d8ceff', 600);
   spacing('0px'); ctx.restore();
-  // « Saison 2 » : les lettres montent une à une, puis un reflet passe dessus
+  // « Saison 2 » : les lettres montent une à une
+  // v64 : aplat mie dorée, contour encre, ombre dure (plus de dégradé or, de halo ni de reflet qui balaie)
   const word = 'Saison 2', size = 46;
   ctx.font = `400 ${size}px ${FD}`;
   const total = ctx.measureText(word).width;
   let x = cx - total / 2;
-  const gold = ctx.createLinearGradient(0, by - size * 0.8, 0, by + 4);
-  gold.addColorStop(0, '#fffaf0'); gold.addColorStop(0.55, '#ffe6a6'); gold.addColorStop(1, '#ffb84a');
-  softGlow(cx, by - 16, 130, 38, '255,190,100', 0.22 * ap(44, 40));
+  const gold = '#e9b04f';
   for(let i = 0; i < word.length; i++){
     const w = ctx.measureText(word.slice(0, i + 1)).width - ctx.measureText(word.slice(0, i)).width;
     const k = REDUCED ? ap(44, 26) : ap(44 + i * 4, 16);
@@ -453,31 +452,21 @@ function finCardTitles(t){
       const dy = REDUCED ? 0 : (1 - easeOutBack(k)) * 16;
       ctx.save(); ctx.globalAlpha = Math.min(1, k * 1.4);
       ctx.font = `400 ${size}px ${FD}`; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; ctx.lineJoin = 'round';
-      ctx.lineWidth = 6; ctx.strokeStyle = '#2a0f45'; ctx.strokeText(word[i], x, by + dy);
+      ctx.lineWidth = 6; ctx.strokeStyle = '#0b0620'; ctx.strokeText(word[i], x + 3, by + dy + 3);   // l'ombre dure
+      ctx.fillStyle = '#0b0620'; ctx.fillText(word[i], x + 3, by + dy + 3);
+      ctx.strokeStyle = '#1d1442'; ctx.strokeText(word[i], x, by + dy);
       ctx.fillStyle = gold; ctx.fillText(word[i], x, by + dy);
       ctx.restore();
     }
     x += w;
   }
-  // le reflet : une bande claire qui balaie le mot une fois (le dégradé est transparent ailleurs : seul le texte s'éclaire)
-  const sw = ap(96, 46);
-  if(!REDUCED && sw > 0 && sw < 1){
-    const sx = cx - total / 2 - 40 + sw * (total + 80);
-    const shine = ctx.createLinearGradient(sx - 26, 0, sx + 26, 0);
-    shine.addColorStop(0, 'rgba(255,255,255,0)'); shine.addColorStop(0.5, 'rgba(255,255,255,0.85)'); shine.addColorStop(1, 'rgba(255,255,255,0)');
-    ctx.save(); ctx.font = `400 ${size}px ${FD}`; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
-    ctx.fillStyle = shine; ctx.fillText(word, cx, by); ctx.restore();
-  }
-  // deux filets dorés qui s'ouvrent depuis le centre, un losange au milieu, puis « La Pie Voleuse »
+  // deux filets pleins qui s'ouvrent depuis le centre, un losange au milieu, puis « La Pie Voleuse »
   const a3 = ap(84, 26), L = 112 * easeOutCubic(a3), ly = by + 16;
   if(a3 > 0){
     ctx.save(); ctx.globalAlpha = a3;
-    for(const dir of [-1, 1]){
-      const gr = ctx.createLinearGradient(cx + dir * 8, 0, cx + dir * (8 + L), 0);
-      gr.addColorStop(0, 'rgba(255,210,122,0.9)'); gr.addColorStop(1, 'rgba(255,210,122,0)');
-      ctx.fillStyle = gr; ctx.fillRect(dir > 0 ? cx + 8 : cx - 8 - L, ly - 0.6, L, 1.2);
-    }
-    ctx.translate(cx, ly); ctx.rotate(Math.PI / 4); ctx.fillStyle = '#ffd27a'; ctx.fillRect(-2.6, -2.6, 5.2, 5.2);
+    ctx.fillStyle = '#a86a1f';
+    for(const dir of [-1, 1]) ctx.fillRect(dir > 0 ? cx + 8 : cx - 8 - L, ly - 1, L, 2);
+    ctx.translate(cx, ly); ctx.rotate(Math.PI / 4); ctx.fillStyle = gold; ctx.fillRect(-3, -3, 6, 6);
     ctx.restore();
   }
   const a4 = ap(100, 24);
@@ -497,8 +486,7 @@ function drawFinCard(t){
   ctx.save();
   finCardTitles(t);
   const bh = 22 * e;
-  ctx.globalAlpha = clamp((t - FIN.card - 40) / 30, 0, 1);
-  rr(12, bh + 8, W - 24, H - bh * 2 - 16, 10); ctx.strokeStyle = 'rgba(255,210,122,0.22)'; ctx.lineWidth = 1; ctx.stroke();
-  ctx.globalAlpha = 1; ctx.fillStyle = '#000000'; ctx.fillRect(0, 0, W, bh); ctx.fillRect(0, H - bh, W, bh);
+  // v64 : plus de liseré doré autour du carton, les bandes noires suffisent
+  ctx.fillStyle = '#000000'; ctx.fillRect(0, 0, W, bh); ctx.fillRect(0, H - bh, W, bh);
   ctx.restore();
 }

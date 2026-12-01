@@ -251,9 +251,7 @@ function drawBossShout(){
   ctx.font = `700 12px ${FU}`;
   const tw = ctx.measureText(ASCENT_SHOUT).width + 22, th = 26;
   ctx.translate(cx, y); ctx.scale(pop, pop); ctx.translate(-cx, -y);
-  rr(cx - tw / 2, y - th - 8, tw, th, 12); ctx.fillStyle = '#ffffff'; ctx.fill(); ctx.strokeStyle = '#5a0d24'; ctx.lineWidth = 1.8; ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(cx - 8, y - 9); ctx.lineTo(cx, y); ctx.lineTo(cx + 8, y - 9); ctx.closePath(); ctx.fillStyle = '#ffffff'; ctx.fill();
-  ctx.beginPath(); ctx.moveTo(cx - 8, y - 8); ctx.lineTo(cx, y); ctx.lineTo(cx + 8, y - 8); ctx.strokeStyle = '#5a0d24'; ctx.lineWidth = 1.8; ctx.stroke();
+  bdBox(cx - tw / 2, y - th - 8, tw, th, cx, y, {ink:'#5a0d24', lw:1.8, tailW:8});   // v64 : bulle de BD, coins 6, ombre dure
   const shk = b.shout > 30 ? 0 : Math.sin(b.shout * 1.3);
   txt(shown, cx - tw / 2 + 11 + shk, y - th / 2 - 4, 12, '#b0102e', 700, 'left');
   ctx.restore();
@@ -562,8 +560,7 @@ function drawIdleBubble(){
       const label = 'XELIAX est sonné : 3 fois';
       const lw = ctx.measureText(label).width, tw = lw + kw + 16 + 50;
       const bx = clamp(px - tw / 2, viewX + 6, viewX + W - 6 - tw), by = Math.max(viewY + 44, py - 70);
-      rr(bx, by, tw, 26, 13); ctx.fillStyle = 'rgba(14,9,34,0.88)'; ctx.fill();
-      ctx.strokeStyle = 'rgba(255,229,138,0.7)'; ctx.lineWidth = 1.2; ctx.stroke();
+      cartouche(bx, by, tw, 26, {d:3, tab:CART.sel});   // v64 : cartouche plein, coins 6, ombre dure
       txt(label, bx + 10, by + 17, 11, '#ffffff', 600, 'left');
       keycap(keyLabel, bx + 14 + lw, by + 17);
       for(let i = 0; i < 3; i++){
