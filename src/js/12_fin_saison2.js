@@ -219,7 +219,7 @@ function drawEnding(){
     drawEndParts();
     endBars(1);
     if(k > 95 && k < 175){ ctx.save(); ctx.globalAlpha = clamp((k - 95) / 10, 0, 1) * clamp((175 - k) / 10, 0, 1); bubbleAt('On partage !', W / 2 + 10, 196); ctx.restore(); }
-    if(k > 236 && k < 300){ ctx.save(); ctx.globalAlpha = clamp((k - 236) / 10, 0, 1) * clamp((300 - k) / 10, 0, 1); bubbleAt('Tiens, pour toi aussi !', W / 2 + 40, 196); ctx.restore(); }
+    if(k > 236 && k < 300){ ctx.save(); ctx.globalAlpha = clamp((k - 236) / 10, 0, 1) * clamp((300 - k) / 10, 0, 1); bubbleAt('Tiens, la pie. Sans voler, cette fois.', W / 2 + 40, 196); ctx.restore(); }
     if(k > 300) endCaption('Tout le monde a goûté !', 66, END_SHOTS.C + 300, 28, '#ffe58a');
     if(k < 14){ ctx.fillStyle = `rgba(7,4,15,${1 - k / 14})`; ctx.fillRect(0, 0, W, H); }
     return;

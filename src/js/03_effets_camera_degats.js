@@ -580,13 +580,13 @@ function drawIdleBubble(){
 //  XELIAX can't be hurt meanwhile, the boss doesn't attack, the timer pauses.
 // =====================================================================
 const BOSS_EPITHET = {
-  slime:'Souverain gélatineux des Grottes',
+  slime:'Roi des Grottes. Ne pas toucher : ça colle',
   gecko:'Il colle à toutes les parois',
   yeti:'Rien ne l\'arrête… sauf un mur',
-  magpie:'Elle ne rendra pas la ficelle sans se battre',
-  swoop:'Sentinelle des remparts',
-  arena:'Le voleur de la ficelle aux olives',
-  ascent:'Il ne lâchera pas la ficelle aux olives',
+  magpie:'Tout ce qui brille est à elle. Même ta ficelle',
+  swoop:'Personne ne passe les remparts. Personne',
+  arena:'C\'est lui qui a volé la ficelle aux olives',
+  ascent:'Toujours pas décidé à rendre la ficelle',
 };
 let cine = null, fightPop = 0;
 const seenCine = new Set();

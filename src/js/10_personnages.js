@@ -8,7 +8,7 @@ const NPCS = {
       'Oh, bonjour XELIAX ! Tu pars chercher la ficelle aux olives ? Alors il faut d\'abord savoir comment on la fait.',
       'Une ficelle, c\'est une baguette toute fine. Pour en faire quatre : 500 g de farine, 330 g d\'eau, 10 g de sel, 5 g de levure fraîche et 150 g d\'olives.',
       'Mélange la farine et l\'eau, puis laisse reposer 30 minutes. Ensuite seulement, ajoute le sel et la levure.',
-      'Pour la suite, demande aux gens que tu croiseras en chemin. Bon voyage, mon petit !',
+      'La suite, c\'est Gaston qui la connaît, en bas dans les Grottes. Et couvre-toi, mon petit, il fait frais sous terre.',
     ],
   },
   gaston:{
@@ -32,10 +32,10 @@ const NPCS = {
   levain:{
     name:'Maître Levain', step:3, title:'la cuisson', voice:200, accent:'#ffb36b',
     lines:[
-      'Halte ! Je suis Maître Levain, boulanger depuis toujours. Le Seigneur Pourpre m\'a volé ma plus belle ficelle aux olives.',
+      'Halte ! Maître Levain, boulanger. Le Seigneur Pourpre m\'a volé ma plus belle ficelle aux olives. Quarante ans de four, jamais vu ça !',
       'Préchauffe le four à 250 °C, avec un petit bol d\'eau dedans pour faire de la vapeur.',
       'Avec une lame bien coupante, fais trois ou quatre entailles en biais sur chaque ficelle.',
-      'Enfourne 15 à 18 minutes, jusqu\'à ce que la croûte soit bien dorée. Va, et ramène-moi cette ficelle !',
+      'Enfourne 15 à 18 minutes, jusqu\'à ce que la croûte soit dorée. Dorée, pas brûlée ! Et maintenant, file me chercher ma ficelle.',
     ],
   },
 };
@@ -47,7 +47,7 @@ Object.assign(NPCS, {
     lines:[
       'XELIAX ! Une pie voleuse t\'a chipé la ficelle aux olives, juste sous ton nez !',
       'Elle s\'est envolée vers le ciel. Là-haut, la gravité fait n\'importe quoi…',
-      'Touche les orbes roses et tu marcheras au plafond. Ramène-moi cette ficelle, mon petit !',
+      'Touche les orbes roses et tu marcheras au plafond, comme les mouches. Ramène-moi cette ficelle, mon petit.',
     ],
   },
   gaston2:{
@@ -55,7 +55,7 @@ Object.assign(NPCS, {
     lines:[
       'Salut XELIAX ! La pie est passée en rase-mottes, elle a filé au fond des gorges.',
       'Elle t\'a volé ton double saut ? Je l\'ai vu tomber tout au fond de la faille. J\'irai le chercher pour toi, promis.',
-      'En attendant, ici, on apprend à grimper !',
+      'En attendant, ici, tout se passe sur les murs.',
       'Prends ces ventouses : colle-toi aux murs, glisse, et saute d\'un mur à l\'autre pour grimper.',
       'Par contre, sur les parois lisses et brillantes, rien ne tient. Même pas moi !',
     ],
@@ -64,7 +64,7 @@ Object.assign(NPCS, {
     name:'Gaston', base:'gaston', step:null, title:'le double saut', voice:260, accent:'#ffd36b',
     lines:[
       'Te revoilà ! Tu grimpes aux murs comme un vrai gecko maintenant.',
-      'Regarde ce que j\'ai trouvé au fond de la faille : ton double saut ! Il est juste là, devant toi.',
+      'Regarde ce que j\'ai repêché au fond de la faille : ton double saut ! Il est là, devant toi. Un peu poussiéreux, mais il marche.',
       'Plus haut, la faille s\'élargit : saut de mur, puis double saut.',
     ],
   },
@@ -72,7 +72,7 @@ Object.assign(NPCS, {
     name:'Olivia', base:'olivia', step:null, title:'le dash', voice:780, accent:'#b5d66a',
     lines:[
       'Brrr ! Il fait un froid de canard sur ce glacier.',
-      'Tu as arraché le dash au Gecko Géant ? Bravo ! Il marche aussi juste après ton double saut.',
+      'Tu as pris le dash au Gecko Géant ? Il doit bouder, celui-là. Le dash marche aussi juste après ton double saut.',
       'Avec le dash, fonce droit dans les murs de glace : ils volent en éclats !',
       'Et attention au sol gelé : ça glisse, et pas qu\'un peu.',
     ],
@@ -80,9 +80,9 @@ Object.assign(NPCS, {
   levain2:{
     name:'Maître Levain', base:'levain', step:null, title:'le nid', voice:200, accent:'#ffb36b',
     lines:[
-      'La pie a bâti son nid tout là-haut, au cœur de l\'orage.',
-      'Elle garde la ficelle aux olives au milieu de tous ses trésors qui brillent.',
-      'Sers-toi de tout ce que tu as appris, XELIAX. Et ramène-la avant qu\'elle ne rassisse !',
+      'La pie a fait son nid tout en haut, en plein dans l\'orage. Drôle d\'idée.',
+      'Elle y entasse tout ce qui brille : des fourchettes, des boutons… et ta ficelle.',
+      'Une ficelle, ça rassit en deux jours. Alors dépêche-toi, XELIAX !',
     ],
   },
 });

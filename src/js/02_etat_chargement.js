@@ -344,7 +344,7 @@ function toMenu(){
   menu.from = null; menu.t = 1; menu.drag = null; menu.down = null; menu.splash = null;
   loadRoom(menuSel, 0);
   menu.scroll = appPos(appIndex(menuSel));
-  if(clearInfo && clearInfo.bonusNew){ clearInfo.bonusNew = false; showToast('Un bonus secret t\'attend dans les Paramètres.', 220); }
+  if(clearInfo && clearInfo.bonusNew){ clearInfo.bonusNew = false; showToast('Un bonus secret s\'est caché dans les Paramètres.', 220); }
   fade = 1; fadeDir = -1;
 }
 
