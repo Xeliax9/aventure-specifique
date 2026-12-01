@@ -46,7 +46,32 @@ const PAL = {
 function hardShadow(x, y, w, h, r, dy = 4, col = PAL.ombre){ rr(x, y + dy, w, h, r); ctx.fillStyle = col; ctx.fill(); }
 // un panneau en planches (Paramètres, Commandes, bonus) : bois sombre, veines ; step = hauteur d'une planche (les joints
 // séparent les lignes d'une liste), 0 = pas de joints
-function woodBoard(x, y, w, h, r = 7, step = 0){
+// Mis en cache (cachedSkin) : redessiné seulement si sa taille ou l'échelle de l'écran change, posé d'un seul drawImage.
+function woodBoard(x, y, w, h, r = 7, step = 0, id = 'bois'){
+  cachedSkin(id, `${w}|${h}|${r}|${step}`, x, y, w, h, 8, () => woodBoardDraw(x, y, w, h, r, step));
+}
+// v63 (menus, vitesse) : un décor de panneau dessiné une fois dans un petit canvas hors écran (à la résolution de l'écran),
+// puis posé d'un seul drawImage à chaque image, avec la transformation et l'opacité en cours (zoom d'entrée, panneau
+// penché…). Refait seulement quand sa clé (taille, couleur…) ou l'échelle change. Une entrée par `id`.
+const SKIN_CACHE = new Map();
+function cachedSkin(id, key, x, y, w, h, pad, draw){
+  const m = ctx.getTransform(), k = clamp(Math.hypot(m.a, m.b), 0.25, 6);
+  const full = `${key}|${k.toFixed(3)}`;
+  let C = SKIN_CACHE.get(id);
+  if(!C){ C = {c:document.createElement('canvas'), k:null}; C.g = C.c.getContext('2d'); SKIN_CACHE.set(id, C); }
+  const cw = Math.ceil((w + pad * 2) * k), ch = Math.ceil((h + pad * 2) * k);
+  if(C.k !== full){
+    if(C.c.width !== cw || C.c.height !== ch){ C.c.width = cw; C.c.height = ch; }
+    else { C.g.setTransform(1, 0, 0, 1, 0, 0); C.g.clearRect(0, 0, cw, ch); }
+    const prev = ctx;
+    ctx = C.g; ctx.setTransform(k, 0, 0, k, (pad - x) * k, (pad - y) * k); ctx.globalAlpha = 1;
+    try{ ctx.save(); draw(); ctx.restore(); }
+    finally{ ctx = prev; }
+    C.k = full;
+  }
+  ctx.drawImage(C.c, x - pad, y - pad, cw / k, ch / k);
+}
+function woodBoardDraw(x, y, w, h, r, step){
   hardShadow(x, y, w, h, r, 4);
   rr(x, y, w, h, r); ctx.fillStyle = PAL.bois; ctx.fill();
   ctx.save(); ctx.clip();
@@ -1332,7 +1357,7 @@ function drawControls(act){
   const rows = keyRows(), x = 120, y = 84, w = 400, rh = 25, n = rows.length + 1, h = n * rh;
   const fs = clamp(menu.sel.controls || 0, 0, n - 1);
   txt('Clavier (clique pour changer)', x + 228, y - 8, 11, '#c9c1f0', 600); txt(PAD.ids.size && PAD.kind === 'ps' ? 'Manette PlayStation' : 'Manette', x + 362, y - 8, 11, PAD.on ? '#ffd54a' : '#c9c1f0', 600);
-  woodBoard(x, y, w, h, 7, rh);   // v63 (menus) : le même panneau en planches que les Paramètres
+  woodBoard(x, y, w, h, 7, rh, 'bois:commandes');   // v63 (menus) : le même panneau en planches que les Paramètres
   { const hy = y + uiHl('list:controls', fs * rh);   // v63 : le surligneur glisse d'une ligne à l'autre
     ctx.save(); rr(x, y, w, h, 7); ctx.clip();
     ctx.fillStyle = 'rgba(255,214,160,0.09)'; ctx.fillRect(x, hy + 1, w, rh - 1.5);
@@ -1423,7 +1448,7 @@ function drawBonus(act){
   navHeader(PAGE_NAME.bonus, 'Paramètres', act);
   txt('Une catégorie cachée… bien trouvé !', W / 2, 74, 12.5, '#f0e2ff', 500);
   const fx = 128, fy = 88, fw = 384, fh = 214;
-  woodBoard(fx, fy, fw, fh, 8);   // v63 (menus) : le dossier secret est un panneau en bois, comme les Paramètres
+  woodBoard(fx, fy, fw, fh, 8, 0, 'bois:bonus');   // v63 (menus) : le dossier secret est un panneau en bois, comme les Paramètres
   BONUS_CH.forEach((i, j) => {
     const cx = W / 2 + (j - (BONUS_CH.length - 1) / 2) * 180, cy = 146, s = j === menu.sel.bonus, c = CHAPTERS[i], open = isUnlocked(i);
     let ax = cx;
@@ -1563,6 +1588,22 @@ function panelContent(b){
 }
 function panelSkin(b, accent){
   const {x, y, w, h, kind} = b;
+  // le décor du panneau est mis en cache ; seuls les reflets de la ficelle dorée (bois) changent sa clé
+  const glint = kind === 'bois' && frame % 50 < 14 ? frame % 50 : -1;
+  cachedSkin('panneau', `${kind}|${w}|${h}|${accent}|${glint}`, x, y, w, h, 14, () => panelSkinDraw(b, accent));
+  if(kind === 'pierre'){   // les braises scintillent : dessinées à chaque image, par-dessus
+    const ga = ctx.globalAlpha;
+    for(let k = 0; k < 18; k++){
+      const ex = x + 8 + hash(k * 11 + 1) * (w - 16), ey = y + h - 4 - hash(k * 5 + 2) * 9, fl = REDUCED ? 1 : 0.55 + 0.45 * Math.sin(frame * (0.05 + hash(k) * 0.08) + k * 1.7);
+      ctx.globalAlpha = ga * fl;
+      ctx.fillStyle = k % 3 === 0 ? PAL.jaune : k % 3 === 1 ? '#ff8a3c' : PAL.tomate;
+      ctx.fillRect(ex, ey, 2 + hash(k * 3) * 2.5, 2 + hash(k * 3) * 2.5);
+    }
+    ctx.globalAlpha = ga;
+  }
+}
+function panelSkinDraw(b, accent){
+  const {x, y, w, h, kind} = b;
   if(kind === 'carnet'){
     hardShadow(x, y, w, h, 6, 5);
     rr(x, y, w, h, 6); ctx.fillStyle = '#272035'; ctx.fill();
@@ -1580,14 +1621,7 @@ function panelSkin(b, accent){
     rr(x, y, w, h, 7); ctx.fillStyle = '#34303b'; ctx.fill();
     ctx.save(); ctx.clip();
     ctx.fillStyle = '#3c3744'; ctx.fillRect(x, y, w, 10);   // l'arête du haut, plus claire
-    ctx.fillStyle = '#4a1a12'; ctx.fillRect(x, y + h - 14, w, 14);   // les braises au pied de la dalle
-    for(let k = 0; k < 18; k++){
-      const ex = x + 8 + hash(k * 11 + 1) * (w - 16), ey = y + h - 4 - hash(k * 5 + 2) * 9, fl = REDUCED ? 1 : 0.55 + 0.45 * Math.sin(frame * (0.05 + hash(k) * 0.08) + k * 1.7);
-      ctx.globalAlpha = clamp(stateT / 10, 0, 1) * fl;
-      ctx.fillStyle = k % 3 === 0 ? PAL.jaune : k % 3 === 1 ? '#ff8a3c' : PAL.tomate;
-      ctx.fillRect(ex, ey, 2 + hash(k * 3) * 2.5, 2 + hash(k * 3) * 2.5);
-    }
-    ctx.globalAlpha = clamp(stateT / 10, 0, 1);
+    ctx.fillStyle = '#4a1a12'; ctx.fillRect(x, y + h - 14, w, 14);   // le lit de braises au pied de la dalle (les braises : panelSkin)
     // deux fissures (dessinées une fois pour toutes : mêmes points à chaque image)
     ctx.lineCap = 'round'; ctx.lineJoin = 'round';
     for(const c of CRACKS) for(const [dx, dy, col, lw] of [[0, 0, '#1a171f', c.lw], [1.2, 1, 'rgba(255,255,255,0.07)', 1]]){
