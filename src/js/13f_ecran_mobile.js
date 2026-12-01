@@ -33,7 +33,7 @@ function showMobileScreen(){
       try{ const t = document.createElement('textarea'); t.value = SITE_URL; t.setAttribute('readonly', ''); t.style.position = 'fixed'; t.style.opacity = '0';
         document.body.appendChild(t); t.select(); ok = document.execCommand('copy'); t.remove(); }catch(e){}
     }
-    btn.textContent = ok ? 'Lien copié ✓' : 'Copie impossible : recopie l\'adresse';
+    btn.textContent = ok ? 'Lien copié' : 'Copie impossible : recopie l\'adresse';
     btn.classList.toggle('done', ok);
   });
   if(!cv || !cv.getContext) return;

@@ -1218,9 +1218,9 @@ function drawPet(){
   txt('Retour', bxx + 8 + bkw + 9, 30.5, 12.5, '#ffffff', 600, 'left');
   // your coins (to buy food) : une pastille à part, à gauche du bouton Retour (v54 : elle le recouvrait)
   ctx.font = `700 13px ${FU}`;
-  const coinTxt = '🪙 ' + save.bank, cpw = Math.max(64, ctx.measureText(coinTxt).width + 26), cpx = bxx - 8 - cpw;
+  const coinTxt = '{i:coin} ' + save.bank, cpw = Math.max(64, txtIcW(coinTxt, 13, 700) + 26), cpx = bxx - 8 - cpw;   // v64 : la pièce du jeu, pas un emoji
   rr(cpx, 12, cpw, 28, 14); ctx.fillStyle = 'rgba(90,42,16,0.85)'; ctx.fill();
-  txt(coinTxt, cpx + cpw / 2, 30.5, 13, '#ffe58a', 700);
+  txtIc(coinTxt, cpx + cpw / 2, 30.5, 13, '#ffe58a', 700);
   // the food tray
   for(let i = 0; i < FOODS.length; i++){
     const x = trayX(i), sel = i === pet.sel;
@@ -1236,7 +1236,7 @@ function drawPet(){
       // a little padlock and the price
       ctx.fillStyle = '#5a2a10'; rr(x + TRAY.w / 2 - 7, TRAY.y + 20 + lift, 14, 11, 2); ctx.fill();
       ctx.strokeStyle = '#5a2a10'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x + TRAY.w / 2, TRAY.y + 20 + lift, 4.5, Math.PI, 0); ctx.stroke();
-      txt(FOODS[i].price + ' 🪙', x + TRAY.w / 2, TRAY.y + 48 + lift, 10.5, '#b07a00', 700);
+      txtIc(FOODS[i].price + ' {i:coin}', x + TRAY.w / 2, TRAY.y + 48 + lift, 10.5, '#b07a00', 700);
     } else {
       ctx.font = `600 10.5px ${FU}`;
       const nw = ctx.measureText(FOODS[i].name).width, fs = nw > TRAY.w - 8 ? 10.5 * (TRAY.w - 8) / nw : 10.5;

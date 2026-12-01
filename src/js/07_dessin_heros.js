@@ -83,6 +83,50 @@ function coinIcon(x, y, r, spin=1){
   ctx.fillStyle = '#ffe680'; ctx.beginPath(); ctx.ellipse(x, y, w * 0.58, r * 0.62, 0, 0, TAU); ctx.fill();
 }
 
+// ---------------------------------------------------------------- v64 : texte + icônes dessinées (plus d'emojis)
+// Les emojis changent de dessin selon l'ordinateur : on écrit des jetons dans le texte et on dessine les icônes du jeu.
+// Jetons : {i:coin} pièce, {i:gem} gemme, {i:lock} cadenas, {i:star} étoile dorée, {i:star0} étoile vide,
+// {i:spark} petite étincelle de la couleur du texte.
+const IC_SPLIT = /\{i:(\w+)\}/;
+const IC_W = {coin:0.92, gem:0.86, lock:0.74, star:0.98, star0:0.98, spark:0.8};   // largeur de chaque icône, en part de la taille du texte
+const icParts = text => String(text).split(IC_SPLIT);   // rangs pairs = texte, impairs = nom d'icône
+const icPlain = text => icParts(text).filter((p, i) => !(i % 2)).join('').trim();   // le texte seul (pour les tests et l'accessibilité)
+function drawIc(name, cx, cy, size, color){
+  if(name === 'coin') coinIcon(cx, cy, size * 0.4);
+  else if(name === 'gem') gemIcon(cx, cy - size * 0.05, size * 0.42, POWER_COLORS.gem);
+  else if(name === 'lock') padlock(cx, cy + size * 0.02, size * 0.031, color);
+  else if(name === 'star' || name === 'star0'){
+    const r = size * 0.5, rot = -Math.PI / 2;
+    if(name === 'star'){ ctx.fillStyle = '#b4841f'; star(cx, cy + 1, r, rot); ctx.fillStyle = '#ffd54a'; star(cx, cy, r, rot); }
+    else { ctx.fillStyle = 'rgba(255,255,255,0.3)'; star(cx, cy, r, rot); }
+  }
+  else if(name === 'spark'){ ctx.fillStyle = color; star(cx, cy, size * 0.36, -Math.PI / 2); }
+}
+// largeur totale d'un texte à jetons (police réglée comme txt)
+function txtIcW(text, size, weight=600, fam=FU){
+  ctx.font = `${weight} ${size}px ${fam}`;
+  let w = 0;
+  icParts(text).forEach((p, i) => { w += i % 2 ? size * (IC_W[p] || 1) : ctx.measureText(p).width; });
+  return w;
+}
+// comme txt (et outlined si stroke est donné), mais avec les icônes à leur place ; renvoie la largeur
+function txtIc(text, x, y, size, color, weight=600, align='center', fam=FU, stroke=null, lw=3){
+  const parts = icParts(text);
+  if(parts.length === 1){
+    if(stroke) outlined(text, x, y, size, color, stroke, lw, fam, weight, align); else txt(text, x, y, size, color, weight, align, fam);
+    return ctx.measureText(text).width;
+  }
+  const w = txtIcW(text, size, weight, fam);
+  let cx = align === 'center' ? x - w / 2 : align === 'right' ? x - w : x;
+  parts.forEach((p, i) => {
+    if(i % 2){ const iw = size * (IC_W[p] || 1); ctx.save(); drawIc(p, cx + iw / 2, y - size * 0.34, size, color); ctx.restore(); cx += iw; return; }
+    if(!p) return;
+    if(stroke) outlined(p, cx, y, size, color, stroke, lw, fam, weight, 'left'); else txt(p, cx, y, size, color, weight, 'left', fam);
+    cx += ctx.measureText(p).width;
+  });
+  return w;
+}
+
 // =====================================================================
 //  DRAW: HERO
 // =====================================================================
@@ -719,7 +763,7 @@ function drawLegendAcc(acc, by, t, tint, wob){
   ctx.restore();
 }
 // boutique (drawLook) : derrière l'aperçu d'une couleur légendaire, des rayons dorés qui tournent lentement,
-// un halo, et l'étiquette « ✦ LÉGENDAIRE ✦ » qui brille
+// un halo, et l'étiquette « COULEUR RARE » (deux étoiles dessinées) qui brille
 const legendRays = () => legendTex('rays', 40, 40, g => {
   const gr = g.createRadialGradient(20, 20, 2, 20, 20, 20);
   gr.addColorStop(0, 'rgba(255,226,120,0.9)'); gr.addColorStop(0.45, 'rgba(255,200,80,0.35)'); gr.addColorStop(1, 'rgba(255,190,60,0)');
@@ -744,7 +788,7 @@ function legendShowcase(px, py){
   const u = (T % 150) / 50;
   if(u < 1 && !REDUCED){ ctx.globalAlpha = 0.8; ctx.translate(lx - 12 + u * (lw + 24), ly); ctx.transform(1, 0, -0.5, 1, 0, 0); ctx.drawImage(legendBand(), -6, -1, 12, lh + 2); }
   ctx.restore();
-  txt('✦ LÉGENDAIRE ✦', px, ly + 15.5, 11.5, '#5a2c00', 800);
+  txtIc('{i:spark} COULEUR RARE {i:spark}', px, ly + 15.5, 11.5, '#5a2c00', 800);   // v64 : libellé sobre, étoiles dessinées
   const s = twinkle(T, 110, 0.35, 30);
   if(s > 0.02){ ctx.save(); ctx.globalAlpha = s; ctx.fillStyle = '#ffffff'; glint(lx + lw - 6, ly + 3, 5 * s); ctx.restore(); }
 }

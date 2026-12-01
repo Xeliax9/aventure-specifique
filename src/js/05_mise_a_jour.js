@@ -1135,7 +1135,7 @@ function updatePlayer(){
       // v62 : un tir éclate une babiole lancée par la pie (un tir = une babiole, +1 pièce comme un ennemi abattu)
       if(!s.dead && !bl.dead && bl.kind === 'trinket' && overlap(s, bl)){
         s.dead = true; bl.dead = true; score += 25; addBank(1);
-        popup(bl.x + bl.w / 2, bl.y - 6, '+1 🪙', '#ffe066');
+        popup(bl.x + bl.w / 2, bl.y - 6, '+1 {i:coin}', '#ffe066');
         burst(bl.x + bl.w / 2, bl.y + bl.h / 2, 8, '#ffd54a', 2, 18, 0, 2.6, 'star');
         SFX.ting();
       }
@@ -1149,7 +1149,7 @@ function updatePlayer(){
         }
         e.alive = false; score += 25; addBank(1);
         if(s.big) s.hits.add(e); else s.dead = true;
-        popup(e.x + e.w / 2, e.y - 6, '+1 🪙', '#ffe066');
+        popup(e.x + e.w / 2, e.y - 6, '+1 {i:coin}', '#ffe066');
         killFx(e); shotFx(e); SFX.stomp();
       }
     }
@@ -1159,7 +1159,7 @@ function updatePlayer(){
         burst(s.x, s.y, 6, '#ffd54a', 2, 15, 0.05, 2.5, 'star');
         if(t.hp <= 0){
           t.alive = false; score += 50; addBank(3);
-          popup(t.x + 12, t.y, '+3 🪙', '#ffd54a');
+          popup(t.x + 12, t.y, '+3 {i:coin}', '#ffd54a');
           burst(t.x + 12, t.y + 12, 18, '#ffb27a', 4, 35, 0.15, 3);
           burst(t.x + 12, t.y + 12, 10, '#ffffff', 2, 30, -0.02, 5, 'puff');
           addShake(5); SFX.stomp();
@@ -1264,7 +1264,7 @@ function updatePlayer(){
   // enemy bullets
   for(const b of bullets){
     if(b.kind === 'goldfall'){   // v61 : une pièce du trésor de la pie : on l'attrape (hitbox généreuse)
-      if(!b.dead && overlap(player, {x:b.x - 3, y:b.y - 3, w:b.w + 6, h:b.h + 6})){ b.dead = true; addBank(1); score += 10; SFX.coin(); popup(b.x + 6, b.y, '+1 🪙', '#ffd54a'); sparkle(b.x + 6, b.y + 6, 6, '#ffe066'); }
+      if(!b.dead && overlap(player, {x:b.x - 3, y:b.y - 3, w:b.w + 6, h:b.h + 6})){ b.dead = true; addBank(1); score += 10; SFX.coin(); popup(b.x + 6, b.y, '+1 {i:coin}', '#ffd54a'); sparkle(b.x + 6, b.y + 6, 6, '#ffe066'); }
       continue;
     }
     if(overlap(player, {x:b.x + 2, y:b.y + 2, w:b.w - 4, h:b.h - 4})){

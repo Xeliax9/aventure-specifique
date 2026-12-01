@@ -128,7 +128,7 @@ function uiLookPreview(px, py){
 }
 
 // ---------------------------------------------------------------- écran de résultats : deux étoiles qui « pop »
-// étoile 1 = chapitre fini, étoile 2 = toutes les pièces (comme « Complété ⭐⭐ » sur les cartes)
+// étoile 1 = chapitre fini, étoile 2 = toutes les pièces (comme les deux étoiles du badge « Complété » des cartes)
 function drawClearStars(b){
   if(!clearInfo || clearInfo.bonus) return;
   const all = clearInfo.coins >= clearInfo.total && clearInfo.total > 0;

@@ -133,14 +133,22 @@ function fitCardName(c){
   c.fit = true;
   if(el.scrollWidth > room + 0.5) el.style.fontSize = Math.max(10, 15 * room / el.scrollWidth - 0.2).toFixed(2) + 'px';
 }
+// v64 : petites icônes en SVG (une seule couleur : celle du texte) à la place des emojis cadenas, étoile et gemme des cartes
+const CARD_SVG = (vb, d) => `<svg viewBox="${vb}" aria-hidden="true" style="width:1.05em;height:1.05em;vertical-align:-0.17em;margin-left:0.25em">${d}</svg>`;
+const CARD_IC = {
+  lock:CARD_SVG('0 0 20 24', '<path d="M5.5 11V7.5a4.5 4.5 0 0 1 9 0V11" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><rect x="1.5" y="10" width="17" height="13" rx="3.5" fill="currentColor"/>'),
+  star:CARD_SVG('-10 -10 20 20', '<path d="M0-10L2.7-2.7L10 0L2.7 2.7L0 10L-2.7 2.7L-10 0L-2.7-2.7Z" fill="currentColor"/>'),
+  gem:CARD_SVG('-10 -10 20 20', '<path d="M-8-2.5L-4-8H4L8-2.5L0 10Z" fill="currentColor"/>')
+};
 function cardInfo(i){
   const ch = CHAPTERS[i], locked = !isUnlocked(i), best = save.bestCh[i];
   const notInDemo = demoOn() && (ch.bonus || ch.season === 2 || i > 1);
-  const badge = locked ? [notInDemo ? 'Démo 🔒' : 'Verrouillé 🔒', ''] : best != null ? (save.allCoins[i] ? ['Complété ⭐⭐', 'done all'] : ['Complété ⭐', 'done']) : isNewApp(i) ? ['Nouveau', 'new'] : ['Débloqué', ''];
+  // badge = [texte, classe, icônes] : une étoile = chapitre fini, deux = toutes les pièces aussi
+  const badge = locked ? [notInDemo ? 'Démo' : 'Verrouillé', '', CARD_IC.lock] : best != null ? (save.allCoins[i] ? ['Complété', 'done all', CARD_IC.star + CARD_IC.star] : ['Complété', 'done', CARD_IC.star]) : isNewApp(i) ? ['Nouveau', 'new', ''] : ['Débloqué', '', ''];
   const kick = ch.season === 2 ? `Saison 2 · Ch. ${ch.num}` : `Saison 1 · Ch. ${i + 1}`;
-  const stat = locked ? (notInDemo ? '🔒 Pas dans la démo' : '🔒 Finis le chapitre d\'avant')
-    : `${ch.rooms.length} salles · ${best != null ? 'record ' + fmt(best) : 'pas de record'}${save.gems[i] ? ' · 💎' : ''}`;
-  return {locked, badge, kick, stat};
+  const stat = locked ? (notInDemo ? 'Pas dans la démo' : 'Finis le chapitre d\'avant')
+    : `${ch.rooms.length} salles · ${best != null ? 'record ' + fmt(best) : 'pas de record'}`;
+  return {locked, badge, kick, stat, gem:!locked && !!save.gems[i]};
 }
 function syncDeck(){
   const show = deckLive();
@@ -174,10 +182,10 @@ function syncDeck(){
     setCss(c.shade, 'opacity', (0.42 * n).toFixed(3));
     c.el.classList.toggle('active', c.i === menuSel && a < 0.5);
     if(!c.fit) fitCardName(c);
-    const info = cardInfo(c.i), key = info.badge[0] + info.stat + info.locked;
-    if(key !== c.key){
-      c.key = key; c.badge.textContent = info.badge[0]; c.badge.className = 'badge ' + info.badge[1];
-      c.kick.textContent = info.kick; c.stat.textContent = info.stat; c.el.classList.toggle('locked', info.locked);
+    const info = cardInfo(c.i), key = info.badge[0] + info.badge[1] + info.stat + info.locked + info.gem;
+    if(key !== c.key){   // textes écrits par le jeu (pas par le joueur) : innerHTML sans risque
+      c.key = key; c.badge.innerHTML = info.badge[0] + info.badge[2]; c.badge.className = 'badge ' + info.badge[1];
+      c.kick.textContent = info.kick; c.stat.innerHTML = info.stat + (info.gem ? ' ·' + CARD_IC.gem : ''); c.el.classList.toggle('locked', info.locked);
     }
     setText(c.tag, tagline(c.i));   // v54 : la phrase change quand le pouvoir du monde est reçu
     // v54 : la carte du milieu est redessinée 1 image sur 3, ses voisines 1 sur 8, les autres presque jamais
@@ -186,7 +194,7 @@ function syncDeck(){
   deckAnims();   // v63 : JOUER rebondit au changement de carte, le badge secoue la tête sur un refus (13e)
   const locked = !isUnlocked(menuSel);
   deck.play.classList.toggle('locked', locked);
-  setText(deck.play, locked ? (cardInfo(menuSel).badge[0] === 'Démo 🔒' ? 'DÉMO 🔒' : 'VERROUILLÉ 🔒') : 'JOUER');
+  setText(deck.play, locked ? (cardInfo(menuSel).badge[0] === 'Démo' ? 'DÉMO' : 'VERROUILLÉ') : 'JOUER');
 }
 window.addEventListener('resize', () => { deck.placed = false; });
 

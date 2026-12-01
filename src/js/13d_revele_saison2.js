@@ -116,9 +116,9 @@ function rvCard(i, flash){
   ctx.save(); ctx.beginPath(); ctx.rect(0, 0, 136, 108); ctx.clip(); ctx.translate(0, -14); ctx.scale(1.36, 1.36); appArt(i); ctx.restore();
   // la pastille en haut à droite
   ctx.font = `700 9.5px ${FU}`;
-  const bt = open ? 'Nouveau' : 'Bientôt 🔒', bw = ctx.measureText(bt).width + 14;
+  const bt = open ? 'Nouveau' : 'Bientôt {i:lock}', bw = txtIcW(bt, 9.5, 700) + 14;   // v64 : cadenas dessiné
   rr(136 - 8 - bw, 8, bw, 18, 9); ctx.fillStyle = open ? '#3a9bff' : 'rgba(14,9,34,0.78)'; ctx.fill();
-  txt(bt, 136 - 8 - bw / 2, 21, 9.5, '#ffffff', 700);
+  txtIc(bt, 136 - 8 - bw / 2, 21, 9.5, '#ffffff', 700);
   txt(`SAISON 2 · CH. ${ch.num}`, 10, 124, 8.5, acc, 700, 'left');
   ctx.font = `400 15px ${FD}`; ctx.textAlign = 'left'; ctx.fillStyle = '#ffffff';
   const nw = ctx.measureText(ch.name).width;

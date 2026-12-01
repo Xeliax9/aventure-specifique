@@ -215,7 +215,7 @@ function drawToast(){
   const el = toast.max - toast.t;
   const inP = clamp(el / 14, 0, 1), outA = clamp(toast.t / 12, 0, 1);
   ctx.font = `600 13px ${FU}`;
-  const tw = ctx.measureText(toast.text).width + 36;
+  const tw = txtIcW(toast.text, 13, 600) + 36;   // v64 : un toast peut porter une icône dessinée ({i:coin}…)
   // messages drop in under the HUD (or under the boss bar) so they never cover XELIAX
   const baseY = state === 'play' && boss && boss.alive && !boss.fleeing ? 94 : 52;
   const y = baseY - 22 * (1 - easeOutCubic(inP));
@@ -225,7 +225,7 @@ function drawToast(){
   ctx.strokeStyle = 'rgba(255,255,255,0.16)'; ctx.lineWidth = 1; ctx.stroke();
   ctx.fillStyle = CH_ACCENT[chIndex];
   ctx.beginPath(); ctx.arc(W / 2 - tw / 2 + 13, y - 3, 3.5, 0, TAU); ctx.fill();
-  txt(toast.text, W / 2 + 7, y + 1.5, 13, '#ffffff', 600);
+  txtIc(toast.text, W / 2 + 7, y + 1.5, 13, '#ffffff', 600);
   ctx.restore();
 }
 
@@ -412,7 +412,7 @@ function settingsRows(){
   if(bonusVisible()) rows.push({kind:'link', id:'bonus', label:'Bonus secret', icon:'secret', tile:'#c9930e', to:'bonus',
     value:(n => `${n} défi${n > 1 ? 's' : ''}`)(BONUS_CH.filter(isUnlocked).length), badge:!save.bonusFolderSeen});
   // démo : seuls Son, Jeu et Commandes s'ouvrent ; le reste dit « Pas disponible dans la démo »
-  if(demoOn()) for(const r of rows) if(!['son', 'jeu', 'controls', 'admin'].includes(r.id)){ r.demoOff = true; r.value = 'Démo 🔒'; r.badge = false; }
+  if(demoOn()) for(const r of rows) if(!['son', 'jeu', 'controls', 'admin'].includes(r.id)){ r.demoOff = true; r.value = 'Démo {i:lock}'; r.badge = false; }
   return rows;
 }
 function sonRows(){
@@ -477,7 +477,7 @@ function resetProgress(){
   showToast('Progression effacée : on repart de zéro !', 130);
   SFX.crumble(); addShake(6);
 }
-const skinHint = s => s.price ? `${s.price} pièces : clique pour l'acheter (tu en as ${save.bank})` : s.gems ? (gemCount() >= s.gems ? `${s.gems} gemmes 💎 : clique pour la débloquer (tu en as ${gemCount()})` : `Trouve ${s.gems} gemmes 💎 pour la débloquer (tu en as ${gemCount()})`) : bonusVisible() ? 'Ficelle dorée (bonus « Les Étoiles ») : Or et Cristal' : 'Finis la saison 2 : un défi secret la débloque…';
+const skinHint = s => s.price ? `${s.price} pièces : clique pour l'acheter (tu en as ${save.bank})` : s.gems ? (gemCount() >= s.gems ? `${s.gems} gemmes : clique pour la débloquer (tu en as ${gemCount()})` : `Trouve ${s.gems} gemmes pour la débloquer (tu en as ${gemCount()})`) : bonusVisible() ? 'Ficelle dorée (bonus « Les Étoiles ») : Or et Cristal' : 'Finis la saison 2 : un défi secret la débloque…';
 function buySkin(s){
   if(s.gems && !skinOpen(s) && gemCount() >= s.gems){   // v62 : assez de gemmes = on la débloque d'un clic (gemmes gardées)
     save.owned = save.owned || {}; save.owned[s.id] = true; persist();
@@ -781,12 +781,12 @@ function drawMenuToast(){
   if(toast.t <= 0) return;
   const el = toast.max - toast.t, inP = easeOutBack(clamp(el / 16, 0, 1)), outA = clamp(toast.t / 12, 0, 1);
   ctx.font = `600 13px ${FU}`;
-  const tw = Math.min(W - 40, ctx.measureText(toast.text).width + 62), x = W / 2 - tw / 2, y = -36 + 44 * inP;
+  const tw = Math.min(W - 40, txtIcW(toast.text, 13, 600) + 62), x = W / 2 - tw / 2, y = -36 + 44 * inP;
   ctx.save(); ctx.globalAlpha = outA;
   ctx.fillStyle = 'rgba(0,0,0,0.3)'; rr(x, y + 3, tw, 32, 16); ctx.fill();
   rr(x, y, tw, 32, 16); ctx.fillStyle = 'rgba(14,9,34,0.96)'; ctx.fill(); ctx.strokeStyle = 'rgba(255,255,255,0.2)'; ctx.lineWidth = 1; ctx.stroke();
   tileIcon('hero', x + 7, y + 5, 22, skinOf().light);
-  txt(toast.text, x + 37, y + 20.5, 13, '#ffffff', 600, 'left');
+  txtIc(toast.text, x + 37, y + 20.5, 13, '#ffffff', 600, 'left');
   ctx.restore();
 }
 
@@ -1143,7 +1143,7 @@ function drawRow(r, x, y, w, h){
   if(r.kind === 'link'){
     chevronRight(x + w - 16, cy);
     let vx = x + w - 30;
-    if(r.value){ txt(r.value, vx, cy + 4.5, 12.5, '#a8a0d8', 500, 'right'); ctx.font = `500 12.5px ${FU}`; vx -= ctx.measureText(r.value).width + 10; }
+    if(r.value){ vx -= txtIc(r.value, vx, cy + 4.5, 12.5, '#a8a0d8', 500, 'right') + 10; }   // v64 : « Démo » + cadenas dessiné
     if(r.badge){
       ctx.font = `700 10px ${FU}`; const bw = ctx.measureText('Nouveau').width + 14;
       rr(vx - bw, cy - 8, bw, 16, 8); ctx.fillStyle = '#ff3b30'; ctx.fill();
@@ -1230,14 +1230,14 @@ function drawLook(act){
     for(const [ex, ey, r] of [[-5, -4, 4.4], [5, -1, 3.6]]){ ctx.fillStyle = open ? '#ffffff' : '#9a96aa'; ctx.beginPath(); ctx.arc(sx + ex, sy + ey, r, 0, TAU); ctx.fill(); ctx.fillStyle = '#14033f'; ctx.beginPath(); ctx.arc(sx + ex + 1.2, sy + ey + 0.8, r * 0.45, 0, TAU); ctx.fill(); }
     if(!open){ ctx.fillStyle = 'rgba(14,9,34,0.4)'; ctx.beginPath(); ctx.arc(sx, sy, 17.5, 0, TAU); ctx.fill(); padlock(sx + uiShakeX('skin' + j), sy, 0.75); }
     if(s.legend) legendSwatch(sx, sy, j);
-    txt(open || !(s.price || s.gems) ? s.name : s.price ? s.price + ' 🪙' : s.gems + ' 💎', sx, sy + 32, 10.5, open ? '#efe8ff' : s.price ? '#ffd54a' : s.gems ? '#9df0ff' : '#9d95c8', 600);
+    txtIc(open || !(s.price || s.gems) ? s.name : s.price ? s.price + ' {i:coin}' : s.gems + ' {i:gem}', sx, sy + 32, 10.5, open ? '#efe8ff' : s.price ? '#ffd54a' : s.gems ? '#9df0ff' : '#9d95c8', 600);
     ctx.restore();
     if(act) hit(sx - 26, sy - 24, 52, 60, {id:'skin' + j, click:() => lookClick(j), hover:() => { menu.sel.look = j; }});
   });
   if(foc.desc) txt(foc.desc, 438, 280, 11, '#ffb3e6', 600);
   txt(foc.name, 438, 296, 17, '#ffffff', 700);
   txt(focOpen ? (foc.id === cur.id ? 'La couleur de XELIAX en ce moment' : 'Clique dessus pour la choisir') : skinHint(foc), 438, 314, 11, focOpen ? '#c9c1f0' : '#ffd54a', 500);
-  txt(`🪙 ${nb(Math.round(UIA.bank === null ? save.bank : UIA.bank), 'pièce')}   ·   💎 ${nb(Math.round(UIA.gems === null ? gemCount() : UIA.gems), 'gemme')}`, 438, 74, 12, '#ffe58a', 700);   // v63 : les compteurs défilent
+  txtIc(`{i:coin} ${nb(Math.round(UIA.bank === null ? save.bank : UIA.bank), 'pièce')}      {i:gem} ${nb(Math.round(UIA.gems === null ? gemCount() : UIA.gems), 'gemme')}`, 438, 74, 12, '#ffe58a', 700);   // v63 : les compteurs défilent
   promptLine([{key:'◀'}, {key:'▶'}, {text:'changer de couleur'}, {gap:10}, {key:'Échap'}, {text:'retour'}], 338, '#e0d4ff');
 }
 // page Commandes : chaque action a une touche lettre qu'on peut changer (+ des touches fixes)
@@ -1593,7 +1593,7 @@ function drawChapterClear(){
   // fin de la démo : un bouton pour donner son avis (page GitHub des retours, comme les amis l'ont fait)
   feedbackBtn = null;
   if(demoOn() && !clearInfo.bonus && !isUnlocked(chIndex + 1) && stateT >= 45){
-    const label = PAD.on ? `💬 Donne ton avis (bouton ${padName('y')})` : '💬 Donne ton avis (touche A)';
+    const label = PAD.on ? `Donne ton avis (bouton ${padName('y')})` : 'Donne ton avis (touche A)';
     ctx.font = `700 13px ${FU}`;
     const bw = ctx.measureText(label).width + 30, bh = 28, bx = W / 2 - bw / 2, by = b.y + b.h + 12;
     const hov = menu.mx >= bx && menu.mx <= bx + bw && menu.my >= by && menu.my <= by + bh;
