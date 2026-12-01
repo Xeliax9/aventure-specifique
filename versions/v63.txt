@@ -94,3 +94,12 @@ Saison 2
 Sauvegarde
 - Préparé pour la sortie du jeu complet : en version 1.0.0, la sauvegarde sera remise à zéro une seule fois (on
   garde seulement le son, la musique, les touches et les réglages de confort). En 0.9.x, rien ne change.
+
+Style plus sobre
+- Plus d'emojis dans le jeu : la boutique, les cartes de chapitres et les messages montrent les vraies icônes
+  dessinées (pièce, gemme, cadenas, étoiles).
+- Moins de points d'exclamation : ils restent pour les dangers, les victoires et les cris des personnages.
+- Écran pour téléphone refait (panneau en bois, XELIAX dans l'herbe, bouton « M'envoyer le lien »), et enfin à la
+  bonne taille sur un vrai téléphone.
+- Petite icône de XELIAX dans l'onglet, aperçu quand on partage le lien, polices incluses (le jeu garde son style
+  hors ligne).
