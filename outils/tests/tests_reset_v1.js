@@ -11,7 +11,7 @@ const fs = require('fs'), path = require('path'), os = require('os');
   const b = await chromium.launch();
   const o = []; const ok = (c, msg) => o.push((c ? 'PASS ' : 'FAIL ') + msg);
   const old = {unlocked:5, unlocked2:3, bank:777, owned:{nuit:true}, gems:[true,true], s2Done:true, nuitPaid:true,
-    settings:{vol:3, sound:false, keys:{jump:'KeyZ'}, skin:'nuit', creator:true, reduced:true}};
+    settings:{vol:3, sound:false, keys:{jump:'KeyZ'}, padKeys:{jump:5, dash:0}, skin:'nuit', creator:true, reduced:true}};
   async function open(file, store){
     const ctx = await b.newContext(); const p = await ctx.newPage();
     const errs = []; p.on('pageerror', e => errs.push(e.message));
@@ -27,10 +27,11 @@ const fs = require('fs'), path = require('path'), os = require('os');
   ok(!errs.length, 'pas d\'erreur (0.9.x) ' + errs.join(' | ')); await ctx.close();
   // 2. version 1.0.0 : remise à zéro, réglages de confort gardés
   ({ctx, p, errs} = await open(v1File, JSON.stringify(old)));
-  r = await p.evaluate(() => ({bank:save.bank, u:save.unlocked, u2:save.unlocked2, nuit:!!save.owned.nuit, s2:!!save.s2Done, gems:save.gems.some(g => g), skin:SET.skin, creator:SET.creator, vol:SET.vol, sound:SET.sound, keys:SET.keys && SET.keys.jump, reduced:SET.reduced, flag:!!save.resetV1, v:VERSION}));
+  r = await p.evaluate(() => ({bank:save.bank, u:save.unlocked, u2:save.unlocked2, nuit:!!save.owned.nuit, s2:!!save.s2Done, gems:save.gems.some(g => g), skin:SET.skin, creator:SET.creator, vol:SET.vol, sound:SET.sound, keys:SET.keys && SET.keys.jump, pad:JSON.stringify(SET.padKeys), reduced:SET.reduced, flag:!!save.resetV1, v:VERSION}));
   ok(r.v === 'v1.0.0' && r.bank === 0 && r.u === 1 && r.u2 === 1 && !r.nuit && !r.s2 && !r.gems && r.flag, 'en 1.0.0 : toute la progression est effacée (' + JSON.stringify(r) + ')');
   ok(r.skin === 'indigo' && !r.creator, 'couleur remise à Indigo, mode créateur coupé');
   ok(r.vol === 3 && r.sound === false && r.keys === 'KeyZ' && r.reduced === true, 'volume, son, touches et animations réduites gardés');
+  ok(r.pad === JSON.stringify({jump:5, shoot:2, dash:0, talk:3, pause:9}), 'boutons de la manette gardés (' + r.pad + ')');
   // 3. on joue un peu en 1.0.0, on relance : plus de remise à zéro
   await p.evaluate(() => { save.bank = 42; save.unlocked = 2; persist(); });
   await p.reload(); await p.waitForTimeout(500);

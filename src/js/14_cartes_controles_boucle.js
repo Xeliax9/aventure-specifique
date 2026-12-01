@@ -366,7 +366,7 @@ function pauseRestart(){
 function openPauseKeys(){
   if(finaleT > 0) return;   // v63 : pause réduite pendant la scène de fin
   menu.pauseKeys = true; menu.splash = null; menu.page = 'controls'; menu.from = null; menu.t = 1;
-  menu.sel.controls = 0; menu.bindWait = null; menu.drag = null; menu.down = null; menu.hits = [];
+  menu.sel.controls = 0; menu.ctrlCol = PAD.on ? 1 : 0; menu.bindWait = null; menu.padWait = null; menu.drag = null; menu.down = null; menu.hits = [];
   SFX.menu(); setState('title');
 }
 function togglePause(){
@@ -376,6 +376,8 @@ function togglePause(){
 
 window.addEventListener('keydown', e => {
   if(adminOpen) return;           // typing the admin password
+  // v63 : page Commandes, en attente d'un bouton de la manette : Échap annule, les autres touches ne font rien
+  if(state === 'title' && menu.padWait){ e.preventDefault(); if(!e.repeat && e.key === 'Escape') padBindCancel(); return; }
   if(state === 'title' && menu.bindWait){ e.preventDefault(); if(!e.repeat) bindKey(e.key); return; }   // page Commandes : on attend la nouvelle touche
   let k = e.key.toLowerCase();
   if(state === 'play' || state === 'talk') k = gameKey(k);   // touches choisies par le joueur

@@ -4,6 +4,7 @@ Jouer
 - Manette (Xbox, PlayStation, autres) : en jeu et dans tous les menus. A / Croix = sauter, X / Carré = tirer
   (garder = super tir), B / Rond = dash, Start = pause. Les touches affichées deviennent les boutons de la manette.
   Brancher une manette affiche « Manette connectée » ; la débrancher en pleine partie met le jeu en pause.
+- Les boutons de la manette se changent dans Paramètres > Commandes.
 - Plus de jeu sur téléphone ni tablette : un écran explique que le jeu se joue sur ordinateur, au clavier ou à la
   manette, avec l'adresse du site et un bouton « Copier le lien ».
 - Dash en diagonale : garder ▲ (ou ▼) en dashant fait partir XELIAX en biais. Espace seul donne toujours le dash droit.

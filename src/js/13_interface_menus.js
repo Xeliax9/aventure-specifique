@@ -315,7 +315,7 @@ const TAGLINE = ['Un cristal dans l\'herbe', 'Sous terre, un roi gluant', 'Grimp
   'Course contre le chrono', 'On marche au plafond', 'Glisse et saute sur les murs', 'Le dash, enfin', 'Rattrape la pie voleuse'];
 const menu = {
   page:'home', from:null, t:1, dir:1,
-  sel:{home:0, settings:0, son:0, jeu:0, look:0, controls:0, bonus:0, test:0}, bindWait:null,
+  sel:{home:0, settings:0, son:0, jeu:0, look:0, controls:0, bonus:0, test:0}, bindWait:null, padWait:null, padWaitT:0, ctrlCol:0,
   scroll:0, drag:null, down:null, hits:[], wheel:0, wheelT:-99, bgFlash:0, nudge:0, shakeT:0,
   introT:0, mx:470, my:200, pointerT:999, knobs:{}, fx:[],
   bubble:null, bubbleT:80, saidHi:false, fly:null, flyT:420,
@@ -350,7 +350,8 @@ function goPage(p, dir = 1){
   menu.splash = null;
   if(menu.page === p) return;
   menu.from = menu.page; menu.page = p; menu.t = REDUCED ? 1 : 0; menu.dir = dir;
-  menu.drag = null; menu.down = null; menu.hits = []; menu.credFast = false; menu.bindWait = null;
+  menu.drag = null; menu.down = null; menu.hits = []; menu.credFast = false; menu.bindWait = null; menu.padWait = null;
+  if(p === 'controls') menu.ctrlCol = PAD.on ? 1 : 0;   // v63 : à la manette, on arrive dans la colonne de ses boutons
   if(p === 'chapters'){
     refreshMainCh();
     if(!MAIN_CH.includes(menuSel)) menuSel = defaultChapter();
@@ -365,7 +366,7 @@ function goPage(p, dir = 1){
   SFX.menu();
 }
 function goBack(){
-  if(menu.pauseKeys){ menu.pauseKeys = false; menu.bindWait = null; SFX.menu(); setState('pause'); return; }   // page Commandes ouverte depuis la pause
+  if(menu.pauseKeys){ menu.pauseKeys = false; menu.bindWait = null; menu.padWait = null; SFX.menu(); setState('pause'); return; }   // page Commandes ouverte depuis la pause
   const p = menu.page === 'credits' ? menu.creditsFrom : PAGE_PARENT[menu.page];
   if(p) goPage(p, -1);
 }
@@ -675,6 +676,7 @@ function menuKey(k, rep = false){
     const n = keyRows().length + 1, s = clamp(menu.sel.controls || 0, 0, n - 1);
     if(up){ menu.sel.controls = (s - 1 + n) % n; SFX.menu(); }
     else if(down){ menu.sel.controls = (s + 1) % n; SFX.menu(); }
+    else if((left || right) && !rep){ menu.ctrlCol = menu.ctrlCol ? 0 : 1; SFX.menu(); }   // v63 : colonne Clavier / Manette
     else if(ok && !rep) controlsActivate(s);
     return;
   }
@@ -1293,22 +1295,38 @@ function drawLook(act){
 }
 // page Commandes : chaque action a une touche lettre qu'on peut changer (+ des touches fixes)
 const KEY_ROWS = [
-  // pad : les boutons de la manette (v63, 13e_manette.js) ; ◀ ▶ = stick gauche ou croix
-  {id:'left', label:'Aller à gauche', fixed:['◀'], pad:['◀']}, {id:'right', label:'Aller à droite', fixed:['▶'], pad:['▶']},
-  {id:'jump', label:'Sauter, double saut', fixed:['Espace', '▲'], pad:['@a']}, {id:'shoot', label:'Tirer (garder : super tir)', fixed:[], pad:['@x', '@lb']},
-  {id:'dash', label:'Dash (▲ ▼ : diagonale)', fixed:['Maj'], pad:['@b', '@rb']}, {id:'talk', label:'Parler', fixed:['▼'], pad:['@y']},
-  {id:'pause', label:'Pause', fixed:['Échap'], pad:['@start']},
+  {id:'left', label:'Aller à gauche', fixed:['◀']}, {id:'right', label:'Aller à droite', fixed:['▶']},
+  {id:'jump', label:'Sauter, double saut', fixed:['Espace', '▲']}, {id:'shoot', label:'Tirer (garder : super tir)', fixed:[]},
+  {id:'dash', label:'Dash (▲ ▼ : diagonale)', fixed:['Maj']}, {id:'talk', label:'Parler', fixed:['▼']},
+  {id:'pause', label:'Pause', fixed:['Échap']},
 ];
+// v63 : les boutons de la manette d'une ligne : celui choisi par le joueur (SET.padKeys), puis un bouton d'appoint
+// encore libre (LB pour tirer, RB pour le dash, Start pour la pause) ; ◀ ▶ = stick gauche ou croix, fixes
+function padRowCaps(r){
+  if(!(r.id in PAD_DEF)) return r.fixed;
+  const used = Object.values(SET.padKeys), main = padBtn(r.id);
+  return [main, ...PAD_CODE.filter(c => c !== main && PAD_SPARE[c] === r.id && !used.includes(PAD_BTN[c])).slice(0, 1)].map(c => '@' + c);
+}
 // v54 : keyRows() = seulement les actions déjà reçues (pas de dash avant de l'avoir), voir 02b_pouvoirs_vus.js
-function controlsActivate(j){
+// v63 : deux colonnes, Clavier (col 0) et Manette (col 1) ; la dernière ligne remet les touches ou les boutons de départ
+function controlsActivate(j, col){
   const rows = keyRows();
-  // v63 : les boutons de la manette ne se changent pas ; seules les touches du clavier
-  if(PAD.on && j < rows.length){ showToast('Les boutons de la manette sont fixes : les touches se changent au clavier', 150); SFX.menu(); return; }
-  if(j >= rows.length){   // dernière ligne : remettre les touches de départ
+  if(col === undefined) col = menu.ctrlCol ? 1 : 0;
+  if(menu.padWait){ padBindCancel(); return; }   // un clic pendant l'attente d'un bouton : on annule
+  menu.sel.controls = j; menu.ctrlCol = col;
+  if(j >= rows.length){
+    if(col === 1){ padKeysReset(); return; }
     SET.keys = Object.assign({}, KEY_DEF); persist(); menu.bindWait = null;
     showToast('Touches de départ remises', 90); SFX.menu(); return;
   }
-  menu.bindWait = rows[j].id; menu.sel.controls = j; SFX.menu();
+  const r = rows[j];
+  if(col === 1){
+    menu.bindWait = null;
+    if(!(r.id in PAD_DEF)){ showToast('Le stick gauche et la croix servent toujours à bouger', 110); SFX.menu(); return; }
+    if(!PAD.ids.size){ showToast('Branche une manette pour changer ses boutons', 110); SFX.hurt(); return; }
+    menu.padWait = r.id; menu.padWaitT = 0; PAD.waitB = false; SFX.menu(); return;
+  }
+  menu.bindWait = r.id; SFX.menu();
 }
 // la touche appuyée devient celle de l'action choisie (Échap annule) ; si une autre action l'avait, elles échangent
 function bindKey(key){
@@ -1325,38 +1343,66 @@ function bindKey(key){
 function drawControls(act){
   navHeader(PAGE_NAME.controls, menu.pauseKeys ? 'Pause' : 'Paramètres', act);
   const rows = keyRows(), x = 120, y = 84, w = 400, rh = 25, n = rows.length + 1, h = n * rh;
-  const fs = clamp(menu.sel.controls || 0, 0, n - 1);
-  txt('Clavier (clique pour changer)', x + 228, y - 8, 11, PAL.texte2, 600); txt(PAD.ids.size && PAD.kind === 'ps' ? 'Manette PlayStation' : 'Manette', x + 362, y - 8, 11, PAD.on ? PAL.jaune : PAL.texte2, 600);
+  const fs = clamp(menu.sel.controls || 0, 0, n - 1), col = menu.ctrlCol ? 1 : 0;
+  const cx = [x + 228, x + 362], split = x + 295;   // centres des colonnes Clavier et Manette, et leur frontière
+  const padIn = PAD.ids.size > 0, waiting = menu.bindWait || menu.padWait;
+  txt('Clavier', cx[0], y - 8, 11, col === 0 ? PAL.jaune : PAL.texte2, 600);
+  { const t = padIn && PAD.kind === 'ps' ? 'Manette PlayStation' : 'Manette';
+    ctx.font = `600 11px ${FU}`; const tw = ctx.measureText(t).width;
+    txt(t, Math.min(cx[1], x + w - tw / 2), y - 8, 11, col === 1 ? PAL.jaune : PAL.texte2, 600); }   // un titre long ne dépasse pas du panneau
   woodBoard(x, y, w, h, 7, rh, 'bois:commandes');   // v63 (menus) : le même panneau en planches que les Paramètres
   { const hy = y + uiHl('list:controls', fs * rh);   // v63 : le surligneur glisse d'une ligne à l'autre
     ctx.save(); rr(x, y, w, h, 7); ctx.clip();
     ctx.fillStyle = 'rgba(255,214,160,0.09)'; ctx.fillRect(x, hy + 1, w, rh - 1.5);
     ctx.restore();
     rowMarker(x + 8, hy + rh / 2, 0.8); }
+  // la case choisie : un cadre autour de sa première touche (jaune ; couleur mie pendant l'attente)
+  const box = (fx, fy, fw, wait) => { rr(fx - 3, fy - 13, fw + 6, 25, 7); ctx.strokeStyle = wait ? PAL.mie : PAL.jaune; ctx.lineWidth = 2; ctx.stroke(); };
+  // une rangée de touches dessinées centrée en c (la première en entier, les autres un peu effacées) ; renvoie [x, largeur] de la première
+  const capRow = (caps, c, cy, alpha) => {
+    const ws = caps.map(capW), tot = ws.reduce((a, b) => a + b, 0) + (caps.length - 1) * 5;
+    let kx = c - tot / 2; const first = [kx, ws[0]];
+    caps.forEach((k, m) => { ctx.save(); ctx.globalAlpha *= (m > 0 ? 0.7 : 1) * alpha; keycap(k, kx, cy + 4); ctx.restore(); kx += ws[m] + 5; });
+    return first;
+  };
+  const blink = Math.floor(frame / 20) % 2 ? '…' : '?';
   for(let j = 0; j < n; j++){
     const ry = y + j * rh, cy = ry + rh / 2, r = rows[j];
-    if(act) hit(x, ry, w, rh, {id:'key:' + j, click:() => controlsActivate(j), hover:() => { if(!menu.bindWait) menu.sel.controls = j; }});
+    if(act) for(const c of [0, 1]){
+      const hx = c ? split : x, hw = c ? x + w - split : split - x;
+      hit(hx, ry, hw, rh, {id:'key:' + j + ':' + c, click:() => controlsActivate(j, c), hover:() => { if(!waiting){ menu.sel.controls = j; menu.ctrlCol = c; } }});
+    }
     ctx.save(); uiSlideIn(uiIn(j, 'controls', 1.6, 12), 18);   // v63 : les lignes arrivent en cascade
-    if(!r){ txt('Remettre les touches de départ', x + 18, cy + 4.5, 13, j === fs ? PAL.jaune : PAL.mie, 600, 'left'); ctx.restore(); continue; }
+    if(!r){
+      // dernière ligne : remettre au départ les touches (colonne Clavier) ou les boutons (colonne Manette)
+      txt('Remettre au départ', x + 18, cy + 4.5, 13, j === fs ? PAL.jaune : PAL.mie, 600, 'left');
+      ['les touches', 'les boutons'].forEach((t, c) => {
+        const on = j === fs && c === col && !waiting;
+        ctx.font = `600 12px ${FU}`; const tw = ctx.measureText(t).width;
+        if(on) box(cx[c] - tw / 2 - 4, cy, tw + 8, false);
+        txt(t, cx[c], cy + 4, 12, on ? PAL.jaune : PAL.mie, 600);
+      });
+      ctx.restore(); continue;
+    }
     txt(r.label, x + 18, cy + 4.5, 13, j === fs ? PAL.jaune : PAL.creme, 600, 'left');
-    const wait = menu.bindWait === r.id;
-    const keys = [wait ? (Math.floor(frame / 20) % 2 ? '…' : '?') : keyName(r.id), ...r.fixed];
-    ctx.font = `700 11px ${FU}`;
-    const kws = keys.map(k => Math.max(19, ctx.measureText(k).width + 13)), total = kws.reduce((a, b) => a + b, 0) + (keys.length - 1) * 5;
-    let kx = x + 228 - total / 2;
-    keys.forEach((k, m) => {
-      if(m === 0 && (wait || j === fs)){ rr(kx - 3, cy - 13, kws[0] + 6, 25, 7); ctx.strokeStyle = wait ? PAL.mie : PAL.jaune; ctx.lineWidth = 2; ctx.stroke(); }
-      ctx.save(); if(m > 0) ctx.globalAlpha = 0.7; keycap(k, kx, cy + 4); ctx.restore(); kx += kws[m] + 5;
-    });
-    // les boutons de la manette, centrés dans leur colonne (le premier en entier, les autres un peu effacés)
-    const pws = r.pad.map(capW), ptot = pws.reduce((a, b) => a + b, 0) + (r.pad.length - 1) * 5;
-    let px = x + 362 - ptot / 2;
-    r.pad.forEach((k, m) => { ctx.save(); if(m > 0) ctx.globalAlpha = 0.7; keycap(k, px, cy + 4); ctx.restore(); px += pws[m] + 5; });
+    // colonne Clavier : la lettre choisie, puis les touches fixes
+    const kWait = menu.bindWait === r.id, pWait = menu.padWait === r.id;
+    const k0 = capRow([kWait ? blink : keyName(r.id), ...r.fixed], cx[0], cy, 1);
+    if(kWait || (j === fs && col === 0 && !waiting)) box(k0[0], cy, k0[1], kWait);
+    // colonne Manette : le bouton choisi (effacé sans manette branchée : on le voit, sans pouvoir le changer)
+    const fixedPad = !(r.id in PAD_DEF);
+    const p0 = capRow(pWait ? [blink] : padRowCaps(r), cx[1], cy, padIn && !fixedPad ? 1 : 0.6);
+    if(pWait) box(p0[0], cy, p0[1], true);
+    else if(j === fs && col === 1 && !waiting && !fixedPad) box(p0[0], cy, p0[1], false);
     ctx.restore();
   }
-  const foot = menu.bindWait ? 'Appuie sur la nouvelle touche… (Échap pour annuler)' : PAD.on ? `Manette : ◀ ▶ au stick gauche ou à la croix  ·  ${padName('select')} : pause (bonus : recommencer)` : 'M : couper le son  ·  le jeu se joue aussi à la manette (Xbox, PlayStation…)';
-  txt(foot, W / 2, y + h + 20, 11.5, menu.bindWait ? PAL.mie : PAL.texte2, 500);
-  promptLine(PAD.on ? [{key:'Échap'}, {text:'retour'}] : [{key:'▲'}, {key:'▼'}, {text:'choisir'}, {gap:8}, {key:'Espace'}, {text:'changer la touche'}, {gap:8}, {key:'Échap'}, {text:'retour'}], 338, PAL.texte2);
+  const foot = menu.bindWait ? 'Appuie sur la nouvelle touche… (Échap pour annuler)'
+    : menu.padWait ? `Appuie sur le nouveau bouton… ${Math.max(1, Math.ceil((360 - menu.padWaitT) / 60))} s  (garde ${padName('b')} ou Échap pour annuler)`
+    : !padIn ? 'M : couper le son  ·  Branche une manette pour changer ses boutons'
+    : PAD.on ? `Le stick et la croix font bouger ; dans les menus, ${padName('a')} valide et ${padName('b')} revient`
+    : 'M : couper le son  ·  ◀ ▶ : passer aux boutons de la manette';
+  txt(foot, W / 2, y + h + 20, 11.5, waiting ? PAL.mie : PAL.texte2, 500);
+  if(!waiting) promptLine([{key:'▲'}, {key:'▼'}, {key:'◀'}, {key:'▶'}, {text:'choisir'}, {gap:8}, {key:'Espace'}, {text:col ? 'changer le bouton' : 'changer la touche'}, {gap:8}, {key:'Échap'}, {text:'retour'}], 338, PAL.texte2);
 }
 function drawCreditItem(c, cy, act){
   if(c.k === 'logo'){
@@ -1655,7 +1701,7 @@ function drawPause(){
   // v63 : pendant la scène de fin (finaleT > 0), seulement reprendre et le son : ni recommencer ni quitter
   const fin = finaleT > 0;
   const rows = fin ? [['P', 'Reprendre', resume], mute]
-    : [['P', 'Reprendre', resume], ...again, ['T', PAD.on ? 'Voir les commandes' : 'Changer les touches', openPauseKeys],
+    : [['P', 'Reprendre', resume], ...again, ['T', PAD.on ? 'Changer les boutons' : 'Changer les touches', openPauseKeys],
        ['Q', 'Retour au menu', backToMenu], mute];
   // v63 : à la manette, la ligne choisie est surlignée (pas de lettres : on valide avec A)
   const pad = PAD.on, ps = clamp(PAD.sel, 0, rows.length - 1);
@@ -1676,7 +1722,7 @@ function drawPause(){
     ctx.save();
     if(on) rowMarker(pad && i > 0 ? b.x + 96 : b.x + 66, ry - 4, 0.85);   // à la manette, les lignes sans bouton : la flèche juste avant le texte
     if(hov) ctx.translate(3 * hk, 0);
-    const kw = pad ? (i === 0 ? keycap('@start', b.x + 78, ry) : 19) : keycap(key2, b.x + 78, ry);
+    const kw = pad ? (i === 0 ? keycap(padCap('pause'), b.x + 78, ry) : 19) : keycap(key2, b.x + 78, ry);
     txt(label, b.x + 78 + (pad ? kw : Math.max(kw, 21)) + 10, ry, 13, on ? PAL.jaune : pad ? PAL.texte2 : PAL.creme, 600, 'left');
     ctx.restore();
     pauseBtns.push({x:b.x + 66, y:ry - 15, w:b.w - 112, h:24, act});

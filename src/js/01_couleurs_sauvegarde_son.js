@@ -84,7 +84,7 @@ try{ const s = JSON.parse(localStorage.getItem(SAVE_KEY)); if(s) save = Object.a
 const isV1 = v => /^v?([1-9]d*)./.test(v || '');
 if(isV1(VERSION) && !save.resetV1){
   const old = save.settings || {}, keep = {};
-  for(const k of ['vol', 'sound', 'music', 'shake', 'reduced', 'timer', 'keys', 'autoJump', 'fps', 'cap60']) if(k in old) keep[k] = old[k];
+  for(const k of ['vol', 'sound', 'music', 'shake', 'reduced', 'timer', 'keys', 'padKeys', 'autoJump', 'fps', 'cap60']) if(k in old) keep[k] = old[k];
   save = freshSave();
   save.settings = keep;
   save.resetV1 = true;
@@ -169,6 +169,17 @@ if(DEMO) SET.creator = !!SET.demoAdmin;   // démo : seul l'admin connecté dans
 const KEY_DEF = {left:'a', right:'d', jump:'w', shoot:'j', dash:'k', talk:'e', pause:'p'};
 SET.keys = Object.assign({}, KEY_DEF, SET.keys && typeof SET.keys === 'object' ? SET.keys : {});
 const keyName = a => (SET.keys[a] || KEY_DEF[a]).toUpperCase();
+// v63 : les boutons de la manette au choix (page Commandes) : action -> numéro du bouton (disposition « standard »
+// de la Gamepad API : 0 A/Croix, 1 B/Rond, 2 X/Carré, 3 Y/Triangle, 4 LB, 5 RB, 6 LT, 7 RT, 8 Back/Share, 9 Start/Options).
+// Le stick et la croix servent toujours à bouger ; dans les menus, A valide et B revient toujours (13e_manette.js).
+const PAD_DEF = {jump:0, shoot:2, dash:1, talk:3, pause:9};
+function padKeysFix(o){
+  const r = Object.assign({}, PAD_DEF);
+  if(o && typeof o === 'object') for(const a in PAD_DEF){ const v = o[a]; if(Number.isInteger(v) && v >= 0 && v <= 9) r[a] = v; }
+  const v = Object.values(r);
+  return new Set(v).size === v.length ? r : Object.assign({}, PAD_DEF);   // deux actions sur le même bouton : on repart des boutons de départ
+}
+SET.padKeys = padKeysFix(SET.padKeys);
 // pendant une partie : la touche choisie par le joueur -> la touche d'origine que le moteur connaît ;
 // la touche d'origine d'une action déplacée ne fait plus rien
 function gameKey(k){
