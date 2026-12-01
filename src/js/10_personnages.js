@@ -254,25 +254,22 @@ function drawTalk(){
   ctx.save();
   ctx.globalAlpha = inP;
   cartouche(bx, by, bw, bh, {r:8, d:5, edge:D.accent, lw:2});   // v64 : coins 8, ombre dure
-  // portrait
-  const pcx = bx + 56, pcy = by + 60;
+  // portrait (passe 2) : un cadre carré à coins 6, aplat prune, bord plein couleur d'accent, ombre dure
+  // (plus de disque translucide ni d'anneau fin d'« avatar » d'appli)
+  const pcx = bx + 56, pcy = by + 60, pf = 40;
+  cartouche(pcx - pf, pcy - pf, pf * 2, pf * 2, {r:6, d:3, fill:PAL.prune2});
   ctx.save();
-  ctx.beginPath(); ctx.arc(pcx, pcy, 40, 0, TAU);
-  ctx.fillStyle = rgba(D.accent, 0.12); ctx.fill();
-  ctx.clip();
+  rr(pcx - pf, pcy - pf, pf * 2, pf * 2, 6); ctx.clip();
   drawNpc(n, pcx, pcy + 41, 1.8, talk.chars < full.length, 1);
   ctx.restore();
-  ctx.beginPath(); ctx.arc(pcx, pcy, 40, 0, TAU); ctx.strokeStyle = rgba(D.accent, 0.45); ctx.lineWidth = 1.2; ctx.stroke();
+  rr(pcx - pf, pcy - pf, pf * 2, pf * 2, 6); ctx.strokeStyle = D.accent; ctx.lineWidth = 2; ctx.stroke();
   // name and the recipe step this person teaches
   const tx = bx + 112;
   heading(D.name, tx, by + 29, 18, '#ffffff', 'left', false);
   ctx.font = `400 18px ${FD}`;
   const nameW = ctx.measureText(D.name).width;
   const chip = D.step == null ? `Saison 2 : ${D.title}` : `Recette, étape ${D.step + 1} sur 4 : ${D.title}`;
-  ctx.font = `600 11px ${FU}`;
-  const cw = ctx.measureText(chip).width + 18;
-  rr(tx + nameW + 12, by + 14, cw, 19, 3); ctx.fillStyle = rgba(D.accent, 0.16); ctx.fill();
-  txt(chip, tx + nameW + 21, by + 27.5, 11, D.accent, 600, 'left');
+  cartTab(chip, tx + nameW + 12, by + 12, D.accent);   // passe 2 : onglet plein (texte encre), plus de puce translucide
   // the line being said, typed out letter by letter
   ctx.font = `500 14.5px ${FU}`;
   const lines = wrapLines(full, bx + bw - 22 - tx);
@@ -280,24 +277,20 @@ function drawTalk(){
   lines.forEach((ln, i) => {
     const part = ln.slice(0, Math.max(0, shown));
     shown -= ln.length + 1;
-    if(part) txt(part, tx, by + 54 + i * 17, 14.5, '#efeaff', 500, 'left');
+    if(part) txt(part, tx, by + 54 + i * 17, 14.5, PAL.creme, 500, 'left');
   });
-  // progress, and what to press next
-  const fy = by + bh - 12;
-  for(let i = 0; i < D.lines.length; i++){
-    ctx.fillStyle = i <= talk.line ? D.accent : 'rgba(255,255,255,0.2)';
-    ctx.beginPath(); ctx.arc(tx + 3 + i * 11, fy - 4, 2.8, 0, TAU); ctx.fill();
-  }
+  // où on en est (« 2/4 », plus de points de pagination), et la touche à presser (fixe : elle ne sautille plus)
+  const fy = by + bh - 12, last = talk.line === D.lines.length - 1;
+  const keyLabel = capKey('Espace'), label = last ? 'fermer' : 'suite';
+  ctx.font = `500 12px ${FU}`;
+  const lw = ctx.measureText(label).width;
+  ctx.font = `700 11px ${FU}`;
+  const kw = capW(keyLabel);
+  const hx = bx + bw - 16 - lw - 6 - kw;
+  txt((talk.line + 1) + '/' + D.lines.length, hx - 10, fy - 0.5, 12, PAL.texte2, 600, 'right');
   if(talk.chars >= full.length){
-    const last = talk.line === D.lines.length - 1;
-    const keyLabel = capKey('Espace'), label = last ? 'fermer' : 'suite';
-    ctx.font = `500 12px ${FU}`;
-    const lw = ctx.measureText(label).width;
-    ctx.font = `700 11px ${FU}`;
-    const kw = capW(keyLabel);
-    const hx = bx + bw - 16 - lw - 6 - kw, bob = REDUCED ? 0 : Math.sin(frame * 0.15) * 1.2;
-    keycap(keyLabel, hx, fy + bob);
-    txt(label, hx + kw + 6, fy - 0.5 + bob, 12, '#bfb6f0', 500, 'left');
+    keycap(keyLabel, hx, fy);
+    txt(label, hx + kw + 6, fy - 0.5, 12, PAL.texte2, 500, 'left');
   }
   ctx.restore();
 }
@@ -356,14 +349,6 @@ function drawCine(){
     }
     ctx.restore();
   }
-  if(c.skippable && !c.skip && c.t > 20 && k > 0.9){
-    ctx.save();
-    ctx.font = `700 11px ${FU}`;
-    const keyLabel = capKey('Espace');
-    const kw = capW(keyLabel);
-    keycap(keyLabel, W - 70 - kw, H - 6);
-    txt('passer', W - 62, H - 6.5, 12, '#bfb6f0', 500, 'left');
-    ctx.restore();
-  }
+  if(c.skippable && !c.skip && c.t > 20 && k > 0.9) drawSkipHint(H - 6);   // consigne commune (12_fin_saison2.js)
 }
 

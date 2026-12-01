@@ -159,15 +159,7 @@ function drawGift(c){
       sub:'Double saut, super tir, escalade et dash : le chrono reprend quand tu bouges', subCol:CART.soft});
     ctx.restore();
   }
-  if(c.skippable && !c.skip && t > 20){
-    ctx.save();
-    ctx.font = `700 11px ${FU}`;
-    const keyLabel = 'Espace';   // à la manette, keycap montre le bouton A
-    const kw = capW(keyLabel);
-    keycap(keyLabel, W - 70 - kw, H - 6);
-    txt('passer', W - 62, H - 6.5, 12, '#bfb6f0', 500, 'left');
-    ctx.restore();
-  }
+  if(c.skippable && !c.skip && t > 20) drawSkipHint(H - 6);   // consigne commune (12_fin_saison2.js)
 }
 
 // après la cinématique, tant que le chrono attend : un petit rappel fixe (drawCine, sans cinématique)

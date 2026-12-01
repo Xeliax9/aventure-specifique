@@ -263,9 +263,9 @@ function drawEnding(){
   const a = clamp(k / 30, 0, 1);
   ctx.save(); ctx.globalAlpha = a;
   heading('Fin', W / 2, 160, 64, '#ffe58a');
-  txt('Saison 2 : La pie voleuse', W / 2, 196, 15, '#e9e2ff', 500);
-  drawFicelle(W / 2, 222, 180, -0.02, true, 9);
-  txt('Merci d\'avoir joué avec XELIAX !', W / 2, 262, 13, '#bfb6f0', 500);
+  txt('Saison 2 : La pie voleuse', W / 2, 196, 15, PAL.creme, 500);
+  drawFicelle(W / 2, 222, 180, -0.02, false, 9);   // passe 2 : sans halo, comme le carton de l'ouverture
+  txt('Merci d\'avoir joué avec XELIAX !', W / 2, 262, 13, PAL.texte2, 500);
   ctx.restore();
   if(t >= END_LEN - 20 && (Math.floor(frame / 30) % 2 === 0 || REDUCED)) promptLine([{key:'Espace'}, {text:'continuer'}], 318);
 }
@@ -273,12 +273,17 @@ function drawEndSkip(){
   if(!END.skippable || END.t < 30 || END.t >= END_SHOTS.E) return;
   drawSkipHint();
 }
-function drawSkipHint(){
+// la consigne « Espace passer » en bas à droite, commune à toutes les cinématiques (fins, ouverture, boss, Roi Gluant,
+// cadeau des pouvoirs, indice de la suite, révélation) ; y = ligne de base de la touche ; à la manette, son bouton A
+function drawSkipHint(y = H - 8){
+  ctx.save();
   const keyLabel = capKey('Espace');
   ctx.font = `700 11px ${FU}`;
   const kw = capW(keyLabel);
-  keycap(keyLabel, W - 70 - kw, H - 8);
-  txt('passer', W - 62, H - 8.5, 12, '#bfb6f0', 500, 'left');
+  if(typeof isSpeedrun === 'function' && isSpeedrun() && state === 'play') y = Math.min(y, H - 24);   // au-dessus de « R : recommencer »
+  keycap(keyLabel, W - 70 - kw, y);
+  txt('passer', W - 62, y - 0.5, 12, PAL.texte2, 500, 'left');
+  ctx.restore();
 }
 function bubbleAt(text, x, y){
   ctx.font = `600 14px ${FU}`;

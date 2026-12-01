@@ -160,15 +160,7 @@ function drawGlue(c){
       kicker:'Roi Gluant', kickerCol:GLUE_LIGHT, sub:'Pendant ce combat : un seul saut. Saute-lui sur la tête.', subCol:CART.soft});
     ctx.restore();
   }
-  if(c.skippable && !c.skip && t > 20){
-    ctx.save();
-    ctx.font = `700 11px ${FU}`;
-    const keyLabel = 'Espace';   // à la manette, keycap montre le bouton A
-    const kw = capW(keyLabel);
-    keycap(keyLabel, W - 70 - kw, H - 6);
-    txt('passer', W - 62, H - 6.5, 12, '#bfb6f0', 500, 'left');
-    ctx.restore();
-  }
+  if(c.skippable && !c.skip && t > 20) drawSkipHint(H - 6);   // consigne commune (12_fin_saison2.js)
 }
 
 // boss vaincu (finishBoss) : le double saut se décolle peu après
