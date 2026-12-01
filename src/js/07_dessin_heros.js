@@ -762,43 +762,30 @@ function drawLegendAcc(acc, by, t, tint, wob){
   ctx.globalAlpha = ga;
   ctx.restore();
 }
-// boutique (drawLook) : derrière l'aperçu d'une couleur légendaire, des rayons dorés qui tournent lentement,
-// un halo, et l'étiquette « COULEUR RARE » (deux étoiles dessinées) qui brille
-const legendRays = () => legendTex('rays', 40, 40, g => {
-  const gr = g.createRadialGradient(20, 20, 2, 20, 20, 20);
-  gr.addColorStop(0, 'rgba(255,226,120,0.9)'); gr.addColorStop(0.45, 'rgba(255,200,80,0.35)'); gr.addColorStop(1, 'rgba(255,190,60,0)');
-  g.fillStyle = gr; g.beginPath();
-  for(let i = 0; i < 14; i++){ const a = i / 14 * TAU, b = a + TAU / 14 * 0.42; g.moveTo(20, 20); g.lineTo(20 + Math.cos(a) * 20, 20 + Math.sin(a) * 20); g.lineTo(20 + Math.cos(b) * 20, 20 + Math.sin(b) * 20); g.closePath(); }
+// boutique (drawLook) : derrière l'aperçu d'une couleur légendaire, une seule couronne de rayons, en aplat, qui tourne
+// lentement ; au-dessus, l'étiquette « COULEUR RARE » (rectangle jaune, ombre dure, comme les étiquettes « Record »).
+// Passe 2 : plus de halo, plus de deuxième couche de rayons, plus de reflet ni d'étincelle sur l'étiquette.
+const legendRays = () => legendTex('rays', 250, 250, g => {
+  g.fillStyle = PAL.mie; g.beginPath();
+  for(let i = 0; i < 14; i++){ const a = i / 14 * TAU, b = a + TAU / 14 * 0.42; g.moveTo(125, 125); g.lineTo(125 + Math.cos(a) * 125, 125 + Math.sin(a) * 125); g.lineTo(125 + Math.cos(b) * 125, 125 + Math.sin(b) * 125); g.closePath(); }
   g.fill();
 });
 function legendShowcase(px, py){
   const T = shineT(), cy = py - 70;
   ctx.save();
-  ctx.globalAlpha = 0.55; ctx.drawImage(legendHalo('#ffd54a'), px - 120, cy - 105, 240, 210);
-  ctx.translate(px, cy); ctx.rotate(T * 0.004);
-  ctx.globalAlpha = 0.5; ctx.drawImage(legendRays(), -125, -125, 250, 250);
-  ctx.rotate(-T * 0.0075); ctx.globalAlpha = 0.25; ctx.drawImage(legendRays(), -95, -95, 190, 190);
+  ctx.translate(px, cy); if(!REDUCED) ctx.rotate(T * 0.003);
+  ctx.globalAlpha *= 0.25; ctx.drawImage(legendRays(), -110, -110, 220, 220);
   ctx.restore();
-  // l'étiquette dorée, avec un reflet qui la traverse
   const lx = px - 58, ly = 84, lw = 116, lh = 22;
-  ctx.save();
-  rr(lx, ly + 2, lw, lh, 11); ctx.fillStyle = 'rgba(40,20,0,0.35)'; ctx.fill();
-  rr(lx, ly, lw, lh, 11); ctx.fillStyle = '#ffcf3a'; ctx.fill(); ctx.strokeStyle = '#fff3b0'; ctx.lineWidth = 1.5; ctx.stroke();
-  ctx.clip();
-  const u = (T % 150) / 50;
-  if(u < 1 && !REDUCED){ ctx.globalAlpha = 0.8; ctx.translate(lx - 12 + u * (lw + 24), ly); ctx.transform(1, 0, -0.5, 1, 0, 0); ctx.drawImage(legendBand(), -6, -1, 12, lh + 2); }
-  ctx.restore();
-  txtIc('{i:spark} COULEUR RARE {i:spark}', px, ly + 15.5, 11.5, '#5a2c00', 800);   // v64 : libellé sobre, étoiles dessinées
-  const s = twinkle(T, 110, 0.35, 30);
-  if(s > 0.02){ ctx.save(); ctx.globalAlpha = s; ctx.fillStyle = '#ffffff'; glint(lx + lw - 6, ly + 3, 5 * s); ctx.restore(); }
+  hardShadow(lx, ly, lw, lh, 4, 3, PAL.croute);
+  rr(lx, ly, lw, lh, 4); ctx.fillStyle = PAL.jaune; ctx.fill();
+  txtIc('{i:spark} COULEUR RARE {i:spark}', px, ly + 15.5, 11.5, PAL.encre, 800);   // v64 : libellé sobre, étoiles dessinées
 }
-// dans la grille des couleurs : un anneau doré, et une étincelle qui en fait le tour
+// dans la grille des couleurs : un anneau doré, et l'éclat fixe du jeu au coin (passe 2 : plus d'étincelle qui tourne)
 function legendSwatch(sx, sy, j){
-  const T = shineT();
   ctx.save();
-  ctx.strokeStyle = '#ffd54a'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.arc(sx, sy, 18.4, 0, TAU); ctx.stroke();
-  const an = T * 0.045 + j;
-  ctx.fillStyle = '#fff6c8'; glint(sx + Math.cos(an) * 18.4, sy + Math.sin(an) * 18.4, 3.4);
+  ctx.strokeStyle = PAL.jaune; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.arc(sx, sy, 18.4, 0, TAU); ctx.stroke();
+  newSparkle(sx + 15, sy - 15, 0.6);
   ctx.restore();
 }
 

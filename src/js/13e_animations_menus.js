@@ -119,9 +119,15 @@ function uiLookPreview(px, py){
   const k = (uiNow() - UIA.buyAt) / 30;
   if(!REDUCED && k >= 0 && k < 1){
     sx *= Math.cos(easeOutCubic(k) * TAU);
-    // un anneau doré qui s'élargit derrière lui
-    ctx.save(); ctx.globalAlpha *= 1 - k; ctx.strokeStyle = '#ffd54a'; ctx.lineWidth = 3 * (1 - k) + 0.5;
-    ctx.beginPath(); ctx.ellipse(px, py - 60, 40 + 70 * easeOutCubic(k), 40 + 60 * easeOutCubic(k), 0, 0, TAU); ctx.stroke();
+    // passe 2 : plus d'anneau qui s'élargit ; six miettes qui sautent de l'estrade (même calcul que les confettis
+    // du tampon de fin de chapitre, drawClearStamp)
+    const u = k * 30;
+    ctx.save(); ctx.globalAlpha *= clamp((30 - u) / 12, 0, 1); ctx.fillStyle = PAL.mie;
+    for(let i = 0; i < 6; i++){
+      const a = -Math.PI / 2 + (hash(i * 7 + 3) - 0.5) * 2.6, sp = 2.2 + hash(i * 13 + 1) * 3.4;
+      const mx = px + (hash(i * 5) - 0.5) * 90 + Math.cos(a) * sp * u * 1.2, my = py - 4 + Math.sin(a) * sp * u * 1.1 + 0.09 * u * u;
+      ctx.save(); ctx.translate(mx, my); ctx.rotate(u * 0.15 * (hash(i) - 0.5) * 4 + i); ctx.fillRect(-2, -2, 4, 4); ctx.restore();
+    }
     ctx.restore();
   }
   ctx.translate(px + uiShakeX('preview', 3), py); ctx.scale(sx, pop); ctx.translate(-px, -py);
