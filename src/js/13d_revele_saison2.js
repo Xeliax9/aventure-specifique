@@ -113,17 +113,18 @@ function rvCard(i, flash){
   // la pastille en haut à droite
   ctx.font = `700 9.5px ${FU}`;
   const bt = open ? 'Nouveau' : 'Bientôt {i:lock}', bw = txtIcW(bt, 9.5, 700) + 14;   // v64 : cadenas dessiné
-  // v64 : étiquette jaune du jeu (plus le bleu des téléphones), coins 3
-  rr(136 - 8 - bw, 8, bw, 18, 3); ctx.fillStyle = open ? CART.sel : CART.night; ctx.fill();
-  txtIc(bt, 136 - 8 - bw / 2, 21, 9.5, open ? CART.ink : '#ffffff', 700);
-  txt(`SAISON 2 · CH. ${ch.num}`, 10, 124, 8.5, acc, 700, 'left');
+  // v64 : coins 3 ; passe 2 : les mêmes étiquettes que les cartes HTML de la page Chapitres (« Nouveau » olive, sinon prune),
+  // pour que les cartes ne changent pas de tête quand la révélation se termine
+  rr(136 - 8 - bw, 8, bw, 18, 3); ctx.fillStyle = open ? PAL.olive : PAL.prune; ctx.fill();
+  txtIc(bt, 136 - 8 - bw / 2, 21, 9.5, PAL.creme, 700);
+  txt(`Saison 2, chapitre ${ch.num}`, 10, 124, 9.5, acc, 700, 'left');   // passe 2 : casse normale, sans sur-titre espacé
   ctx.font = `400 15px ${FD}`; ctx.textAlign = 'left'; ctx.fillStyle = '#ffffff';
   const nw = ctx.measureText(ch.name).width;
   if(nw > 116) ctx.font = `400 ${Math.floor(15 * 116 / nw * 10) / 10}px ${FD}`;   // un nom trop long rapetisse un peu
   ctx.fillText(ch.name, 10, 142);
   ctx.font = `500 10px ${FU}`;
-  rvWrap(tagline(i), 116).forEach((l, k) => txt(l, 10, 157 + k * 12, 10, '#d2cbf6', 500, 'left'));
-  txt(`${ch.rooms.length} salles`, 10, 189, 9.5, CART.soft, 600, 'left');
+  rvWrap(tagline(i), 116).forEach((l, k) => txt(l, 10, 157 + k * 12, 10, PAL.texte2, 500, 'left'));
+  txt(`${ch.rooms.length} salles`, 10, 189, 9.5, PAL.texte2, 600, 'left');
   if(flash > 0){ ctx.fillStyle = `rgba(255,255,255,${flash})`; ctx.fillRect(0, 0, 136, 196); }
   ctx.restore();
   rr(1, 1, 134, 194, 7); ctx.strokeStyle = acc; ctx.lineWidth = 2; ctx.stroke();   // v64 : un bord net et fixe
@@ -184,7 +185,7 @@ function drawReveal(){
   }
   ctx.restore();
   if(R.out < 0 && t >= RV_LOCK){
-    if(t >= 200){ if(REDUCED || Math.floor(frame / 30) % 2 === 0) promptLine([{key:'Espace'}, {text:'découvrir la saison 2'}], 336, '#ffe58a'); }
+    if(t >= 200){ promptLine([{key:'Espace'}, {text:'découvrir la saison 2'}], 336, '#ffe58a'); }
     else drawSkipHint();
   }
 }

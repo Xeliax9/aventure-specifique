@@ -25,7 +25,7 @@ function buildDeck(){
     deck.cards.push({i, el:c, cv, g:cv.getContext('2d'), badge, kick, name, tag, stat, shade, painted:-99, key:'', fit:false});
   }
   deck.play = deckEl('button', 'play', st, 'JOUER'); deck.play.tabIndex = -1;
-  deck.hint = deckEl('div', 'hint', st, '◀ ▶ ou glisser : choisir · S : saison · Espace : jouer · Échap : retour');
+  deck.hint = deckEl('div', 'hint', st);   // rempli par syncDeck (deckHint) : des touches dessinées en <kbd>
   deck.back.addEventListener('click', () => { if(deckLive()){ goBack(); canvas.focus({preventScroll:true}); } });
   deck.play.addEventListener('click', () => { if(deckLive()){ playChapter(menuSel); canvas.focus({preventScroll:true}); } });
   const D = deck.deckEl;
@@ -71,9 +71,16 @@ async function sha256hex(t){
 }
 const adminEl = document.getElementById('admin'), adminInput = adminEl.querySelector('input'), adminErr = adminEl.querySelector('.err');
 let adminOpen = false;
-function openAdmin(){
+// passe 2 (lot F) : la boîte est en unités du jeu (640 × 360) et mise à l'échelle du canvas comme la page Chapitres
+// (zoom, pour un texte net) : elle garde la même taille par rapport au jeu à 1280 × 720 comme à 1920 × 1080
+function placeAdmin(){
   const r = canvas.getBoundingClientRect();
   Object.assign(adminEl.style, {left:r.left + 'px', top:r.top + 'px', width:r.width + 'px', height:r.height + 'px'});
+  adminEl.querySelector('.box').style.zoom = r.width / W;
+}
+window.addEventListener('resize', () => { if(adminOpen) placeAdmin(); });
+function openAdmin(){
+  placeAdmin();
   adminEl.classList.add('on'); adminOpen = true; adminErr.textContent = ''; adminInput.value = '';
   setTimeout(() => adminInput.focus(), 30);
 }
@@ -145,10 +152,26 @@ function cardInfo(i){
   const notInDemo = demoOn() && (ch.bonus || ch.season === 2 || i > 1);
   // badge = [texte, classe, icônes] : une étoile = chapitre fini, deux = toutes les pièces aussi
   const badge = locked ? [notInDemo ? 'Démo' : 'Verrouillé', '', CARD_IC.lock] : best != null ? (save.allCoins[i] ? ['Complété', 'done all', CARD_IC.star + CARD_IC.star] : ['Complété', 'done', CARD_IC.star]) : isNewApp(i) ? ['Nouveau', 'new', ''] : ['Débloqué', '', ''];
-  const kick = ch.season === 2 ? `Saison 2 · Ch. ${ch.num}` : `Saison 1 · Ch. ${i + 1}`;
+  const kick = ch.season === 2 ? `Saison 2, chapitre ${ch.num}` : `Saison 1, chapitre ${i + 1}`;   // passe 2 : en casse normale
   const stat = locked ? (notInDemo ? 'Pas dans la démo' : 'Finis le chapitre d\'avant')
     : `${ch.rooms.length} salles · ${best != null ? 'record ' + fmt(best) : 'pas de record'}`;
   return {locked, badge, kick, stat, gem:!locked && !!save.gems[i]};
+}
+// passe 2 (lot F) : l'aide du bas de la page Chapitres en touches dessinées (<kbd>, même rendu que keycap) séparées par
+// des espaces. Le « : » après les touches n'est lu que par les lecteurs d'écran (classe .lu) : « A : jouer ».
+// Textes écrits par le jeu (pas par le joueur) : innerHTML sans risque.
+function deckKey(label){
+  if(label[0] !== '@') return `<kbd>${label}</kbd>`;
+  const c = label.slice(1), face = PAD_FACE[c], ps = PAD.kind === 'ps';
+  if(!face) return `<kbd>${padName(c)}</kbd>`;                                   // gâchettes : une touche crème avec leur nom
+  return ps ? `<kbd class="pad ps" style="color:${face[1]}">${padName(c)}</kbd>`  // PlayStation : le nom du symbole, en couleur
+    : `<kbd class="pad" style="background:${face[0]}">${padName(c)}</kbd>`;        // Xbox : la lettre sur sa couleur
+}
+function deckHint(){
+  const item = (keys, label) => `<span class="it">${keys.map(deckKey).join('')}<span class="lu"> :</span> ${label}</span>`;
+  const s2 = s2Visible();
+  return PAD.on ? item(['◀', '▶'], 'choisir') + (s2 ? item(['@lb', '@rb'], 'saison') : '') + item(['@a'], 'jouer') + item(['@b'], 'retour')
+    : item(['◀', '▶'], 'choisir') + (s2 ? item(['S'], 'saison') : '') + item(['Espace'], 'jouer') + item(['Échap'], 'retour');
 }
 function syncDeck(){
   const show = deckLive();
@@ -159,10 +182,9 @@ function syncDeck(){
   const acc = CH_ACCENT[menuSel];
   if(deck.accent !== acc){ deck.accent = acc; deck.root.style.setProperty('--accent', acc); }
   setText(deck.season, seasonOf(menuSel) === 2 ? 'Saison 2 · La pie voleuse' : 'Saison 1 · La ficelle disparue');
-  // v63 : à la manette, les noms de ses boutons
-  const h = PAD.on ? '◀ ▶ : choisir · ' + (s2Visible() ? padName('lb') + ' / ' + padName('rb') + ' : saison · ' : '') + padName('a') + ' : jouer · ' + padName('b') + ' : retour'
-    : '◀ ▶ ou glisser : choisir · ' + (s2Visible() ? 'S : saison · ' : '') + 'Espace : jouer · Échap : retour';
-  setText(deck.hint, h);
+  // v63 : à la manette, les noms de ses boutons ; passe 2 (lot F) : des touches dessinées, comme sur les autres pages
+  const h = deckHint();
+  if(deck.hintKey !== h){ deck.hintKey = h; deck.hint.innerHTML = h; }
   deck.head.classList.toggle('dim', toast.t > 0);
   let paints = 0;   // v54 : au plus 3 cartes redessinées par image (sinon à-coup quand la page s'ouvre)
   for(const c of deck.cards){
@@ -201,8 +223,8 @@ window.addEventListener('resize', () => { deck.placed = false; });
 // numéro de version, discret, en bas à gauche des menus
 function drawVersion(){
   if(!VERSION) return;
-  ctx.save(); ctx.globalAlpha = 0.55;
-  txt(VERSION + (DEMO ? (SET.creator ? ' · démo (admin : tout ouvert)' : ' · démo') : ''), 8, H - 8, 10, '#e0d4ff', 600, 'left');
+  ctx.save();   // passe 2 : texte désactivé (PAL.texte3) plein, au lieu d'un lilas à 55 %
+  txt(VERSION + (DEMO ? (SET.creator ? ' · démo (admin : tout ouvert)' : ' · démo') : ''), 8, H - 8, 10, PAL.texte3, 600, 'left');
   ctx.restore();
 }
 // v63 (vitesse) : une couche dessinée dans un canvas hors écran de la taille du canvas du jeu, refaite seulement quand
@@ -501,7 +523,7 @@ function loop(ts){
   lastDraw = ts;
   canvasModeSync(UI_STATES.has(state));   // v62 : menus en pleine résolution, jeu avec la qualité automatique
   render(acc / STEP);
-  if(SET.fps){ ctx.setTransform(SCALE, 0, 0, SCALE, 0, 0); rr(W - 74, H - 24, 66, 18, 9); ctx.fillStyle = 'rgba(0,0,0,0.55)'; ctx.fill(); txt(`${fpsShown} img/s`, W - 41, H - 11, 11, fpsShown >= 58 ? "#9fe8b0" : "#ffd27a", 700); }
+  if(SET.fps){ ctx.setTransform(SCALE, 0, 0, SCALE, 0, 0); cartouche(W - 74, H - 24, 66, 18, {r:4, d:2, fill:PAL.prune}); txt(`${fpsShown} img/s`, W - 41, H - 11, 11, fpsShown >= 58 ? PAL.oliveClair : PAL.mie, 700); }   // passe 2 : cartouche plein
   requestAnimationFrame(loop);
 }
 
