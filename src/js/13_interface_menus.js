@@ -108,7 +108,7 @@ function drawHUD(){
   const filling = !!cine && heartFill !== null, shown = filling ? Math.min(heartFill, lives) : lives;
   if(filling && cine.kind === 'ready'){
     const g = 0.35 + Math.sin(frame * 0.2) * 0.15;
-    ctx.save(); ctx.shadowColor = '#ff4d6d'; ctx.shadowBlur = 14 * g; rr(8, top, heartsW, hh, hh / 2); ctx.strokeStyle = `rgba(255,120,150,${g})`; ctx.lineWidth = 2; ctx.stroke(); ctx.restore();
+    ctx.save(); rr(8, top, heartsW, hh, hh / 2); ctx.strokeStyle = `rgba(255,120,150,${g})`; ctx.lineWidth = 2; ctx.stroke(); ctx.restore();   // sans halo
   }
   pill(8, top, heartsW, hh);
   for(let i = 0; i < slots; i++){
@@ -235,46 +235,7 @@ function drawFlyers(){
   }
 }
 
-function drawBanner(){
-  if(state !== 'play' || bannerT <= 0) return;
-  const max = rIndex === 0 ? 240 : 150, t = max - bannerT;
-  if(rIndex === 0){
-    const a = Math.min(clamp(t / 20, 0, 1), clamp(bannerT / 24, 0, 1));
-    ctx.save();
-    ctx.globalAlpha = a;
-    const band = ctx.createLinearGradient(0, 0, W, 0);
-    band.addColorStop(0, 'rgba(10,6,26,0)'); band.addColorStop(0.18, 'rgba(10,6,26,0.62)'); band.addColorStop(0.82, 'rgba(10,6,26,0.62)'); band.addColorStop(1, 'rgba(10,6,26,0)');
-    ctx.fillStyle = band; ctx.fillRect(0, 84, W, 144);
-    txt(chName(chIndex), W / 2, 110, 13, CH_ACCENT[chIndex], 600);
-    // the chapter name rises into place letter by letter
-    const name = chapter.name;
-    ctx.font = `400 38px ${FD}`;
-    const ws = [...name].map(ch => ctx.measureText(ch).width);
-    let x = W / 2 - ws.reduce((p, c) => p + c, 0) / 2;
-    [...name].forEach((ch, i) => {
-      const k = easeOutCubic(clamp((t - 6 - i * 1.5) / 18, 0, 1));
-      ctx.save(); ctx.globalAlpha = a * k;
-      heading(ch, x + ws[i] / 2, 152 + (1 - k) * 12, 38, '#ffffff');
-      ctx.restore();
-      x += ws[i];
-    });
-    txt(room.name, W / 2, 176, 13, '#ddd6ff', 500);
-    const k2 = clamp((t - 30) / 20, 0, 1);
-    ctx.globalAlpha = a * k2;
-    txt(STORY[chIndex] || '', W / 2, 203, 13.5, '#f3ead6', 500);
-    if(chIndex === 0 && !timerRunning){ ctx.globalAlpha = a * k2 * 0.85; txt('Le chrono démarre à ton premier mouvement', W / 2, 221, 11.5, '#bfb6f0', 500); }
-    ctx.restore();
-  } else {
-    const inP = easeOutCubic(clamp(t / 18, 0, 1)), outP = easeInCubic(clamp(1 - bannerT / 18, 0, 1));
-    const bx = lerp(-290, 16, inP) - outP * 310, by = 78;
-    ctx.save();
-    rr(bx, by, 268, 46, 14); ctx.fillStyle = 'rgba(14,8,34,0.74)'; ctx.fill();
-    ctx.strokeStyle = rgba(CH_ACCENT[chIndex], 0.7); ctx.lineWidth = 1.2; ctx.stroke();
-    txt(room.label || `Salle ${roomTag()}`, bx + 16, by + 18, 11.5, CH_ACCENT[chIndex], 600, 'left');
-    heading(room.name, bx + 16, by + 38, 17, '#ffffff', 'left');
-    ctx.restore();
-  }
-}
+// drawBanner : voir 13g_bandeaux_jeu.js (titres de chapitre et de salle)
 
 function drawToast(){
   if(toast.t <= 0 || state !== 'play' || finCardK(finaleT) > 0) return;   // v63 : rien par-dessus le carton « À suivre… »
@@ -287,8 +248,7 @@ function drawToast(){
   const y = baseY - 22 * (1 - easeOutCubic(inP));
   ctx.save();
   ctx.globalAlpha = outA * Math.min(1, inP * 2);
-  rr(W / 2 - tw / 2, y - 16, tw, 26, 13); ctx.fillStyle = 'rgba(14,9,34,0.86)'; ctx.fill();
-  ctx.strokeStyle = 'rgba(255,255,255,0.16)'; ctx.lineWidth = 1; ctx.stroke();
+  cartouche(W / 2 - tw / 2, y - 16, tw, 26, {d:3});   // même cartouche que les bandeaux (13g)
   ctx.fillStyle = CH_ACCENT[chIndex];
   ctx.beginPath(); ctx.arc(W / 2 - tw / 2 + 13, y - 3, 3.5, 0, TAU); ctx.fill();
   txtIc(toast.text, W / 2 + 7, y + 1.5, 13, '#ffffff', 600);
