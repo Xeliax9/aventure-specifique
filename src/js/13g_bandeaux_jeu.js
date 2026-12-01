@@ -4,8 +4,10 @@
 //  un seul accent (l'onglet qui porte le petit titre). Plus de bandes en dégradé ni de halos.
 //  Chargé après 13_interface_menus.js : son drawBanner remplace l'ancien (qui peut être supprimé).
 // =====================================================================
-const CART = {night:'#20154a', shadow:'#0b0620', ink:'#1d1442', cream:'#f3ead6', soft:'#cfc6ef',
-  crumb:'#e9b04f', crust:'#a86a1f', sel:'#ffd54a', boss:'#ff8aa0'};
+// v64 (passe 2, A7) : une seule palette, celle des menus (PAL, 13_interface_menus.js, chargé avant) ; seul `ink` reste
+// à part : le texte des bulles blanches
+const CART = {night:PAL.prune, shadow:PAL.ombre, ink:'#1d1442', cream:PAL.creme, soft:PAL.texte2,
+  crumb:PAL.mie, crust:PAL.croute, sel:PAL.jaune, boss:'#ff8aa0'};
 
 // un cartouche : l'ombre dure (décalée vers le bas à droite), puis l'aplat ; o.edge = un bord net, o.tab = onglet à gauche
 function cartouche(x, y, w, h, o = {}){

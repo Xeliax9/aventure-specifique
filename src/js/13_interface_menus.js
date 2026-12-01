@@ -27,10 +27,16 @@ function heading(text, x, y, size, color, align='center', shadow=true){
   ctx.fillStyle = color; ctx.fillText(text, x, y);
 }
 
-function pill(x, y, w, h){
-  rr(x, y, w, h, h / 2);
-  ctx.fillStyle = 'rgba(14,9,34,0.62)'; ctx.fill();
-  ctx.strokeStyle = 'rgba(255,255,255,0.13)'; ctx.lineWidth = 1; ctx.stroke();
+// v64 (passe 2, A1) : les plaquettes du HUD = le cartouche des bandeaux (13g) en petit : aplat prune opaque, coins 6,
+// ombre dure de 3 px, sans contour ni transparence (lisible sur la prairie claire comme dans la grotte).
+// o = options de cartouche en plus (bord jaune du « Prêt ? ») ; objets réutilisés : rien n'est créé à chaque image.
+const HUD_PLAQUE = {r:6, d:3, get fill(){ return PAL.prune; }};
+const HUD_PRET = {r:6, d:3, lw:2, get fill(){ return PAL.prune; }, get edge(){ return PAL.jaune; }};
+function pill(x, y, w, h, o = HUD_PLAQUE){ cartouche(x, y, w, h, o); }
+// v64 (passe 2, A2) : un petit drapeau du jeu, à la couleur du chapitre, devant le numéro de la salle (au lieu du voyant rond)
+function hudFlag(x, y, col){
+  ctx.fillStyle = PAL.creme; ctx.fillRect(x - 0.8, y - 6, 1.6, 12);
+  ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(x + 0.8, y - 6); ctx.lineTo(x + 8, y - 3.5); ctx.lineTo(x + 0.8, y - 1); ctx.closePath(); ctx.fill();
 }
 
 // v63 (menus) : palette « nuit de grenier » des menus (audit perso/audit/menus.md). XELIAX garde son indigo ; le reste vient
@@ -105,26 +111,19 @@ function drawHUD(){
   const top = 8, hh = 24;
   const slots = Math.min(8, Math.max(startLives(), lives));
   const heartsW = 14 + slots * 15 + (lives > 8 ? 24 : 0);
-  // v55 : « Prêt ? » avant un boss : seuls les cœurs déjà remplis sont pleins (heartFill), la pilule brille
+  // v55 : « Prêt ? » avant un boss : seuls les cœurs déjà remplis sont pleins (heartFill)
+  // v64 (passe 2, A6) : pendant le remplissage, la plaquette a un bord jaune fixe (plus de contour qui pulse)
   const filling = !!cine && heartFill !== null, shown = filling ? Math.min(heartFill, lives) : lives;
-  if(filling && cine.kind === 'ready'){
-    const g = 0.35 + Math.sin(frame * 0.2) * 0.15;
-    ctx.save(); rr(8, top, heartsW, hh, hh / 2); ctx.strokeStyle = `rgba(255,120,150,${g})`; ctx.lineWidth = 2; ctx.stroke(); ctx.restore();   // sans halo
-  }
-  pill(8, top, heartsW, hh);
+  pill(8, top, heartsW, hh, filling && cine.kind === 'ready' ? HUD_PRET : HUD_PLAQUE);
   for(let i = 0; i < slots; i++){
     const cx = 22 + i * 15, cy = top + 6;
     let s = 12;
     if(i === hud.gainIdx && hud.gainT > 0) s *= 1 + Math.sin(hud.gainT * Math.PI) * 0.6;
     if(lives === 1 && i === 0) s *= 1 + Math.max(0, Math.sin(frame * 0.2)) * 0.18;
     const full = i < shown;
-    if(filling && i === hud.gainIdx && hud.gainT > 0){   // le cœur qui vient de se remplir : un anneau qui s'ouvre
-      const k = 1 - hud.gainT;
-      ctx.save(); ctx.globalAlpha = hud.gainT * 0.8; ctx.strokeStyle = '#ffd0da'; ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.arc(cx, cy + 6, 6 + k * 12, 0, TAU); ctx.stroke(); ctx.restore();
-    }
-    heartIcon(cx, cy + (12 - s) / 2, s, full ? '#ff4d6d' : 'rgba(255,255,255,0.14)', full ? '#5a0d24' : 'rgba(255,255,255,0.18)');
-    if(full){ ctx.fillStyle = 'rgba(255,255,255,0.55)'; ctx.beginPath(); ctx.ellipse(cx - 2.6, cy + 2.4, 1.5, 1, -0.5, 0, TAU); ctx.fill(); }
+    // v64 (passe 2, A5, A6) : cœur vide en aplat prune bordé d'ombre, cœur plein sans reflet ; le cœur qui se remplit
+    // rebondit (gainT), sans anneau autour
+    heartIcon(cx, cy + (12 - s) / 2, s, full ? '#ff4d6d' : PAL.prune2, full ? '#5a0d24' : PAL.ombre);
     if(i === hud.lostIdx && hud.lostT > 0){
       const k = 1 - hud.lostT;
       ctx.save(); ctx.globalAlpha = hud.lostT;
@@ -133,7 +132,7 @@ function drawHUD(){
       ctx.restore();
     }
   }
-  if(lives > 8 && shown > 8) txt('x' + lives, 22 + slots * 15, top + 16.5, 12, '#ffffff', 700, 'left');
+  if(lives > 8 && shown > 8) txt('x' + lives, 22 + slots * 15, top + 16.5, 12, PAL.creme, 700, 'left');
 
   let x = 8 + heartsW + 6;
   ctx.font = `700 12.5px ${FU}`;
@@ -146,7 +145,7 @@ function drawHUD(){
   coinIcon(0, 0, 6.5, Math.cos(frame * 0.05));
   ctx.restore();
   ctx.save(); ctx.translate(x + 24, top + 16.5); ctx.scale(1 + hud.coinBump * 0.12, 1 + hud.coinBump * 0.12);
-  txt(coinText, 0, 0, 12.5, '#ffffff', 700, 'left');
+  txt(coinText, 0, 0, 12.5, PAL.creme, 700, 'left');
   ctx.restore();
   x += cw + 6;
 
@@ -170,7 +169,7 @@ function drawHUD(){
         for(const dy of [2.2, -2.2]){ ctx.beginPath(); ctx.moveTo(bx - 4, by + dy + 2); ctx.lineTo(bx, by + dy - 2); ctx.lineTo(bx + 4, by + dy + 2); ctx.strokeStyle = POWER_COLORS.doubleJump; ctx.lineWidth = 2; ctx.stroke(); }
         ctx.restore();
         glueBadge(b, bx, by);
-        if(b === 'djx' && !room.glueDJ){ ctx.strokeStyle = '#ff5d6c'; ctx.lineWidth = 2; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(bx - 6, by + 6); ctx.lineTo(bx + 6, by - 6); ctx.stroke(); }
+        if(b === 'djx' && !room.glueDJ){ ctx.strokeStyle = PAL.tomate; ctx.lineWidth = 2; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(bx - 6, by + 6); ctx.lineTo(bx + 6, by - 6); ctx.stroke(); }
       } else if(b === 'shoot'){
         ctx.beginPath(); ctx.moveTo(bx + 1, by - 6); ctx.lineTo(bx - 4, by + 1); ctx.lineTo(bx, by + 1); ctx.lineTo(bx - 1.5, by + 6); ctx.lineTo(bx + 4, by - 1); ctx.lineTo(bx, by - 1); ctx.closePath();
         ctx.fillStyle = POWER_COLORS.shoot; ctx.fill();
@@ -182,7 +181,7 @@ function drawHUD(){
         ctx.strokeStyle = POWER_COLORS.gravity; ctx.lineWidth = 2; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
         ctx.beginPath(); ctx.moveTo(bx, by + 6); ctx.lineTo(bx, by - 5); ctx.moveTo(bx - 4, by - 1); ctx.lineTo(bx, by - 6); ctx.lineTo(bx + 4, by - 1); ctx.stroke();
       } else if(b === 'key'){
-        ctx.fillStyle = '#ffd23f'; ctx.beginPath(); ctx.arc(bx - 3, by, 3.4, 0, TAU); ctx.fill(); ctx.fillRect(bx - 1, by - 1.2, 7, 2.4); ctx.fillRect(bx + 3.5, by, 1.6, 3);
+        ctx.fillStyle = PAL.jaune; ctx.beginPath(); ctx.arc(bx - 3, by, 3.4, 0, TAU); ctx.fill(); ctx.fillRect(bx - 1, by - 1.2, 7, 2.4); ctx.fillRect(bx + 3.5, by, 1.6, 3);
       } else gemIcon(bx, by, 5.5, POWER_COLORS.gem);
     });
   }
@@ -191,36 +190,37 @@ function drawHUD(){
   const timeStr = SET.timer ? fmt(elapsed) : '';
   ctx.font = `700 12px ${FU}`;
   const lw = ctx.measureText(label).width;
-  const tw = 19 + lw + 10 + timeStr.length * 6.6 + (SET.timer ? 8 : 0) + (muted ? 16 : 0);
+  const tw = 22 + lw + 10 + timeStr.length * 6.6 + (SET.timer ? 8 : 0) + (muted ? 16 : 0);
   const tx = W - 8 - tw;
   pill(tx, top, tw, hh);
-  ctx.fillStyle = CH_ACCENT[chIndex]; ctx.beginPath(); ctx.arc(tx + 12, top + hh / 2, 3.5, 0, TAU); ctx.fill();
-  txt(label, tx + 19, top + 16.5, 12, '#ffffff', 700, 'left');
-  ctx.font = `600 12.5px ${FU}`; ctx.fillStyle = timerRunning || elapsed > 0 ? '#ffffff' : 'rgba(255,255,255,0.45)';
+  hudFlag(tx + 10, top + hh / 2, CH_ACCENT[chIndex]);   // v64 (passe 2, A2) : drapeau du chapitre, plus de voyant rond
+  txt(label, tx + 22, top + 16.5, 12, PAL.creme, 700, 'left');
+  ctx.font = `600 12.5px ${FU}`; ctx.fillStyle = timerRunning || elapsed > 0 ? PAL.creme : PAL.texte3;
   if(SET.timer) monoText(timeStr, W - 16, top + 16.5, 6.6);
   if(muted){
-    const mx = tx + 19 + lw + 10, my = top + hh / 2;
-    ctx.fillStyle = 'rgba(255,255,255,0.7)';
+    const mx = tx + 22 + lw + 10, my = top + hh / 2;
+    ctx.fillStyle = PAL.texte2;
     ctx.beginPath(); ctx.moveTo(mx - 4, my - 2); ctx.lineTo(mx - 1, my - 2); ctx.lineTo(mx + 2, my - 5); ctx.lineTo(mx + 2, my + 5); ctx.lineTo(mx - 1, my + 2); ctx.lineTo(mx - 4, my + 2); ctx.closePath(); ctx.fill();
-    ctx.strokeStyle = '#ff6b8a'; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(mx - 5, my + 5); ctx.lineTo(mx + 5, my - 5); ctx.stroke();
+    ctx.strokeStyle = PAL.tomate; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(mx - 5, my + 5); ctx.lineTo(mx + 5, my - 5); ctx.stroke();
   }
 
   if(boss && boss.alive && !boss.fleeing){
-    const bw = 236, bx = W / 2 - bw / 2, by = top + hh + 8;
+    // v64 (passe 2, A3) : plaquette du HUD, nom en crème, « Phase 1 » en onglet (13g), jauge en aplat tomate
+    // (lilas quand le boss est invincible) avec un filet croûte en bas, traînée crème à moitié, coins 2, sans dégradé
+    const bw = 236, bx = W / 2 - bw / 2, by = top + hh + 12;
     pill(bx - 10, by - 3, bw + 20, 32);
     const phaseTag = boss.mode === 'ascent' ? 'Phase 2' : 'Phase ' + (boss.phase || 1);
-    txt(boss.name, bx + 2, by + 10, 11.5, '#ffd6e0', 700, 'left');
-    txt(phaseTag, bx + bw - 2, by + 10, 10.5, 'rgba(255,214,224,0.75)', 600, 'right');
-    rr(bx, by + 15, bw, 8, 4); ctx.fillStyle = 'rgba(0,0,0,0.45)'; ctx.fill();
-    if(hud.bossTrail > 0.001){ rr(bx, by + 15, bw * hud.bossTrail, 8, 4); ctx.fillStyle = '#ffffff'; ctx.fill(); }
+    ctx.font = `700 12px ${FU}`;
+    cartTab(phaseTag, bx + bw + 4 - (ctx.measureText(phaseTag).width + 18), by - 14, CART.boss);
+    txt(boss.name, bx + 2, by + 10, 11.5, PAL.creme, 700, 'left');
+    rr(bx, by + 15, bw, 8, 2); ctx.fillStyle = PAL.ombre; ctx.fill();
+    if(hud.bossTrail > 0.001){ ctx.save(); ctx.globalAlpha *= 0.5; rr(bx, by + 15, bw * hud.bossTrail, 8, 2); ctx.fillStyle = PAL.creme; ctx.fill(); ctx.restore(); }
     if(hud.bossShown > 0.001){
-      rr(bx, by + 15, bw * hud.bossShown, 8, 4);
-      const g = ctx.createLinearGradient(0, by + 15, 0, by + 23);
-      g.addColorStop(0, boss.inv > 0 && (boss.mode === 'arena' || boss.mode === 'ascent') ? '#c9d6ff' : '#ff7a90');
-      g.addColorStop(1, boss.inv > 0 && (boss.mode === 'arena' || boss.mode === 'ascent') ? '#8ea2e0' : '#e0244a');
-      ctx.fillStyle = g; ctx.fill();
+      const inv = boss.inv > 0 && (boss.mode === 'arena' || boss.mode === 'ascent');
+      rr(bx, by + 15, bw * hud.bossShown, 8, 2); ctx.fillStyle = inv ? PAL.lilas : PAL.tomate; ctx.fill();
+      ctx.fillStyle = inv ? PAL.prune2 : PAL.croute; ctx.fillRect(bx + 1, by + 21, Math.max(0, bw * hud.bossShown - 2), 2);
     }
-    ctx.fillStyle = 'rgba(14,9,34,0.75)';
+    ctx.fillStyle = PAL.prune;
     for(let i = 1; i < boss.maxHp; i++) ctx.fillRect(bx + bw * i / boss.maxHp - 0.75, by + 15, 1.5, 8);
   }
 }
@@ -243,16 +243,20 @@ function drawToast(){
   const el = toast.max - toast.t;
   const inP = clamp(el / 14, 0, 1), outA = clamp(toast.t / 12, 0, 1);
   ctx.font = `600 13px ${FU}`;
-  const tw = txtIcW(toast.text, 13, 600) + 36;   // v64 : un toast peut porter une icône dessinée ({i:coin}…)
+  const tw = txtIcW(toast.text, 13, 600) + 40;   // v64 : un toast peut porter une icône dessinée ({i:coin}…)
   // messages drop in under the HUD (or under the boss bar) so they never cover XELIAX
-  const baseY = state === 'play' && boss && boss.alive && !boss.fleeing ? 94 : 52;
+  // v64 (passe 2) : en speedrun, sous l'étiquette du chrono et sous le temps intermédiaire (jamais par-dessus)
+  const baseY = isSpeedrun() ? 104 : state === 'play' && boss && boss.alive && !boss.fleeing ? 98 : 52;
   const y = baseY - 22 * (1 - easeOutCubic(inP));
   ctx.save();
   ctx.globalAlpha = outA * Math.min(1, inP * 2);
-  cartouche(W / 2 - tw / 2, y - 16, tw, 26, {d:3});   // même cartouche que les bandeaux (13g)
-  ctx.fillStyle = CH_ACCENT[chIndex];
-  ctx.beginPath(); ctx.arc(W / 2 - tw / 2 + 13, y - 3, 3.5, 0, TAU); ctx.fill();
-  txtIc(toast.text, W / 2 + 7, y + 1.5, 13, '#ffffff', 600);
+  cartouche(W / 2 - tw / 2, y - 16, tw, 26, HUD_PLAQUE);   // même cartouche que les bandeaux (13g) et le HUD
+  // v64 (passe 2, A2) : à la place du voyant rond, une olive de la ficelle (le fil rouge du jeu)
+  const ox = W / 2 - tw / 2 + 14, oy = y - 3;
+  ctx.fillStyle = PAL.olive; ctx.beginPath(); ctx.ellipse(ox, oy, 4.6, 3.6, -0.5, 0, TAU); ctx.fill();
+  ctx.fillStyle = PAL.oliveClair; ctx.beginPath(); ctx.ellipse(ox - 0.6, oy - 0.4, 3.2, 2.3, -0.5, 0, TAU); ctx.fill();
+  ctx.fillStyle = PAL.tomate; ctx.fillRect(ox + 1.2, oy - 1.2, 2, 1.6);   // le petit piment de l'olive farcie
+  txtIc(toast.text, W / 2 + 7, y + 1.5, 13, PAL.creme, 600);
   ctx.restore();
 }
 
@@ -260,12 +264,15 @@ function keycap(label, x, y){
   if(label[0] === '@') return drawPadCap(label, x, y);   // v63 : un bouton de manette (13e_manette.js)
   ctx.font = `700 11px ${FU}`;
   const w = Math.max(19, ctx.measureText(label).width + 13);
-  rr(x, y - 14, w, 19, 5); ctx.fillStyle = '#f4f1ff'; ctx.fill();
-  ctx.strokeStyle = '#b9aee8'; ctx.lineWidth = 1; ctx.stroke();
-  ctx.fillStyle = 'rgba(29,20,66,0.25)'; rr(x, y + 2, w, 3, 2); ctx.fill();
-  txt(label, x + w / 2, y, 11, '#1d1442', 700);
+  // v64 (passe 2, A4) : touche crème, texte encre, ombre dure de 2,5 px sous la touche, coins 4 (plus de lilas) ;
+  // un filet de la couleur de l'ombre la détache aussi des panneaux clairs (carnet, résultats)
+  rr(x, y - 11.5, w, 19, 4); ctx.fillStyle = KEY_OMBRE; ctx.fill();
+  rr(x, y - 14, w, 19, 4); ctx.fillStyle = PAL.creme; ctx.fill();
+  ctx.strokeStyle = KEY_OMBRE; ctx.lineWidth = 1; ctx.stroke();
+  txt(label, x + w / 2, y, 11, PAL.encre, 700);
   return w;
 }
+const KEY_OMBRE = '#8a7a66';   // ombre dure des touches dessinées (clavier et manette, 13e_manette.js)
 const PROMPT_KEY = {'◀':'arrowleft', '▶':'arrowright', '▲':'arrowup', '▼':'arrowdown', 'Espace':' ', 'Échap':'escape'};
 // a centred row of keycaps and words, e.g. [Espace] jouer
 function promptLine(items, y, color='#ffffff'){
