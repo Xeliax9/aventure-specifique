@@ -67,13 +67,14 @@ function drawTeaser(){
   const a1 = clamp((t - 120) / 20, 0, 1), a2 = clamp((t - 145) / 20, 0, 1);
   if(a1 > 0){
     ctx.globalAlpha = out * a1;
-    txt('Prochain chapitre', W / 2, fy + fh + 26, 12, '#bfb6f0', 600);
-    outlined(`${chNum(z.next)}. ${CHAPTERS[z.next].name}`, W / 2, fy + fh + 58 - (1 - a1) * 8, 28, acc, '#120a2e', 6);
+    // passe 2 (lot D) : texte secondaire de la palette ; le nom avec l'ombre de heading (plus de contour épais qui fait halo)
+    txt('Prochain chapitre', W / 2, fy + fh + 26, 12, PAL.texte2, 600);
+    heading(`${chNum(z.next)}. ${CHAPTERS[z.next].name}`, W / 2, fy + fh + 58 - (1 - a1) * 8, 28, acc);
   }
   if(a2 > 0){
     ctx.globalAlpha = out * a2;
     const locked = demoOn() && !isUnlocked(z.next);
-    txt(locked ? 'Bientôt, dans le jeu complet…' : tagline(z.next) + '…', W / 2, fy + fh + 80, 13, '#ffffff', 500);
+    txt(locked ? 'Bientôt, dans le jeu complet…' : tagline(z.next) + '…', W / 2, fy + fh + 80, 13, PAL.creme, 500);
   }
   ctx.restore();
   if(z.skippable && t > 20 && t < TZ_LEN - 22) drawSkipHint();

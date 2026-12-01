@@ -431,13 +431,14 @@ function finCardTitles(t){
   const C = FIN.card, cx = FC.tx, by = FC.ty;
   const ap = (d, n) => clamp((t - C - d) / n, 0, 1);
   const spacing = s => { if('letterSpacing' in ctx) ctx.letterSpacing = s; };
-  // un voile sombre et doux derrière le texte, pour la lisibilité
-  softGlow(cx, by - 4, 175, 78, '6,3,20', 0.55 * ap(10, 30));
-  // « À suivre… »
+  // passe 2 (lot D) : un cartouche plein (celui des bandeaux, 13g) derrière le bloc, au lieu d'un voile flou
+  const a0 = ap(10, 30);
+  if(a0 > 0){ ctx.save(); ctx.globalAlpha = a0; cartouche(cx - 168, by - 78, 336, 132, {d:5}); ctx.restore(); }
+  // « À suivre… » : sans espacement, texte secondaire de la palette
   const a1 = ap(26, 22);
-  ctx.save(); ctx.globalAlpha = a1; spacing('2px');
-  txt('À suivre…', cx, by - 52 + (REDUCED ? 0 : (1 - easeOutCubic(a1)) * 6), 15, '#d8ceff', 600);
-  spacing('0px'); ctx.restore();
+  ctx.save(); ctx.globalAlpha = a1;
+  txt('À suivre…', cx, by - 52 + (REDUCED ? 0 : (1 - easeOutCubic(a1)) * 6), 15, PAL.texte2, 600);
+  ctx.restore();
   // « Saison 2 » : les lettres montent une à une
   // v64 : aplat mie dorée, contour encre, ombre dure (plus de dégradé or, de halo ni de reflet qui balaie)
   const word = 'Saison 2', size = 46;
