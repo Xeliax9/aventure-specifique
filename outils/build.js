@@ -55,7 +55,13 @@ const vMax = Math.max(0, ...fs.readdirSync(path.join(ROOT, 'versions')).map(f =>
 js = js.replace("/*@VERSION*/''", () => `'v0.9.${vMax}'`);   // affiché « v0.9.50 » (0.9 = démo, jeu pas fini ; 1.0.0 = jeu complet en ligne) ; le tag GitHub a le même nom
 const css = fs.readFileSync(path.join(SRC, 'style.css'), 'utf8');
 const page = fs.readFileSync(path.join(SRC, 'page.html'), 'utf8');
-const html = page.replace('/*@CSS*/', () => css).replace('/*@JS*/', () => js);
+// polices intégrées (base64) : le titre et le texte du jeu gardent leur police hors ligne ; licences dans src/polices/OFL-*.txt
+// (sous-ensemble « latin » de Google Fonts : accents français, « », œ, €)
+const LATIN = 'U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD';
+const fonts = [['Young Serif', 400, 'young-serif-400'], ['Barlow Semi Condensed', 500, 'barlow-semi-condensed-500'],
+  ['Barlow Semi Condensed', 600, 'barlow-semi-condensed-600'], ['Barlow Semi Condensed', 700, 'barlow-semi-condensed-700']]
+  .map(([fam, wt, f]) => `@font-face{font-family:'${fam}'; font-style:normal; font-weight:${wt}; font-display:swap; unicode-range:${LATIN};\n  src:url(data:font/woff2;base64,${fs.readFileSync(path.join(SRC, 'polices', f + '.woff2')).toString('base64')}) format('woff2');}`).join('\n');
+const html = page.replace('/*@POLICES*/', () => fonts).replace('/*@CSS*/', () => css).replace('/*@JS*/', () => js);
 fs.mkdirSync(path.dirname(out), {recursive:true});
 fs.writeFileSync(out, html);
 console.log('ok :', path.relative(process.cwd(), out), (html.length / 1024).toFixed(0) + ' Ko', '| saison 2 :', chapters.map(c => `${c.obj.num}:${c.obj.rooms.length}`).join(' '));

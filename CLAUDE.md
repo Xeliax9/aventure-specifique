@@ -12,6 +12,8 @@ Saison 1 (4 chapitres + bonus) et saison 2 (4 mondes : 1 gravité, 2 gorges/murs
 
 ## Organisation
 - `src/page.html`, `src/style.css` : la page ; `src/ordre.json` : ordre d'assemblage des scripts.
+- `src/polices/` : Young Serif et Barlow Semi Condensed (woff2, licence OFL), intégrées en base64 par le build (`/*@POLICES*/`) : le jeu garde ses polices hors ligne.
+- `site/` : fichiers publiés tels quels à côté du jeu ; `site/apercu.png` (image de partage, og:image) refaite par `node outils/apercu.js` (après le build `--demo`).
 - `src/js/00_bases.js` … `14_cartes_controles_boucle.js` : le moteur, découpé par thème (physique dans 00 et 05).
 - `src/niveaux/saison1.js`, `bonus.js` : niveaux saison 1 et bonus.
 - `src/niveaux/saison2/salles/<monde>-<salle>.js` : **une salle saison 2 par fichier** ; `entetes.js` : les mondes.

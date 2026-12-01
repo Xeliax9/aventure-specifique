@@ -1,10 +1,30 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>L'aventure spécifique</title>
+<meta name="description" content="Jeu de plateforme en français : XELIAX saute, tire et affronte des boss pour retrouver la ficelle aux olives. Se joue dans le navigateur, sur ordinateur, au clavier ou à la manette.">
+<meta name="theme-color" content="#14102a">
 <meta name="claude:viewport-fit-sides" content="cover">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&family=Young+Serif&display=swap" rel="stylesheet">
-<style>/*@CSS*/</style>
-
+<!-- aperçu quand on partage le lien (Discord, messageries…) ; l'image est publiée par .github/workflows/pages.yml (dossier site/) -->
+<meta property="og:type" content="website">
+<meta property="og:locale" content="fr_FR">
+<meta property="og:title" content="L'aventure spécifique">
+<meta property="og:description" content="Jeu de plateforme fait maison : aide XELIAX à retrouver la ficelle aux olives. Démo jouable dans le navigateur, sur ordinateur.">
+<meta property="og:url" content="https://xeliax9.github.io/aventure-specifique/">
+<meta property="og:image" content="https://xeliax9.github.io/aventure-specifique/apercu.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="L'écran titre du jeu : XELIAX, une boule indigo aux grands yeux, au-dessus du titre et de la ficelle aux olives.">
+<meta name="twitter:card" content="summary_large_image">
+<!-- icône de l'onglet : XELIAX simplifié, en SVG dans la page (marche hors ligne) -->
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M11.5 22v6.5M20.5 22v6.5' stroke='%233b0cad' stroke-width='3.6' stroke-linecap='round'/%3E%3Cellipse cx='16' cy='17' rx='14' ry='8.5' fill='%233b0cad' stroke='%230c0222' stroke-width='1.6'/%3E%3Cpath d='M8 18.5q8 6 16 0' fill='none' stroke='%230c0222' stroke-width='1.5' stroke-linecap='round'/%3E%3Cellipse cx='12.3' cy='10.5' rx='4.2' ry='5.2' fill='%23fff' stroke='%230c0222' stroke-width='1.4'/%3E%3Cellipse cx='19.8' cy='10' rx='4.2' ry='5.6' fill='%23fff' stroke='%230c0222' stroke-width='1.4'/%3E%3Ccircle cx='13' cy='11.6' r='1.7' fill='%230c0222'/%3E%3Ccircle cx='19.2' cy='12' r='1.7' fill='%230c0222'/%3E%3C/svg%3E">
+<!-- polices (Young Serif, Barlow Semi Condensed) intégrées au fichier par outils/build.js depuis src/polices/ : le jeu a la même tête hors ligne -->
+<style>/*@POLICES*/
+/*@CSS*/</style>
+</head>
+<body>
 <canvas id="game" tabindex="0" aria-label="L'aventure spécifique, un jeu de plateforme : clavier ou manette"></canvas>
 <div id="chapters" aria-label="Choix du chapitre"><div class="stage"></div></div>
 <div id="admin" role="dialog" aria-modal="true" aria-labelledby="adminTitle">
@@ -16,33 +36,30 @@
     <div class="row"><button type="button" class="no">Annuler</button><button type="button" class="ok">Se connecter</button></div>
   </div>
 </div>
-<p class="legend">
-  <span><kbd>A</kbd><kbd>D</kbd> bouger</span>
-  <span><kbd>W</kbd><kbd>Espace</kbd> sauter</span>
-  <span><kbd>J</kbd> tirer</span>
-  <span><kbd>K</kbd> dash</span>
-  <span><kbd>E</kbd> parler</span>
-  <span><kbd>P</kbd> pause</span>
-  <span><kbd>M</kbd> son</span>
-</p>
-<!-- v63 : téléphone ou tablette : le jeu ne se joue pas, on dit d'ouvrir la page sur un ordinateur (13f_ecran_mobile.js) -->
+<!-- téléphone ou tablette : le jeu ne se joue pas, on dit de l'ouvrir sur un ordinateur (13f_ecran_mobile.js).
+     Un panneau en bois planté dans l'herbe du chapitre 1, XELIAX à côté. -->
 <div id="mobile" hidden>
-  <div class="m-stars" aria-hidden="true"></div>
-  <main class="m-card" aria-labelledby="mTitle">
-    <canvas class="m-hero" aria-hidden="true"></canvas>
+  <header class="m-titre">
     <p class="m-kick">L'aventure</p>
     <h1 id="mTitle">spécifique</h1>
-    <div class="m-ficelle" aria-hidden="true"></div>
-    <p class="m-lead">Ce jeu se joue sur <b>ordinateur</b>, au <b>clavier</b> ou à la <b>manette</b>.</p>
-    <p class="m-sub">Ouvre cette page sur un PC :</p>
-    <a class="m-url" href="https://xeliax9.github.io/aventure-specifique/">https://xeliax9.github.io/aventure-specifique/</a>
-    <button type="button" class="m-copy">Copier le lien</button>
-    <ul class="m-ways" aria-label="Pour jouer">
-      <li>Clavier</li>
-      <li>Manette Xbox, PlayStation…</li>
-    </ul>
-    <p class="m-foot">À tout de suite sur grand écran.</p>
+    <!-- la ficelle aux olives de l'écran titre -->
+    <svg class="m-ficelle" viewBox="0 0 240 24" aria-hidden="true"><rect x="2" y="5" width="236" height="14" rx="7" fill="#d99a4e" stroke="#8a5424" stroke-width="2"/><path d="M22 8l7 8M50 8l7 8M78 8l7 8M106 8l7 8M134 8l7 8M162 8l7 8M190 8l7 8M218 8l7 8" stroke="#f3cf8e" stroke-width="2" stroke-linecap="round"/><g fill="#2f3a14"><circle cx="14" cy="12" r="2.6"/><circle cx="40" cy="12.5" r="2.6"/><circle cx="68" cy="11.5" r="2.6"/><circle cx="96" cy="12.5" r="2.6"/><circle cx="124" cy="11.5" r="2.6"/><circle cx="152" cy="12.5" r="2.6"/><circle cx="180" cy="11.5" r="2.6"/><circle cx="208" cy="12.5" r="2.6"/><circle cx="228" cy="12" r="2.6"/></g></svg>
+  </header>
+  <main class="m-scene" aria-labelledby="mTitle">
+    <div class="m-panneau">
+      <p class="m-lead">L'aventure spécifique se joue sur ordinateur, au clavier ou à la manette.</p>
+      <p class="m-sub">Ouvre-la sur un ordinateur&nbsp;:</p>
+      <a class="m-url" href="https://xeliax9.github.io/aventure-specifique/">xeliax9.github.io/aventure-specifique</a>
+    </div>
+    <div class="m-pied" aria-hidden="true"><span class="m-poteau"></span><canvas class="m-hero"></canvas></div>
   </main>
+  <footer class="m-sol">
+    <button type="button" class="m-envoi">M'envoyer le lien</button>
+    <p class="m-etat" role="status" aria-live="polite"></p>
+    <p class="m-foot">À tout de suite sur grand écran&nbsp;!</p>
+  </footer>
 </div>
 
 <script>/*@JS*/</script>
+</body>
+</html>
