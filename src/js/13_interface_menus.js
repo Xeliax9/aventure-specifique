@@ -40,6 +40,7 @@ const PAL = {
   nuit:'#14102a', prune:'#231a3d', prune2:'#33285a', indigo:'#3b0cad', lilas:'#a99bf0', creme:'#f3ead6',
   mie:'#e9b04f', mieClair:'#f6c86a', croute:'#a86a1f', olive:'#5f6f24', oliveClair:'#a9bd52', tomate:'#e8553d', tomateClair:'#f2876b',
   jaune:'#ffd54a', encre:'#2a1a06', ombre:'#0b0716',
+  texte2:'#c9bfd4', texte3:'#8f869e',   // texte secondaire / désactivé (un seul gris lilas au lieu de quatorze violets)
   bois:'#3a2616', boisFonce:'#24170d', boisClair:'#4b3220', boisTexte:'#d9b98a', fente:'#170e07',
 };
 // ombre dure : la même forme, décalée vers le bas, sans flou
