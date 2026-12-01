@@ -1840,7 +1840,7 @@ function drawWin(){
   if(clearInfo.bonusNew && stateT > 60){
     ctx.save(); ctx.globalAlpha = clamp((stateT - 60) / 20, 0, 1);
     ctx.fillStyle = PAL.croute; star(b.x + 40, b.y + 222, 6, REDUCED ? 0 : frame * 0.03);
-    txt('Un bonus secret t'attend dans les Paramètres.', b.x + 52, b.y + 226, 12, '#5a3510', 700, 'left');
+    txt('Un bonus secret t\'attend dans les Paramètres.', b.x + 52, b.y + 226, 12, '#5a3510', 700, 'left');
     ctx.restore();
   }
   if(stateT >= 45) promptLine([{key:'Espace'}, {text:'retour au menu'}], b.y + b.h - 14, PAL.encre);
