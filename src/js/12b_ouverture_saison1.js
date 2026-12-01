@@ -227,8 +227,8 @@ function drawOpening(){
   const c = clamp((k - 38) / 16, 0, 1);
   if(c > 0){
     ctx.save(); ctx.globalAlpha = c;
-    txt('Saison 1 : La ficelle disparue', W / 2, 234, 15, '#e9e2ff', 500);
-    txt('Chapitre 1 : Les Plaines', W / 2, 258, 13, '#bfb6f0', 500);
+    txt('Saison 1 : La ficelle disparue', W / 2, 234, 15, PAL.creme, 500);
+    txt('Chapitre 1 : Les Plaines', W / 2, 258, 13, PAL.texte2, 500);
     ctx.restore();
   }
 }

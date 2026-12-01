@@ -196,17 +196,19 @@ function drawBossDemo(){
   ctx.fillStyle = 'rgba(8,4,24,0.62)'; ctx.fillRect(0, 0, W, H);
   ctx.globalAlpha = Math.min(1, d.t / 8 + (d.i > 0 ? 1 : 0));
   const px = 64, py = 46, pw = W - 128, ph = 268;
-  rr(px, py, pw, ph, 18); ctx.fillStyle = 'rgba(24,16,58,0.97)'; ctx.fill(); ctx.strokeStyle = '#ffd54a'; ctx.lineWidth = 2; ctx.stroke();
-  txt('Comment battre ' + ((room.boss && room.boss.name) || 'le boss'), W / 2, py + 30, 17, '#ffd54a', 700);
-  // ---- the little stage
+  // passe 2 : un cartouche plein (prune opaque, coins 8, ombre dure), plus de modale à coins de 18 et liseré jaune
+  cartouche(px, py, pw, ph, {r:8, d:5, fill:PAL.prune});
+  heading('Comment battre ' + ((room.boss && room.boss.name) || 'le boss'), W / 2, py + 32, 19, PAL.creme);
+  // ---- the little stage : un aplat de nuit à coins 6, un vrai sol en planche (plus de verre translucide)
   ctx.save();
-  rr(S.x, S.y, S.w, S.h, 12); ctx.fillStyle = 'rgba(255,255,255,0.07)'; ctx.fill(); ctx.strokeStyle = 'rgba(255,255,255,0.18)'; ctx.lineWidth = 1; ctx.stroke();
+  cartouche(S.x, S.y, S.w, S.h, {r:6, d:3, fill:PAL.nuit});
+  rr(S.x, S.y, S.w, S.h, 6);
   ctx.clip();
   const fx = st.fx || [], X = x => S.x + x, Y = y => S.y + y;
   const lava = fx.find(f => f[0] === 'lava');
-  if(!lava){ ctx.fillStyle = 'rgba(255,255,255,0.18)'; ctx.fillRect(S.x, S.y + S.h - 8, S.w, 8); }
-  if(fx.some(f => f[0] === 'wall')){ ctx.fillStyle = 'rgba(255,255,255,0.16)'; ctx.fillRect(S.x, S.y, 6, S.h); ctx.fillRect(S.x + S.w - 6, S.y, 6, S.h); }
-  if(fx.some(f => f[0] === 'ceil')){ ctx.fillStyle = 'rgba(255,255,255,0.2)'; ctx.fillRect(S.x, S.y, S.w, 6); ctx.fillStyle = 'rgba(255,120,200,0.35)'; ctx.fillRect(S.x, S.y, 4, S.h); ctx.fillRect(S.x + S.w - 4, S.y, 4, S.h); }
+  if(!lava){ ctx.fillStyle = PAL.bois; ctx.fillRect(S.x, S.y + S.h - 8, S.w, 8); ctx.fillStyle = PAL.boisClair; ctx.fillRect(S.x, S.y + S.h - 8, S.w, 2); }
+  if(fx.some(f => f[0] === 'wall')){ ctx.fillStyle = PAL.boisFonce; ctx.fillRect(S.x, S.y, 6, S.h); ctx.fillRect(S.x + S.w - 6, S.y, 6, S.h); }
+  if(fx.some(f => f[0] === 'ceil')){ ctx.fillStyle = PAL.boisFonce; ctx.fillRect(S.x, S.y, S.w, 6); ctx.fillStyle = 'rgba(255,120,200,0.35)'; ctx.fillRect(S.x, S.y, 4, S.h); ctx.fillRect(S.x + S.w - 4, S.y, 4, S.h); }
   for(const f of fx) if(f[0] === 'plat'){ ctx.fillStyle = '#c9a26a'; rr(X(f[1]), Y(f[2]), f[3], 7, 3); ctx.fill(); ctx.strokeStyle = '#5a3a1a'; ctx.lineWidth = 1; ctx.stroke(); }
   for(const f of fx) if(f[0] === 'acid' && T >= f[1]){ const g = Math.min(1, (T - f[1]) / 8); ctx.fillStyle = `rgba(110,220,60,${0.85 * g})`; ctx.beginPath(); ctx.ellipse(X(f[2]) + 20, Y(160) - 1, 20, 4 * g, 0, 0, TAU); ctx.fill(); }
   for(const f of fx) if(f[0] === 'heart' && T >= f[1]){ ctx.fillStyle = '#ff5c7a'; const hx = X(f[2]), hy = Y(f[3]) + Math.sin(frame * 0.1) * 2; ctx.beginPath(); ctx.arc(hx - 4, hy, 5, 0, TAU); ctx.arc(hx + 4, hy, 5, 0, TAU); ctx.fill(); ctx.beginPath(); ctx.moveTo(hx - 9, hy + 2); ctx.lineTo(hx, hy + 11); ctx.lineTo(hx + 9, hy + 2); ctx.fill(); }
@@ -249,22 +251,26 @@ function drawBossDemo(){
   }
   ctx.restore();
   // loop progress under the stage, and the move to make
-  ctx.fillStyle = 'rgba(255,255,255,0.15)'; rr(S.x, S.y + S.h + 4, S.w, 3, 1.5); ctx.fill();
-  ctx.fillStyle = '#ffd54a'; rr(S.x, S.y + S.h + 4, S.w * T / (st.dur || 200), 3, 1.5); ctx.fill();
+  ctx.fillStyle = PAL.prune2; rr(S.x, S.y + S.h + 6, S.w, 3, 1.5); ctx.fill();
+  ctx.fillStyle = PAL.jaune; rr(S.x, S.y + S.h + 6, S.w * T / (st.dur || 200), 3, 1.5); ctx.fill();
   outlined(st.move, S.x + S.w / 2, S.y + S.h + 28, 18, '#ffffff', '#3a2a80', 5, FD, 400, 'center');
-  // ---- the explanation bubble
-  const bx = S.x + S.w + 22, bw = px + pw - 22 - bx, by = S.y;
-  rr(bx, by, bw, 150, 14); ctx.fillStyle = '#ffffff'; ctx.fill(); ctx.strokeStyle = '#1d1442'; ctx.lineWidth = 1.6; ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(bx + 1, by + 40); ctx.lineTo(bx - 12, by + 52); ctx.lineTo(bx + 1, by + 62); ctx.closePath(); ctx.fillStyle = '#ffffff'; ctx.fill();
-  txt('Étape ' + (d.i + 1) + ' / ' + d.steps.length, bx + 14, by + 24, 12.5, '#7a62d8', 700, 'left');
+  // ---- the explanation bubble : une bulle de BD (bdBox), sa queue vers la scène ; l'étape en onglet jaune au-dessus
+  const bx = S.x + S.w + 22, bw = px + pw - 22 - bx, by = S.y + 12;
   ctx.font = `600 13.5px ${FU}`;
-  const words = st.t.split(' '), lines = []; let line = '';
-  for(const w of words){ const tst = line ? line + ' ' + w : w; if(ctx.measureText(tst).width > bw - 28 && line){ lines.push(line); line = w; } else line = tst; }
-  if(line) lines.push(line);
-  lines.slice(0, 6).forEach((l, i) => txt(l, bx + 14, by + 46 + i * 17 + (1 - k) * 6, 13.5, '#1d1442', 600, 'left'));
-  for(let i = 0; i < d.steps.length; i++){ ctx.fillStyle = i <= d.i ? '#ffd54a' : 'rgba(255,255,255,0.25)'; ctx.beginPath(); ctx.arc(bx + bw / 2 - (d.steps.length - 1) * 7 + i * 14, by + 168, 4, 0, TAU); ctx.fill(); }
-  const blink = 0.6 + 0.4 * Math.sin(frame * 0.12);
-  txt(d.i + 1 < d.steps.length ? 'Saut / clic : étape suivante' : 'Saut / clic : au combat !', bx + bw / 2, by + 196, 12.5, `rgba(255,213,74,${blink})`, 600, 'center');
+  const wrap = s => { const words = s.split(' '), out = []; let line = '';
+    for(const w of words){ const tst = line ? line + ' ' + w : w; if(ctx.measureText(tst).width > bw - 28 && line){ out.push(line); line = w; } else line = tst; }
+    if(line) out.push(line); return out.slice(0, 6); };
+  const lines = wrap(st.t);
+  // la bulle a la taille du plus long texte de ce boss (elle ne change pas de taille d'une étape à l'autre)
+  const bh = 46 + 17 * Math.max(...d.steps.map(s => wrap(s.t).length));
+  bdBox(bx, by, bw, bh, bx - 10, by + bh + 14, {lw:1.6, tailW:8});
+  cartTab('Étape ' + (d.i + 1) + ' sur ' + d.steps.length, bx + 12, by - 11, PAL.jaune);
+  ctx.font = `600 13.5px ${FU}`;
+  lines.forEach((l, i) => txt(l, bx + 14, by + 36 + i * 17 + (1 - k) * 6, 13.5, CART.ink, 600, 'left'));
+  // la consigne, fixe et lisible (plus de points de pagination : l'étape est écrite dans l'onglet), centrée sous la bulle
+  ctx.save(); ctx.translate(bx + bw / 2 - W / 2, 0);
+  promptLine([{key:'Espace'}, {text:d.i + 1 < d.steps.length ? 'étape suivante' : 'au combat !'}], S.y + S.h + 28, PAL.texte2);
+  ctx.restore();
   ctx.restore();
 }
 
