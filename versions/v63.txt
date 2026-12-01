@@ -106,3 +106,7 @@ Style plus sobre
 - Menus : nouvelle palette (bois, mie dorée, jaune de sélection). Paramètres en panneau de bois avec interrupteurs
   OUI / NON ; pause en carnet, game over en pierre, fin de chapitre en bois, victoire dorée ; plus de halo ni de
   reflet sur les cartes de chapitres et le bouton JOUER.
+- En jeu : titres de salle, « Prêt ? », phases des boss, chrono du défi et messages dans un même cartouche plein à
+  ombre nette (plus de bandes en dégradé ni de halos) ; « Combat ! » devient un tampon jaune.
+- Dialogues et descriptions réécrits : une voix par personnage (Mamie Farine, Gaston, Maître Levain…), sous-titres
+  des boss et des chapitres plus concrets.
