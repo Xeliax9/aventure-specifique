@@ -18,7 +18,7 @@
   enemies:[{on:2, from:20, to:220, speed:1.1}, {on:3, from:40, to:260, speed:1.2, ceil:true}, {on:1, from:380, to:600, speed:1, ceil:true}],
   bats:[{x:1900, y:200, ax:60, ay:30, speed:0.04}, {x:2230, y:120, ax:70, ay:20, speed:0.045}],
   signs:[
-    {x:300, y:320, text:'Touche l\'orbe rose : la gravité s\'inverse !'},
+    {x:300, y:320, text:'Touche l\'orbe rose : la gravité s\'inverse.'},
     {x:560, y:40, text:'Tête en bas, sauter fait descendre', ceil:true},
     {x:1960, y:320, text:'Les planches tombent : ne traîne pas !'},
   ],

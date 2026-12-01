@@ -116,9 +116,9 @@ function rvCard(i, flash){
   ctx.save(); ctx.beginPath(); ctx.rect(0, 0, 136, 108); ctx.clip(); ctx.translate(0, -14); ctx.scale(1.36, 1.36); appArt(i); ctx.restore();
   // la pastille en haut à droite
   ctx.font = `700 9.5px ${FU}`;
-  const bt = open ? 'Nouveau' : 'Bientôt 🔒', bw = ctx.measureText(bt).width + 14;
+  const bt = open ? 'Nouveau' : 'Bientôt {i:lock}', bw = txtIcW(bt, 9.5, 700) + 14;   // v64 : cadenas dessiné
   rr(136 - 8 - bw, 8, bw, 18, 9); ctx.fillStyle = open ? '#3a9bff' : 'rgba(14,9,34,0.78)'; ctx.fill();
-  txt(bt, 136 - 8 - bw / 2, 21, 9.5, '#ffffff', 700);
+  txtIc(bt, 136 - 8 - bw / 2, 21, 9.5, '#ffffff', 700);
   txt(`SAISON 2 · CH. ${ch.num}`, 10, 124, 8.5, acc, 700, 'left');
   ctx.font = `400 15px ${FD}`; ctx.textAlign = 'left'; ctx.fillStyle = '#ffffff';
   const nw = ctx.measureText(ch.name).width;
@@ -126,7 +126,7 @@ function rvCard(i, flash){
   ctx.fillText(ch.name, 10, 142);
   ctx.font = `500 10px ${FU}`;
   rvWrap(tagline(i), 116).forEach((l, k) => txt(l, 10, 157 + k * 12, 10, '#d2cbf6', 500, 'left'));
-  txt(`${ch.rooms.length} salles${open ? ' · à toi de jouer !' : ''}`, 10, 189, 9.5, open ? '#9fe8b0' : '#bfb6f0', 600, 'left');
+  txt(`${ch.rooms.length} salles`, 10, 189, 9.5, open ? '#9fe8b0' : '#bfb6f0', 600, 'left');
   if(flash > 0){ ctx.fillStyle = `rgba(255,255,255,${flash})`; ctx.fillRect(0, 0, 136, 196); }
   ctx.restore();
   rr(0, 0, 136, 196, 18); ctx.strokeStyle = 'rgba(255,255,255,0.16)'; ctx.lineWidth = 1; ctx.stroke();
@@ -187,11 +187,11 @@ function drawReveal(){
     else { ctx.fillStyle = p.col; if(p.type === 'star') star(p.x, p.y, 4, p.rot); else { ctx.beginPath(); ctx.arc(p.x, p.y, 2, 0, TAU); ctx.fill(); } }
     ctx.restore();
   }
-  // « 4 nouveaux chapitres ! »
+  // « 4 nouveaux chapitres »
   if(t >= 166){
     const k = clamp((t - 166) / 18, 0, 1), s = REDUCED ? 1 : easeOutBack(k);
     ctx.save(); ctx.globalAlpha = vis * clamp(k * 2, 0, 1); ctx.translate(W / 2, 302); ctx.scale(s, s);
-    heading('4 nouveaux chapitres !', 0, 0, 22, '#ffffff');
+    heading('4 nouveaux chapitres', 0, 0, 22, '#ffffff');
     ctx.restore();
   }
   ctx.restore();

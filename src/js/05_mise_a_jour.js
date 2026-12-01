@@ -55,7 +55,7 @@ function step(){
   if(hitStop > 0){ hitStop--; updateCamera(); clearPresses(); return; }
   if(stompStop > 0){ stompStop--; updateCamera(); return; }
   if(djTake > 0 && --djTake === 0){
-    showToast('La pie t\'a pris ton double saut : ici, on grimpe !', 190);
+    showToast('La pie t\'a pris ton double saut : ici, on grimpe.', 190);
     ring(player.x + player.w / 2, player.y + player.h / 2, POWER_COLORS.doubleJump, 6, 46, 26);
     burst(player.x + player.w / 2, player.y + player.h / 2, 10, POWER_COLORS.doubleJump, 2.4, 30, 0.02, 3, 'star');
     SFX.warn();
@@ -64,7 +64,7 @@ function step(){
   if(cine) updateCine();
   if(launch){ updateLaunch(); clearPresses(); return; }
   // le chrono ne repart pas une fois la ficelle attrapée (finaleT) : en mode speedrun, il reste figé à cet instant
-  if(!timerRunning && !cine && !finaleT && (input.left || input.right || input.jumpPressed || input.shootPressed || input.dashPressed)){ timerRunning = true; giftGo(); if(chapter.bonus && chapter.parTime && rIndex === 0 && elapsed - chStartTime < 100) showToast(`Temps à battre : ${fmt(chapter.parTime)} — fonce !`, 200); }
+  if(!timerRunning && !cine && !finaleT && (input.left || input.right || input.jumpPressed || input.shootPressed || input.dashPressed)){ timerRunning = true; giftGo(); if(chapter.bonus && chapter.parTime && rIndex === 0 && elapsed - chStartTime < 100) showToast(`Temps à battre : ${fmt(chapter.parTime)}`, 200); }
   if(timerRunning && !cine) elapsed += STEP;        // the clock waits during cinematics
   if(phaseT > 0 && --phaseT === 0) transition(() => loadRoom(chIndex, rIndex + 1));
 
@@ -435,9 +435,9 @@ function updateWorld(){
   // people: the closest one within reach can be talked to
   animNpcs();
   for(const n of npcs) if(n.gives === 'wall' && !hasWall && player.x > n.x + 110 && !cine && !talk){
-    if(!n.told){ n.told = true; n.stuckT = 0; showToast('Parle d\'abord à Gaston (touche ' + KEYS_TXT.talk + ') : il a quelque chose pour toi !', 170); }
+    if(!n.told){ n.told = true; n.stuckT = 0; showToast('Parle d\'abord à Gaston (touche ' + KEYS_TXT.talk + ') : il a quelque chose pour toi.', 170); }
     // v61 : XELIAX galère à monter sans les ventouses : on le redit toutes les 6 s
-    else if(++n.stuckT >= 360){ n.stuckT = 0; showToast('Tu n\'arrives pas à monter ? Retourne parler à Gaston (touche ' + KEYS_TXT.talk + ') : il te donnera ses ventouses !', 200); }
+    else if(++n.stuckT >= 360){ n.stuckT = 0; showToast('Tu n\'arrives pas à monter ? Retourne parler à Gaston (touche ' + KEYS_TXT.talk + ') : il te donnera ses ventouses.', 200); }
   }
   nearNpc = null;
   if(!player.dead && !cine){
@@ -809,7 +809,7 @@ function updatePlayer(){
 
   // dash (season 2, chapter 3 onwards)
   if(input.dashPressed){
-    if(!hasDash){ if(toast.t <= 0 && CHAPTERS[chIndex].season === 2) showToast('Pas encore de dash !', 50); }
+    if(!hasDash){ if(toast.t <= 0 && CHAPTERS[chIndex].season === 2) showToast('Pas encore de dash.', 50); }
     else player.dashBuf = DASH_BUF;
   }
   if(player.dashBuf > 0){
@@ -878,7 +878,7 @@ function updatePlayer(){
   if(barrierOn() && player.y < room.barrierY + 2){
     player.y = room.barrierY + 2;
     if(player.vy < 0) player.vy = 0;
-    if(toast.t <= 0) showToast('Bats-le d\'abord !', 50);
+    if(toast.t <= 0) showToast('Bats-le d\'abord.', 50);
   }
 
   // springs
@@ -1042,13 +1042,13 @@ function updatePlayer(){
       confetti(c.x + 4, c.ceil ? c.y + 36 : c.y - 36, 16);
       setFace(anim, 'open', 40);
       SFX.checkpoint();
-      showToast('Checkpoint !', 60);
+      showToast('Drapeau atteint', 60);
     }
   }
 
   // shooting
   if(input.shootPressed){
-    if(!canShoot) showToast("Pas encore d'arme !", 50);
+    if(!canShoot) showToast("Pas encore d'arme.", 50);
     else if(player.shotCD <= 0){
       player.shotCD = SHOT_COOLDOWN;
       anim.shootT = 12;
@@ -1135,7 +1135,7 @@ function updatePlayer(){
       // v62 : un tir éclate une babiole lancée par la pie (un tir = une babiole, +1 pièce comme un ennemi abattu)
       if(!s.dead && !bl.dead && bl.kind === 'trinket' && overlap(s, bl)){
         s.dead = true; bl.dead = true; score += 25; addBank(1);
-        popup(bl.x + bl.w / 2, bl.y - 6, '+1 🪙', '#ffe066');
+        popup(bl.x + bl.w / 2, bl.y - 6, '+1 {i:coin}', '#ffe066');
         burst(bl.x + bl.w / 2, bl.y + bl.h / 2, 8, '#ffd54a', 2, 18, 0, 2.6, 'star');
         SFX.ting();
       }
@@ -1149,7 +1149,7 @@ function updatePlayer(){
         }
         e.alive = false; score += 25; addBank(1);
         if(s.big) s.hits.add(e); else s.dead = true;
-        popup(e.x + e.w / 2, e.y - 6, '+1 🪙', '#ffe066');
+        popup(e.x + e.w / 2, e.y - 6, '+1 {i:coin}', '#ffe066');
         killFx(e); shotFx(e); SFX.stomp();
       }
     }
@@ -1159,7 +1159,7 @@ function updatePlayer(){
         burst(s.x, s.y, 6, '#ffd54a', 2, 15, 0.05, 2.5, 'star');
         if(t.hp <= 0){
           t.alive = false; score += 50; addBank(3);
-          popup(t.x + 12, t.y, '+3 🪙', '#ffd54a');
+          popup(t.x + 12, t.y, '+3 {i:coin}', '#ffd54a');
           burst(t.x + 12, t.y + 12, 18, '#ffb27a', 4, 35, 0.15, 3);
           burst(t.x + 12, t.y + 12, 10, '#ffffff', 2, 30, -0.02, 5, 'puff');
           addShake(5); SFX.stomp();
@@ -1264,7 +1264,7 @@ function updatePlayer(){
   // enemy bullets
   for(const b of bullets){
     if(b.kind === 'goldfall'){   // v61 : une pièce du trésor de la pie : on l'attrape (hitbox généreuse)
-      if(!b.dead && overlap(player, {x:b.x - 3, y:b.y - 3, w:b.w + 6, h:b.h + 6})){ b.dead = true; addBank(1); score += 10; SFX.coin(); popup(b.x + 6, b.y, '+1 🪙', '#ffd54a'); sparkle(b.x + 6, b.y + 6, 6, '#ffe066'); }
+      if(!b.dead && overlap(player, {x:b.x - 3, y:b.y - 3, w:b.w + 6, h:b.h + 6})){ b.dead = true; addBank(1); score += 10; SFX.coin(); popup(b.x + 6, b.y, '+1 {i:coin}', '#ffd54a'); sparkle(b.x + 6, b.y + 6, 6, '#ffe066'); }
       continue;
     }
     if(overlap(player, {x:b.x + 2, y:b.y + 2, w:b.w - 4, h:b.h - 4})){
@@ -1294,7 +1294,7 @@ function updatePlayer(){
     sparkle(p.x + 10, p.y + 10, 16, POWER_COLORS[p.type]);
     setFace(anim, 'open', 45);
     if(p.type === 'doubleJump'){ hasDJ = true; showToast(chapter.season === 2 ? 'Double saut récupéré !' : 'Double saut débloqué !', 130); }
-    if(p.type === 'life'){ lives++; showToast('+1 vie !', 90); }
+    if(p.type === 'life'){ lives++; showToast('+1 vie', 90); }
     if(p.type === 'shoot'){ canShoot = true; showToast('Arme débloquée ! Touche ' + KEYS_TXT.shoot, 140); }
     if(p.type === 'gem'){ chGem = true; score += 100; popup(p.x + 10, p.y, '+100', '#9fe8ff'); showToast('Gemme secrète trouvée !', 130); }
     if(p.type === 'wall'){ hasWall = true; showToast('Tentacules-ventouses ! Saute contre un mur', 170); }
@@ -1310,7 +1310,7 @@ function updatePlayer(){
     ring(key.x + 9, key.y + 9, '#ffe066', 6, 36, 22);
     setFace(anim, 'open', 45);
     SFX.key();
-    showToast('Clé récupérée ! Vers la sortie', 110);
+    showToast('Clé récupérée : direction la sortie.', 110);
   }
 
   // door
@@ -1318,8 +1318,8 @@ function updatePlayer(){
     if(doorLocked()){
       if(toast.t <= 0){
         door.shake = 1;
-        if(room.needsKey) showToast(boss && boss.alive ? 'Bats le boss pour la clé !' : 'Ramasse la clé !', 60);
-        else if(!door.told){ door.told = true; showToast('Bats le boss pour ouvrir !', 60); }
+        if(room.needsKey) showToast(boss && boss.alive ? 'Bats le boss pour avoir la clé.' : 'Ramasse d\'abord la clé.', 60);
+        else if(!door.told){ door.told = true; showToast('Bats le boss pour ouvrir la porte.', 60); }
       }
     } else startExit();
   }

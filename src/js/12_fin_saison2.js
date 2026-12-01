@@ -166,7 +166,7 @@ function drawEnding(){
     }
     drawEndParts();
     endBars(1);
-    endCaption('MA FICELLE AUX OLIVES !!!', 64, END_SHOTS.B + 30, 30, '#ffe58a');
+    endCaption('MA FICELLE AUX OLIVES !', 64, END_SHOTS.B + 30, 30, '#ffe58a');
     if(k < 12){ ctx.fillStyle = `rgba(255,255,255,${1 - k / 12})`; ctx.fillRect(0, 0, W, H); }
     return;
   }

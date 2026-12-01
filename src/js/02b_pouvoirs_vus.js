@@ -35,7 +35,7 @@ function keyRows(){
     .map(r => r.id === 'jump' && !powerSeen('dj') ? Object.assign({}, r, {label:'Sauter'}) : r);
 }
 // cartes et indices des chapitres de la saison 2 : pas un mot d'un pouvoir pas encore reçu
-const TAGLINE_HIDDEN = {gravity:'La pie file vers le ciel !', wall:'Il va falloir grimper !', dash:'Des plumes noires sur la glace'};
+const TAGLINE_HIDDEN = {gravity:'La pie file vers le ciel', wall:'Il va falloir grimper', dash:'Des plumes noires sur la glace'};
 function tagline(i){
   const c = CHAPTERS[i], k = c && c.season === 2 && !c.bonus ? ['', 'gravity', 'wall', 'dash'][c.num] : '';
   return k && !powerSeen(k) ? TAGLINE_HIDDEN[k] : (TAGLINE[i] || '');

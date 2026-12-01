@@ -118,7 +118,7 @@ function padPoll(){
   const pads = padGet();
   // branchement / débranchement à chaud
   const ids = new Set(pads.map(g => g.index + ':' + g.id));
-  for(const k of ids) if(!PAD.ids.has(k)) padNote('🎮 Manette connectée');
+  for(const k of ids) if(!PAD.ids.has(k)) padNote('Manette connectée');
   let lost = false;
   for(const k of PAD.ids) if(!ids.has(k)) lost = true;
   PAD.ids = ids;

@@ -150,8 +150,8 @@ const SKINS = [
   {id:'nuit', name:'Nuit', body:'#15131c', deep:'#040307', light:'#4b4664', price:400, pat:'ninja', acc:'noeud', desc:'Un ninja, avec son bandeau rouge'},
   {id:'fantome', name:'Fantôme', body:'#b8b4cc', deep:'#47435a', light:'#ffffff', price:600, pat:'brume', acc:'follet', ghost:true, desc:'Un peu transparent, avec son feu follet'},
   {id:'lave', name:'Lave', body:'#2a1010', deep:'#0c0303', light:'#ff6a2a', price:900, pat:'fissures', acc:'flammes', desc:'Des fissures brûlantes et des flammes'},
-  {id:'emeraude', name:'Émeraude', body:'#0b8a44', deep:'#01331a', light:'#7dffb8', gems:3, trail:'92,255,154', pat:'gemme', acc:'gemme', legend:true, desc:'Une pierre précieuse vivante, qui scintille !'},
-  {id:'galaxie', name:'Galaxie', body:'#1d0c52', deep:'#05021a', light:'#ff7af0', gems:7, trail:'255,122,240', stars:true, pat:'cosmos', acc:'cosmos', legend:true, desc:'Tout un ciel étoilé, avec sa petite planète !'},
+  {id:'emeraude', name:'Émeraude', body:'#0b8a44', deep:'#01331a', light:'#7dffb8', gems:3, trail:'92,255,154', pat:'gemme', acc:'gemme', legend:true, desc:'Une pierre précieuse vivante, qui scintille.'},
+  {id:'galaxie', name:'Galaxie', body:'#1d0c52', deep:'#05021a', light:'#ff7af0', gems:7, trail:'255,122,240', stars:true, pat:'cosmos', acc:'cosmos', legend:true, desc:'Tout un ciel étoilé, avec sa petite planète.'},
 ];
 // the shop: every coin picked up goes into XELIAX's piggy bank, to spend on colours
 if(!(save.bank >= 0)) save.bank = 0;

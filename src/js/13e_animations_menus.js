@@ -128,7 +128,7 @@ function uiLookPreview(px, py){
 }
 
 // ---------------------------------------------------------------- écran de résultats : deux étoiles qui « pop »
-// étoile 1 = chapitre fini, étoile 2 = toutes les pièces (comme « Complété ⭐⭐ » sur les cartes)
+// étoile 1 = chapitre fini, étoile 2 = toutes les pièces (comme les deux étoiles du badge « Complété » des cartes)
 function drawClearStars(b){
   if(!clearInfo || clearInfo.bonus) return;
   const all = clearInfo.coins >= clearInfo.total && clearInfo.total > 0;
@@ -148,8 +148,8 @@ function drawClearStars(b){
     ctx.restore();
   }
 }
-// une étiquette (« Record ! », « Toutes ! ») qui apparaît en rebondissant
-const TAG_AT = {'Record !':50, 'Toutes !':60, 'Or !':55};
+// une étiquette (« Record », « Toutes les pièces ») qui apparaît en rebondissant
+const TAG_AT = {'Record':50, 'Toutes les pièces':60, 'Médaille d\'or':55};
 function uiTagPop(tag, cx, cy){
   const t = stateT + ALPHA - (TAG_AT[tag] || 0);
   const s = REDUCED ? 1 : easeOutBack(clamp(t / 10, 0, 1));

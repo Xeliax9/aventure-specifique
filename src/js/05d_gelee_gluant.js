@@ -159,7 +159,7 @@ function drawGlue(c){
     band.addColorStop(0, 'rgba(10,6,26,0)'); band.addColorStop(0.2, 'rgba(10,6,26,0.66)'); band.addColorStop(0.8, 'rgba(10,6,26,0.66)'); band.addColorStop(1, 'rgba(10,6,26,0)');
     ctx.fillStyle = band; ctx.fillRect(0, cy - 34, W, 68);
     heading('Le double saut est englué !', W / 2, cy + 6 + (1 - rise) * 8, 28, GLUE_LIGHT);
-    txt('Pendant ce combat : un seul saut. Saute-lui sur la tête !', W / 2, cy + 26, 12.5, '#e9e2ff', 500);
+    txt('Pendant ce combat : un seul saut. Saute-lui sur la tête.', W / 2, cy + 26, 12.5, '#e9e2ff', 500);
     ctx.restore();
   }
   if(c.skippable && !c.skip && t > 20){
@@ -186,6 +186,6 @@ function glueTick(){
     burst(hx, hy, 10, POWER_COLORS.doubleJump, 2.4, 30, 0.02, 3, 'star');
     ring(hx, hy, POWER_COLORS.doubleJump, 6, 46, 26);
     SFX.power();
-    showToast('Le double saut s\'est décollé !', 150);
+    showToast('Le double saut s\'est décollé.', 150);
   }
 }

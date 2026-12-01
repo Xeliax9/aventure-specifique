@@ -59,7 +59,7 @@ function yetiLand(b){
   b.plHist = (b.plHist || []).concat(b.lpl ? b.lpl.x : -1).slice(-3);
   if(p2) for(let i = 0; i < 2; i++) b.warn.push({x:60 + Math.random() * (W - 120), t:36 + i * 16});
   b.state = 'perch'; b.stT = YETI_PERCH[p2 ? 2 : 1]; b.fireT = 24;
-  if(!b.toldPerch){ b.toldPerch = true; showToast('Il grimpe sur les plateformes : son ombre montre où il retombe !', 160); }
+  if(!b.toldPerch){ b.toldPerch = true; showToast('Il grimpe sur les plateformes : son ombre montre où il retombe.', 160); }
 }
 // the magpie: dash into her when she is stuck to slam her against the side, then 10 shots take one life
 // (the count is kept if she comes round before the end)
@@ -98,7 +98,7 @@ function updateS2Boss(b){
       if(b.y >= FLOOR - b.h){
         b.y = FLOOR - b.h; b.vy = 0; b.state = 'run'; b.rdir = -b.side; b.lastAcid = b.x;
         addShake(5); SFX.thud(); dust(b.x + b.w / 2, FLOOR, 10);
-        if(!b.toldRun){ b.toldRun = true; showToast('Il court au sol et laisse de l\'acide : accroche-toi aux murs ou monte sur les plateformes !', 170); }
+        if(!b.toldRun){ b.toldRun = true; showToast('Il court au sol et laisse de l\'acide : accroche-toi aux murs ou monte sur les plateformes.', 170); }
       }
     } else if(b.state === 'run'){
       b.x += b.rdir * 4.6; b.face = b.rdir;
@@ -295,16 +295,16 @@ function updateS2Boss(b){
           addShake(5); SFX.spring(); dust(b.x + b.w / 2, FLOOR, 14);
           for(let i = 0; i < 10; i++) particles.push({x:b.x + Math.random() * b.w, y:FLOOR - 4, vx:(Math.random() - 0.5) * 4, vy:-2 - Math.random() * 2.5, life:40, max:40, color:i % 2 ? '#e8c26a' : '#c9973e', grav:0.15, size:3, type:'crumb', rot:Math.random() * TAU, vr:0.3});
           popup(b.x + b.w / 2, b.y - 8, 'Le foin amortit !', '#ffe58a');
-          if(!b.toldHay){ b.toldHay = true; showToast('Le foin est trop mou : fais-la plonger vers le plafond !', 160); }
+          if(!b.toldHay){ b.toldHay = true; showToast('Le foin est trop mou : fais-la plonger vers le plafond.', 160); }
           return;
         }
         b.state = 'stuck'; b.ceil = b.ty < 150; b.stT = p3 ? 95 : p2 ? 110 : 135;   // v61 : coincée moins longtemps en phases 2 et 3 (avant 170 / 150)
-        if(b.phase === 2 && !b.toldFlip){ b.toldFlip = true; showToast('Elle se cache de l\'autre côté : retourne-toi et dash !', 170); }
+        if(b.phase === 2 && !b.toldFlip){ b.toldFlip = true; showToast('Elle se cache de l\'autre côté : retourne-toi et dash.', 170); }
         addShake(10); SFX.thud();
         const sy = b.ceil ? top - 4 : FLOOR;
         burst(b.x + b.w / 2, sy, 12, '#e8d8ff', 3, 30, b.ceil ? -0.1 : 0.1, 3, 'puff');
         popup(b.x + b.w / 2, b.ceil ? b.y + b.h + 18 : b.y - 8, 'Coincée ! Dash dedans !', '#ffe58a');
-        if(!b.toldDash){ b.toldDash = true; showToast('Fonce-lui dedans avec le dash pour l\'écraser contre le bord !', 170); }
+        if(!b.toldDash){ b.toldDash = true; showToast('Fonce-lui dedans avec le dash pour l\'écraser contre le bord.', 170); }
         if(p2 && !b.ceil){
           bullets.push({x:b.x - 12, y:FLOOR - 14, w:16, h:14, vx:-3.4, vy:0, kind:'wave'});
           bullets.push({x:b.x + b.w - 4, y:FLOOR - 14, w:16, h:14, vx:3.4, vy:0, kind:'wave'});
@@ -350,7 +350,7 @@ function updateS2Boss(b){
         burst(b.vx > 0 ? W - 30 : 30, b.y + b.h / 2, 16, '#e8d8ff', 3, 30, 0.05, 3, 'puff');
         for(let i = 0; i < 8; i++) particles.push({x:b.x + b.w / 2, y:b.y + b.h / 2, vx:(Math.random() - 0.5) * 4, vy:(Math.random() - 0.5) * 4, life:50, max:50, color:i % 2 ? '#1a1430' : '#ffffff', grav:0.05, size:3, type:'confetti', rot:Math.random() * TAU, vr:0.3, drag:0.95});
         popup(b.x + b.w / 2, b.ceil ? b.y + b.h + 18 : b.y - 10, 'Sonnée ! Tire-lui dessus !', '#ffe58a');
-        if(!b.toldShoot){ b.toldShoot = true; showToast('Elle est sonnée : tire-lui dessus ! ' + MAGPIE_SHOTS + ' tirs = 1 point de vie', 190); }
+        if(!b.toldShoot){ b.toldShoot = true; showToast('Elle est sonnée : tire-lui dessus. ' + MAGPIE_SHOTS + ' tirs = 1 point de vie', 190); }
       }
     } else if(b.state === 'dazed'){
       if(frame % 8 === 0) b.shakeX = (Math.random() - 0.5) * 2;
@@ -370,7 +370,7 @@ function geckoShot(b, n){
   if(b.shots < GECKO_SHOTS){ popup(b.x + b.w / 2, b.y - 10, b.shots + ' / ' + GECKO_SHOTS, '#9dff5a'); return; }
   b.shots = 0; b.state = 'stuckUp'; b.stT = 0; b.sy0 = b.y; b.x = geckoWallX(b, b.side);
   popup(b.x + b.w / 2, b.y - 8, 'Il est sonné !', '#ffe58a'); SFX.warn(); addShake(5);
-  if(!b.toldWall){ b.toldWall = true; showToast('Il est collé en haut du mur : grimpe le mur et saute-lui dessus !', 190); }
+  if(!b.toldWall){ b.toldWall = true; showToast('Il est collé en haut du mur : grimpe le mur et saute-lui dessus.', 190); }
 }
 function startLeap(b){
   b.state = 'leap'; b.lt = 0; b.ldur = b.phase === 2 ? 42 : 54;
@@ -425,7 +425,7 @@ function bossContact2(prevBottom, prevTop){
     const fromLeft = player.x + player.w / 2 < b.x + b.w / 2;
     if(b.mode === 'yeti' && (fromLeft ? b.shL : b.shR) > 0){
       SFX.ting(); burst(fromLeft ? b.x : b.x + b.w, b.y + b.h / 2, 8, '#bfe6ff', 2.4, 20, 0.05, 3, 'star');
-      if(toast.t <= 0) showToast('Son bouclier de glace tient bon : tire dessus d\'abord !', 120);
+      if(toast.t <= 0) showToast('Son bouclier de glace tient bon : tire dessus d\'abord.', 120);
     }
     else if(b.inv <= 0){ bossDamage(); bossHitReact(b); }
     player.dashT = 0; player.vx = -player.dashDir * 3.5; player.vy = -5 * G; player.noCut = true;
@@ -433,8 +433,8 @@ function bossContact2(prevBottom, prevTop){
   }
   if(onTop){
     if(bossWeak(b) && b.inv <= 0){ bossDamage(); bossHitReact(b); }
-    else if(b.mode === 'yeti'){ SFX.ting(); if(toast.t <= 0) showToast('Son casque de glace protège sa tête : utilise le dash !', 110); }
-    else if(b.mode === 'magpie'){ SFX.ting(); if(toast.t <= 0) showToast('Lui sauter dessus ne sert à rien : dash dedans quand elle est coincée, puis tire !', 140); }
+    else if(b.mode === 'yeti'){ SFX.ting(); if(toast.t <= 0) showToast('Son casque de glace protège sa tête : utilise le dash.', 110); }
+    else if(b.mode === 'magpie'){ SFX.ting(); if(toast.t <= 0) showToast('Lui sauter dessus ne sert à rien : dash dedans quand elle est coincée, puis tire.', 140); }
     player.y = G > 0 ? b.y - player.h : b.y + b.h;
     player.vy = -10.5 * G; player.noCut = true; player.usedDJ = false; player.dashReady = true;
     player.sx = 0.75; player.sy = 1.3;
@@ -485,7 +485,7 @@ function dropFicelle(b){
   key = {x:b.x + b.w / 2 - 17, y:b.y + b.h / 2, w:34, h:16, got:false, kind:'ficelle', fall:true, vy:-5, rot:0};
   sparkle(b.x + b.w / 2, b.y + b.h / 2, 20, '#ffe066');
   for(let i = 0; i < 16; i++) particles.push({x:b.x + b.w / 2, y:b.y + b.h / 2, vx:(Math.random() - 0.5) * 5, vy:-2 - Math.random() * 3, life:90, max:90, color:i % 2 ? '#1a1430' : '#ffffff', grav:0.08, size:3, type:'confetti', rot:Math.random() * TAU, vr:0.3, drag:0.97});
-  showToast('La pie lâche la ficelle aux olives ! Attrape-la !', 170);
+  showToast('La pie lâche la ficelle aux olives : attrape-la !', 170);
   SFX.key();
 }
 

@@ -35,7 +35,7 @@ function advanceTalk(){
   endTalk();
   if(isNew){
     const all = save.recipe.every(Boolean);
-    showToast(all ? 'Tu connais toute la recette de la ficelle aux olives !' : `Recette apprise : étape ${D.step + 1} sur 4`, all ? 170 : 130);
+    showToast(all ? 'Tu connais toute la recette de la ficelle aux olives.' : `Recette apprise : étape ${D.step + 1} sur 4`, all ? 170 : 130);
     sparkle(n.x + 13, n.y - 30, 14, '#ffe066');
     SFX.key();
   }
@@ -48,7 +48,7 @@ function npcGive(n){
   ring(cx, cy, col, 6, 50, 26); sparkle(cx, cy, 16, col); burst(cx, cy, 12, col, 2.4, 30, 0.02, 3, 'star');
   setFace(anim, 'open', 60); anim.wobV += 0.6;
   SFX.power();
-  showToast('Gaston t\'a donné les ventouses ! Saute contre un mur', 190);
+  showToast('Gaston t\'a donné ses ventouses : saute contre un mur.', 190);
 }
 function animNpcs(){
   for(const n of npcs){

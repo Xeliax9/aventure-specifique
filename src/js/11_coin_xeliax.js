@@ -34,7 +34,7 @@ const PET_LINES = {
   brocoliEat:['BEURK ! Plus jamais !', 'C\'est vert… et ça a le goût de vert.', 'Je me sens tout chose…'],
   full:['Je n\'en peux plus…', 'Mon ventre va exploser.', 'Plus une miette, promis.', 'Non merci, je suis plein.', 'Même une ficelle ne rentre plus.', 'Il faut d\'abord que je digère.'],
   fullNow:['Ouf, je suis plein !', 'Plein comme une baguette farcie !', 'Mon ventre est au maximum.'],
-  hungry:['J\'ai un petit creux…', 'Tu n\'aurais pas du pain ?', 'Ça sent bon la boulangerie ici.', 'Mon ventre réclame une ficelle.', 'Je mangerais bien un croissant.', 'Il y a des choses sur ce plateau, non ?', 'J\'ai faim ! J\'ai faim ! J\'ai faim !'],
+  hungry:['J\'ai un petit creux…', 'Tu n\'aurais pas du pain ?', 'Ça sent bon la boulangerie ici.', 'Mon ventre réclame une ficelle.', 'Je mangerais bien un croissant.', 'Il y a des choses sur ce plateau, non ?', 'J\'ai faim… J\'ai faim… J\'AI FAIM !'],
   happy:['La ficelle aux olives, c\'est la vie.', 'On est bien, là.', 'Tu me chatouilles ?', 'Il fait bon dans la boulangerie.', 'J\'adore l\'odeur du pain chaud.', 'Un jour, j\'ouvrirai ma propre boulangerie.', 'Je suis content que tu sois là.'],
   tips:['Psst… tu peux éteindre ma lampe, si tu veux.', 'Tu as vu la fenêtre ? Clique dessus.', 'Les baguettes de l\'étagère sont décoratives. Enfin… normalement.', 'Le téléphone, c\'est pour me poser des questions !', 'Tu savais que je suis chatouilleux du ventre ?'],
   stuffed:['Je crois que j\'ai trop mangé…', 'Une petite sieste, peut-être.', 'Je suis rond comme un pain de campagne.', 'Plus jamais je ne mange autant… jusqu\'à demain.', 'Je ne peux plus bouger.'],
@@ -51,8 +51,8 @@ const PET_LINES = {
   forgive:['Bon… je te pardonne.', 'C\'est bon, je ne boude plus.', 'Allez, on fait la paix ?'],
   water:['Glou glou… rafraîchissant !', 'Ah, ça désaltère.', 'De l\'eau bien fraîche, parfait.', 'Glouglouglou… ahhh !'],
   waterSpicy:['Ahhh… merci, ça va mieux.', 'Ouf ! Tu m\'as sauvé la vie.', 'Pschhh… le feu est éteint.'],
-  spicy:['ÇA PIQUE !!!', 'AÏE AÏE AÏE !', 'C\'EST DU FEU !!!', 'MA LANGUE !!!'],
-  spicy2:['DOUBLE PIQUANT !!!', 'JE SUIS UN DRAGON !!!', 'C\'EST UN VOLCAN !!!'],
+  spicy:['ÇA PIQUE !', 'AÏE AÏE AÏE !', 'C\'EST DU FEU !', 'MA LANGUE !'],
+  spicy2:['DOUBLE PIQUANT !', 'JE SUIS UN DRAGON !', 'C\'EST UN VOLCAN !'],
   spicyBeg:['De l\'eau ! Vite !', 'De l\'eau, s\'il te plaît !', 'Au secours, ma langue brûle !'],
   burp:['BUUURP !', 'BUUURRRP !', 'BURP !'],
   burpSorry:['Oups… pardon.', 'Ce n\'était pas moi.', 'Excuse-moi !', 'Pardon, la baguette voulait ressortir.'],
@@ -1218,9 +1218,9 @@ function drawPet(){
   txt('Retour', bxx + 8 + bkw + 9, 30.5, 12.5, '#ffffff', 600, 'left');
   // your coins (to buy food) : une pastille à part, à gauche du bouton Retour (v54 : elle le recouvrait)
   ctx.font = `700 13px ${FU}`;
-  const coinTxt = '🪙 ' + save.bank, cpw = Math.max(64, ctx.measureText(coinTxt).width + 26), cpx = bxx - 8 - cpw;
+  const coinTxt = '{i:coin} ' + save.bank, cpw = Math.max(64, txtIcW(coinTxt, 13, 700) + 26), cpx = bxx - 8 - cpw;   // v64 : la pièce du jeu, pas un emoji
   rr(cpx, 12, cpw, 28, 14); ctx.fillStyle = 'rgba(90,42,16,0.85)'; ctx.fill();
-  txt(coinTxt, cpx + cpw / 2, 30.5, 13, '#ffe58a', 700);
+  txtIc(coinTxt, cpx + cpw / 2, 30.5, 13, '#ffe58a', 700);
   // the food tray
   for(let i = 0; i < FOODS.length; i++){
     const x = trayX(i), sel = i === pet.sel;
@@ -1236,7 +1236,7 @@ function drawPet(){
       // a little padlock and the price
       ctx.fillStyle = '#5a2a10'; rr(x + TRAY.w / 2 - 7, TRAY.y + 20 + lift, 14, 11, 2); ctx.fill();
       ctx.strokeStyle = '#5a2a10'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x + TRAY.w / 2, TRAY.y + 20 + lift, 4.5, Math.PI, 0); ctx.stroke();
-      txt(FOODS[i].price + ' 🪙', x + TRAY.w / 2, TRAY.y + 48 + lift, 10.5, '#b07a00', 700);
+      txtIc(FOODS[i].price + ' {i:coin}', x + TRAY.w / 2, TRAY.y + 48 + lift, 10.5, '#b07a00', 700);
     } else {
       ctx.font = `600 10.5px ${FU}`;
       const nw = ctx.measureText(FOODS[i].name).width, fs = nw > TRAY.w - 8 ? 10.5 * (TRAY.w - 8) / nw : 10.5;
@@ -1253,10 +1253,10 @@ function drawPet(){
   }
   const ph = pet.phone;
   let hint = null;
-  if(ph && ph.stage === 'incoming') hint = 'Le téléphone sonne : clique dessus pour qu\'il décroche !';
+  if(ph && ph.stage === 'incoming') hint = 'Le téléphone sonne : clique dessus pour qu\'il décroche.';
   else if(ph && ph.stage === 'listen' && ph.t > 40) hint = 'Pose ta question dans ta tête, puis appuie encore sur le téléphone';
   else if(ev && ev.type === 'sleep' && ev.t > 240) hint = 'Chut… il dort. Clique sur lui pour le réveiller.';
-  else if(ev && ev.type === 'fly' && ev.stage === 'buzz' && ev.t > 60) hint = 'Clique sur la mouche !';
+  else if(ev && ev.type === 'fly' && ev.stage === 'buzz' && ev.t > 60) hint = 'Clique sur la mouche.';
   else if(pet.hint > 0) hint = PAD.on ? `◀ ▶ et ${padName('a')} pour donner un aliment, ${padName('y')} pour chatouiller XELIAX` : 'Clique sur un aliment, le téléphone ou XELIAX (◀ ▶ et Espace pour choisir, E pour chatouiller)';
   if(hint){
     hint = frTypo(hint);

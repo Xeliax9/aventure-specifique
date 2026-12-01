@@ -272,7 +272,7 @@ function loadRoom(ci, ri){
   resetPlayer();
   snapCamera();
   bannerT = ri === 0 ? 240 : 150;
-  if(room.shootUp && !room.boss) showToast('Tes tirs partent vers le haut !', 170);
+  if(room.shootUp && !room.boss) showToast('Tête en bas, tes tirs partent vers le haut.', 170);
   if(boss) startCine('intro');   // every boss makes an entrance before the fight starts
   if(boss && !srOneHit()) heartFill = 0;   // v55 : cœurs vides pendant la présentation, ils se remplissent juste après (startReady)
   if(boss && state === 'play') maybeBossDemo(false);   // the first time: how to beat it
@@ -344,7 +344,7 @@ function toMenu(){
   menu.from = null; menu.t = 1; menu.drag = null; menu.down = null; menu.splash = null;
   loadRoom(menuSel, 0);
   menu.scroll = appPos(appIndex(menuSel));
-  if(clearInfo && clearInfo.bonusNew){ clearInfo.bonusNew = false; showToast('Psst… un bonus secret t\'attend dans les Paramètres !', 220); }
+  if(clearInfo && clearInfo.bonusNew){ clearInfo.bonusNew = false; showToast('Un bonus secret t\'attend dans les Paramètres.', 220); }
   fade = 1; fadeDir = -1;
 }
 

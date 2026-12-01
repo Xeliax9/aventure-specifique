@@ -414,10 +414,10 @@ function drawPopups(){
     ctx.save();
     ctx.globalAlpha = Math.max(0, a);
     ctx.font = `700 11.5px ${FU}`;
-    const half = ctx.measureText(p.text).width / 2 + 6;
+    const half = txtIcW(p.text, 11.5, 700) / 2 + 6;   // v64 : « +1 » suivi de la pièce dessinée
     ctx.translate(clamp(p.x, viewX + half, viewX + W - half), p.y - easeOutCubic(Math.min(1, k * 1.6)) * 16);
     ctx.scale(s, s);
-    outlined(p.text, 0, 0, 11.5, p.color, '#1d1442', 3, FU, 700, 'center');
+    txtIc(p.text, 0, 0, 11.5, p.color, 700, 'center', FU, '#1d1442', 3);
     ctx.restore();
   }
 }
