@@ -8,7 +8,7 @@ const STORY = [
   'La ficelle aux olives est au sommet de la Forteresse.',
   'Le défi des étoiles : une ficelle dorée attend au sommet.',
   'Une pie voleuse a chipé la ficelle aux olives ! Elle file vers le ciel.',
-  'La pie s\'est cachée au fond des gorges. Il va falloir grimper !',
+  'La pie s\'est cachée au fond des gorges. Il va falloir grimper.',
   'Des plumes noires sur la glace… elle n\'est plus très loin.',
   'Le nid de la pie est là-haut, au cœur de l\'orage.',
 ];
@@ -17,7 +17,7 @@ const roomTag = () => CHAPTERS[chIndex].bonus ? `B-${rIndex + 1}` : CHAPTERS[chI
 // how much of the ficelle recipe the people of the world have taught XELIAX
 function recipeCount(){ return save.recipe.filter(Boolean).length; }
 function gemsOf(season){ return (season === 2 ? save.gems.slice(S2_FIRST, S2_END + 1) : save.gems.slice(0, 4)).filter(Boolean).length; }
-function recipeShort(){ const n = recipeCount(); return n === 4 ? 'complète !' : `${n} étape${n > 1 ? 's' : ''} sur 4`; }
+function recipeShort(){ const n = recipeCount(); return n === 4 ? 'complète' : `${n} étape${n > 1 ? 's' : ''} sur 4`; }
 function recipeText(){ const n = recipeCount(); return n === 4 ? 'recette complète' : `recette : ${n} étape${n > 1 ? 's' : ''} sur 4`; }
 
 function heading(text, x, y, size, color, align='center', shadow=true){
@@ -278,7 +278,7 @@ const PAGE_PARENT = {chapters:'home', settings:'home', son:'settings', jeu:'sett
 const PAGE_DIM = {home:0, settings:0.5, son:0.56, jeu:0.56, look:0.44, controls:0.58, credits:0.62, bonus:0.4, test:0.56};
 const PAGE_NAME = {home:'Accueil', chapters:'Chapitres', settings:'Paramètres', son:'Son', jeu:'Jeu', look:'Couleur de XELIAX', controls:'Commandes', credits:'Crédits', bonus:'Bonus secret', test:'Tester (admin)'};
 const TAGLINE = ['Là où tout commence', 'Le Roi Gluant t\'attend sous terre', 'Grimpe jusqu\'au Gardien', 'La ficelle est tout en haut',
-  'Le défi des étoiles', 'La gravité s\'inverse !', 'Glisse et saute sur les murs', 'Le dash, enfin !', 'Rattrape la pie voleuse'];
+  'Le défi des étoiles', 'La gravité s\'inverse', 'Glisse et saute sur les murs', 'Le dash, enfin', 'Rattrape la pie voleuse'];
 const menu = {
   page:'home', from:null, t:1, dir:1,
   sel:{home:0, settings:0, son:0, jeu:0, look:0, controls:0, bonus:0, test:0}, bindWait:null,
@@ -353,7 +353,7 @@ function openPetFromHome(){
   homeHero.hop = 1; homeHero.wobV += 0.8; setFace(homeHero, 'open', 30);
   SFX.bloop(); transition(openPet);
 }
-const HOME_LINES = ['Prêt pour l\'aventure ?', 'J\'ai une faim… d\'olives.', 'Clique sur moi pour voir !',
+const HOME_LINES = ['On part à l\'aventure ?', 'J\'ai une faim… d\'olives.', 'Clique sur moi pour voir !',
   'Coucou xeliax9 !', 'Allez, encore une partie !', 'Tu as fouillé les paramètres ?'];
 // phrases qui dévoilent la saison 2 (la pie, les orbes, les murs) : seulement une fois la saison 2 débloquée
 const HOME_LINES_S2 = ['La pie n\'a qu\'à bien se tenir !', 'Des ressorts, des orbes, des murs… j\'adore !'];
@@ -474,7 +474,7 @@ function resetProgress(){
   save.settings = keep;
   persist(); applySettings();
   menuSel = defaultChapter(); loadRoom(menuSel, 0);
-  showToast('Progression effacée : on repart de zéro !', 130);
+  showToast('Progression effacée : on repart de zéro.', 130);
   SFX.crumble(); addShake(6);
 }
 const skinHint = s => s.price ? `${s.price} pièces : clique pour l'acheter (tu en as ${save.bank})` : s.gems ? (gemCount() >= s.gems ? `${s.gems} gemmes : clique pour la débloquer (tu en as ${gemCount()})` : `Trouve ${s.gems} gemmes pour la débloquer (tu en as ${gemCount()})`) : bonusVisible() ? 'Ficelle dorée (bonus « Les Étoiles ») : Or et Cristal' : 'Finis la saison 2 : un défi secret la débloque…';
@@ -482,14 +482,14 @@ function buySkin(s){
   if(s.gems && !skinOpen(s) && gemCount() >= s.gems){   // v62 : assez de gemmes = on la débloque d'un clic (gemmes gardées)
     save.owned = save.owned || {}; save.owned[s.id] = true; persist();
     setSetting('skin', s.id); titleHero.hop = 1; titleHero.wobV += 0.6;
-    showToast(`${s.name} débloquée ! Merci les gemmes`, 130); SFX.key(); confetti(196, 200, 30);
+    showToast(`${s.name} débloquée grâce à tes gemmes.`, 130); SFX.key(); confetti(196, 200, 30);
     return true;
   }
   if(!s.price || skinOpen(s)) return false;
-  if(save.bank < s.price){ showToast(`Il te faut ${s.price} pièces (tu en as ${save.bank}). Ramasse-en dans les niveaux !`, 130); SFX.hurt(); return true; }
+  if(save.bank < s.price){ showToast(`Il te faut ${s.price} pièces (tu en as ${save.bank}). Ramasse-en dans les niveaux.`, 130); SFX.hurt(); return true; }
   save.bank -= s.price; save.owned = save.owned || {}; save.owned[s.id] = true; persist();
   setSetting('skin', s.id); titleHero.hop = 1; titleHero.wobV += 0.6;
-  showToast(`${s.name} achetée ! XELIAX adore sa nouvelle couleur`, 130); SFX.key(); confetti(196, 200, 30);
+  showToast(`${s.name} achetée. XELIAX adore sa nouvelle couleur.`, 130); SFX.key(); confetti(196, 200, 30);
   return true;
 }
 function lookPick(d){
@@ -518,9 +518,9 @@ const CRED_TOTAL = CREDITS.reduce((a, c) => a + c.h, 0);
 const credMax = () => CRED_TOTAL - CREDITS[CREDITS.length - 1].h / 2 + 18 + H / 2;
 function creatorSecret(){
   menu.taps = 0; menu.secret = '';
-  if(SET.creatorFound){ showToast('Secret déjà trouvé : merci d\'avoir lu les crédits !', 120); SFX.menu(); return; }
+  if(SET.creatorFound){ showToast('Secret déjà trouvé : merci d\'avoir lu les crédits.', 120); SFX.menu(); return; }
   SET.creatorFound = true; persist();
-  showToast('Secret trouvé ! Merci d\'avoir lu les crédits !', 170);
+  showToast('Secret trouvé : merci d\'avoir lu les crédits.', 170);
   SFX.power(); menuFx(W / 2, H / 2, 46);
 }
 function creditsTap(x, y){
@@ -1345,7 +1345,7 @@ function drawCreditItem(c, cy, act){
     drawFicelle(W / 2, cy, 96, -0.08 + Math.sin(frame * 0.04) * 0.05, true, 12);
     txt('la ficelle aux olives', W / 2, cy + 34, 17, '#ffffff', 600);
   } else if(c.k === 'end'){
-    heading('Merci d\'avoir joué !', W / 2, cy, 30, '#ffe58a');
+    heading('Merci d\'avoir joué', W / 2, cy, 30, '#ffe58a');
     txt('À bientôt pour la suite des aventures de XELIAX', W / 2, cy + 24, 12.5, '#c9c1f0', 500);
   }
 }
@@ -1366,7 +1366,7 @@ function drawCredits(act){
 }
 function drawBonus(act){
   navHeader(PAGE_NAME.bonus, 'Paramètres', act);
-  txt('Une catégorie cachée… bien trouvé !', W / 2, 74, 12.5, '#f0e2ff', 500);
+  txt('Une catégorie cachée, pour les curieux.', W / 2, 74, 12.5, '#f0e2ff', 500);
   const fx = 128, fy = 88, fw = 384, fh = 214;
   ctx.fillStyle = 'rgba(0,0,0,0.2)'; rr(fx, fy + 5, fw, fh, 30); ctx.fill();
   rr(fx, fy, fw, fh, 30); ctx.fillStyle = 'rgba(255,255,255,0.12)'; ctx.fill(); ctx.strokeStyle = 'rgba(255,255,255,0.24)'; ctx.lineWidth = 1.2; ctx.stroke();
@@ -1378,12 +1378,12 @@ function drawBonus(act){
     txt(c.name, cx, cy + 68, 14.5, open ? '#ffffff' : '#a49cd0', 600);
     txt(open ? `${c.rooms.length} salles · à battre : ${fmt(c.parTime)}` : lockText(i), cx, cy + 86, 11.5, open ? '#d6ceff' : '#ff9aa8', 500);
     if(open){
-      const got = !!save.goldFicelle, label = `Ficelle dorée : ${got ? 'gagnée !' : 'à gagner'}`;
+      const got = !!save.goldFicelle, label = `Ficelle dorée : ${got ? 'gagnée' : 'à gagner'}`;
       ctx.font = `600 11.5px ${FU}`; const lw = ctx.measureText(label).width;
       ctx.save(); ctx.globalAlpha *= got ? 1 : 0.45; drawFicelle(cx - lw / 2 - 14, cy + 100, 20, -0.3, false, 4.5, 'gold'); ctx.restore();
       txt(label, cx + 4, cy + 104, 11.5, got ? '#ffe58a' : '#c9c1f0', 600);
       // v62 : la ficelle dorée débloque deux couleurs, l'Or et le Cristal
-      txt(bonusSkinsWon() ? 'Couleurs Or et Cristal : débloquées !' : 'Récompense : les couleurs Or et Cristal', cx, cy + 121, 11, bonusSkinsWon() ? '#bff0ff' : '#c9c1f0', 500);
+      txt(bonusSkinsWon() ? 'Couleurs Or et Cristal débloquées' : 'Récompense : les couleurs Or et Cristal', cx, cy + 121, 11, bonusSkinsWon() ? '#bff0ff' : '#c9c1f0', 500);
       const best = save.bestCh[i];
       if(best != null) txt(`Record ${fmt(best)}`, cx, cy + 138, 11, '#9fe8b0', 500);
     }
@@ -1570,11 +1570,11 @@ function drawChapterClear(){
   panelContent(b);
   drawHero(uiHero, W / 2, b.y + 2 - Math.abs(Math.sin(frame * 0.16)) * 10, 1.8, {});
   drawClearStamp(clearInfo.bonus ? 'Défi bonus réussi !' : `Chapitre ${chNum(chIndex)} terminé`, W / 2, b.y + 64, CH_ACCENT[chIndex]);
-  txt(clearInfo.bonus ? (!clearInfo.fast ? 'Trop lent pour la ficelle : R pour retenter !' : clearInfo.newSkins ? 'La ficelle dorée est à toi : Or et Cristal débloqués !' : 'La ficelle dorée est à toi.') : chapter.name, W / 2, b.y + 85, 12.5, '#bfb6f0', 500);
+  txt(clearInfo.bonus ? (!clearInfo.fast ? 'Trop lent pour la ficelle : R pour retenter.' : clearInfo.newSkins ? 'La ficelle dorée est à toi : Or et Cristal débloqués.' : 'La ficelle dorée est à toi.') : chapter.name, W / 2, b.y + 85, 12.5, '#bfb6f0', 500);
   const rows = [
-    ['Temps', fmt(counted(clearInfo.time, 10)), clearInfo.newBest && stateT > 50 ? 'Record !' : ''],
-    clearInfo.bonus ? ['Médaille', stateT > 40 ? (clearInfo.medal ? clearInfo.medal[0].toUpperCase() + clearInfo.medal.slice(1) : 'aucune') : '', clearInfo.medal === 'or' && stateT > 55 ? 'Or !' : '']
-      : ['Pièces', `${Math.round(counted(clearInfo.coins, 20))} sur ${clearInfo.total}`, clearInfo.coins === clearInfo.total && stateT > 60 ? 'Toutes !' : ''],
+    ['Temps', fmt(counted(clearInfo.time, 10)), clearInfo.newBest && stateT > 50 ? 'Record' : ''],
+    clearInfo.bonus ? ['Médaille', stateT > 40 ? (clearInfo.medal ? clearInfo.medal[0].toUpperCase() + clearInfo.medal.slice(1) : 'aucune') : '', clearInfo.medal === 'or' && stateT > 55 ? 'Médaille d\'or' : '']
+      : ['Pièces', `${Math.round(counted(clearInfo.coins, 20))} sur ${clearInfo.total}`, clearInfo.coins === clearInfo.total && stateT > 60 ? 'Toutes les pièces' : ''],
     [clearInfo.bonus ? 'Ficelle dorée' : 'Gemme secrète', stateT > 40 ? (clearInfo.bonus ? (clearInfo.fast ? 'gagnée' : 'trop lent') : clearInfo.gem ? 'trouvée' : 'manquée') : '', ''],
     chapter.season === 2 ? ['Pouvoirs', stateT > 45 ? ['gravité', hasWall && 'murs', hasDash && 'dash'].filter(Boolean).join(', ') : '', ''] : ['Recette', stateT > 45 ? recipeShort() : '', ''],
     ['Score', String(Math.round(counted(score, 30))), ''],
@@ -1663,10 +1663,10 @@ function drawWin(){
   drawHero(uiHero, W / 2, b.y + 2 - Math.abs(Math.sin(frame * 0.16)) * 12, 1.9, {ficelle:true});
   const s2 = clearInfo.season === 2;
   heading(s2 ? 'Saison 2 terminée !' : 'Victoire !', W / 2, b.y + 72, s2 ? 32 : 38, '#ffe58a');
-  txt(s2 ? 'La pie a rendu la ficelle aux olives !' : 'XELIAX a retrouvé la ficelle aux olives.', W / 2, b.y + 93, 13, '#e9e2ff', 500);
+  txt(s2 ? 'La pie a rendu la ficelle aux olives.' : 'XELIAX a retrouvé la ficelle aux olives.', W / 2, b.y + 93, 13, '#e9e2ff', 500);
   const rows = [
     ['Temps total', fmt(counted(elapsed, 10))],
-    ['Record', runFromStart ? (clearInfo.runBest ? 'nouveau record !' : fmt(s2 ? save.bestRun2 : save.bestRun)) : 'compté depuis le chapitre 1'],
+    ['Record', runFromStart ? (clearInfo.runBest ? 'nouveau record' : fmt(s2 ? save.bestRun2 : save.bestRun)) : 'compté depuis le chapitre 1'],
     ['Gemmes', `${gemsOf(s2 ? 2 : 1)} sur 4`],
     s2 ? ['Pouvoirs', 'gravité, murs, dash'] : ['Recette', recipeShort()],
     ['Score', String(Math.round(counted(score, 30)))],
@@ -1681,7 +1681,7 @@ function drawWin(){
   if(clearInfo.bonusNew && stateT > 60){
     ctx.save(); ctx.globalAlpha = clamp((stateT - 60) / 20, 0, 1);
     ctx.fillStyle = '#ffd54a'; star(b.x + 40, b.y + 222, 6, frame * 0.03);
-    txt('Psst… un bonus secret t\'attend dans les Paramètres !', b.x + 52, b.y + 226, 12, '#ffe58a', 600, 'left');
+    txt('Un bonus secret t\'attend dans les Paramètres.', b.x + 52, b.y + 226, 12, '#ffe58a', 600, 'left');
     ctx.restore();
   }
   if(stateT >= 45) promptLine([{key:'Espace'}, {text:'retour au menu'}], b.y + b.h - 14);

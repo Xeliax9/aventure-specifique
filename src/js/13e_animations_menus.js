@@ -148,8 +148,8 @@ function drawClearStars(b){
     ctx.restore();
   }
 }
-// une étiquette (« Record ! », « Toutes ! ») qui apparaît en rebondissant
-const TAG_AT = {'Record !':50, 'Toutes !':60, 'Or !':55};
+// une étiquette (« Record », « Toutes les pièces ») qui apparaît en rebondissant
+const TAG_AT = {'Record':50, 'Toutes les pièces':60, 'Médaille d\'or':55};
 function uiTagPop(tag, cx, cy){
   const t = stateT + ALPHA - (TAG_AT[tag] || 0);
   const s = REDUCED ? 1 : easeOutBack(clamp(t / 10, 0, 1));

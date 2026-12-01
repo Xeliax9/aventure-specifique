@@ -155,7 +155,7 @@ function bossDamage(){
       const s = spots.find(([x, y]) => !powerUps.some(p => p.type === 'life' && !p.got && p.x === x && p.y === y)) || spots[0];
       powerUps.push({x:s[0], y:s[1], type:'life', id:'gecko-heart-' + b.hits, w:20, h:20, got:false});
       sparkle(s[0] + 10, s[1] + 10, 16, POWER_COLORS.life); ring(s[0] + 10, s[1] + 10, POWER_COLORS.life, 5, 40, 22);
-      showToast('Un cœur est apparu !', 110);
+      showToast('Un cœur est apparu.', 110);
     }
   }
   // halfway through the first fight against the Seigneur Pourpre, a heart appears on the high ledge
@@ -163,7 +163,7 @@ function bossDamage(){
     b.heart = true;
     powerUps.push({x:300, y:158, type:'life', id:'arena-heart', w:20, h:20, got:false});
     sparkle(310, 168, 16, POWER_COLORS.life); ring(310, 168, POWER_COLORS.life, 5, 40, 22);
-    showToast('Un cœur est apparu en haut !', 120);
+    showToast('Un cœur est apparu en haut.', 120);
   }
 }
 
@@ -196,13 +196,13 @@ function bossDefeated(){
 
 const BOSS_DIE = 100;
 const DIE_FX = {slime:['#b45be3', 'goo'], swoop:['#8da2ff', 'crumb'], gecko:['#5fd36a', 'goo'], yeti:['#e8f6ff', 'crumb'], ascent:['#ff6b6b', 'goo']};
-// v55 : la fin du Seigneur Pourpre (L'Ascension). Gros plan sur lui, il crie « Nonnnn, tu vas le payerrr !! »,
+// v55 : la fin du Seigneur Pourpre (L'Ascension). Gros plan sur lui, il crie « Nonnnn, tu vas le payerrr ! »,
 // lève les bras : la lave commence à monter pendant que la caméra recule ; puis il disparaît, la lave propulse
 // XELIAX sur sa corniche (startEscape → startLaunch) et la fuite commence. XELIAX ne bouge pas pendant ce temps.
 // Mort pendant la fuite : on reprend à son cri (restartPhase, phase 'escape') : la scène rejoue, puis la fuite (v61).
 const ASCENT_OUTRO = 200, OUTRO_ZOOM = 1.8;
 const ASCENT_LAVA = 112;   // image de la scène où il lève les bras : la lave se met à monter (et la musique de fuite démarre, v63)
-const ASCENT_SHOUT = 'Nonnnn, tu vas le payerrr !!';
+const ASCENT_SHOUT = 'Nonnnn, tu vas le payerrr !';
 const camZoom = {z:1, fx:0, fy:0};
 const bossOutro = () => !!(boss && boss.dying && boss.mode === 'ascent');
 function updateAscentOutro(b, k){
@@ -299,8 +299,8 @@ function finishBoss(b){
   if(b.mode === 'ascent') startEscape(true);
   else {
     SFX.key();
-    if(room.bossReward){ dropBossReward(b); showToast(b.name + (b.fem ? ' est vaincue' : ' est vaincu') + ' ! ' + (b.fem ? 'Elle' : 'Il') + ' a laissé tomber un pouvoir : prends-le !', 190); }
-    else showToast(b.name + (b.fem ? ' est vaincue' : ' est vaincu') + ' ! Porte ouverte', 150);
+    if(room.bossReward){ dropBossReward(b); showToast(b.name + (b.fem ? ' est vaincue' : ' est vaincu') + ' ! ' + (b.fem ? 'Elle' : 'Il') + ' a laissé tomber un pouvoir : prends-le.', 190); }
+    else showToast(b.name + (b.fem ? ' est vaincue' : ' est vaincu') + ' ! La porte est ouverte.', 150);
     spikes = spikes.filter(s => !(room.phase2Spikes || []).some(z => z.x === s.x && z.y === s.y));
   }
 }
@@ -341,7 +341,7 @@ function enterPhase3(announce){
   if(gdir < 0) setGravity(1);
   if(announce){ score += 200; burst(b.x + b.w/2, b.y + b.h/2, 60, '#ff3d3d', 7, 60); }
   // v63 : la pie est hors d'elle : XELIAX reçoit 3 cœurs en plus pour la dernière phase (pas en speedrun, un coup = mort)
-  if(!srOneHit()){ lives += 3; hud.lastLives = lives; sparkle(player.x + player.w / 2, player.y, 12, '#ff6b8a'); showToast('+3 cœurs pour la dernière phase !', 150); }
+  if(!srOneHit()){ lives += 3; hud.lastLives = lives; sparkle(player.x + player.w / 2, player.y, 12, '#ff6b8a'); showToast('+3 cœurs pour la dernière phase.', 150); }
   startCine('phase3');
 }
 
@@ -353,7 +353,7 @@ function startEscape(announce){
   if(announce){
     sparkle(room.keySpot.x, room.keySpot.y, 14, '#ffe066');
     SFX.bossFlee();
-    showToast(room.finale ? 'Vaincu ! La ficelle aux olives est au sommet : grimpe !' : 'Vaincu ! Fuis vers le haut, la clé est au sommet', 170);
+    showToast(room.finale ? 'Vaincu ! La ficelle aux olives est au sommet : grimpe.' : 'Vaincu ! Fuis vers le haut, la clé est au sommet', 170);
   }
 }
 
@@ -373,8 +373,8 @@ function startFinale(){
   SFX.key();
   if(chIndex === STORY_END && !key.gold && !room.ending2) steal = {x:0, y:0, w:48, h:40, state:'hover', phase:1, face:-1, hitT:0, inv:0, lost:true, got:false, on:false};
   const late = chapter.bonus && chapter.parTime && elapsed - chStartTime > chapter.parTime;
-  if(late) showToast(`Trop lent ! Il fallait moins de ${fmt(chapter.parTime)} : réessaie !`, 200);
-  else showToast(key.gold ?'La ficelle dorée ! Défi bonus réussi !' : 'XELIAX a retrouvé la ficelle aux olives !', 170);
+  if(late) showToast(`Trop lent. Il fallait moins de ${fmt(chapter.parTime)} : réessaie.`, 200);
+  else showToast(key.gold ?'La ficelle dorée ! Défi bonus réussi.' : 'XELIAX a retrouvé la ficelle aux olives !', 170);
 }
 
 function barrierOn(){ return !!(room && room.barrierY && boss && boss.alive); }
@@ -412,7 +412,7 @@ function restartPhase(count){
   player.invuln = ph === 'escape' ? ASCENT_OUTRO + 120 : 60;
   anim.appear = 0;
   setState('play');
-  showToast(ph === 'escape' ? 'Reprends la fuite !' : 'On recommence le combat !', 100);
+  showToast(ph === 'escape' ? 'On reprend la fuite.' : 'On recommence le combat.', 100);
 }
 
 
@@ -745,14 +745,14 @@ function finishCine(){
     }
   }
   for(const s of spikes) if(s.pending) s.pending = false;
-  if(k === 'dj'){ steal = null; djOrb = null; hasDJ = false; bannerT = 240; showToast('Sans double saut… Gaston saura peut-être quoi faire !', 170); return; }
+  if(k === 'dj'){ steal = null; djOrb = null; hasDJ = false; bannerT = 240; showToast('Sans double saut… Gaston saura peut-être quoi faire.', 170); return; }
   // v55 : après la présentation, « Prêt ? » et les cœurs qui se remplissent, puis seulement « Combat ! »
   if(k === 'intro' && glueAfterIntro()) return;   // Roi Gluant : d'abord le double saut englué, puis « Prêt ? »
   if(k === 'glue') glueEnd();
   if((k === 'intro' || k === 'glue') && b && b.alive && !b.dying && !srOneHit()){ startReady(); return; }
   fightPop = 60;
   SFX.power();
-  if((k === 'intro' || k === 'ready') && room.shootUp) showToast('Tes tirs partent vers le haut !', 170);
+  if((k === 'intro' || k === 'ready') && room.shootUp) showToast('Tête en bas, tes tirs partent vers le haut.', 170);
 }
 
 // season 2, start of the gorges: the double jump floats above XELIAX like a glowing bubble; the magpie dives,

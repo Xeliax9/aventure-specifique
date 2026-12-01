@@ -20,7 +20,7 @@
   enemies:[{on:0, from:200, to:400, speed:1}, {on:3, from:200, to:380, speed:1.2, ceil:true}, {on:3, from:460, to:640, speed:1.3, ceil:true}, {on:7, from:130, to:300, speed:1.2}, {on:10, from:100, to:240, speed:1.2}],
   bats:[{x:820, y:140, ax:40, ay:20, speed:0.04}, {x:1420, y:95, ax:90, ay:15, speed:0.035}, {x:2380, y:150, ax:70, ay:25, speed:0.045}],
   signs:[
-    {x:120, y:320, text:'Saute dans l\'orbe au bon moment : vise le nuage !'},
+    {x:120, y:320, text:'Saute dans l\'orbe au bon moment : vise le nuage.'},
     {x:1630, y:40, text:'Plonge dans l\'orbe… et tombe entre les poteaux', ceil:true},
     {x:2050, y:320, text:'Les nuages s\'effritent : ne traîne pas'},
   ],

@@ -24,7 +24,7 @@
   enemies:[{on:0, from:20, to:180, speed:1}, {on:10, from:80, to:280, speed:1.2}, {on:15, from:60, to:220, speed:1.2}],
   bats:[{x:1970, y:220, ax:40, ay:30, speed:0.04}],
   signs:[
-    {x:110, y:320, text:'Descends assez bas pour passer sous le mur, puis double saut !'},
+    {x:110, y:320, text:'Descends assez bas pour passer sous le mur, puis double saut.'},
     {x:1590, y:300, text:'Double saut sur le parachute, puis laisse-toi porter'},
   ],
   powerUps:[{x:1470, y:260, type:'life'}],

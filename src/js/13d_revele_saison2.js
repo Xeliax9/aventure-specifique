@@ -126,7 +126,7 @@ function rvCard(i, flash){
   ctx.fillText(ch.name, 10, 142);
   ctx.font = `500 10px ${FU}`;
   rvWrap(tagline(i), 116).forEach((l, k) => txt(l, 10, 157 + k * 12, 10, '#d2cbf6', 500, 'left'));
-  txt(`${ch.rooms.length} salles${open ? ' · à toi de jouer !' : ''}`, 10, 189, 9.5, open ? '#9fe8b0' : '#bfb6f0', 600, 'left');
+  txt(`${ch.rooms.length} salles`, 10, 189, 9.5, open ? '#9fe8b0' : '#bfb6f0', 600, 'left');
   if(flash > 0){ ctx.fillStyle = `rgba(255,255,255,${flash})`; ctx.fillRect(0, 0, 136, 196); }
   ctx.restore();
   rr(0, 0, 136, 196, 18); ctx.strokeStyle = 'rgba(255,255,255,0.16)'; ctx.lineWidth = 1; ctx.stroke();
@@ -187,11 +187,11 @@ function drawReveal(){
     else { ctx.fillStyle = p.col; if(p.type === 'star') star(p.x, p.y, 4, p.rot); else { ctx.beginPath(); ctx.arc(p.x, p.y, 2, 0, TAU); ctx.fill(); } }
     ctx.restore();
   }
-  // « 4 nouveaux chapitres ! »
+  // « 4 nouveaux chapitres »
   if(t >= 166){
     const k = clamp((t - 166) / 18, 0, 1), s = REDUCED ? 1 : easeOutBack(k);
     ctx.save(); ctx.globalAlpha = vis * clamp(k * 2, 0, 1); ctx.translate(W / 2, 302); ctx.scale(s, s);
-    heading('4 nouveaux chapitres !', 0, 0, 22, '#ffffff');
+    heading('4 nouveaux chapitres', 0, 0, 22, '#ffffff');
     ctx.restore();
   }
   ctx.restore();

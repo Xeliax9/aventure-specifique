@@ -39,7 +39,7 @@ const CHAPTERS = [
           {x:740, y:200, w:70},
           {x:960, y:130, w:60},
         ],
-        enemies:[{on:1, from:70, to:220, speed:1.2}], signs:[{x:40, y:340, text:'Cristal bleu : saute, puis saute encore en l\'air !'}],
+        enemies:[{on:1, from:70, to:220, speed:1.2}], signs:[{x:40, y:340, text:'Cristal bleu : saute, puis saute encore en l\'air.'}],
         powerUps:[{x:110, y:306, type:'doubleJump'}],
         checkpoints:[],   // drapeau retiré : il était juste avant la porte, après le passage difficile
         coins:[[270, 206], [420, 190], [530, 150], [640, 150], [775, 170], [870, 150], [990, 100], [1090, 200], [1260, 312], [1340, 312]],
@@ -312,7 +312,7 @@ const CHAPTERS = [
           {x:456, y:250, w:118, p2crumble:true},
           {x:262, y:176, w:116},
         ],
-        signs:[{x:30, y:340, text:'Il s\'écrase ? Saute-lui dessus ! Il rase le sol ? Monte sur une plateforme !'}],
+        signs:[{x:30, y:340, text:'Il s\'écrase ? Saute-lui dessus. Il rase le sol ? Monte sur une plateforme.'}],
         powerUps:[{x:310, y:146, type:'life'}],
         coins:[[125, 220], [515, 220]],
         boss:{mode:'swoop', name:'Le Gardien', hp:5, hp2:5, x:300, y:55, w:56, h:40},
@@ -353,7 +353,7 @@ const CHAPTERS = [
         ],
         spikes:[{x:530, y:345, w:640, lava:true}], turrets:[{x:1408, y:156, dir:'aim', rate:110, hp:2}, {x:1860, y:316, dir:'left', rate:95, hp:2}], enemies:[{on:2, from:20, to:210, speed:1.5}], bats:[{x:880, y:160, ax:90, ay:30, speed:0.04}],
         signs:[
-          {x:110, y:340, text:'{shoot} pour tirer : tourelles et portes en bois y passent !'},
+          {x:110, y:340, text:'{shoot} pour tirer : tourelles et portes en bois y passent.'},
         ],
         checkpoints:[{x:1200, y:340}],
         coins:[[100, 312], [440, 312], [645, 255], [720, 230], [820, 185], [920, 230], [1025, 255], [1110, 280], [1320, 232], [1420, 126], [1560, 312], [1650, 312], [1780, 312]],
@@ -515,8 +515,8 @@ const CHAPTERS = [
         enemies:[{on:8, from:150, to:300, speed:1.6}],
         bats:[{x:3190, y:230, ax:30, ay:40, speed:0.06}],
         signs:[
-          {x:1550, y:340, text:'Plafond piquant : petits sauts, et tire sur la porte !'},
-          {x:5200, y:200, text:'Garde {shoot} en courant : un super tir pour le cadenas !'},
+          {x:1550, y:340, text:'Plafond piquant : petits sauts, et tire sur la porte.'},
+          {x:5200, y:200, text:'Garde {shoot} en courant : un super tir pour le cadenas.'},
         ],
         checkpoints:[{x:1550, y:340}, {x:3650, y:270}],
         coins:[[90, 310], [312, 260], [477, 215], [642, 260], [807, 220], [1050, 270], [1225, 170], [1395, 130], [1790, 310], [1940, 310], [2205, 270], [2380, 220], [2555, 270], [2650, 170], [2735, 130], [2985, 270], [3190, 200], [3345, 270], [3505, 200], [3660, 240], [3860, 260], [4190, 230], [4490, 310], [4662, 270], [4782, 220], [4902, 170], [5022, 120], [5240, 170], [5473, 230], [5659, 270], [5855, 220], [6061, 260], [6260, 310], [6420, 310]],
@@ -596,9 +596,9 @@ const CHAPTERS = [
         enemies:[{on:4, from:120, to:400, speed:1.5}, {on:21, from:230, to:430, speed:1.4}],   // étages 2 et 7
         bats:[{x:380, y:1674, ax:50, ay:8, speed:0.04}],   // étage 5 : entre l'arrivée et le cadenas : on l'abat d'un tir
         signs:[
-          {x:440, y:2440, text:'{dash} : saute le trou, casse la vitre !'},
-          {x:120, y:2440, text:'▲ + {dash} : dash en biais !'},
-          {x:200, y:1320, text:'Orbe rose : tu tombes vers le haut !'},
+          {x:440, y:2440, text:'{dash} : saute le trou, casse la vitre.'},
+          {x:120, y:2440, text:'▲ + {dash} : dash en biais'},
+          {x:200, y:1320, text:'Orbe rose : tu tombes vers le haut.'},
         ],
         checkpoints:[{x:130, y:2100}, {x:520, y:880}],
         // les pièces montrent le chemin (celles du couloir sont à hauteur de dash)

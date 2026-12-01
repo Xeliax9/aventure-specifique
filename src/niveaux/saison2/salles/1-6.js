@@ -22,7 +22,7 @@
   enemies:[{on:0, from:120, to:260, speed:1.1}, {on:3, from:40, to:160, speed:1.2}, {on:4, from:240, to:420, speed:1.2, ceil:true}, {on:5, from:460, to:660, speed:1.3}, {on:9, from:240, to:460, speed:1.3}],
   bats:[{x:530, y:120, ax:60, ay:30, speed:0.04}, {x:1560, y:180, ax:60, ay:40, speed:0.045}, {x:2450, y:200, ax:60, ay:30, speed:0.045}],
   signs:[
-    {x:1080, y:320, text:'Les rideaux roses : en haut, en bas !'},
+    {x:1080, y:320, text:'Les rideaux roses : en haut, en bas.'},
   ],
   powerUps:[{x:890, y:-66, type:'gem'}, {x:2114, y:48, type:'life'}],   // gemme au-dessus de l'écran ; la pièce à (900, 60) est l'indice
   checkpoints:[{x:1050, y:320}, {x:2400, y:320}],

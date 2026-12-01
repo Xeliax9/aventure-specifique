@@ -29,10 +29,10 @@
   enemies:[{on:0, from:60, to:250, speed:1}, {on:5, from:270, to:640, speed:1.1, spiky:true}, {on:15, from:520, to:800, speed:1.3, ceil:true}, {on:19, from:60, to:150, speed:1.2}],
   bats:[{x:1275, y:110, ax:40, ay:25, speed:0.04}, {x:2620, y:150, ax:90, ay:30, speed:0.04}],
   signs:[
-    {x:150, y:320, text:'Les planches tombent… et restent : fais-toi un pont !'},
+    {x:150, y:320, text:'Les planches tombent… et restent : fais-toi un pont.'},
     {x:640, y:320, text:'Le hérisson pique ! Fais-lui tomber la planche dessus'},
     {x:1290, y:320, text:'Planche à parachute : elle descend doucement, saute au bon moment'},
-    {x:1960, y:320, text:'L\'orbe retourne aussi les planches !'},
+    {x:1960, y:320, text:'L\'orbe retourne aussi les planches.'},
   ],
   powerUps:[{x:1150, y:295, type:'life'}],
   checkpoints:[{x:1240, y:320}, {x:1930, y:320}],

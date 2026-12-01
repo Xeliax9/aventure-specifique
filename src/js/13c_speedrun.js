@@ -45,7 +45,7 @@ function srRestart(){
     startChapter(chIndex, false);
     elapsed = 0; chStartTime = 0; timerRunning = false; finaleT = 0; steal = null;
     lives = 99; hud.lastLives = lives; srReset(); setState('play'); fade = 0; fadeDir = 0; bannerT = 0;
-    anim.appear = 0; SFX.bloop(); showToast('C\'est reparti !', 50);
+    anim.appear = 0; SFX.bloop(); showToast('C\'est reparti.', 50);
   }
 }
 // the run is over: keep the record, its splits and its ghost

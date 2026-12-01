@@ -26,7 +26,7 @@
   bats:[{x:500, y:1200, ax:80, ay:40, speed:0.04}, {x:420, y:700, ax:100, ay:40, speed:0.04}, {x:260, y:330, ax:100, ay:40, speed:0.045}],
   signs:[
     {x:420, y:1000, text:'Les branches fragiles cassent : grimpe vite !'},
-    {x:330, y:40, text:'Le nid est derrière la porte : respire un bon coup !', ceil:true},
+    {x:330, y:40, text:'Le nid est derrière la porte : respire un bon coup.', ceil:true},
   ],
   powerUps:[{x:470, y:966, type:'life'}],
   checkpoints:[{x:400, y:1000}, {x:300, y:520}],
