@@ -24,8 +24,8 @@ const TRAY = {y:296, w:52, h:56, gap:10};
 // the clickable bits of the room
 const PET_WIN = {x:452, y:54, w:150, h:106};
 const PET_LINES = {
-  ficelle:['MA FICELLE AUX OLIVES !', 'Le goût du bonheur…', 'Encore ! Encore !', 'Croustillante dehors, moelleuse dedans !', 'C\'est pour ça que je me bats !', 'Mamie Farine serait fière de toi.', 'Miam ! Les olives sont bien juteuses.', 'Je pourrais en manger cent !'],
-  pain:['Miam, du bon pain !', 'Croustillant à souhait.', 'Ça, c\'est une vraie baguette.', 'Rien de tel qu\'une baguette bien cuite.', 'Crac, crac ! Écoute cette croûte.', 'Il manque juste un peu de beurre.', 'Du pain frais, quel bonheur !'],
+  ficelle:['MA FICELLE AUX OLIVES !', 'Je garde le bout pour la fin…', 'Encore ! Encore !', 'Croustillante dehors, moelleuse dedans !', 'J\'ai traversé la Forteresse pour ça !', 'Mamie Farine serait fière de toi.', 'Miam ! Les olives sont bien juteuses.', 'Je pourrais en manger cent !'],
+  pain:['Miam, du bon pain !', 'Croustillant à souhait.', 'Ça, c\'est une vraie baguette.', 'Rien de tel qu\'une baguette bien cuite.', 'Crac, crac ! Écoute cette croûte.', 'Il manque juste un peu de beurre.', 'Encore tiède, celui-là !'],
   croissant:['Un croissant ! Trop bien !', 'Pur beurre, j\'adore.', 'Ça s\'émiette partout, hihi.', 'Feuilleté parfait !', 'Ah, le goût du dimanche matin…', 'J\'ai du beurre plein les tentacules.', 'Un croissant, c\'est une baguette qui fait du yoga.'],
   olive:['Pfft ! Le noyau…', 'Oups, il y avait un noyau.', 'Noyau en vue ! Pfiou !', 'Elle était dénoyautée, tu disais ?', 'Pas mal, mais je les préfère dans la ficelle.', 'La prochaine fois, je vise la fenêtre.'],
   brocoli:['Beurk ! Non merci.', 'Pas de légumes, je suis en vacances.', 'Remballe-moi ça.', 'Un arbre ? Je ne mange pas les arbres.', 'Non, non et non.', 'Les héros ne mangent pas de brocoli.'],
@@ -57,7 +57,7 @@ const PET_LINES = {
   burp:['BUUURP !', 'BUUURRRP !', 'BURP !'],
   burpSorry:['Oups… pardon.', 'Ce n\'était pas moi.', 'Excuse-moi !', 'Pardon, la baguette voulait ressortir.'],
   fast:['Doucement, je n\'ai qu\'une bouche !', 'Tu me fais manger trop vite !', 'Pas si vite, je vais avoir le hoquet…'],
-  bye:['À plus tard !', 'Reviens vite !', 'Bonne aventure !', 'N\'oublie pas mes ficelles !', 'Salut, et merci pour le repas !', 'Bisous !'],
+  bye:['À plus tard !', 'Reviens vite !', 'Attention aux piques !', 'N\'oublie pas mes ficelles !', 'Salut, et merci pour le repas !', 'Bisous !'],
   byeSleep:['Zzz… à plus… tard…', 'Mmh… bonne nuit…'],
   sleepy:['Ouaaah… je bâille…', 'Je ferme les yeux juste une seconde…', 'Petite sieste…', 'Je suis un peu fatigué…'],
   wake:['Hein ?! Je ne dormais pas !', 'Quoi ? Qui ? Où ?', 'Je rêvais de ficelles géantes…', 'Cinq minutes de plus…', 'Ah ! Tu m\'as fait peur.', 'Je réfléchissais… les yeux fermés.'],
@@ -89,7 +89,7 @@ const PET_LINES = {
   lampOn:['Ah, la lumière !', 'Merci, c\'est mieux.', 'Ouf ! Il faisait tout noir.'],
   lampWake:['Ah ! La lumière… J\'étais bien, moi.', 'Aïe, ça éblouit !'],
   lampSleep:['Bon… puisqu\'il fait noir, dodo.', 'Il fait noir… c\'est l\'heure de la sieste.'],
-  windowDay:['Il fait beau dehors !', 'Les plaines m\'attendent.', 'Tu vois ce nuage ? On dirait une baguette.', 'Un jour, je repartirai à l\'aventure.'],
+  windowDay:['Il fait beau dehors !', 'Les ressorts des Plaines me manquent.', 'Tu vois ce nuage ? On dirait une baguette.', 'Un jour, je repartirai à l\'aventure.'],
   windowNight:['Regarde toutes ces étoiles…', 'La lune ressemble à un croissant !', 'Il fait nuit, les olives dorment.', 'La nuit, la boulangerie est toute calme.'],
   shelf:['Pas touche, c\'est pour la vitrine !', 'Ces baguettes sont décoratives.', 'Celle-là, c\'est Mamie Farine qui l\'a faite.', 'Attention, l\'étagère est fragile !'],
   shelfDrop:['Oups ! Bon… elle est à moi maintenant.', 'Elle est tombée toute seule, hein ?'],

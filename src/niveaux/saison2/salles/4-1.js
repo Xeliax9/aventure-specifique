@@ -26,7 +26,7 @@
   // de la cheminée ni le saut vers l'orbe
   bats:[{x:1040, y:100, ax:50, ay:18, speed:0.04}, {x:1450, y:250, ax:120, ay:30, speed:0.04}, {x:2050, y:200, ax:60, ay:40, speed:0.045}],
   signs:[
-    {x:300, y:440, text:'Dernier monde : tout ce que tu as appris.'},
+    {x:300, y:440, text:'Dernier monde : tous tes pouvoirs vont servir.'},
     {x:2350, y:300, text:'Souviens-toi des planches : elles font un pont.'},
   ],
   powerUps:[{x:1050, y:166, type:'life'}, {x:1238, y:384, type:'gem'}],   // gemme au-dessus du vide, entre la corniche cachée et le mur du bloc ; pièces (1330, 300) et (1330, 350) = indices

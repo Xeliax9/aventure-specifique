@@ -2,15 +2,15 @@
 //  DRAW: INTERFACE
 // =====================================================================
 const STORY = [
-  'La ficelle aux olives a disparu. XELIAX part à sa recherche.',
+  'La ficelle aux olives n\'est plus sur son coussin. XELIAX file la chercher.',
   'Des miettes de pain mènent sous la terre.',
   "Une odeur d'olive flotte en haut de la Tour.",
   'La ficelle aux olives est au sommet de la Forteresse.',
-  'Le défi des étoiles : une ficelle dorée attend au sommet.',
+  'Contre la montre : une ficelle dorée brille au sommet.',
   'Une pie voleuse a chipé la ficelle aux olives ! Elle file vers le ciel.',
   'La pie s\'est cachée au fond des gorges. Il va falloir grimper.',
   'Des plumes noires sur la glace… elle n\'est plus très loin.',
-  'Le nid de la pie est là-haut, au cœur de l\'orage.',
+  'Le nid de la pie est là-haut, en plein orage.',
 ];
 const chName = i => CHAPTERS[i].bonus ? 'Bonus secret' : CHAPTERS[i].season === 2 ? `Saison 2 · Chapitre ${CHAPTERS[i].num}` : `Chapitre ${i + 1}`;
 const roomTag = () => CHAPTERS[chIndex].bonus ? `B-${rIndex + 1}` : CHAPTERS[chIndex].season === 2 ? `S2 ${CHAPTERS[chIndex].num}-${rIndex + 1}` : `${chIndex + 1}-${rIndex + 1}`;
@@ -343,8 +343,8 @@ const BONUS_CH = CHAPTERS.map((c, i) => i).filter(i => CHAPTERS[i].bonus);
 const PAGE_PARENT = {chapters:'home', settings:'home', son:'settings', jeu:'settings', look:'settings', controls:'settings', bonus:'settings', test:'settings'};
 const PAGE_DIM = {home:0, settings:0.5, son:0.56, jeu:0.56, look:0.44, controls:0.58, credits:0.62, bonus:0.4, test:0.56};
 const PAGE_NAME = {home:'Accueil', chapters:'Chapitres', settings:'Paramètres', son:'Son', jeu:'Jeu', look:'Couleur de XELIAX', controls:'Commandes', credits:'Crédits', bonus:'Bonus secret', test:'Tester (admin)'};
-const TAGLINE = ['Là où tout commence', 'Le Roi Gluant t\'attend sous terre', 'Grimpe jusqu\'au Gardien', 'La ficelle est tout en haut',
-  'Le défi des étoiles', 'La gravité s\'inverse', 'Glisse et saute sur les murs', 'Le dash, enfin', 'Rattrape la pie voleuse'];
+const TAGLINE = ['Un cristal dans l\'herbe', 'Sous terre, un roi gluant', 'Grimpe jusqu\'au Gardien', 'La ficelle est tout en haut',
+  'Course contre le chrono', 'On marche au plafond', 'Glisse et saute sur les murs', 'Le dash, enfin', 'Rattrape la pie voleuse'];
 const menu = {
   page:'home', from:null, t:1, dir:1,
   sel:{home:0, settings:0, son:0, jeu:0, look:0, controls:0, bonus:0, test:0}, bindWait:null,
@@ -419,10 +419,10 @@ function openPetFromHome(){
   homeHero.hop = 1; homeHero.wobV += 0.8; setFace(homeHero, 'open', 30);
   SFX.bloop(); transition(openPet);
 }
-const HOME_LINES = ['On part à l\'aventure ?', 'J\'ai une faim… d\'olives.', 'Clique sur moi pour voir !',
+const HOME_LINES = ['On y va ? Mes tentacules gigotent.', 'J\'ai une faim… d\'olives.', 'Clique sur moi pour voir !',
   'Coucou xeliax9 !', 'Allez, encore une partie !', 'Tu as fouillé les paramètres ?'];
 // phrases qui dévoilent la saison 2 (la pie, les orbes, les murs) : seulement une fois la saison 2 débloquée
-const HOME_LINES_S2 = ['La pie n\'a qu\'à bien se tenir !', 'Des ressorts, des orbes, des murs… j\'adore !'];
+const HOME_LINES_S2 = ['Si je croise la pie, je lui dis deux mots.', 'Marcher au plafond, ça chatouille.'];
 function homeLine(){
   if(!menu.saidHi){ menu.saidHi = true; return 'Salut ! On joue ?'; }
   if(bonusVisible() && !save.bonusFolderSeen && Math.random() < 0.6) return 'Psst… les paramètres cachent un secret !';
@@ -1426,7 +1426,7 @@ function drawCreditItem(c, cy, act){
     txt('la ficelle aux olives', W / 2, cy + 34, 17, '#ffffff', 600);
   } else if(c.k === 'end'){
     heading('Merci d\'avoir joué', W / 2, cy, 30, '#ffe58a');
-    txt('À bientôt pour la suite des aventures de XELIAX', W / 2, cy + 24, 12.5, '#c9c1f0', 500);
+    txt('La suite bientôt : XELIAX a encore faim', W / 2, cy + 24, 12.5, '#c9c1f0', 500);
   }
 }
 function drawCredits(act){
@@ -1840,7 +1840,7 @@ function drawWin(){
   if(clearInfo.bonusNew && stateT > 60){
     ctx.save(); ctx.globalAlpha = clamp((stateT - 60) / 20, 0, 1);
     ctx.fillStyle = PAL.croute; star(b.x + 40, b.y + 222, 6, REDUCED ? 0 : frame * 0.03);
-    txt('Un bonus secret t\'attend dans les Paramètres.', b.x + 52, b.y + 226, 12, '#5a3510', 700, 'left');
+    txt('Un bonus secret s\'est caché dans les Paramètres.', b.x + 52, b.y + 226, 12, '#5a3510', 700, 'left');
     ctx.restore();
   }
   if(stateT >= 45) promptLine([{key:'Espace'}, {text:'retour au menu'}], b.y + b.h - 14, PAL.encre);
