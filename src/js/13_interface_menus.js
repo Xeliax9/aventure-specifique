@@ -33,6 +33,47 @@ function pill(x, y, w, h){
   ctx.strokeStyle = 'rgba(255,255,255,0.13)'; ctx.lineWidth = 1; ctx.stroke();
 }
 
+// v63 (menus) : palette « nuit de grenier » des menus (audit perso/audit/menus.md). XELIAX garde son indigo ; le reste vient
+// de la ficelle aux olives (mie, croûte, olive) et des panneaux en bois des niveaux. Aplats et ombres dures, sans lueur ;
+// coins de 6 à 8 px pour les panneaux (les boutons peuvent rester en pilule) ; sélection = jaune #ffd54a.
+const PAL = {
+  nuit:'#14102a', prune:'#231a3d', prune2:'#33285a', indigo:'#3b0cad', lilas:'#a99bf0', creme:'#f3ead6',
+  mie:'#e9b04f', mieClair:'#f6c86a', croute:'#a86a1f', olive:'#5f6f24', oliveClair:'#a9bd52', tomate:'#e8553d', tomateClair:'#f2876b',
+  jaune:'#ffd54a', encre:'#2a1a06', ombre:'#0b0716',
+  bois:'#3a2616', boisFonce:'#24170d', boisClair:'#4b3220', boisTexte:'#d9b98a', fente:'#170e07',
+};
+// ombre dure : la même forme, décalée vers le bas, sans flou
+function hardShadow(x, y, w, h, r, dy = 4, col = PAL.ombre){ rr(x, y + dy, w, h, r); ctx.fillStyle = col; ctx.fill(); }
+// un panneau en planches (Paramètres, Commandes, bonus) : bois sombre, veines ; step = hauteur d'une planche (les joints
+// séparent les lignes d'une liste), 0 = pas de joints
+function woodBoard(x, y, w, h, r = 7, step = 0){
+  hardShadow(x, y, w, h, r, 4);
+  rr(x, y, w, h, r); ctx.fillStyle = PAL.bois; ctx.fill();
+  ctx.save(); ctx.clip();
+  ctx.strokeStyle = 'rgba(255,214,160,0.05)'; ctx.lineWidth = 1;   // veines : quelques courbes fixes (hash), pas d'objet créé
+  for(let k = 0, n = Math.floor(h / 11); k < n; k++){
+    const vy = y + 6 + k * 11 + hash(k * 7 + 3) * 5;
+    ctx.beginPath(); ctx.moveTo(x, vy); ctx.bezierCurveTo(x + w * 0.3, vy + (hash(k * 3) - 0.5) * 6, x + w * 0.65, vy - 3, x + w, vy + (hash(k * 5) - 0.5) * 4); ctx.stroke();
+  }
+  if(step > 0) for(let jy = y + step; jy < y + h - 2; jy += step){ ctx.fillStyle = PAL.fente; ctx.fillRect(x, jy - 1, w, 1.5); ctx.fillStyle = 'rgba(255,214,160,0.07)'; ctx.fillRect(x, jy + 0.5, w, 1); }
+  ctx.restore();
+  rr(x, y, w, h, r); ctx.strokeStyle = PAL.boisFonce; ctx.lineWidth = 2; ctx.stroke();
+}
+// le petit signe « nouveau » du jeu : une étoile dorée qui scintille (à la place de la pastille rouge des téléphones)
+function newSparkle(x, y, s = 1){
+  const tw = REDUCED ? 1 : 0.85 + 0.15 * Math.sin(frame * 0.12);
+  ctx.save(); ctx.translate(x, y); ctx.scale(s * tw, s * tw);
+  ctx.fillStyle = PAL.croute; star4(0, 1.2, 7.5);
+  ctx.fillStyle = PAL.jaune; star4(0, 0, 7.5);
+  ctx.restore();
+}
+// étoile à quatre branches (éclat), pleine
+function star4(x, y, r){
+  ctx.beginPath();
+  for(let k = 0; k < 8; k++){ const a = -Math.PI / 2 + k * Math.PI / 4, q = k % 2 ? r * 0.3 : r; ctx.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); }
+  ctx.closePath(); ctx.fill();
+}
+
 function drawHUD(){
   if(isSpeedrun() && state === 'play'){ drawSrHud(); return; }   // speedrun: the big timer, no hearts
   const top = 8, hh = 24;
@@ -719,17 +760,19 @@ function navHeader(title, back, act){
     ctx.font = `600 13.5px ${FU}`;
     const bw = ctx.measureText(back).width + 30, bx = 14, by = 26;
     const hov = act && menu.pointerT < 600 && menu.mx >= bx - 6 && menu.mx <= bx + bw + 6 && menu.my >= by - 6 && menu.my <= by + 30;
-    rr(bx, by, bw, 24, 12); ctx.fillStyle = hov ? 'rgba(255,255,255,0.18)' : 'rgba(255,255,255,0.09)'; ctx.fill();
-    ctx.strokeStyle = '#8cc4ff'; ctx.lineWidth = 2; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    // v63 (menus) : bouton Retour crème (plus le bleu « lien » des téléphones), ombre dure ; le survol l'éclaire
+    hardShadow(bx, by, bw, 24, 12, 2.5);
+    rr(bx, by, bw, 24, 12); ctx.fillStyle = hov ? PAL.prune2 : PAL.prune; ctx.fill();
+    ctx.strokeStyle = PAL.creme; ctx.lineWidth = 2; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
     ctx.beginPath(); ctx.moveTo(bx + 15, by + 7); ctx.lineTo(bx + 10, by + 12); ctx.lineTo(bx + 15, by + 17); ctx.stroke();
-    txt(back, bx + 21, by + 16.5, 13.5, '#8cc4ff', 600, 'left');
+    txt(back, bx + 21, by + 16.5, 13.5, PAL.creme, 600, 'left');
     if(act) hit(bx - 6, by - 6, bw + 12, 36, {id:'back', click:goBack});
   }
   if(title) heading(title, W / 2, 52, 24, '#ffffff');
 }
-function chevronRight(x, y, col = 'rgba(255,255,255,0.4)'){
-  ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-  ctx.beginPath(); ctx.moveTo(x - 3, y - 5); ctx.lineTo(x + 2, y); ctx.lineTo(x - 3, y + 5); ctx.stroke();
+function chevronRight(x, y, col = PAL.boisTexte){
+  // v63 (menus) : une petite flèche pleine (comme sur les panneaux du jeu), plus le chevron fin des réglages de téléphone
+  ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(x - 3, y - 5); ctx.lineTo(x + 3, y); ctx.lineTo(x - 3, y + 5); ctx.closePath(); ctx.fill();
 }
 function padlock(x, y, s, col = '#ffffff'){
   ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
@@ -739,23 +782,22 @@ function padlock(x, y, s, col = '#ffffff'){
   ctx.fillStyle = 'rgba(20,12,44,0.75)'; ctx.beginPath(); ctx.arc(0, 3.5, 2.4, 0, TAU); ctx.fill(); ctx.fillRect(-1, 4, 2, 5);
   ctx.restore();
 }
-function tileIcon(kind, x, y, s, col){
-  rr(x, y, s, s, s * 0.27);
-  if(kind === 'secret'){ const g = ctx.createLinearGradient(x, y, x + s, y + s); g.addColorStop(0, '#ffe27a'); g.addColorStop(1, '#c47a0a'); ctx.fillStyle = g; }
-  else ctx.fillStyle = col;
-  ctx.fill();
-  ctx.save(); ctx.translate(x + s / 2, y + s / 2); ctx.scale(s / 22, s / 22);
-  ctx.fillStyle = '#ffffff'; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.7; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+// v63 (menus) : pictogrammes des Paramètres, d'une seule couleur (celle du texte), sans tuile colorée ni reflet :
+// plus les icônes d'appli d'un téléphone. Seul XELIAX garde ses couleurs (c'est lui, pas un pictogramme).
+function menuGlyph(kind, cx, cy, col, s = 1){
+  ctx.save(); ctx.translate(cx, cy); ctx.scale(s, s);
+  ctx.fillStyle = col; ctx.strokeStyle = col; ctx.lineWidth = 1.8; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
   if(kind === 'sound'){
     ctx.beginPath(); ctx.moveTo(-7, -2.5); ctx.lineTo(-4, -2.5); ctx.lineTo(0, -6.5); ctx.lineTo(0, 6.5); ctx.lineTo(-4, 2.5); ctx.lineTo(-7, 2.5); ctx.closePath(); ctx.fill();
     ctx.beginPath(); ctx.arc(1, 0, 3.6, -0.8, 0.8); ctx.stroke(); ctx.beginPath(); ctx.arc(1, 0, 6.6, -0.8, 0.8); ctx.stroke();
-  } else if(kind === 'game'){
-    rr(-8.5, -4.5, 17, 10, 5); ctx.fill();
-    ctx.fillStyle = col; ctx.fillRect(-6, -0.8, 5, 1.8); ctx.fillRect(-4.4, -2.4, 1.8, 5);
-    ctx.beginPath(); ctx.arc(3.2, -1.2, 1.3, 0, TAU); ctx.arc(5.6, 1.2, 1.3, 0, TAU); ctx.fill();
-  } else if(kind === 'hero'){
-    ctx.fillStyle = HERO.body; ctx.beginPath(); ctx.ellipse(0, 2, 8, 5.5, 0, 0, TAU); ctx.fill();
-    ctx.strokeStyle = HERO.deep; ctx.lineWidth = 1; ctx.stroke();
+  } else if(kind === 'game'){   // la manette, en trait
+    rr(-8.5, -4.5, 17, 10, 5); ctx.stroke();
+    ctx.fillRect(-6, -0.4, 5, 1.8); ctx.fillRect(-4.4, -2, 1.8, 5);
+    ctx.beginPath(); ctx.arc(3.2, -0.8, 1.3, 0, TAU); ctx.arc(5.6, 1.6, 1.3, 0, TAU); ctx.fill();
+  } else if(kind === 'hero'){   // XELIAX en petit, à sa couleur
+    const sk = skinOf();
+    ctx.fillStyle = sk.body; ctx.beginPath(); ctx.ellipse(0, 2, 8, 5.5, 0, 0, TAU); ctx.fill();
+    ctx.strokeStyle = sk.deep; ctx.lineWidth = 1.2; ctx.stroke();
     for(const [ex, ey, r] of [[-2.6, -3.4, 2.6], [2.8, -1.8, 2.2]]){ ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(ex, ey, r, 0, TAU); ctx.fill(); ctx.fillStyle = '#14033f'; ctx.beginPath(); ctx.arc(ex + 0.7, ey + 0.4, r * 0.45, 0, TAU); ctx.fill(); }
   } else if(kind === 'keys'){
     ctx.lineWidth = 1.5; rr(-8.5, -5, 17, 10, 2); ctx.stroke();
@@ -763,30 +805,43 @@ function tileIcon(kind, x, y, s, col){
     ctx.fillRect(-4, 2.6, 8, 1.4);
   } else if(kind === 'star'){
     ctx.beginPath(); for(let k = 0; k < 10; k++){ const a = -Math.PI / 2 + k * Math.PI / 5, r = k % 2 ? 3.2 : 7.6; ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r); } ctx.closePath(); ctx.fill();
-  } else if(kind === 'secret'){
-    ctx.beginPath(); for(let k = 0; k < 8; k++){ const a = -Math.PI / 2 + k * Math.PI / 4, r = k % 2 ? 2.2 : 8; ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r); } ctx.closePath(); ctx.fill();
+  } else if(kind === 'key'){   // une clé (connexion admin)
+    ctx.lineWidth = 1.8; ctx.beginPath(); ctx.arc(-4, 0, 3.6, 0, TAU); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(-0.4, 0); ctx.lineTo(8, 0); ctx.moveTo(5, 0); ctx.lineTo(5, 3); ctx.moveTo(7.5, 0); ctx.lineTo(7.5, 2.4); ctx.stroke();
+  } else if(kind === 'flag'){   // un drapeau (tester une salle)
+    ctx.beginPath(); ctx.moveTo(-5, 7); ctx.lineTo(-5, -7); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(-4, -7); ctx.lineTo(6, -4.5); ctx.lineTo(-4, -1.5); ctx.closePath(); ctx.fill();
+  } else if(kind === 'secret'){   // l'éclat du bonus secret, doré
+    ctx.fillStyle = PAL.mie; star4(0, 0, 8.5);
     ctx.beginPath(); ctx.arc(6, -6, 1.2, 0, TAU); ctx.arc(-6, 5, 1, 0, TAU); ctx.fill();
   }
   ctx.restore();
 }
-function toggleSwitch(x, y, k, accent = '#34c759'){
-  rr(x, y, 40, 22, 11); ctx.fillStyle = 'rgba(255,255,255,0.16)'; ctx.fill();
-  if(k > 0.01){ ctx.save(); ctx.globalAlpha *= k; rr(x, y, 40, 22, 11); ctx.fillStyle = accent; ctx.fill(); ctx.restore(); }
-  const kx = x + 11 + k * 18;
-  ctx.fillStyle = 'rgba(0,0,0,0.25)'; ctx.beginPath(); ctx.arc(kx, y + 12.2, 9, 0, TAU); ctx.fill();
-  ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(kx, y + 11, 9, 0, TAU); ctx.fill();
+// v63 (menus) : interrupteur aux couleurs du jeu : fente en bois sombre (NON) ou mie dorée (OUI), curseur crème carré,
+// ombre dure ; k = position animée (0 → 1)
+function toggleSwitch(x, y, k){
+  const w = 44, h = 20;
+  rr(x, y, w, h, 5); ctx.fillStyle = PAL.fente; ctx.fill();
+  if(k > 0.01){ ctx.save(); ctx.globalAlpha *= k; rr(x, y, w, h, 5); ctx.fillStyle = PAL.mie; ctx.fill(); ctx.fillStyle = PAL.croute; ctx.fillRect(x + 3, y + h - 2.5, w - 6, 2.5); ctx.restore(); }
+  rr(x, y, w, h, 5); ctx.strokeStyle = PAL.boisFonce; ctx.lineWidth = 1.5; ctx.stroke();
+  const on = k >= 0.5;
+  txt(on ? 'OUI' : 'NON', on ? x + 13 : x + w - 13, y + 13.5, 8.5, on ? PAL.encre : PAL.boisTexte, 700);
+  const kx = x + 2 + k * (w - 20);
+  rr(kx, y + 3, 16, 16, 3); ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.fill();
+  rr(kx, y + 1.5, 16, 15, 3); ctx.fillStyle = PAL.creme; ctx.fill();
+  ctx.fillStyle = 'rgba(42,26,6,0.25)'; ctx.fillRect(kx + 5, y + 6, 1.2, 6); ctx.fillRect(kx + 9.8, y + 6, 1.2, 6);   // deux rainures
 }
-// menu toasts drop down from the top, like a phone notification
+// les messages des menus descendent du haut, sur une petite plaque en bois (v63 menus : plus la notification de téléphone)
 function drawMenuToast(){
   if(toast.t <= 0) return;
   const el = toast.max - toast.t, inP = easeOutBack(clamp(el / 16, 0, 1)), outA = clamp(toast.t / 12, 0, 1);
   ctx.font = `600 13px ${FU}`;
   const tw = Math.min(W - 40, ctx.measureText(toast.text).width + 62), x = W / 2 - tw / 2, y = -36 + 44 * inP;
   ctx.save(); ctx.globalAlpha = outA;
-  ctx.fillStyle = 'rgba(0,0,0,0.3)'; rr(x, y + 3, tw, 32, 16); ctx.fill();
-  rr(x, y, tw, 32, 16); ctx.fillStyle = 'rgba(14,9,34,0.96)'; ctx.fill(); ctx.strokeStyle = 'rgba(255,255,255,0.2)'; ctx.lineWidth = 1; ctx.stroke();
-  tileIcon('hero', x + 7, y + 5, 22, skinOf().light);
-  txt(toast.text, x + 37, y + 20.5, 13, '#ffffff', 600, 'left');
+  hardShadow(x, y, tw, 32, 6, 3);
+  rr(x, y, tw, 32, 6); ctx.fillStyle = PAL.bois; ctx.fill(); ctx.strokeStyle = PAL.mie; ctx.lineWidth = 1.5; ctx.stroke();
+  menuGlyph('hero', x + 18, y + 16, PAL.creme, 1.05);
+  txt(toast.text, x + 37, y + 20.5, 13, PAL.creme, 600, 'left');
   ctx.restore();
 }
 
@@ -893,21 +948,18 @@ function appArt(i){
   }
 }
 function drawAppIcon(i, cx, cy, size, o = {}){
-  const locked = !isUnlocked(i), r = size * 0.24, x = cx - size / 2, y = cy - size / 2;
+  // v63 (menus) : une vignette à coins de 8 px, ombre dure ; choisie = bord jaune net (plus de halo ni de reflet vitré)
+  const locked = !isUnlocked(i), r = 8, x = cx - size / 2, y = cy - size / 2;
   ctx.save();
   if(o.alpha !== undefined) ctx.globalAlpha *= o.alpha;
-  if(o.sel) softGlow(cx, cy + size * 0.08, size * 0.95, size * 0.8, hexRGB(CH_ACCENT[i]).join(','), 0.4);
-  ctx.fillStyle = 'rgba(6,3,20,0.45)'; rr(x + 1.5, y + 5, size, size, r); ctx.fill();
+  hardShadow(x, y, size, size, r, 5);
   ctx.save(); rr(x, y, size, size, r); ctx.clip();
   ctx.translate(x, y); ctx.scale(size / 100, size / 100);
   appArt(i);
-  const gl = ctx.createLinearGradient(0, 0, 0, 100);
-  gl.addColorStop(0, 'rgba(255,255,255,0.26)'); gl.addColorStop(0.42, 'rgba(255,255,255,0.05)'); gl.addColorStop(0.43, 'rgba(255,255,255,0)');
-  ctx.fillStyle = gl; ctx.fillRect(0, 0, 100, 100);
   if(locked){ ctx.fillStyle = 'rgba(12,8,30,0.66)'; ctx.fillRect(0, 0, 100, 100); padlock(50, 48, 1.5, 'rgba(255,255,255,0.92)'); }
   ctx.restore();
   rr(x, y, size, size, r);
-  ctx.strokeStyle = o.sel ? 'rgba(255,255,255,0.9)' : 'rgba(255,255,255,0.2)'; ctx.lineWidth = o.sel ? 2.2 : 1; ctx.stroke();
+  ctx.strokeStyle = o.sel ? PAL.jaune : PAL.boisFonce; ctx.lineWidth = o.sel ? 3 : 1.5; ctx.stroke();
   ctx.restore();
 }
 
@@ -1019,36 +1071,32 @@ function drawHomeButton(b, i, act){
   const w = HOME_BW, h = b.h, x = HOME_X - w / 2 - (1 - k) * 70, y = b.y;
   ctx.save(); ctx.globalAlpha *= k;
   // v63 : le bouton choisi rebondit (uiBoing) ; refus (démo) : il secoue la tête
-  const pop = sel ? (1.04 + (REDUCED ? 0 : Math.sin(frame * 0.12) * 0.012)) * uiBoing(uiSelAge('home', menu.sel.home), 0.09) : 1;
+  // v63 (menus) : un seul signal de sélection : le bouton grandit un peu (rebond au changement) et prend un bord net ;
+  // plus de pulsation continue, de dégradé ni de reflet
+  const pop = sel ? 1.04 * uiBoing(uiSelAge('home', menu.sel.home), 0.09) : 1;
   if(sel && !REDUCED && menu.shakeT > 0) ctx.translate(Math.sin(menu.shakeT * 1.7) * menu.shakeT * 0.4, 0);
   ctx.translate(x + w / 2, y + h / 2); ctx.scale(pop, pop); ctx.translate(-(x + w / 2), -(y + h / 2));
   if(i === 0){
-    ctx.fillStyle = 'rgba(80,20,0,0.4)'; rr(x, y + 4, w, h, h / 2); ctx.fill();
-    const g = ctx.createLinearGradient(0, y, 0, y + h); g.addColorStop(0, '#ffe27a'); g.addColorStop(1, '#ff9a3c');
-    rr(x, y, w, h, h / 2); ctx.fillStyle = g; ctx.fill();
-    ctx.fillStyle = 'rgba(255,255,255,0.4)'; rr(x + 16, y + 4, w - 32, 4, 2); ctx.fill();
-    if(sel){ rr(x, y, w, h, h / 2); ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2.5; ctx.stroke(); }
+    // Jouer : aplat mie dorée, ombre dure couleur croûte (une touche qu'on enfonce)
+    hardShadow(x, y, w, h, h / 2, 5, PAL.croute);
+    rr(x, y, w, h, h / 2); ctx.fillStyle = sel ? PAL.mieClair : PAL.mie; ctx.fill();
+    ctx.strokeStyle = sel ? PAL.creme : PAL.croute; ctx.lineWidth = sel ? 2.5 : 1.5; ctx.stroke();
     ctx.font = `400 23px ${FD}`; const lw = ctx.measureText(b.label).width, lx = x + w / 2 + 12;
-    ctx.fillStyle = '#4a1e00'; ctx.beginPath(); const tx = lx - lw / 2 - 24, ty = y + h / 2; ctx.moveTo(tx, ty - 8); ctx.lineTo(tx + 13, ty); ctx.lineTo(tx, ty + 8); ctx.closePath(); ctx.fill();
-    heading(b.label, lx, y + 31, 23, '#3a1600', 'center', false);
+    ctx.fillStyle = PAL.encre; ctx.beginPath(); const tx = lx - lw / 2 - 24, ty = y + h / 2; ctx.moveTo(tx, ty - 8); ctx.lineTo(tx + 13, ty); ctx.lineTo(tx, ty + 8); ctx.closePath(); ctx.fill();
+    heading(b.label, lx, y + 31, 23, PAL.encre, 'center', false);
   } else {
-    rr(x, y, w, h, h / 2); ctx.fillStyle = sel ? 'rgba(255,255,255,0.2)' : 'rgba(18,10,44,0.74)'; ctx.fill();
-    ctx.strokeStyle = sel ? '#ffd54a' : 'rgba(255,255,255,0.24)'; ctx.lineWidth = sel ? 2 : 1; ctx.stroke();
-    const ix0 = x + 28, iy0 = y + h / 2;
+    hardShadow(x, y, w, h, h / 2, 3);
+    rr(x, y, w, h, h / 2); ctx.fillStyle = sel ? PAL.prune2 : PAL.prune; ctx.fill();
+    ctx.strokeStyle = sel ? PAL.jaune : 'rgba(243,234,214,0.18)'; ctx.lineWidth = sel ? 2 : 1; ctx.stroke();
+    const ix0 = x + 28, iy0 = y + h / 2, ic = sel ? PAL.jaune : PAL.creme;
     if(i === 1){
-      ctx.fillStyle = '#ffffff';
-      ctx.beginPath(); for(let q = 0; q < 16; q++){ const a = q / 16 * TAU + frame * (sel ? 0.02 : 0), r = q % 2 ? 5.6 : 7.4; ctx.lineTo(ix0 + Math.cos(a) * r, iy0 + Math.sin(a) * r); } ctx.closePath(); ctx.fill();
-      ctx.fillStyle = sel ? '#6a5aa0' : '#1d1240'; ctx.beginPath(); ctx.arc(ix0, iy0, 2.6, 0, TAU); ctx.fill();
-    } else { ctx.fillStyle = '#ffd54a'; star(ix0, iy0, 7.5, -Math.PI / 2 + frame * (sel ? 0.03 : 0)); }
-    txt(b.label, x + w / 2 + 8, y + h / 2 + 5.5, 16, '#ffffff', 600);
-    if(i === 1 && bonusVisible() && !save.bonusFolderSeen){
-      const bxx = x + w - 10, byy = y + 3, pulse = REDUCED ? 1 : 1 + Math.sin(frame * 0.15) * 0.08;
-      ctx.save(); ctx.translate(bxx, byy); ctx.scale(pulse, pulse);
-      ctx.fillStyle = '#ff3b30'; ctx.beginPath(); ctx.arc(0, 0, 9, 0, TAU); ctx.fill();
-      ctx.strokeStyle = 'rgba(14,9,34,0.9)'; ctx.lineWidth = 2; ctx.stroke();
-      txt('1', 0, 4.5, 12, '#ffffff', 700);
-      ctx.restore();
-    }
+      ctx.fillStyle = ic;
+      ctx.beginPath(); for(let q = 0; q < 16; q++){ const a = q / 16 * TAU + frame * (sel && !REDUCED ? 0.02 : 0), r = q % 2 ? 5.6 : 7.4; ctx.lineTo(ix0 + Math.cos(a) * r, iy0 + Math.sin(a) * r); } ctx.closePath(); ctx.fill();
+      ctx.fillStyle = sel ? PAL.prune2 : PAL.prune; ctx.beginPath(); ctx.arc(ix0, iy0, 2.6, 0, TAU); ctx.fill();
+    } else { ctx.fillStyle = PAL.jaune; star(ix0, iy0, 7.5, -Math.PI / 2 + frame * (sel && !REDUCED ? 0.03 : 0)); }
+    txt(b.label, x + w / 2 + 8, y + h / 2 + 5.5, 16, sel ? PAL.jaune : PAL.creme, 600);
+    // un secret à voir dans les Paramètres : une étoile dorée qui scintille au coin (plus la pastille rouge « 1 »)
+    if(i === 1 && bonusVisible() && !save.bonusFolderSeen) newSparkle(x + w - 14, y + 4, 1.1);
   }
   ctx.restore();
   if(act) hit(x - 4, y - 3, w + 8, h + 6, {id:'btn' + i, click:() => homeActivate(i), hover:() => { menu.sel.home = i; }});
@@ -1134,39 +1182,45 @@ function drawWorldPage(ox){
 }
 function drawChapters(act){ /* drawn by the 3D card deck (#chapters) */ }
 
-function drawRow(r, x, y, w, h){
+// v63 (menus) : une ligne de liste sur le panneau en bois. Texte crème, valeurs couleur bois clair ; la ligne choisie
+// (sel) passe en jaune. Pictogramme d'une seule couleur, sans tuile (les champs `tile` des lignes ne servent plus).
+const ROW_GLYPH = {admin:'key', test:'flag'};
+function drawRow(r, x, y, w, h, sel){
   const cy = y + h / 2;
-  let lx = x + 14;
-  if(r.icon){ tileIcon(r.icon, x + 12, cy - 11, 22, r.tile); lx = x + 46; }
-  const col = r.danger ? (menu.resetT > 0 ? '#ff4d64' : '#ff7a8c') : r.kind === 'action' ? '#8cc4ff' : '#ffffff';
+  let lx = x + 22;
+  const base = r.danger ? (menu.resetT > 0 ? '#ff6a4a' : PAL.tomateClair) : r.kind === 'action' ? PAL.mie : PAL.creme;
+  const col = sel && !r.danger ? PAL.jaune : base;
+  if(r.icon){ menuGlyph(ROW_GLYPH[r.id] || r.icon, x + 30, cy, col); lx = x + 50; }
   txt(r.label, lx, cy + 5, 14, col, 600, 'left');
   if(r.kind === 'link'){
-    chevronRight(x + w - 16, cy);
+    chevronRight(x + w - 17, cy, sel ? PAL.jaune : PAL.boisTexte);
     let vx = x + w - 30;
-    if(r.value){ txt(r.value, vx, cy + 4.5, 12.5, '#a8a0d8', 500, 'right'); ctx.font = `500 12.5px ${FU}`; vx -= ctx.measureText(r.value).width + 10; }
-    if(r.badge){
-      ctx.font = `700 10px ${FU}`; const bw = ctx.measureText('Nouveau').width + 14;
-      rr(vx - bw, cy - 8, bw, 16, 8); ctx.fillStyle = '#ff3b30'; ctx.fill();
-      txt('Nouveau', vx - bw / 2, cy + 3.5, 10, '#ffffff', 700);
-    }
+    if(r.value){ txt(r.value, vx, cy + 4.5, 12.5, PAL.boisTexte, 500, 'right'); ctx.font = `500 12.5px ${FU}`; vx -= ctx.measureText(r.value).width + 10; }
+    if(r.badge) newSparkle(vx - 6, cy, 0.95);   // un secret pas encore vu : l'étoile dorée du jeu
   } else if(r.kind === 'toggle'){
     const k = menu.knobs[r.id] === undefined ? (r.get() ? 1 : 0) : menu.knobs[r.id];
-    toggleSwitch(x + w - 54, cy - 11, k, r.accent);
+    toggleSwitch(x + w - 58, cy - 10, k);
   } else if(r.kind === 'slider'){
     const [a, b] = sliderX(), v = r.get(), on = SET.sound, kx = a + (b - a) * v / r.max;
-    rr(a, cy - 2.5, b - a, 5, 2.5); ctx.fillStyle = 'rgba(255,255,255,0.18)'; ctx.fill();
-    if(v > 0){ rr(a, cy - 2.5, kx - a, 5, 2.5); ctx.fillStyle = on ? '#ffd54a' : '#8d86b0'; ctx.fill(); }
-    ctx.fillStyle = 'rgba(0,0,0,0.25)'; ctx.beginPath(); ctx.arc(kx, cy + 1.2, 8, 0, TAU); ctx.fill();
-    ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(kx, cy, 8, 0, TAU); ctx.fill();
-    txt(r.fmt(v), x + w - 14, cy + 4.5, 12.5, '#ffffff', 600, 'right');
+    rr(a, cy - 3, b - a, 6, 3); ctx.fillStyle = PAL.fente; ctx.fill();
+    if(v > 0){ rr(a, cy - 3, kx - a, 6, 3); ctx.fillStyle = on ? PAL.mie : '#8a7a66'; ctx.fill(); }
+    rr(kx - 6, cy - 6, 12, 15, 3); ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.fill();
+    rr(kx - 6, cy - 7.5, 12, 14, 3); ctx.fillStyle = PAL.creme; ctx.fill();
+    ctx.fillStyle = 'rgba(42,26,6,0.25)'; ctx.fillRect(kx - 0.6, cy - 4, 1.2, 7);
+    txt(r.fmt(v), x + w - 14, cy + 4.5, 12.5, PAL.creme, 600, 'right');
   } else if(r.kind === 'choice'){
     const s = r.fmt(r.get());
     ctx.font = `600 13px ${FU}`; const sw = ctx.measureText(s).width, rx = x + w - 18;
-    chevronRight(rx, cy, '#ffd54a');
-    txt(s, rx - 12, cy + 4.5, 13, '#ffffff', 600, 'right');
-    ctx.strokeStyle = '#ffd54a'; ctx.lineWidth = 2; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-    const lx2 = rx - 24 - sw; ctx.beginPath(); ctx.moveTo(lx2 + 3, cy - 5); ctx.lineTo(lx2 - 2, cy); ctx.lineTo(lx2 + 3, cy + 5); ctx.stroke();
+    chevronRight(rx, cy, PAL.jaune);
+    txt(s, rx - 12, cy + 4.5, 13, PAL.creme, 600, 'right');
+    const lx2 = rx - 24 - sw; ctx.fillStyle = PAL.jaune; ctx.beginPath(); ctx.moveTo(lx2 + 3, cy - 5); ctx.lineTo(lx2 - 3, cy); ctx.lineTo(lx2 + 3, cy + 5); ctx.closePath(); ctx.fill();
   }
+}
+// la marque de la ligne choisie : une flèche jaune pleine dans la marge du panneau (elle glisse avec le surligneur)
+function rowMarker(x, cy, k = 1){
+  ctx.save(); ctx.translate(x, cy); ctx.scale(k, k);
+  ctx.fillStyle = PAL.jaune; ctx.beginPath(); ctx.moveTo(-4, -6); ctx.lineTo(4, 0); ctx.lineTo(-4, 6); ctx.closePath(); ctx.fill();
+  ctx.restore();
 }
 function drawListPage(p, act){
   const rows = pageRows(p);
@@ -1174,21 +1228,20 @@ function drawListPage(p, act){
   const {x, y, w} = LIST, rh = rows.length > 6 ? 31 : LIST.rh, h = rows.length * rh;
   // v63 : le cadre arrive (fondu + léger zoom), puis les lignes en cascade ; le surligneur glisse d'une ligne à l'autre
   const pk = uiIn(0, p, 0, 10), ps = 0.97 + 0.03 * easeOutCubic(pk);
-  ctx.save(); ctx.globalAlpha *= pk; ctx.translate(W / 2, y + h / 2); ctx.scale(ps, ps); ctx.translate(-W / 2, -(y + h / 2));
-  ctx.fillStyle = 'rgba(0,0,0,0.25)'; rr(x, y + 4, w, h, 14); ctx.fill();
-  rr(x, y, w, h, 14); ctx.fillStyle = 'rgba(20,13,46,0.94)'; ctx.fill(); ctx.strokeStyle = 'rgba(255,255,255,0.12)'; ctx.lineWidth = 1; ctx.stroke();
   const fs = clamp(menu.sel[p] || 0, 0, rows.length - 1);
+  ctx.save(); ctx.globalAlpha *= pk; ctx.translate(W / 2, y + h / 2); ctx.scale(ps, ps); ctx.translate(-W / 2, -(y + h / 2));
+  // v63 (menus) : un panneau en planches (coins de 7 px, ombre dure) ; chaque ligne est une planche, les joints la séparent
+  woodBoard(x, y, w, h, 7, rh);
   { const hy = y + uiHl('list:' + p, fs * rh), bb = uiBoing(uiSelAge('list:' + p, fs), 0.25);
-    ctx.save(); rr(x, y, w, h, 14); ctx.clip();
-    ctx.fillStyle = 'rgba(255,255,255,0.08)'; ctx.fillRect(x, hy, w, rh);
-    const bh = (rh - 14) * bb; rr(x + 5, hy + rh / 2 - bh / 2, 3, bh, 1.5); ctx.fillStyle = '#ffd54a'; ctx.fill();   // trait jaune décollé du bord : plus rogné par le coin arrondi
-    ctx.restore(); }
+    ctx.save(); rr(x, y, w, h, 7); ctx.clip();
+    ctx.fillStyle = 'rgba(255,214,160,0.09)'; ctx.fillRect(x, hy + 1, w, rh - 1.5);   // la planche choisie, un peu plus claire
+    ctx.restore();
+    rowMarker(x + 9, hy + rh / 2, bb); }
   ctx.restore();
   rows.forEach((r, j) => {
     const ry = y + j * rh;
     ctx.save(); uiSlideIn(uiIn(j, p, 2, 12), 18);
-    if(j > 0){ ctx.fillStyle = 'rgba(255,255,255,0.08)'; ctx.fillRect(x + (r.icon ? 46 : 14), ry, w - (r.icon ? 56 : 24), 1); }
-    drawRow(r, x, ry, w, rh);
+    drawRow(r, x, ry, w, rh, j === fs);
     ctx.restore();
     if(act) hit(x, ry, w, rh, {id:p + ':' + r.id, click:px => rowClick(r, px), drag:r.kind === 'slider' ? px => sliderSet(r, px) : null, hover:() => { menu.sel[p] = j; }});
   });
@@ -1204,9 +1257,12 @@ function drawLook(act){
   navHeader(PAGE_NAME.look, 'Paramètres', act);
   const cur = skinOf(), foc = SKINS[menu.sel.look] || cur, focOpen = skinOpen(foc);
   const px = 196, py = 292;
-  softGlow(px, py - 66, 120, 100, hexRGB(cur.light).join(','), 0.32);
-  ctx.fillStyle = 'rgba(255,255,255,0.1)'; ctx.beginPath(); ctx.ellipse(px, py + 3, 74, 14, 0, 0, TAU); ctx.fill();
-  ctx.strokeStyle = 'rgba(255,255,255,0.18)'; ctx.lineWidth = 1.4; ctx.stroke();
+  // v63 (menus) : XELIAX pose sur une estrade en bois (plus de halo coloré derrière lui)
+  ctx.fillStyle = PAL.ombre; ctx.beginPath(); ctx.ellipse(px, py + 8, 74, 14, 0, 0, TAU); ctx.fill();
+  ctx.fillStyle = PAL.boisFonce; ctx.fillRect(px - 74, py + 3, 148, 5);
+  ctx.fillStyle = PAL.bois; ctx.beginPath(); ctx.ellipse(px, py + 3, 74, 14, 0, 0, TAU); ctx.fill();
+  ctx.strokeStyle = PAL.boisFonce; ctx.lineWidth = 2; ctx.stroke();
+  ctx.strokeStyle = 'rgba(255,214,160,0.08)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.ellipse(px, py + 3, 50, 8, 0, 0, TAU); ctx.stroke();
   if(foc.legend) legendShowcase(px, py);   // v54 : couleur légendaire = rayons dorés, halo, étiquette (07_dessin_heros.js)
   const hop = Math.sin(titleHero.hop * Math.PI) * 18;
   // v62 : une couleur pas encore obtenue ne se montre jamais en clair : XELIAX en ombre grise, avec un cadenas
@@ -1276,26 +1332,25 @@ function drawControls(act){
   const rows = keyRows(), x = 120, y = 84, w = 400, rh = 25, n = rows.length + 1, h = n * rh;
   const fs = clamp(menu.sel.controls || 0, 0, n - 1);
   txt('Clavier (clique pour changer)', x + 228, y - 8, 11, '#c9c1f0', 600); txt(PAD.ids.size && PAD.kind === 'ps' ? 'Manette PlayStation' : 'Manette', x + 362, y - 8, 11, PAD.on ? '#ffd54a' : '#c9c1f0', 600);
-  rr(x, y, w, h, 14); ctx.fillStyle = 'rgba(20,13,46,0.94)'; ctx.fill(); ctx.strokeStyle = 'rgba(255,255,255,0.12)'; ctx.lineWidth = 1; ctx.stroke();
+  woodBoard(x, y, w, h, 7, rh);   // v63 (menus) : le même panneau en planches que les Paramètres
   { const hy = y + uiHl('list:controls', fs * rh);   // v63 : le surligneur glisse d'une ligne à l'autre
-    ctx.save(); rr(x, y, w, h, 14); ctx.clip();
-    ctx.fillStyle = 'rgba(255,255,255,0.08)'; ctx.fillRect(x, hy, w, rh);
-    rr(x + 5, hy + 6, 3, rh - 12, 1.5); ctx.fillStyle = '#ffd54a'; ctx.fill();
-    ctx.restore(); }
+    ctx.save(); rr(x, y, w, h, 7); ctx.clip();
+    ctx.fillStyle = 'rgba(255,214,160,0.09)'; ctx.fillRect(x, hy + 1, w, rh - 1.5);
+    ctx.restore();
+    rowMarker(x + 8, hy + rh / 2, 0.8); }
   for(let j = 0; j < n; j++){
     const ry = y + j * rh, cy = ry + rh / 2, r = rows[j];
     if(act) hit(x, ry, w, rh, {id:'key:' + j, click:() => controlsActivate(j), hover:() => { if(!menu.bindWait) menu.sel.controls = j; }});
     ctx.save(); uiSlideIn(uiIn(j, 'controls', 1.6, 12), 18);   // v63 : les lignes arrivent en cascade
-    if(j > 0){ ctx.fillStyle = 'rgba(255,255,255,0.08)'; ctx.fillRect(x + 14, ry, w - 28, 1); }
-    if(!r){ txt('Remettre les touches de départ', x + 16, cy + 4.5, 13, '#8cc4ff', 600, 'left'); ctx.restore(); continue; }
-    txt(r.label, x + 16, cy + 4.5, 13, '#ffffff', 600, 'left');
+    if(!r){ txt('Remettre les touches de départ', x + 18, cy + 4.5, 13, j === fs ? PAL.jaune : PAL.mie, 600, 'left'); ctx.restore(); continue; }
+    txt(r.label, x + 18, cy + 4.5, 13, j === fs ? PAL.jaune : PAL.creme, 600, 'left');
     const wait = menu.bindWait === r.id;
     const keys = [wait ? (Math.floor(frame / 20) % 2 ? '…' : '?') : keyName(r.id), ...r.fixed];
     ctx.font = `700 11px ${FU}`;
     const kws = keys.map(k => Math.max(19, ctx.measureText(k).width + 13)), total = kws.reduce((a, b) => a + b, 0) + (keys.length - 1) * 5;
     let kx = x + 228 - total / 2;
     keys.forEach((k, m) => {
-      if(m === 0 && (wait || j === fs)){ rr(kx - 3, cy - 13, kws[0] + 6, 25, 7); ctx.strokeStyle = wait ? '#ff9a3c' : '#ffd54a'; ctx.lineWidth = 2; ctx.stroke(); }
+      if(m === 0 && (wait || j === fs)){ rr(kx - 3, cy - 13, kws[0] + 6, 25, 7); ctx.strokeStyle = wait ? PAL.mie : PAL.jaune; ctx.lineWidth = 2; ctx.stroke(); }
       ctx.save(); if(m > 0) ctx.globalAlpha = 0.7; keycap(k, kx, cy + 4); ctx.restore(); kx += kws[m] + 5;
     });
     // les boutons de la manette, centrés dans leur colonne (le premier en entier, les autres un peu effacés)
@@ -1368,14 +1423,13 @@ function drawBonus(act){
   navHeader(PAGE_NAME.bonus, 'Paramètres', act);
   txt('Une catégorie cachée… bien trouvé !', W / 2, 74, 12.5, '#f0e2ff', 500);
   const fx = 128, fy = 88, fw = 384, fh = 214;
-  ctx.fillStyle = 'rgba(0,0,0,0.2)'; rr(fx, fy + 5, fw, fh, 30); ctx.fill();
-  rr(fx, fy, fw, fh, 30); ctx.fillStyle = 'rgba(255,255,255,0.12)'; ctx.fill(); ctx.strokeStyle = 'rgba(255,255,255,0.24)'; ctx.lineWidth = 1.2; ctx.stroke();
+  woodBoard(fx, fy, fw, fh, 8);   // v63 (menus) : le dossier secret est un panneau en bois, comme les Paramètres
   BONUS_CH.forEach((i, j) => {
     const cx = W / 2 + (j - (BONUS_CH.length - 1) / 2) * 180, cy = 146, s = j === menu.sel.bonus, c = CHAPTERS[i], open = isUnlocked(i);
     let ax = cx;
     if(s && menu.shakeT > 0) ax += Math.sin(menu.shakeT * 1.7) * menu.shakeT * 0.35;
     drawAppIcon(i, ax, cy - (s ? 3 : 0) + (REDUCED || !s ? 0 : Math.sin(frame * 0.05) * 1.4), 84 * (s ? 1.14 : 1), {sel:s});
-    txt(c.name, cx, cy + 68, 14.5, open ? '#ffffff' : '#a49cd0', 600);
+    txt(c.name, cx, cy + 68, 14.5, open ? (s ? PAL.jaune : PAL.creme) : '#a49cd0', 600);
     txt(open ? `${c.rooms.length} salles · à battre : ${fmt(c.parTime)}` : lockText(i), cx, cy + 86, 11.5, open ? '#d6ceff' : '#ff9aa8', 500);
     if(open){
       const got = !!save.goldFicelle, label = `Ficelle dorée : ${got ? 'gagnée !' : 'à gagner'}`;
@@ -1484,19 +1538,88 @@ function overlayDim(a=0.55){
   ctx.fillRect(0, 0, W, H);
 }
 function panelIn(){ return REDUCED ? 1 : easeOutBack(clamp(stateT / 18, 0, 1)); }
-function panelBox(w, h, accent, y0){
+// v63 (menus) : chaque écran a son matériau (avant : le même rectangle violet nuit à coins de 20 px partout).
+//   carnet = pause (papier sombre, spirale, lignes) · pierre = game over (dalle fissurée, braises, un peu penchée)
+//   bois   = fin de chapitre (planches clouées, ficelle dorée en haut) · or = victoire (aplat doré, ficelle aux olives)
+// Coins de 6 à 8 px, ombres dures (sans flou), séparations par filets de 1 px. panelContent reprend la même transformation.
+const PANEL_TILT = {pierre:-0.022};
+// les fissures de la dalle du game over : x, y à la suite (négatif = compté depuis le bord droit / bas)
+const CRACKS = [{lw:2, p:[-46, 0, -58, 22, -50, 34, -70, 58, -66, 72]}, {lw:1.6, p:[0, -58, 16, -50, 24, -36, 44, -30]}];
+function panelBox(w, h, accent, y0, kind = 'carnet'){
   const s = 0.88 + 0.12 * panelIn();
   const x = W / 2 - w / 2, y = y0 === undefined ? H / 2 - h / 2 + 10 : y0;
+  const b = {x, y, w, h, kind, tilt:PANEL_TILT[kind] || 0};
   ctx.globalAlpha = clamp(stateT / 10, 0, 1);
-  ctx.translate(W / 2, y + h / 2); ctx.scale(s, s); ctx.translate(-W / 2, -(y + h / 2));
-  rr(x, y, w, h, 20); ctx.fillStyle = 'rgba(18,11,42,0.94)'; ctx.fill();
-  ctx.strokeStyle = rgba(accent, 0.55); ctx.lineWidth = 1.5; ctx.stroke();
-  return {x, y, w, h};
+  panelXf(b, s);
+  panelSkin(b, accent);
+  return b;
+}
+function panelXf(b, s){
+  ctx.translate(W / 2, b.y + b.h / 2); ctx.scale(s, s); if(b.tilt) ctx.rotate(b.tilt); ctx.translate(-W / 2, -(b.y + b.h / 2));
 }
 function panelContent(b){
   ctx.globalAlpha = clamp(stateT / 10, 0, 1);
-  const s = 0.88 + 0.12 * panelIn();
-  ctx.translate(W / 2, b.y + b.h / 2); ctx.scale(s, s); ctx.translate(-W / 2, -(b.y + b.h / 2));
+  panelXf(b, 0.88 + 0.12 * panelIn());
+}
+function panelSkin(b, accent){
+  const {x, y, w, h, kind} = b;
+  if(kind === 'carnet'){
+    hardShadow(x, y, w, h, 6, 5);
+    rr(x, y, w, h, 6); ctx.fillStyle = '#272035'; ctx.fill();
+    ctx.fillStyle = 'rgba(243,234,214,0.06)';   // les lignes du carnet (filets de 1 px)
+    for(let ly = y + 92; ly < y + h - 14; ly += 25) ctx.fillRect(x + 18, ly, w - 36, 1);
+    ctx.fillStyle = rgba(accent, 0.5); ctx.fillRect(x + 54, y + 22, 1, h - 34);   // la marge, à la couleur du chapitre
+    rr(x, y, w, h, 6); ctx.strokeStyle = '#3b3150'; ctx.lineWidth = 1.5; ctx.stroke();
+    for(let sx = x + 26; sx < x + w - 16; sx += 22){   // la spirale
+      ctx.fillStyle = PAL.ombre; ctx.beginPath(); ctx.arc(sx, y + 11, 2.6, 0, TAU); ctx.fill();
+      rr(sx - 2, y - 6, 4, 18, 2); ctx.fillStyle = '#8f88a6'; ctx.fill();
+      ctx.fillStyle = '#c9c2da'; ctx.fillRect(sx - 1, y - 4, 1, 9);
+    }
+  } else if(kind === 'pierre'){
+    hardShadow(x, y, w, h, 7, 6);
+    rr(x, y, w, h, 7); ctx.fillStyle = '#34303b'; ctx.fill();
+    ctx.save(); ctx.clip();
+    ctx.fillStyle = '#3c3744'; ctx.fillRect(x, y, w, 10);   // l'arête du haut, plus claire
+    ctx.fillStyle = '#4a1a12'; ctx.fillRect(x, y + h - 14, w, 14);   // les braises au pied de la dalle
+    for(let k = 0; k < 18; k++){
+      const ex = x + 8 + hash(k * 11 + 1) * (w - 16), ey = y + h - 4 - hash(k * 5 + 2) * 9, fl = REDUCED ? 1 : 0.55 + 0.45 * Math.sin(frame * (0.05 + hash(k) * 0.08) + k * 1.7);
+      ctx.globalAlpha = clamp(stateT / 10, 0, 1) * fl;
+      ctx.fillStyle = k % 3 === 0 ? PAL.jaune : k % 3 === 1 ? '#ff8a3c' : PAL.tomate;
+      ctx.fillRect(ex, ey, 2 + hash(k * 3) * 2.5, 2 + hash(k * 3) * 2.5);
+    }
+    ctx.globalAlpha = clamp(stateT / 10, 0, 1);
+    // deux fissures (dessinées une fois pour toutes : mêmes points à chaque image)
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    for(const c of CRACKS) for(const [dx, dy, col, lw] of [[0, 0, '#1a171f', c.lw], [1.2, 1, 'rgba(255,255,255,0.07)', 1]]){
+      ctx.beginPath();
+      for(let i = 0; i < c.p.length; i += 2){ const px = x + (c.p[i] < 0 ? w + c.p[i] : c.p[i]) + dx, py = y + (c.p[i + 1] < 0 ? h + c.p[i + 1] : c.p[i + 1]) + dy; i ? ctx.lineTo(px, py) : ctx.moveTo(px, py); }
+      ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.stroke();
+    }
+    ctx.restore();
+    rr(x, y, w, h, 7); ctx.strokeStyle = '#1d1a22'; ctx.lineWidth = 2; ctx.stroke();
+  } else if(kind === 'bois'){
+    hardShadow(x, y, w, h, 7, 6);
+    rr(x, y, w, h, 7); ctx.fillStyle = PAL.bois; ctx.fill();
+    ctx.save(); ctx.clip();
+    ctx.strokeStyle = 'rgba(255,214,160,0.05)'; ctx.lineWidth = 1;
+    for(let k = 0, n = Math.floor(h / 12); k < n; k++){ const vy = y + 6 + k * 12 + hash(k * 7 + 5) * 5; ctx.beginPath(); ctx.moveTo(x, vy); ctx.bezierCurveTo(x + w * 0.35, vy + (hash(k * 3 + 1) - 0.5) * 6, x + w * 0.7, vy - 3, x + w, vy + 1); ctx.stroke(); }
+    for(const yy of [y + 96, y + h - 36]){   /* deux joints : sous le titre, au-dessus de la touche */ ctx.fillStyle = PAL.fente; ctx.fillRect(x, yy, w, 1.5); ctx.fillStyle = 'rgba(255,214,160,0.07)'; ctx.fillRect(x, yy + 1.5, w, 1); }
+    ctx.restore();
+    rr(x, y, w, h, 7); ctx.strokeStyle = PAL.boisFonce; ctx.lineWidth = 2.5; ctx.stroke();
+    for(const [nx, ny] of [[x + 12, y + 14], [x + w - 12, y + 14], [x + 12, y + h - 12], [x + w - 12, y + h - 12]]){   // les clous
+      ctx.fillStyle = PAL.fente; ctx.beginPath(); ctx.arc(nx, ny + 1, 2.8, 0, TAU); ctx.fill();
+      ctx.fillStyle = '#9a8a74'; ctx.beginPath(); ctx.arc(nx, ny, 2.6, 0, TAU); ctx.fill();
+    }
+    drawFicelle(W / 2, y + 1, w - 60, 0, false, 8, true);   // la ficelle dorée posée sur le haut du panneau
+  } else if(kind === 'or'){
+    hardShadow(x, y, w, h, 8, 6, PAL.croute);
+    hardShadow(x, y + 6, w, h, 8, 3);
+    rr(x, y, w, h, 8); ctx.fillStyle = PAL.mie; ctx.fill();
+    ctx.fillStyle = 'rgba(255,240,200,0.35)'; ctx.fillRect(x + 8, y + 4, w - 16, 2);   // arête claire, sans dégradé
+    rr(x + 7, y + 12, w - 14, h - 19, 4); ctx.strokeStyle = 'rgba(122,74,18,0.55)'; ctx.lineWidth = 1; ctx.stroke();
+    rr(x, y, w, h, 8); ctx.strokeStyle = '#7a4a12'; ctx.lineWidth = 2; ctx.stroke();
+    drawFicelle(W / 2, y + 1, w - 60, 0, false, 9);   // la ficelle aux olives retrouvée, posée sur le haut
+  }
 }
 const counted = (v, delay) => v * easeOutCubic(clamp((stateT - delay) / 40, 0, 1));
 
@@ -1517,45 +1640,43 @@ function drawPause(){
        ['Q', 'Retour au menu', backToMenu], mute];
   // v63 : à la manette, la ligne choisie est surlignée (pas de lettres : on valide avec A)
   const pad = PAD.on, ps = clamp(PAD.sel, 0, rows.length - 1);
-  const b = panelBox(320, 108 + rows.length * 25 + (pad ? 22 : 0), CH_ACCENT[chIndex]);
-  heading('Pause', W / 2, b.y + 48, 32, '#ffffff');
-  txt(fin ? (steal ? 'Fin de la saison 1 : la suite arrive…' : 'La scène de fin continue après la pause') : `${chName(chIndex)}, salle ${rIndex + 1}, ${nb(score, 'point')}`, W / 2, b.y + 70, 12.5, '#bfb6f0', 500);
+  const b = panelBox(320, 108 + rows.length * 25 + (pad ? 22 : 0), CH_ACCENT[chIndex], undefined, 'carnet');
+  heading('Pause', W / 2, b.y + 48, 32, PAL.creme);
+  txt(fin ? (steal ? 'Fin de la saison 1 : la suite arrive…' : 'La scène de fin continue après la pause') : `${chName(chIndex)}, salle ${rIndex + 1}, ${nb(score, 'point')}`, W / 2, b.y + 70, 12.5, '#b9b0cc', 500);
   pauseBtns = [];
   // ligne sous la souris : calculée une seule fois (appeler uiSelAge ligne par ligne la remettait à zéro à chaque image : la ligne tremblait)
   const hovI = pad ? -1 : rows.findIndex((_, i) => { const ry = b.y + 104 + i * 25; return menu.mx >= b.x + 66 && menu.mx <= b.x + b.w - 46 && menu.my >= ry - 15 && menu.my <= ry + 9; });
   const hovAge = uiSelAge('pauseHover', hovI);
   rows.forEach(([key2, label, act], i) => {
     const ry = b.y + 104 + i * 25;
-    // v63 : les lignes arrivent l'une après l'autre ; celle sous la souris s'éclaire et se décale un peu
-    const hov = i === hovI;
+    // v63 : les lignes arrivent l'une après l'autre ; celle sous la souris se décale un peu
+    // v63 (menus) : ligne choisie (souris ou manette) = texte jaune + flèche jaune dans la marge du carnet, sans pastille
+    const hov = i === hovI, on = hov || (pad && i === ps);
     const hk = uiBoing(hovAge, 0.3);
     ctx.save(); uiSlideIn(uiInState(i, 7, 2.5, 11), -20);
-    if(hov){ rr(b.x + 66, ry - 16, b.w - 112, 24, 8); ctx.fillStyle = 'rgba(255,255,255,0.08)'; ctx.fill(); ctx.translate(3 * hk, 0); }
-    if(pad && i === ps){
-      rr(b.x + 62, ry - 16, b.w - 124, 23, 11.5); ctx.fillStyle = 'rgba(255,255,255,0.12)'; ctx.fill();
-      ctx.strokeStyle = '#ffd54a'; ctx.lineWidth = 1.5; ctx.stroke();
-    }
+    if(on) rowMarker(pad && i > 0 ? b.x + 96 : b.x + 66, ry - 4, 0.85);   // à la manette, les lignes sans bouton : la flèche juste avant le texte
+    if(hov) ctx.translate(3 * hk, 0);
     const kw = pad ? (i === 0 ? keycap('@start', b.x + 78, ry) : 19) : keycap(key2, b.x + 78, ry);
-    txt(label, b.x + 78 + kw + 10, ry, 13, pad && i !== ps ? '#d6ceff' : '#ffffff', 600, 'left');
+    txt(label, b.x + 78 + kw + 10, ry, 13, on ? PAL.jaune : pad ? '#cfc6dd' : PAL.creme, 600, 'left');
     ctx.restore();
     pauseBtns.push({x:b.x + 66, y:ry - 15, w:b.w - 112, h:24, act});
   });
-  if(pad) promptLine([{key:'▲'}, {key:'▼'}, {text:'choisir'}, {gap:8}, {key:'@a'}, {text:'valider'}, {gap:8}, {key:'@b'}, {text:'reprendre'}], b.y + 104 + rows.length * 25 + 8, '#bfb6f0');
+  if(pad) promptLine([{key:'▲'}, {key:'▼'}, {text:'choisir'}, {gap:8}, {key:'@a'}, {text:'valider'}, {gap:8}, {key:'@b'}, {text:'reprendre'}], b.y + 104 + rows.length * 25 + 8, '#b9b0cc');
   ctx.restore();
 }
 
 function drawGameOver(){
   overlayDim(0.62);
   ctx.save();
-  const b = panelBox(330, 210, '#ff4d6d', H / 2 - 92);
+  const b = panelBox(330, 210, '#ff4d6d', H / 2 - 92, 'pierre');
   ctx.restore();
   ctx.save();
   panelContent(b);
   drawHero(uiHero, W / 2, b.y + 4 + Math.sin(frame * 0.04) * 1.5, 1.8, {});
-  heading('Game over', W / 2, b.y + 72, 34, '#ff8aa0');
-  txt(chapter.bonus ? `XELIAX est tombé dans le bonus « ${chapter.name} », salle ${rIndex + 1}` : `XELIAX est tombé au chapitre ${chNum(chIndex)}${chapter.season === 2 ? ' (saison 2)' : ''}, salle ${rIndex + 1}`, W / 2, b.y + 94, 12.5, '#bfb6f0', 500);
+  heading('Game over', W / 2, b.y + 72, 34, '#ff9a6a');
+  txt(chapter.bonus ? `XELIAX est tombé dans le bonus « ${chapter.name} », salle ${rIndex + 1}` : `XELIAX est tombé au chapitre ${chNum(chIndex)}${chapter.season === 2 ? ' (saison 2)' : ''}, salle ${rIndex + 1}`, W / 2, b.y + 94, 12.5, '#c9c2d0', 500);
   const again = room.boss ? (boss && boss.mode === 'ascent' && currentPhase() === 'escape' ? 'reprendre la fuite' : 'recommencer le combat') : chapter.bonus ? 'recommencer la salle' : 'recommencer le chapitre';
-  promptLine([{key:'Espace'}, {text:again}], b.y + 134); promptLine([{key:'Q'}, {text:'menu'}], b.y + 162, '#bfb6f0');
+  promptLine([{key:'Espace'}, {text:again}], b.y + 134, PAL.creme); promptLine([{key:'Q'}, {text:'menu'}], b.y + 162, '#c9c2d0');
   ctx.restore();
 }
 
@@ -1564,13 +1685,13 @@ function drawChapterClear(){
   overlayDim(0.6);
   if(!clearInfo) return;
   ctx.save();
-  const b = panelBox(350, 238, CH_ACCENT[chIndex], H / 2 - 104);
+  const b = panelBox(350, 238, CH_ACCENT[chIndex], H / 2 - 104, 'bois');
   ctx.restore();
   ctx.save();
   panelContent(b);
   drawHero(uiHero, W / 2, b.y + 2 - Math.abs(Math.sin(frame * 0.16)) * 10, 1.8, {});
   drawClearStamp(clearInfo.bonus ? 'Défi bonus réussi !' : `Chapitre ${chNum(chIndex)} terminé`, W / 2, b.y + 64, CH_ACCENT[chIndex]);
-  txt(clearInfo.bonus ? (!clearInfo.fast ? 'Trop lent pour la ficelle : R pour retenter !' : clearInfo.newSkins ? 'La ficelle dorée est à toi : Or et Cristal débloqués !' : 'La ficelle dorée est à toi.') : chapter.name, W / 2, b.y + 85, 12.5, '#bfb6f0', 500);
+  txt(clearInfo.bonus ? (!clearInfo.fast ? 'Trop lent pour la ficelle : R pour retenter !' : clearInfo.newSkins ? 'La ficelle dorée est à toi : Or et Cristal débloqués !' : 'La ficelle dorée est à toi.') : chapter.name, W / 2, b.y + 85, 12.5, PAL.boisTexte, 500);
   const rows = [
     ['Temps', fmt(counted(clearInfo.time, 10)), clearInfo.newBest && stateT > 50 ? 'Record !' : ''],
     clearInfo.bonus ? ['Médaille', stateT > 40 ? (clearInfo.medal ? clearInfo.medal[0].toUpperCase() + clearInfo.medal.slice(1) : 'aucune') : '', clearInfo.medal === 'or' && stateT > 55 ? 'Or !' : '']
@@ -1583,13 +1704,13 @@ function drawChapterClear(){
   rows.forEach(([k, v, tag], i) => {
     const ry = b.y + 109 + i * 20;
     ctx.save(); uiSlideIn(uiInState(i, 8, 4, 12), 0, 8);   // v63 : les lignes montent l'une après l'autre
-    txt(k, b.x + 58, ry, 12.5, '#bfb6f0', 500, 'left');
-    txt(v, b.x + b.w - 58, ry, 13.5, '#ffffff', 700, 'right');
-    if(tag){ ctx.font = `700 10px ${FU}`; const tw = ctx.measureText(tag).width + 12; uiTagPop(tag, b.x + b.w - 58 - 112 - tw / 2, ry - 3.5); rr(b.x + b.w - 58 - 112 - tw, ry - 11, tw, 15, 7); ctx.fillStyle = '#ffd54a'; ctx.fill(); txt(tag, b.x + b.w - 58 - 112 - tw / 2, ry, 10, '#3a2400', 700); }
+    txt(k, b.x + 58, ry, 12.5, PAL.boisTexte, 500, 'left');
+    txt(v, b.x + b.w - 58, ry, 13.5, PAL.creme, 700, 'right');
+    if(tag){ ctx.font = `700 10px ${FU}`; const tw = ctx.measureText(tag).width + 12; uiTagPop(tag, b.x + b.w - 58 - 112 - tw / 2, ry - 3.5); hardShadow(b.x + b.w - 58 - 112 - tw, ry - 11, tw, 15, 3, 2, PAL.croute); rr(b.x + b.w - 58 - 112 - tw, ry - 11, tw, 15, 3); ctx.fillStyle = PAL.jaune; ctx.fill(); txt(tag, b.x + b.w - 58 - 112 - tw / 2, ry, 10, PAL.encre, 700); }
     ctx.restore();
   });
   const nextTxt = clearInfo.bonus ? 'retour au menu' : demoOn() && !isUnlocked(chIndex + 1) ? 'fin de la démo' : 'chapitre suivant';
-  if(stateT >= 45 && (Math.floor(frame / 30) % 2 === 0 || REDUCED)) promptLine([{key:'Espace'}, {text:nextTxt}], b.y + b.h - 15);
+  if(stateT >= 45 && (Math.floor(frame / 30) % 2 === 0 || REDUCED)) promptLine([{key:'Espace'}, {text:nextTxt}], b.y + b.h - 15, PAL.creme);
   // fin de la démo : un bouton pour donner son avis (page GitHub des retours, comme les amis l'ont fait)
   feedbackBtn = null;
   if(demoOn() && !clearInfo.bonus && !isUnlocked(chIndex + 1) && stateT >= 45){
@@ -1597,16 +1718,18 @@ function drawChapterClear(){
     ctx.font = `700 13px ${FU}`;
     const bw = ctx.measureText(label).width + 30, bh = 28, bx = W / 2 - bw / 2, by = b.y + b.h + 12;
     const hov = menu.mx >= bx && menu.mx <= bx + bw && menu.my >= by && menu.my <= by + bh;
-    rr(bx, by, bw, bh, 14); ctx.fillStyle = hov ? '#ffe27a' : '#ffd54a'; ctx.fill();
-    ctx.strokeStyle = '#b4841f'; ctx.lineWidth = 1.5; ctx.stroke();
-    txt(label, W / 2, by + 18.5, 13, '#3a2400', 700);
+    hardShadow(bx, by, bw, bh, 14, 4, PAL.croute);   // v63 (menus) : aplat mie dorée, ombre dure ; le survol l'éclaire
+    rr(bx, by, bw, bh, 14); ctx.fillStyle = hov ? PAL.mieClair : PAL.mie; ctx.fill();
+    ctx.strokeStyle = PAL.croute; ctx.lineWidth = 1.5; ctx.stroke();
+    txt(label, W / 2, by + 18.5, 13, PAL.encre, 700);
     feedbackBtn = {x:bx, y:by, w:bw, h:bh};
   }
   ctx.restore();
 }
 // v62 : le titre de fin de chapitre se pose comme un tampon (1,6 → 1), puis un anneau et des confettis partent de lui.
 // Tout est calculé d'après stateT (aucune particule ni tableau créé ici) ; animations réduites : le titre est posé d'emblée.
-const STAMP_T = 12, STAMP_COLS = ['#ffd54a', '#2ee6ff', '#ff6fa5', '#8cff7a', '#ff8a3d', '#b48cff'];
+// v63 (menus) : confettis aux couleurs du jeu (miettes, olives, croûte, crème, indigo de XELIAX) plutôt que l'arc-en-ciel
+const STAMP_T = 12, STAMP_COLS = ['#ffd54a', '#f3ead6', '#a9bd52', '#e9b04f', '#7b56ff', '#c98a3a'];
 function drawClearStamp(text, x, y, col){
   const t = REDUCED ? 99 : stateT + ALPHA;
   if(t < STAMP_T){
@@ -1644,7 +1767,7 @@ function openFeedback(){ SFX.menu(); window.open(FEEDBACK_URL, '_blank', 'noopen
 function drawWin(){
   overlayDim(0.55);
   if(!REDUCED){
-    const cols = ['#ffd54a', '#2ee6ff', '#ff6fa5', '#8cff7a', '#ff8a3d', '#b48cff'];
+    const cols = STAMP_COLS;
     for(let i = 0; i < 60; i++){
       const sp = 0.6 + hash(i * 7) * 1.2;
       const y = ((frame * sp + hash(i * 3) * (H + 40)) % (H + 40)) - 20;
@@ -1656,14 +1779,15 @@ function drawWin(){
   }
   if(!clearInfo) return;
   ctx.save();
-  const b = panelBox(370, clearInfo.bonusNew ? 268 : 250, '#ffd54a', H / 2 - (clearInfo.bonusNew ? 104 : 98));
+  const b = panelBox(370, clearInfo.bonusNew ? 268 : 250, '#ffd54a', H / 2 - (clearInfo.bonusNew ? 104 : 98), 'or');
   ctx.restore();
   ctx.save();
   panelContent(b);
   drawHero(uiHero, W / 2, b.y + 2 - Math.abs(Math.sin(frame * 0.16)) * 12, 1.9, {ficelle:true});
   const s2 = clearInfo.season === 2;
-  heading(s2 ? 'Saison 2 terminée !' : 'Victoire !', W / 2, b.y + 72, s2 ? 32 : 38, '#ffe58a');
-  txt(s2 ? 'La pie a rendu la ficelle aux olives !' : 'XELIAX a retrouvé la ficelle aux olives.', W / 2, b.y + 93, 13, '#e9e2ff', 500);
+  // sur l'or : titre brun foncé avec un reflet crème net (gravé), textes à l'encre
+  { const t = s2 ? 'Saison 2 terminée !' : 'Victoire !', sz = s2 ? 32 : 38; heading(t, W / 2 + 1, b.y + 73.5, sz, '#fff0c4', 'center', false); heading(t, W / 2, b.y + 72, sz, '#4a2306', 'center', false); }
+  txt(s2 ? 'La pie a rendu la ficelle aux olives !' : 'XELIAX a retrouvé la ficelle aux olives.', W / 2, b.y + 93, 13, '#5a3510', 600);
   const rows = [
     ['Temps total', fmt(counted(elapsed, 10))],
     ['Record', runFromStart ? (clearInfo.runBest ? 'nouveau record !' : fmt(s2 ? save.bestRun2 : save.bestRun)) : 'compté depuis le chapitre 1'],
@@ -1674,17 +1798,18 @@ function drawWin(){
   rows.forEach(([k, v], i) => {
     const ry = b.y + 120 + i * 20;
     ctx.save(); uiSlideIn(uiInState(i, 10, 4, 12), 0, 8);   // v63 : les lignes montent l'une après l'autre
-    txt(k, b.x + 52, ry, 12.5, '#bfb6f0', 500, 'left');
-    txt(v, b.x + b.w - 52, ry, 13, '#ffffff', 700, 'right');
+    if(i > 0){ ctx.fillStyle = 'rgba(122,74,18,0.3)'; ctx.fillRect(b.x + 52, ry - 15, b.w - 104, 1); }   // filets de 1 px
+    txt(k, b.x + 52, ry, 12.5, '#7a4a12', 600, 'left');
+    txt(v, b.x + b.w - 52, ry, 13, PAL.encre, 700, 'right');
     ctx.restore();
   });
   if(clearInfo.bonusNew && stateT > 60){
     ctx.save(); ctx.globalAlpha = clamp((stateT - 60) / 20, 0, 1);
-    ctx.fillStyle = '#ffd54a'; star(b.x + 40, b.y + 222, 6, frame * 0.03);
-    txt('Psst… un bonus secret t\'attend dans les Paramètres !', b.x + 52, b.y + 226, 12, '#ffe58a', 600, 'left');
+    ctx.fillStyle = PAL.croute; star(b.x + 40, b.y + 222, 6, REDUCED ? 0 : frame * 0.03);
+    txt('Psst… un bonus secret t\'attend dans les Paramètres !', b.x + 52, b.y + 226, 12, '#5a3510', 700, 'left');
     ctx.restore();
   }
-  if(stateT >= 45) promptLine([{key:'Espace'}, {text:'retour au menu'}], b.y + b.h - 14);
+  if(stateT >= 45) promptLine([{key:'Espace'}, {text:'retour au menu'}], b.y + b.h - 14, PAL.encre);
   ctx.restore();
 }
 
