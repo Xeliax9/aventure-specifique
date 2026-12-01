@@ -127,7 +127,7 @@ body{
 /* v63 : petite notification « Manette connectée », par-dessus tous les écrans ;
    passe 2 : le même cartouche que le toast (aplat prune opaque, onglet jaune à gauche, ombre dure, coins 6) */
 #padnote{position:fixed; right:14px; bottom:14px; z-index:6; transform:translateY(12px); opacity:0; pointer-events:none;
-  padding:7px 14px 7px 11px; border-radius:6px; border-left:5px solid var(--jaune); font:700 14px var(--font-ui); color:var(--creme); background:var(--prune);
+  padding:7px 14px; border-radius:6px; font:700 14px var(--font-ui); color:var(--creme); background:var(--prune);
   box-shadow:4px 4px 0 var(--ombre); transition:opacity .25s ease, transform .25s ease;}
 #padnote.on{opacity:1; transform:translateY(0);}
 

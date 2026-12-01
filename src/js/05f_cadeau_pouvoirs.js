@@ -170,7 +170,7 @@ function drawGiftHint(){
   ctx.font = `700 13px ${FU}`;
   const w = ctx.measureText(text).width + 34;
   ctx.save();
-  cartouche(W / 2 - w / 2, 136, w, 26, {d:3, tab:CART.sel});   // sous le titre de salle (y 78-124), qui s'affiche en même temps
+  cartouche(W / 2 - w / 2, 136, w, 26, {d:3});   // sous le titre de salle (y 78-124), qui s'affiche en même temps
   txt(text, W / 2 + 3, 153.5, 13, CART.cream, 700);
   ctx.restore();
 }

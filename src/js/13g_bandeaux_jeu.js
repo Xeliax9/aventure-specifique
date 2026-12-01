@@ -110,7 +110,7 @@ function drawBanner(){
     const bw = Math.max(220, ctx.measureText(room.name).width + 40);
     const bx = lerp(-bw - 20, 16, inP) - outP * (bw + 40), by = 78;
     ctx.save();
-    cartouche(bx, by, bw, 46, {tab:acc, tabW:6});
+    cartouche(bx, by, bw, 46);   // pas de barre d'accent verticale (jugée « IA ») : la couleur du chapitre reste sur le surtitre
     txt(room.label || `Salle ${roomTag()}`, bx + 18, by + 18, 11.5, acc, 700, 'left');
     heading(room.name, bx + 18, by + 38, 17, CART.cream, 'left', false);
     ctx.restore();

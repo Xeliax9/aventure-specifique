@@ -560,7 +560,7 @@ function drawIdleBubble(){
       const label = 'XELIAX est sonné : 3 fois';
       const lw = ctx.measureText(label).width, tw = lw + kw + 16 + 50;
       const bx = clamp(px - tw / 2, viewX + 6, viewX + W - 6 - tw), by = Math.max(viewY + 44, py - 70);
-      cartouche(bx, by, tw, 26, {d:3, tab:CART.sel});   // v64 : cartouche plein, coins 6, ombre dure
+      cartouche(bx, by, tw, 26, {d:3});   // cartouche plein, coins 6, ombre dure (sans barre d'accent verticale : jugée « IA » par l'utilisateur)
       txt(label, bx + 10, by + 17, 11, '#ffffff', 600, 'left');
       keycap(keyLabel, bx + 14 + lw, by + 17);
       for(let i = 0; i < 3; i++){
