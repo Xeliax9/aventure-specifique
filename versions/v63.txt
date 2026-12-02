@@ -117,3 +117,5 @@ Style plus sobre
   boss : même style sobre (aplats, ombres nettes, plus de halos ni de pastilles rondes).
 - Le jeu ne reste plus flou : si la qualité baisse un moment parce que le PC rame, elle remonte toute seule
   dès que ça va mieux.
+- Nouvelle ouverture du jeu : d'abord les crédits (4 s, on peut les passer), puis un écran titre la nuit dans
+  les Plaines (XELIAX près de sa ficelle, la pie passe devant la lune) ; une touche ou un clic, et on arrive au menu.

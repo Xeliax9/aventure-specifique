@@ -38,9 +38,15 @@ const GAME = url.pathToFileURL(path.resolve(__dirname, '../../dist/aventure.html
   ok(await T(() => { const n = document.getElementById('padnote'); return !!n && n.classList.contains('on') && /Manette connectée/.test(n.textContent); }), 'notification « Manette connectée »');
 
   // ---- menus : la couverture, l'accueil, la répétition, la zone morte
-  ok(await T(() => state === 'title' && menu.splash && !menu.splash.open), 'au départ : la couverture « Appuie sur Espace »');
-  await press(A); await run(70);
-  ok(await T(() => !menu.splash && menu.page === 'home' && PAD.on), 'A ouvre la couverture, on arrive à l\'accueil (mode manette)');
+  // v63 : le démarrage (13h_demarrage.js) : crédits, puis écran titre, puis l'accueil
+  ok(await T(() => state === 'intro' && INTRO.phase === BOOT_CREDITS), 'au départ : les crédits');
+  await run(40);   // après 0,6 s
+  await press(A);
+  ok(await T(() => state === 'intro' && INTRO.phase === TITLE_SCREEN), 'A passe les crédits : l\'écran titre');
+  await run(30); await press(A);
+  ok(await T(() => state === 'title' && menu.splash && INTRO.phase === MAIN_MENU), 'A sur l\'écran titre : il s\'ouvre');
+  await run(60);
+  ok(await T(() => state === 'title' && !menu.splash && menu.page === 'home' && PAD.on), 'on arrive à l\'accueil (mode manette)');
   ok(await T(() => capKey('Espace') === '@a' && capKey('Échap') === '@b' && KEYS_TXT.jump === 'A' && KEYS_TXT.shoot === 'X'), 'mode manette : touches dessinées = boutons A / B, textes = noms des boutons');
   await T(() => { menu.sel.home = 0; });
   await press(DOWN);

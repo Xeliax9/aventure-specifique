@@ -205,6 +205,10 @@ const SFX = {
   splat(){ if(!sOn()) return; const t = sT(), p = pv(0.07);
     sn(t, 0.22, 0.08, 'lowpass', 1800 * p, 200, 1); sv('sawtooth', 180 * p, 50, t, 0.2, 0.035, {lp:900});
     sv('triangle', 90, null, t + 0.05, 0.25, 0.05); },
+  // v63 : on entre dans le jeu depuis l'écran titre : un souffle grave, puis quatre notes pincées qui montent (sol do mi sol)
+  ouverture(){ if(!sOn()) return; const t = sT();
+    sv('sine', 110, 72, t, 0.55, 0.06); sn(t, 0.4, 0.022, 'bandpass', 500, 2200, 1.2, 0.04);
+    [392, 523, 659, 784].forEach((f, i) => { sv('triangle', f, null, t + 0.06 + i * 0.075, 0.32, 0.045); sv('sine', f * 2, null, t + 0.06 + i * 0.075, 0.12, 0.012); }); },
   menu(){ if(!sOn()) return; const t = sT(), p = pv(0.015);
     sv('triangle', 660 * p, null, t, 0.06, 0.04); sv('sine', 1320 * p, null, t, 0.03, 0.011); },
   crack(){ if(!sOn()) return; const t = sT();
@@ -527,6 +531,7 @@ function musWant(){
   if(!SET.music) return null;
   switch(state){
     case 'title': return 'menu';
+    case 'intro': return null;   // v63 : crédits et écran titre en silence ; la musique du menu part quand on entre (13h_demarrage.js)
     case 'chapter': case 'win': case 'ending': return 'results';
     case 'over': case 'pet': return null;   // « perdu » : silence ; coin de XELIAX : il chante lui-même
     case 'opening': return 'hills';

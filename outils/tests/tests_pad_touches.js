@@ -3,7 +3,7 @@
 // Usage : node outils/tests/tests_pad_touches.js [dossier-captures]
 const { chromium } = require('playwright');
 const path = require('path'), url = require('url');
-const GAME = url.pathToFileURL(path.resolve(__dirname, '../../dist/aventure.html')).href;
+const GAME = url.pathToFileURL(path.resolve(__dirname, '../../dist/aventure.html')).href + '?skipIntro=1';   // v63 : droit à l'accueil (le démarrage est testé par tests_intro.js)
 const XBOX = 'Xbox Wireless Controller (STANDARD GAMEPAD Vendor: 045e Product: 0b13)';
 const SONY = 'DualSense Wireless Controller (STANDARD GAMEPAD Vendor: 054c Product: 0ce6)';
 (async () => {

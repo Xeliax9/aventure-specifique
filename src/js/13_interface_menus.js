@@ -588,7 +588,8 @@ function updateMenu(){
   if(menu.t < 1){ menu.t = Math.min(1, menu.t + 1 / 16); if(menu.t >= 1) menu.from = null; }
   if(!(menu.splash && !menu.splash.open)) menu.introT += REDUCED ? 1 : 0.42;   // the home intro lasts about 3 s
   menu.pointerT++;
-  if(menu.splash && menu.splash.open && ++menu.splash.t >= 54) menu.splash = null;
+  if(menu.splash && ++menu.splash.t >= (REDUCED ? TITLE_FADE : TITLE_OPEN)) menu.splash = null;
+  if(!menu.splash && INTRO.snap) introFree();   // l'image de l'écran titre ne sert plus
   if(menu.bgFlash > 0) menu.bgFlash = Math.max(0, menu.bgFlash - 0.05);
   if(menu.shakeT > 0) menu.shakeT--;
   if(menu.resetT > 0) menu.resetT--;
@@ -644,7 +645,7 @@ function updateMenu(){
 // ---------------------------------------------------------------- input
 function menuKey(k, rep = false){
   if(fadeDir !== 0) return;
-  if(menu.splash){ if(!menu.splash.open && !rep && (k === ' ' || k === 'enter')) openSplash(); return; }
+  if(menu.splash) return;   // l'écran titre est en train de s'ouvrir (0,7 s)
   if(menu.reveal){ if(!rep) revealPress(); return; }   // révélation de la saison 2 : toute touche la passe (après 1,5 s)
   const up = k === 'w' || k === 'arrowup', down = k === 's' || k === 'arrowdown';
   const left = k === 'a' || k === 'arrowleft', right = k === 'd' || k === 'arrowright';
@@ -706,7 +707,7 @@ function hitAt(x, y){
 const inCarousel = y => menu.page === 'chapters' && y > 96 && y < 254;
 function menuPointerDown(x, y){
   menu.mx = x; menu.my = y; menu.pointerT = 0;
-  if(menu.splash){ if(!menu.splash.open) openSplash(); return; }
+  if(menu.splash) return;
   if(menu.reveal){ revealPress(); return; }
   if(fadeDir !== 0 || menu.t < 1) return;
   const h = hitAt(x, y);
@@ -1502,56 +1503,34 @@ function drawPageContent(p, ox, act){
   else drawListPage(p, act);
   ctx.restore();
 }
-// ---------------------------------------------------------------- the cover: press Space, it splits open onto the home page
-function openSplash(){
-  if(!menu.splash || menu.splash.open) return;
-  initAudio();
-  menu.splash.open = true; menu.splash.t = 0; menu.introT = 0; menu.heroIn = false;
-  tone(140, 0.5, 'sawtooth', 0.035, 60); tone(520, 0.35, 'triangle', 0.04, 1300, 0.05); tone(1040, 0.3, 'sine', 0.03, 2080, 0.12);
-}
-// passe 2 (B1, B2) : plus de « couverture IA » (dégradé violet, halo qui pulse, XELIAX en lévitation, couture lumineuse,
-// éclair blanc). Un aplat de nuit avec les étoiles et la crête de l'accueil ; XELIAX est debout sur le « s » de
-// « spécifique » ; la couverture s'ouvre le long de la ficelle aux olives : la ficelle se tend, puis les deux moitiés glissent.
-const COVER_SEAM = 214;   // y de la ficelle = la ligne d'ouverture
-function drawCover(){
-  ctx.fillStyle = PAL.nuit; ctx.fillRect(-20, -20, W + 40, H + 40);
-  const ga = ctx.globalAlpha;
-  ctx.fillStyle = PAL.creme;
-  for(let i = 0; i < 60; i++){
-    // quelques étoiles seulement scintillent (une sur quatre), et pas du tout avec « Animations réduites »
-    const tw = REDUCED || i % 4 ? 1 : 0.45 + 0.55 * Math.abs(Math.sin(frame * 0.02 + i * 1.7));
-    ctx.globalAlpha = ga * (0.18 + 0.55 * hash(i * 29)) * tw;
-    ctx.fillRect(Math.round(hash(i * 13 + 5) * W), Math.round(hash(i * 17 + 3) * 250), 1 + (hash(i * 3) > 0.8), 1 + (hash(i * 3) > 0.8));
-  }
-  ctx.globalAlpha = ga;
-  homeRidge(300, 18, PAL.prune, 0, 2);
-  heading('L\'aventure', W / 2, 140, 26, PAL.creme);
-  heading('spécifique', W / 2, 196, 60, '#ffffff');
-  // XELIAX debout sur le « s » (haut de la lettre ≈ ligne de base − hauteur d'x)
-  ctx.font = `400 60px ${FD}`;
-  const left = W / 2 - ctx.measureText('spécifique').width / 2, sw = ctx.measureText('s').width;
-  drawHero(creditsHero, left + sw / 2 + 1, 196 - 34, 1.6, {});
-  if(REDUCED || Math.floor(frame / 32) % 2 === 0 || (menu.splash && menu.splash.open)){
-    promptLine([{text:'Appuie sur'}, {key:'Espace'}, {text:'pour commencer'}], 286, '#ffe58a');
-  }
-  txt('un jeu de xeliax9', W / 2, 336, 12, PAL.texte2, 500);
+// ---------------------------------------------------------------- l'écran titre s'ouvre sur l'accueil
+// v63 : l'ancienne couverture est devenue l'écran titre (13h_demarrage.js). On y entre : la ficelle sous le titre se tend,
+// puis les deux moitiés de l'image figée de l'écran titre glissent (le haut monte avec la ficelle, le bas descend),
+// sans lumière, et l'accueil apparaît dessous avec sa propre arrivée (menu.introT repart de 0).
+// « Animations réduites » : un simple fondu.
+function splashHalf(dy, y0, h){
+  ctx.save();
+  ctx.beginPath(); ctx.rect(-20, y0 + dy, W + 40, h); ctx.clip();   // la découpe suit son morceau
+  if(INTRO.snap){ const m = ctx.getTransform(); ctx.setTransform(1, 0, 0, 1, m.e, m.f + dy * m.d); ctx.drawImage(INTRO.snap, 0, 0, canvas.width, canvas.height); }
+  else { ctx.translate(0, dy); drawTitleScreen(true); }
+  ctx.restore();
 }
 function drawSplash(){
   const sp = menu.splash; if(!sp) return;
-  // 0-14 : la ficelle se tend (elle s'allonge et s'amincit) ; 14-54 : les deux moitiés glissent, la ficelle part avec le haut
-  const pull = sp.open ? easeOutCubic(clamp(sp.t / 14, 0, 1)) : 0;
-  const e = sp.open ? easeInOutCubic(clamp((sp.t - 14) / 40, 0, 1)) : 0;
-  const up = e * (COVER_SEAM + 40), down = e * (H - COVER_SEAM + 30);
-  if(!sp.open) drawCover();
-  else for(const half of [0, 1]){
-    ctx.save();
-    ctx.translate(0, half ? down : -up);
-    ctx.beginPath(); ctx.rect(-20, half ? COVER_SEAM : -20, W + 40, half ? H - COVER_SEAM + 20 : COVER_SEAM + 20); ctx.clip();
-    drawCover();
+  if(REDUCED){
+    ctx.save(); ctx.globalAlpha = 1 - clamp(sp.t / TITLE_FADE, 0, 1);
+    splashHalf(0, -20, H + 40); drawFicelle(W / 2 + 4, TITLE_SEAM, 270, -0.015, false, 10);
     ctx.restore();
+    return;
   }
-  const wob = sp.open && !REDUCED ? Math.sin(sp.t * 0.9) * (1 - pull) * 1.5 : 0;
-  drawFicelle(W / 2 + 4, COVER_SEAM - up + wob, 270 + 34 * pull, -0.015 * (1 - pull), false, 10 - 2 * pull);
+  // 0-12 : la ficelle se tend (elle s'allonge et s'amincit) ; 12-44 : les deux moitiés glissent
+  const pull = easeOutCubic(clamp(sp.t / 12, 0, 1));
+  const e = easeInOutCubic(clamp((sp.t - 12) / (TITLE_OPEN - 12), 0, 1));
+  const up = e * (TITLE_SEAM + 40), down = e * (H - TITLE_SEAM + 30);
+  splashHalf(-up, -20, TITLE_SEAM + 20);
+  splashHalf(down, TITLE_SEAM, H - TITLE_SEAM + 20);
+  const wob = Math.sin(sp.t * 0.9) * (1 - pull) * 1.5;
+  drawFicelle(W / 2 + 4, TITLE_SEAM - up + wob, 270 + 34 * pull, -0.015 * (1 - pull), false, 10 - 2 * pull);
 }
 function drawMenu(){
   menu.hits = [];

@@ -22,12 +22,15 @@ const { chromium } = require('playwright');
 
   // ---------------------------------------------------------------- home page
   await steps(60);
-  ok(await T(() => state === 'title' && menu.splash && !menu.splash.open), 'the game opens on the cover');
-  await key('ArrowDown'); ok(await T(() => menu.splash && !menu.splash.open), 'arrows do not open it');
-  await key(' '); await steps(30);
-  ok(await T(() => menu.splash && menu.splash.open), 'Space splits the cover open');
+  // v63 : crédits (4 s) -> écran titre -> accueil (13h_demarrage.js)
+  ok(await T(() => state === 'intro' && INTRO.phase === BOOT_CREDITS), 'the game opens on the credits');
+  await key('ArrowDown'); ok(await T(() => INTRO.phase === BOOT_CREDITS), 'arrows do not skip the credits');
+  await steps(240);
+  ok(await T(() => state === 'intro' && INTRO.phase === TITLE_SCREEN), 'after 4 s, the title screen');
+  await key(' '); await steps(20);
+  ok(await T(() => state === 'title' && menu.splash), 'a key splits the title screen open');
   await steps(40);
-  ok(await T(() => !menu.splash && menu.page === 'home'), 'the cover is gone, the home page is there');
+  ok(await T(() => !menu.splash && menu.page === 'home'), 'the title screen is gone, the home page is there');
   await steps(140);
   ok(await T(() => menu.introT > 72), 'the home intro played (about 3 s)');
   await key('ArrowDown'); ok(await T(() => menu.sel.home === 1), '▼ moves to Paramètres');

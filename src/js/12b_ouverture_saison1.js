@@ -100,12 +100,12 @@ function opHills(off, far, mid, near, base=296){
   hillsLayer(off, base, 2, 0.01, 0.023, near, false, th);
 }
 // le coussin rouge (avec la ficelle tant qu'elle n'est pas volée)
-function opBed(x, y, s, full){
+function opBed(x, y, s, full, glow = true){   // glow = false : la ficelle sans halo (écran titre)
   ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
   ctx.fillStyle = 'rgba(16,0,40,0.28)'; ctx.beginPath(); ctx.ellipse(0, 3, 30, 5, 0, 0, TAU); ctx.fill();
   rr(-27, -11, 54, 13, 6); ctx.fillStyle = '#d8434f'; ctx.fill(); ctx.strokeStyle = '#6a1422'; ctx.lineWidth = 1.5; ctx.stroke();
   ctx.fillStyle = '#ffd54a'; for(const dx of [-27, 27]){ ctx.beginPath(); ctx.arc(dx, -4, 2.6, 0, TAU); ctx.fill(); }
-  if(full) drawFicelle(0, -15, 40, -0.05, true, 6.5);
+  if(full) drawFicelle(0, -15, 40, -0.05, glow, 6.5);
   else { ctx.fillStyle = 'rgba(106,20,34,0.55)'; ctx.beginPath(); ctx.ellipse(0, -8, 19, 2.6, 0, 0, TAU); ctx.fill(); }
   ctx.restore();
 }

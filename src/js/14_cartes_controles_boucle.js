@@ -287,6 +287,7 @@ function render(alpha){
   if(state === 'ending'){ drawEnding(); drawEndSkip(); drawIris(); return; }
   if(state === 'opening'){ drawOpening(); if(OP.skippable && OP.t >= 30 && OP.t < OP_LEN) drawSkipHint(); drawIris(); return; }
   ctx.setTransform(SCALE, 0, 0, SCALE, 0, 0);
+  if(state === 'intro'){ drawIntro(); return; }   // v63 : crédits et écran titre (13h_demarrage.js)
   if(state === 'title'){ drawMenu(); drawMenuToast(); drawVersion(); drawIris(); return; }
   const cx = lerp(prevCamX, camX, ALPHA), cy = lerp(prevCamY, camY, ALPHA);
   viewX = cx; viewY = cy;
@@ -384,6 +385,7 @@ window.addEventListener('keydown', e => {
   if(k === 'a' && state === 'chapter' && feedbackBtn){ if(!e.repeat) openFeedback(); return; }   // fin de la démo : donner son avis
   if([' ','arrowup','arrowdown','arrowleft','arrowright'].includes(k)) e.preventDefault();
   initAudio();
+  if(state === 'intro'){ if(!e.repeat && introKey(k)) e.preventDefault(); return; }   // v63 : passer les crédits, entrer
   if(state === 'pet'){
     if(e.repeat) return;
     if(k === 'a' || k === 'arrowleft') petSelect(-1);
@@ -444,6 +446,7 @@ canvas.addEventListener('pointerdown', ev => {
   initAudio();
   canvas.focus({preventScroll:true});
   const [x, y] = canvasPoint(ev);
+  if(state === 'intro'){ introPress(); return; }
   if(state === 'pet'){ if(fadeDir === 0) petPointer(x, y); return; }
   if(state === 'ending' || state === 'opening'){ input.jumpPressed = true; return; }
   if(state === 'title'){ try{ canvas.setPointerCapture(ev.pointerId); }catch(e){} menuPointerDown(x, y); return; }
@@ -494,7 +497,7 @@ let fpsShown = 0, fpsAcc = 0, fpsN = 0;
 // v54 : qualité automatique. perfQ.ref = durée d'un rafraîchissement de l'écran (≈4,2 ms à 240 Hz, 16,7 ms à 60 Hz),
 // mesurée en continu ; si les images prennent nettement plus longtemps pendant ~1 s, on dessine en plus petit.
 const perfQ = {avg:16.7, slow:0, ref:16.7, fast:0, drops:0};
-const UI_STATES = new Set(['title', 'pause', 'chapter', 'win', 'over', 'pet']);   // v62 : écrans d'interface, toujours nets
+const UI_STATES = new Set(['intro', 'title', 'pause', 'chapter', 'win', 'over', 'pet']);   // v62 : écrans d'interface, toujours nets
 function autoQuality(dt){
   if(dt > 100 || document.hidden || CANVAS_UI) return;   // v62 : les menus restent toujours nets
   if(dt > 2.5) perfQ.ref = Math.min(perfQ.ref + 0.002, dt);   // le plus court intervalle vu = la fréquence de l'écran
@@ -564,9 +567,10 @@ function restoreFrom(d){
 function start(data){
   if(MOBILE){ showMobileScreen(); return; }   // v63 : téléphone ou tablette : pas de jeu, l'écran « Ouvre cette page sur un PC » (13f_ecran_mobile.js)
   menuSel = defaultChapter();
-  menu.page = 'home'; menu.t = 1; menu.from = null; menu.introT = 0; menu.splash = {open:false, t:0};
+  menu.page = 'home'; menu.t = 1; menu.from = null; menu.introT = 0; menu.splash = null;
   menu.scroll = appPos(appIndex(menuSel));
-  if(!restoreFrom(data || {})){ loadRoom(menuSel, 0); setState('title'); }
+  // v63 : crédits puis écran titre (13h_demarrage.js), sauf avec ?skipIntro=1 : alors l'accueil tout de suite
+  if(!restoreFrom(data || {})){ loadRoom(menuSel, 0); if(!introStart()) setState('title'); }
   requestAnimationFrame(loop);
 }
 try{ if(window.claude && window.claude.hot && window.claude.hot.snapshot) window.claude.hot.snapshot(hotData); }catch(e){}

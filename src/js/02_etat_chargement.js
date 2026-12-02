@@ -1,7 +1,7 @@
 // =====================================================================
 //  STATE
 // =====================================================================
-let state = 'title', stateT = 0;   // title (every menu page) | play | talk | pet | pause | over | chapter | win | ending | opening
+let state = 'title', stateT = 0;   // intro (crédits + écran titre, 13h) | title (every menu page) | play | talk | pet | pause | over | chapter | win | ending | opening
 let menuSel = 0;
 let chIndex = 0, rIndex = 0, chapter = null, room = null;
 let platforms = [], solids = [], enemies = [], bats = [], turrets = [], springs = [], spikes = [];
