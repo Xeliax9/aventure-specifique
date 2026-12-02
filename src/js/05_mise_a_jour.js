@@ -40,6 +40,7 @@ function step(){
     }
   }
 
+  if(state === 'intro'){ updateIntro(); clearPresses(); return; }   // v63 : crédits et écran titre (13h_demarrage.js)
   if(state === 'title'){ updateMenu(); clearPresses(); return; }
   if(state === 'pet'){ updatePet(); clearPresses(); return; }
   if(state === 'ending'){ updateEnding(); clearPresses(); return; }

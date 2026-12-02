@@ -202,6 +202,7 @@ function padDown(c){
   initAudio();
   const st = state;
   if(adminOpen){ if(c === 'b') closeAdmin(); return null; }   // le mot de passe se tape au clavier
+  if(st === 'intro'){ if(!PAD_DIR[c]) introPress(); return null; }   // v63 : crédits (A, B, Start…) et écran titre : un bouton suffit
   if(st === 'title'){
     if(menu.padWait){   // page Commandes : le prochain bouton devient celui de l'action (B : au relâché, s'il n'a pas été gardé)
       if(PAD_DIR[c]) return null;
