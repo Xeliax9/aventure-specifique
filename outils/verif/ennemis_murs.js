@@ -9,25 +9,16 @@
 // dessous mais bien visibles), plateformes fragiles. Les planches qui tombent (`fall`) sont ignorées : elles sont faites
 // pour écraser les ennemis. Les plateformes qui bougent sont prises sur toute leur course.
 // usage : node outils/verif/ennemis_murs.js [--tout]   (--tout : affiche aussi les tourelles et les frôlements)
-// Le script relit src/niveaux/saison1.js, bonus.js et la saison 2 (src/niveaux/saison2/salles/*.js via entetes.js).
+// Le script relit les niveaux dans levels/ (outils/niveaux/charger.js : le même LevelLoader que le jeu).
 // Code de sortie : 1 s'il reste un chevauchement.
 const fs = require('fs'), path = require('path');
-const ROOT = path.join(__dirname, '..', '..'), SRC = path.join(ROOT, 'src');
 const TOUT = process.argv.includes('--tout');
 
-// ---- chargement des niveaux (comme le build : la saison 2 salle par salle)
-const W = 640, H = 360, FLOOR = 340;
-const S2 = path.join(SRC, 'niveaux', 'saison2');
-const salle2 = tag => new Function('FLOOR', 'W', 'H', 'return (' + fs.readFileSync(path.join(S2, 'salles', tag + '.js'), 'utf8') + ');')(FLOOR, W, H);
-delete require.cache[require.resolve(path.join(S2, 'entetes.js'))];
-const chap2 = require(path.join(S2, 'entetes.js')).map(h => ({...h, rooms:h.rooms.map(t => Object.assign(salle2(t), {tag:t}))}));
-// saison1.js ouvre le tableau CHAPTERS, bonus.js le ferme : on remplace le corps de la saison 2 par un vide
-const s1 = fs.readFileSync(path.join(SRC, 'niveaux', 'saison1.js'), 'utf8');
-const bonus = fs.readFileSync(path.join(SRC, 'niveaux', 'bonus.js'), 'utf8');
-const CH = new Function('W', 'H', 'FLOOR', s1 + '\n' + bonus + '\nreturn CHAPTERS;')(W, H, FLOOR);
+// ---- chargement des niveaux (levels/*.json, comme le build)
+const {CHAPTERS:CH, fichiers} = require('../niveaux/charger.js').charger();
 const all = [];
-CH.forEach((c, ci) => c.rooms.forEach((r, ri) => all.push({nom:`${c.bonus ? 'bonus' : 'S1'} ch.${ci + 1} « ${c.name} » salle ${ri + 1} « ${r.name} »`, r})));
-chap2.forEach((c, ci) => c.rooms.forEach(r => all.push({nom:`S2 ${r.tag} « ${r.name} »`, r, fichier:`src/niveaux/saison2/salles/${r.tag}.js`})));
+CH.forEach((c, ci) => c.rooms.forEach((r, ri) => all.push({nom:c.season === 2 ? `S2 ${c.num}-${ri + 1} « ${r.name} »`
+  : `${c.bonus ? 'bonus' : 'S1'} ch.${ci + 1} « ${c.name} » salle ${ri + 1} « ${r.name} »`, r, fichier:fichiers[ci][ri]})));
 
 // ---- outils
 const ov = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;

@@ -1,14 +1,17 @@
 // Rassemble le jeu : src/ -> dist/aventure.html (un seul fichier, jouable hors ligne)
-//   1. la saison 2 est générée depuis src/niveaux/saison2/entetes.js + salles/<monde>-<salle>.js
-//   2. les fichiers de src/js et src/niveaux sont mis bout à bout dans l'ordre de src/ordre.json
+//   1. les niveaux (levels/index.json, levels/<chapitre>/*.json) sont lus, vérifiés par le LevelLoader et embarqués
+//      dans src/js/00b_niveaux.js (marque /*@LEVELS*/null) ; outils/cache/chapters2.js (saison 2 pour route2.js) est réécrit
+//   2. les fichiers de src/js sont mis bout à bout dans l'ordre de src/ordre.json
 // usage : node outils/build.js [--out chemin.html] [--demo]
 const fs = require('fs'), path = require('path');
 const ROOT = path.join(__dirname, '..'), SRC = path.join(ROOT, 'src');
 const out = process.argv.includes('--out') ? process.argv[process.argv.indexOf('--out') + 1] : path.join(ROOT, 'dist', 'aventure.html');
 
-// ---- saison 2 : une salle par fichier
-const S2 = path.join(SRC, 'niveaux', 'saison2');
-const headers = require(path.join(S2, 'entetes.js'));
+// ---- niveaux : levels/*.json, embarqués dans le jeu (src/js/00b_niveaux.js, marque /*@LEVELS*/null)
+const NIV = require('./niveaux/charger.js');
+const levelData = NIV.donnees();
+const {CHAPTERS, S2_FIRST, S2_END} = NIV.charger();   // vérifie que le vrai LevelLoader accepte les fichiers
+// copie de la saison 2 pour route2.js, schem.js, trop_haut.js… (même texte qu'avant la migration en JSON)
 const q = s => "'" + String(s).replace(/\\/g, '\\\\').replace(/'/g, "\\'") + "'";
 function lit(v){
   if(v === null) return 'null';
@@ -34,20 +37,17 @@ function roomText(r){
   flush();
   return '      {\n' + o.join('\n') + '\n      },';
 }
-const loadRoom = tag => new Function('FLOOR', 'return (' + fs.readFileSync(path.join(S2, 'salles', tag + '.js'), 'utf8') + ');')(340);
-const chapters = headers.map(h => {
-  const rooms = h.rooms.map(loadRoom);
+const chapters = CHAPTERS.slice(S2_FIRST, S2_END + 1).map(h => {
   const head = Object.entries(h).filter(([k]) => k !== 'rooms').map(([k, v]) => `${k}:${lit(v)}`).join(', ');
-  return {obj:{...h, rooms}, text:'  {\n    ' + head + ',\n    rooms:[\n' + rooms.map(roomText).join('\n') + '\n    ],\n  },'};
+  return {obj:h, text:'  {\n    ' + head + ',\n    rooms:[\n' + h.rooms.map(roomText).join('\n') + '\n    ],\n  },'};
 });
 const body = chapters.map(c => c.text).join('\n');
-fs.writeFileSync(path.join(SRC, 'niveaux', 'saison2.js'), '  // ==== SEASON 2 ====\n' + body + '\n');
 fs.mkdirSync(path.join(ROOT, 'outils', 'cache'), {recursive:true});
 fs.writeFileSync(path.join(ROOT, 'outils', 'cache', 'chapters2.js'), 'const CHAPTERS2 = [\n' + body + '\n];\n');
 
 // ---- assemblage
 const order = JSON.parse(fs.readFileSync(path.join(SRC, 'ordre.json'), 'utf8'));
-let js = order.map(f => fs.readFileSync(path.join(SRC, f), 'utf8')).join('');
+let js = order.map(f => { const t = fs.readFileSync(path.join(SRC, f), 'utf8'); return f === 'js/00b_niveaux.js' ? NIV.injecter(t, levelData) : t; }).join('');
 // --demo : version en ligne, seuls les chapitres 1 et 2 (voir DEMO dans src/js/00_bases.js)
 if(process.argv.includes('--demo')) js = js.replace('/*@DEMO*/false', 'true');
 // numéro de version : 0.9.NN, NN = le plus grand versions/vNN.txt

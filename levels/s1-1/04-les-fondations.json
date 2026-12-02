@@ -1,0 +1,43 @@
+{
+  "$schema": "../schema_v1.json",
+  "version": 1,
+  "id": "s1-1-4",
+  "chapter": "s1-1",
+  "room": {
+    "name": "Les Fondations",
+    "width": 1920,
+    "start": {"x": 30, "y": 300},
+    "platforms": [
+      {"x": 0, "y": 340, "w": 280, "h": 20},
+      {"x": 340, "y": 280, "w": 60, "h": 100, "solid": true},
+      {"x": 500, "y": 180, "w": 70},
+      {"x": 660, "y": 150, "w": 60, "h": 230, "solid": true},
+      {"x": 850, "y": 225, "w": 80, "move": {"axis": "x", "min": 840, "max": 900, "speed": 0.8}},
+      {"x": 1060, "y": 290, "w": 70, "h": 90, "solid": true},
+      {"x": 1260, "y": 220, "w": 70},
+      {"x": 1420, "y": 170, "w": 60, "h": 210, "solid": true},
+      {"x": 1610, "y": 240, "w": 70},
+      {"x": 1780, "y": 160, "w": 140, "h": 220, "solid": true},
+      {"x": 620, "y": -6, "w": 90, "note": "v60 : gemme secrète — le rebord qui dépasse en haut de l'écran (y −6) au-dessus du 2e pilier, puis le chemin caché hors champ, vers la gauche\non n'en voit que 8 px : double saut depuis le pilier pour s'y poser"},
+      {"x": 710, "y": -44, "w": 14, "h": 30, "solid": true, "note": "butée hors écran à droite du rebord : on ne tombe pas dans le trou sans le vouloir"},
+      {"x": 150, "y": -48, "w": 470, "h": 42, "solid": true, "note": "chemin caché (hors écran) : on le longe à l'aveugle vers la gauche ; son flanc droit empêche de tomber du rebord"}
+    ],
+    "enemies": [
+      {"on": 9, "from": 10, "to": 70, "speed": 0.9}
+    ],
+    "bats": [
+      {"x": 1190, "y": 170, "ax": 70, "ay": 30, "speed": 0.035}
+    ],
+    "signs": [
+      {"x": 200, "y": 340, "text": "Plus de sol : reste en hauteur !"}
+    ],
+    "powerUps": [
+      {"x": 160, "y": -74, "type": "gem", "note": "au bout du chemin caché ; les pièces à y −62 tintent pour dire qu'on est sur la bonne voie"}
+    ],
+    "checkpoints": [
+      {"x": 1075, "y": 290}
+    ],
+    "coins": [[370, 250], [535, 150], [610, 140], [690, 110], [880, 195], [1000, 240], [1095, 260], [1295, 190], [1370, 170], [1450, 140], [1645, 210], [1730, 190], [1820, 130], [520, -62], [400, -62], [280, -62]],
+    "door": {"x": 1870, "y": 120}
+  }
+}

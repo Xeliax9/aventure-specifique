@@ -1,0 +1,88 @@
+{
+  "$schema": "../schema_v1.json",
+  "version": 1,
+  "id": "bonus-etoiles-2",
+  "chapter": "bonus-etoiles",
+  "room": {
+    "notes": [
+      "v63 : refaite : une tour de 8 étages séparés par des dalles percées d'un trou, chaque étage demande un pouvoir.\ngiftAll : à l'entrée, XELIAX récupère tous les pouvoirs (double saut, tir et super tir, murs, dash et dash en biais).\n  1. double saut (plateforme mobile, plateforme fragile)        5. cadenas doré (super tir), chauve-souris, plateformes fragiles\n  2. ennemi à abattre, puis cheminée (sauts de mur)              6. orbe rose : on tombe vers le haut, un rideau rose ramène sur la corniche\n  3. couloir au plafond piquant : dash au-dessus du trou,       7. ennemi qui marche, ascenseur, plateforme fragile\n     dash dans la vitre, puis montée en biais (▲ + dash)        8. sol piquant, plateformes fragiles, rocher, sommet et ficelle dorée\n  4. porte en bois (2 tirs), double saut, plateforme fragile\nLes dalles bouchent les raccourcis ; les gros blocs à côté des portes sont glissants (on ne les escalade pas).",
+      "giftAll : tous les pouvoirs rendus en entrant (05f_cadeau_pouvoirs.js)",
+      "flips : orbe : on tombe vers le haut, jusque sous la dalle 6. Rideau (de la dalle 6 à la corniche) : il remet la tête en haut,\non retombe sur la corniche. Un rideau et pas une 2e orbe : on ne peut pas le sauter (pas de passage tête en bas vers le trou)",
+      "enemies : étages 2 et 7",
+      "coins : les pièces montrent le chemin (celles du couloir sont à hauteur de dash)"
+    ],
+    "name": "Le Grand Sommet",
+    "giftAll": true,
+    "height": 3280,
+    "finale": true,
+    "gold": "gold",
+    "lava": {"start": 3400, "speed": 1.15, "min": 190, "delay": 150},
+    "keySpot": {"x": 400, "y": 134},
+    "start": {"x": 520, "y": 3220},
+    "platforms": [
+      {"x": 0, "y": 3260, "w": 640, "h": 20, "solid": true, "note": "sol"},
+      {"x": 420, "y": 3110, "w": 110, "note": "étage 1 : double saut"},
+      {"x": 220, "y": 3040, "w": 64, "move": {"axis": "x", "min": 170, "max": 270, "speed": 1.5}},
+      {"x": 20, "y": 3000, "w": 80, "crumble": true, "note": "sous le trou de la dalle"},
+      {"x": 100, "y": 2860, "w": 540, "h": 20, "solid": true, "note": "dalle 1 (trou x 0-100)"},
+      {"x": 505, "y": 2460, "w": 40, "h": 340, "solid": true, "note": "étage 2 : cheminée de 70 px (x 545-615)"},
+      {"x": 615, "y": 2440, "w": 25, "h": 360, "solid": true},
+      {"x": 0, "y": 2440, "w": 250, "h": 20, "solid": true, "note": "étage 3 : couloir de dash sous un plafond piquant, puis montée en biais\ndalle 2 (gauche)"},
+      {"x": 335, "y": 2440, "w": 210, "h": 20, "solid": true, "note": "dalle 2 (droite) ; trou à piques x 250-335"},
+      {"x": 250, "y": 2470, "w": 85, "h": 20, "solid": true, "note": "fond du trou (piques)"},
+      {"x": 150, "y": 2120, "w": 330, "h": 250, "solid": true, "slick": true, "note": "gros bloc au-dessus du couloir"},
+      {"x": 0, "y": 2240, "w": 90, "note": "corniche : saut + double saut + dash en biais"},
+      {"x": 90, "y": 2100, "w": 550, "h": 20, "solid": true, "note": "dalle 3 (trou x 0-90)"},
+      {"x": 296, "y": 1720, "w": 36, "h": 260, "solid": true, "slick": true, "note": "étage 4 : porte en bois, double saut\nau-dessus de la porte"},
+      {"x": 390, "y": 1970, "w": 70},
+      {"x": 545, "y": 1830, "w": 75, "crumble": true, "note": "sous le trou"},
+      {"x": 0, "y": 1700, "w": 540, "h": 20, "solid": true, "note": "dalle 4 (trou x 540-640)"},
+      {"x": 296, "y": 1340, "w": 36, "h": 240, "solid": true, "slick": true, "note": "étage 5 : cadenas doré (super tir)\nau-dessus du cadenas"},
+      {"x": 160, "y": 1580, "w": 64, "crumble": true},
+      {"x": 10, "y": 1460, "w": 70, "crumble": true, "note": "sous le trou"},
+      {"x": 90, "y": 1320, "w": 550, "h": 20, "solid": true, "note": "dalle 5 (trou x 0-90)"},
+      {"x": 0, "y": 880, "w": 560, "h": 20, "solid": true, "note": "étage 6 : orbe rose\ndalle 6 (trou x 560-640) : on marche dessous, tête en bas"},
+      {"x": 460, "y": 1020, "w": 180, "h": 20, "solid": true, "note": "corniche où l'on retombe (pleine : on ne la traverse pas tête en bas)"},
+      {"x": 30, "y": 810, "w": 70, "move": {"axis": "y", "min": 640, "max": 810, "speed": 2.2}, "note": "étage 7 : ennemi, ascenseur\nascenseur"},
+      {"x": 200, "y": 620, "w": 110, "crumble": true, "note": "sous le trou"},
+      {"x": 0, "y": 480, "w": 220, "h": 20, "solid": true, "note": "dalle 7 (gauche)"},
+      {"x": 310, "y": 480, "w": 330, "h": 20, "solid": true, "note": "dalle 7 (droite) ; trou x 220-310"},
+      {"x": 410, "y": 410, "w": 44, "crumble": true, "note": "étage 8 : le sommet"},
+      {"x": 500, "y": 370, "w": 44, "crumble": true},
+      {"x": 580, "y": 280, "w": 60, "h": 200, "solid": true, "note": "rocher"},
+      {"x": 300, "y": 150, "w": 200, "h": 20, "solid": true, "note": "sommet : la ficelle dorée"}
+    ],
+    "walls": [
+      {"x": 165, "y": 2370, "w": 16, "h": 70, "glass": true, "note": "vitre au bout du couloir : dash !"},
+      {"x": 300, "y": 1980, "w": 28, "h": 120, "hp": 2, "note": "porte en bois : 2 tirs"},
+      {"x": 300, "y": 1580, "w": 28, "h": 120, "hp": 1, "lock": true, "note": "porte au cadenas : un super tir (garder la touche de tir)"}
+    ],
+    "flips": [
+      {"x": 300, "y": 1295},
+      {"x": 520, "y": 900, "w": 24, "h": 120, "set": 1}
+    ],
+    "spikes": [
+      {"x": 250, "y": 2470, "w": 85},
+      {"x": 150, "y": 2370, "w": 330, "down": true},
+      {"x": 370, "y": 480, "w": 200}
+    ],
+    "enemies": [
+      {"on": 4, "from": 120, "to": 400, "speed": 1.5},
+      {"on": 21, "from": 230, "to": 430, "speed": 1.4}
+    ],
+    "bats": [
+      {"x": 380, "y": 1674, "ax": 50, "ay": 8, "speed": 0.04, "note": "étage 5 : entre l'arrivée et le cadenas : on l'abat d'un tir"}
+    ],
+    "signs": [
+      {"x": 440, "y": 2440, "text": "{dash} : saute le trou, casse la vitre."},
+      {"x": 120, "y": 2440, "text": "▲ + {dash} : dash en biais"},
+      {"x": 200, "y": 1320, "text": "Orbe rose : tu tombes vers le haut."}
+    ],
+    "checkpoints": [
+      {"x": 130, "y": 2100},
+      {"x": 520, "y": 880}
+    ],
+    "coins": [[475, 3070], [250, 3005], [60, 2965], [60, 2850], [200, 2830], [580, 2780], [580, 2650], [580, 2520], [440, 2425], [292, 2425], [210, 2425], [110, 2330], [45, 2200], [200, 2070], [425, 1935], [582, 1790], [520, 1670], [420, 1680], [192, 1550], [45, 1430], [45, 1340], [250, 1295], [300, 1100], [400, 925], [600, 990], [330, 850], [65, 700], [255, 590], [432, 385], [522, 345], [610, 250], [340, 120]],
+    "door": null
+  }
+}

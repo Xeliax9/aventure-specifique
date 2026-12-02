@@ -1,8 +1,6 @@
 [
   "js/00_bases.js",
-  "niveaux/saison1.js",
-  "niveaux/saison2.js",
-  "niveaux/bonus.js",
+  "js/00b_niveaux.js",
   "js/01_couleurs_sauvegarde_son.js",
   "js/01b_son.js",
   "js/02_etat_chargement.js",

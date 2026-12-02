@@ -1,0 +1,19 @@
+{
+  "$schema": "../schema_v1.json",
+  "version": 1,
+  "id": "s1-2",
+  "chapter": {
+    "name": "Les Grottes",
+    "color": "#b48cff",
+    "sky": ["#0e0b1f", "#2b2050"],
+    "deco": "cave",
+    "tint": "#1a1433",
+    "grants": {"dj": true},
+    "rooms": [
+      "01-pointes",
+      "02-effondrement",
+      "03-la-descente",
+      "04-le-roi-gluant"
+    ]
+  }
+}

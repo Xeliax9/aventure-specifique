@@ -1,0 +1,57 @@
+{
+  "$schema": "../schema_v1.json",
+  "version": 1,
+  "id": "s1-4-2",
+  "chapter": "s1-4",
+  "room": {
+    "notes": [
+      "walls : v60 : le plafond est percé d'une fente (x 1000-1060) ; derrière une porte en bois, un couloir mène à une cheminée qui monte hors de l'écran"
+    ],
+    "name": "Les Cachots",
+    "width": 1920,
+    "start": {"x": 30, "y": 300},
+    "platforms": [
+      {"x": 0, "y": 340, "w": 220, "h": 20},
+      {"x": 1700, "y": 340, "w": 220, "h": 20},
+      {"x": 350, "y": 285, "w": 60, "crumble": true},
+      {"x": 540, "y": 230, "w": 70},
+      {"x": 740, "y": 280, "w": 60, "move": {"axis": "x", "min": 740, "max": 820, "speed": 1.2}},
+      {"x": 1010, "y": 225, "w": 70},
+      {"x": 1210, "y": 285, "w": 60, "crumble": true},
+      {"x": 1400, "y": 240, "w": 60, "move": {"axis": "y", "min": 210, "max": 290, "speed": 1}},
+      {"x": 1000, "y": 80, "w": 60, "crumble": true, "note": "v60 : gemme secrète — pierre fragile dans la fente du plafond, au-dessus de la plateforme du drapeau"}
+    ],
+    "walls": [
+      {"x": 240, "y": -200, "w": 760, "h": 290, "note": "plafond, à gauche de la fente"},
+      {"x": 1000, "y": -200, "w": 60, "h": 210, "note": "haut de la fente (y 10)"},
+      {"x": 1060, "y": 20, "w": 24, "h": 60, "hp": 1, "note": "porte en bois : 1 tir depuis la pierre fragile (avec 2 tirs, la pierre tombait avant qu'on ait le temps d'entrer)"},
+      {"x": 1060, "y": 80, "w": 180, "h": 10, "note": "sol du couloir caché"},
+      {"x": 1060, "y": -200, "w": 120, "h": 220, "note": "toit du couloir (y 20)"},
+      {"x": 1180, "y": -200, "w": 60, "h": 50, "note": "haut de la cheminée (y −150)"},
+      {"x": 1240, "y": -200, "w": 440, "h": 290, "note": "plafond, à droite"}
+    ],
+    "spikes": [
+      {"x": 220, "y": 345, "w": 1480, "lava": true},
+      {"x": 520, "y": 90, "w": 160, "down": true},
+      {"x": 1180, "y": 90, "w": 150, "down": true}
+    ],
+    "turrets": [
+      {"x": 1820, "y": 316, "dir": "left", "rate": 85, "hp": 2}
+    ],
+    "bats": [
+      {"x": 690, "y": 175, "ax": 70, "ay": 22, "speed": 0.035},
+      {"x": 1310, "y": 175, "ax": 70, "ay": 22, "speed": 0.04}
+    ],
+    "powerUps": [
+      {"x": 1200, "y": -110, "type": "gem", "note": "en haut de la cheminée (hors écran) : double saut depuis le sol du couloir (abaissée de 26 px : l'ancienne place demandait un double saut parfait au pixel près)"}
+    ],
+    "checkpoints": [
+      {"x": 1025, "y": 225}
+    ],
+    "npcs": [
+      {"who": "levain", "x": 132, "y": 340}
+    ],
+    "coins": [[100, 312], [290, 270], [380, 255], [460, 220], [575, 200], [680, 230], [790, 250], [920, 230], [1045, 195], [1150, 240], [1240, 255], [1330, 240], [1430, 200], [1560, 260], [1640, 300], [1780, 312], [1130, 60], [1210, 50], [1210, -20], [1210, -60]],
+    "door": {"x": 1760, "y": 300}
+  }
+}

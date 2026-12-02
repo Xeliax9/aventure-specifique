@@ -1,13 +1,11 @@
-// Vérifie qu'une salle du bonus « Les Étoiles » (saison 1, src/niveaux/saison1.js) est faisable,
+// Vérifie qu'une salle du bonus « Les Étoiles » (levels/bonus-etoiles/) est faisable,
 // avec la même physique exacte que route2.js (qui ne lit que la saison 2).
 // usage : node outils/verif/route_bonus.js [numéro de salle, 1 par défaut] [--gates] [--verbose]
 // Les portes en bois et au cadenas (`hp`) sont comptées comme ouvertes (le tir n'est pas simulé :
 // tests_course.js les teste dans le vrai moteur). Les ennemis et tourelles ne sont pas simulés non plus.
 const fs = require('fs'), path = require('path');
 const R2 = require('./route2.js');
-const src = fs.readFileSync(path.join(__dirname, '../../src/niveaux/saison1.js'), 'utf8');
-// saison1.js s'arrête au milieu du tableau (saison2.js et bonus.js le continuent) : on le referme
-const CH = new Function(src + '];\nreturn CHAPTERS;')();
+const CH = require('../niveaux/charger.js').charger().CHAPTERS;   // niveaux de levels/ (même LevelLoader que le jeu)
 const ci = CH.findIndex(c => c.bonus && c.name === 'Les Étoiles');
 const c = CH[ci];
 const arg = process.argv.slice(2).find(a => !a.startsWith('--'));

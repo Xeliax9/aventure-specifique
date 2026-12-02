@@ -1,0 +1,44 @@
+{
+  "$schema": "../schema_v1.json",
+  "version": 1,
+  "id": "s1-3-4",
+  "chapter": "s1-3",
+  "room": {
+    "name": "Le Chemin de Ronde",
+    "width": 2100,
+    "start": {"x": 30, "y": 300},
+    "platforms": [
+      {"x": 0, "y": 340, "w": 320, "h": 20},
+      {"x": 400, "y": 270, "w": 60, "crumble": true},
+      {"x": 530, "y": 210, "w": 60, "crumble": true},
+      {"x": 660, "y": 150, "w": 60, "crumble": true},
+      {"x": 790, "y": 200, "w": 220, "h": 180, "solid": true},
+      {"x": 1090, "y": 260, "w": 70, "move": {"axis": "x", "min": 1060, "max": 1240, "speed": 1.2}},
+      {"x": 1320, "y": 200, "w": 200, "h": 180, "solid": true},
+      {"x": 1590, "y": 250, "w": 60, "crumble": true},
+      {"x": 1690, "y": 230, "w": 60, "crumble": true},
+      {"x": 1790, "y": 220, "w": 310, "h": 160, "solid": true}
+    ],
+    "spikes": [
+      {"x": 1400, "y": 200, "w": 50}
+    ],
+    "turrets": [
+      {"x": 2076, "y": 196, "dir": "left", "rate": 130}
+    ],
+    "enemies": [
+      {"on": 4, "from": 40, "to": 180, "speed": 1.2}
+    ],
+    "bats": [
+      {"x": 1150, "y": 170, "ax": 50, "ay": 25, "speed": 0.035}
+    ],
+    "signs": [],
+    "powerUps": [
+      {"x": 680, "y": -50, "type": "gem", "note": "au-dessus de l'écran : double saut tout droit depuis la 3e pierre ; la pièce à y 30 est le seul indice (abaissée de 18 px : avant, il ne restait que 9 px de marge)"}
+    ],
+    "checkpoints": [
+      {"x": 1336, "y": 200}
+    ],
+    "coins": [[150, 312], [430, 240], [560, 180], [690, 120], [690, 30], [850, 170], [950, 170], [1125, 220], [1240, 200], [1370, 170], [1425, 150], [1620, 220], [1720, 200], [1860, 190], [1940, 190]],
+    "door": {"x": 1980, "y": 180}
+  }
+}

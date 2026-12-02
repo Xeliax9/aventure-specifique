@@ -8,6 +8,8 @@ Saison 1 (4 chapitres + bonus) et saison 2 (4 mondes : 1 gravité, 2 gorges/murs
 - Après chaque modification : reconstruire (`node outils/build.js`), lancer les tests, puis **rappeler à l'utilisateur
   de faire `git add .`, `git commit -m "…"`, `git push`** (ou proposer de le faire pour lui).
 - Ne pas mettre de piques sur les murs qu'on doit escalader ; pas de pièges invisibles ; niveaux lisibles comme la saison 1.
+- **Ne jamais réordonner les chapitres** (`levels/index.json` : l'index sert aux sauvegardes et au code) ; dans une salle, ajouter
+  pièces et objets à la fin ; **les ennemis `on` = index de plateforme** (insérer une plateforme décale tout : renuméroter les `on`).
 - À chaque nouvelle version : ajouter `versions/vNN.txt` (changements expliqués simplement, en français).
 
 ## Organisation
@@ -15,9 +17,13 @@ Saison 1 (4 chapitres + bonus) et saison 2 (4 mondes : 1 gravité, 2 gorges/murs
 - `src/polices/` : Young Serif et Barlow Semi Condensed (woff2, licence OFL), intégrées en base64 par le build (`/*@POLICES*/`) : le jeu garde ses polices hors ligne.
 - `site/` : fichiers publiés tels quels à côté du jeu ; `site/apercu.png` (image de partage, og:image) refaite par `node outils/apercu.js` (après le build `--demo`).
 - `src/js/00_bases.js` … `14_cartes_controles_boucle.js` : le moteur, découpé par thème (physique dans 00 et 05).
-- `src/niveaux/saison1.js`, `bonus.js` : niveaux saison 1 et bonus.
-- `src/niveaux/saison2/salles/<monde>-<salle>.js` : **une salle saison 2 par fichier** ; `entetes.js` : les mondes.
-- `src/niveaux/saison2.js` est **généré** par le build : ne pas le modifier à la main.
+- **Niveaux dans `levels/<chapitre>/*.json`** (seule source ; `src/niveaux/` n'existe plus) : `levels/index.json` = ordre figé
+  des chapitres (s1-1 … s1-4, bonus-etoiles, s2-1 … s2-4 = index 0 à 8) ; `<chapitre>/chapitre.json` = en-tête (nom, couleur, ciel,
+  deco, grants…, `rooms` = noms des fichiers) ; `<chapitre>/<NN>-<slug>.json` = une salle `{version:1, id, chapter, room:{…}}`,
+  champs du moteur tels quels. Commentaires = champs `note` (élément) / `notes` (salle), enlevés au chargement. Schéma : `levels/schema_v1.json`.
+  `src/js/00b_niveaux.js` : `LevelLoader` (le build y embarque `levels/` à la place de `/*@LEVELS*/null`, `LevelLoader.fromJSON`
+  pour une salle venue de l'extérieur). Outils Node : `outils/niveaux/charger.js` (même LevelLoader). `tests_levels.js` vérifie les fichiers.
+  `outils/niveaux/convertir.js` (migration faite une fois, v63) ; `outils/niveaux/comparer.js avant.html après.html` = égalité stricte de `CHAPTERS`.
 - `dist/aventure.html` : le jeu assemblé (à ouvrir dans un navigateur) ; **pas suivi par git** (généré par le build).
 - En ligne : https://xeliax9.github.io/aventure-specifique/, publié par `.github/workflows/pages.yml` quand on pousse
   un tag (`git tag -a v0.9.NN -m "…" && git push origin v0.9.NN`) ; tags v0.9.34 → v0.9.NN = versions 34 → NN.
@@ -27,7 +33,7 @@ Saison 1 (4 chapitres + bonus) et saison 2 (4 mondes : 1 gravité, 2 gorges/murs
   Enlever `--demo` du workflow pour mettre le jeu complet en ligne.
 
 ## Commandes
-- Construire : `node outils/build.js`
+- Construire : `node outils/build.js` (relit `levels/`, réécrit `outils/cache/chapters2.js` pour route2)
 - Tests (Playwright, `npm install` une fois) : `node outils/tests/tests19.js`, `tests_s2.js`, `tests14.js`, `tests_lave.js`, `tests_nettete.js`, `tests_ouverture.js` (a besoin de `dist/demo.html` : `node outils/build.js --demo --out dist/demo.html`)
 - Vérifier qu'une salle saison 2 est faisable (copie exacte de la physique) :
   `node outils/verif/route2.js outils/cache/chapters2.js 2-3 --gates` (avec la variable `NOLONE=1` pour interdire

@@ -1,0 +1,20 @@
+{
+  "$schema": "./schema_v1.json",
+  "version": 1,
+  "notes": [
+    "ORDRE FIGÉ : la place d'un chapitre dans cette liste (index) est son numéro dans CHAPTERS, utilisé par les sauvegardes (save.gems[ch], bestCh, resume, pièces c<ch>-<salle>-<i>, objets p<ch>-<salle>-<i>) et par le code (STORY_END = 3, S2_FIRST = 5, S2_END = 8, COSMOS_OLD = 9). Ne jamais réordonner ; ajouter à la fin seulement (la place 9, ancien Cosmos, reste vide).",
+    "Dans une salle, l'ordre des pièces (coins) et des objets (powerUps) fait aussi partie des identifiants sauvegardés : ajouter à la fin. Les ennemis `on` = index d'une plateforme dans `platforms`.",
+    "v62 : le bonus « Le Cosmos » (ancien chapitre 9, le dernier) est supprimé. Il était à la fin de la liste :\naucun autre chapitre ne change de numéro. Ne rien ajouter à la place 9 sans lire `cosmosGone` dans 01."
+  ],
+  "chapters": [
+    {"id": "s1-1", "index": 0},
+    {"id": "s1-2", "index": 1},
+    {"id": "s1-3", "index": 2},
+    {"id": "s1-4", "index": 3},
+    {"id": "bonus-etoiles", "index": 4},
+    {"id": "s2-1", "index": 5},
+    {"id": "s2-2", "index": 6},
+    {"id": "s2-3", "index": 7},
+    {"id": "s2-4", "index": 8}
+  ]
+}

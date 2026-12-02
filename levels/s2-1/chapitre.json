@@ -1,0 +1,20 @@
+{
+  "$schema": "../schema_v1.json",
+  "version": 1,
+  "id": "s2-1",
+  "chapter": {
+    "name": "Le Ciel Renversé",
+    "season": 2,
+    "num": 1,
+    "deco": "sky",
+    "grants": {"dj": true, "shoot": true},
+    "rooms": [
+      "01-tete-en-bas",
+      "02-le-chemin-des-nuages",
+      "03-les-planches",
+      "04-les-parachutes",
+      "05-le-pont-retourne",
+      "06-la-tempete-rose"
+    ]
+  }
+}

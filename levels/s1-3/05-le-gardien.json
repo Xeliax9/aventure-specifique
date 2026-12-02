@@ -1,0 +1,31 @@
+{
+  "$schema": "../schema_v1.json",
+  "version": 1,
+  "id": "s1-3-5",
+  "chapter": "s1-3",
+  "room": {
+    "notes": [
+      "bossReward : v55 : le Gardien vaincu laisse tomber l'arme (la porte attend qu'on la prenne)"
+    ],
+    "name": "Le Gardien",
+    "label": "Combat de boss",
+    "start": {"x": 30, "y": 300},
+    "platforms": [
+      {"x": 0, "y": 340, "w": 640, "h": 20},
+      {"x": 66, "y": 250, "w": 118, "p2crumble": true},
+      {"x": 456, "y": 250, "w": 118, "p2crumble": true},
+      {"x": 262, "y": 176, "w": 116}
+    ],
+    "signs": [
+      {"x": 30, "y": 340, "text": "Il s'écrase ? Saute-lui dessus. Il rase le sol ? Monte sur une plateforme."}
+    ],
+    "powerUps": [
+      {"x": 310, "y": 146, "type": "life"}
+    ],
+    "coins": [[125, 220], [515, 220]],
+    "boss": {"mode": "swoop", "name": "Le Gardien", "hp": 5, "hp2": 5, "x": 300, "y": 55, "w": 56, "h": 40},
+    "needsBoss": true,
+    "bossReward": "shoot",
+    "door": {"x": 600, "y": 300}
+  }
+}

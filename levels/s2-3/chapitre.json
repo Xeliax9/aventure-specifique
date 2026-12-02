@@ -1,0 +1,19 @@
+{
+  "$schema": "../schema_v1.json",
+  "version": 1,
+  "id": "s2-3",
+  "chapter": {
+    "name": "Le Glacier",
+    "season": 2,
+    "num": 3,
+    "deco": "ice",
+    "grants": {"dj": true, "shoot": true, "wall": true, "dash": true},
+    "rooms": [
+      "01-le-dash",
+      "02-les-stalactites",
+      "03-la-crevasse",
+      "04-la-tour-de-glace",
+      "05-le-yeti-des-glaces"
+    ]
+  }
+}

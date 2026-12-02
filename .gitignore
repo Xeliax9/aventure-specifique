@@ -3,6 +3,7 @@ outils/cache/
 outils/verif/pv/
 outils/verif/schem/
 dist/
+dist_avant/
 
 Capture*.png
 

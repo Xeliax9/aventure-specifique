@@ -65,11 +65,10 @@ Le site est publié automatiquement (GitHub Actions) à chaque tag `v0.9.NN` pou
 | `src/ordre.json` | l'ordre dans lequel les fichiers sont assemblés |
 | `src/js/00_bases.js` | maths, canvas, constantes de la physique (saut, gravité, dash…) |
 | `src/js/01_…` à `14_…` | couleurs et sons, chargement, effets, dialogues, mise à jour du jeu, boss, dessins, menus, manette, contrôles |
-| `src/niveaux/saison1.js` | les niveaux de la saison 1 |
-| `src/niveaux/saison2/salles/<monde>-<salle>.js` | une salle de la saison 2 par fichier (ex. `1-2.js`) |
-| `src/niveaux/saison2/entetes.js` | les mondes de la saison 2 (nom, décor, pouvoirs, liste des salles) |
-| `src/niveaux/saison2.js` | généré automatiquement depuis les salles : ne pas le modifier à la main |
-| `src/niveaux/bonus.js` | les chapitres bonus |
+| `levels/index.json` | l'ordre des chapitres (figé : les sauvegardes s'en servent) |
+| `levels/<chapitre>/chapitre.json` | un chapitre ou un monde (nom, décor, pouvoirs, liste des salles) |
+| `levels/<chapitre>/<NN>-<nom>.json` | une salle par fichier (ex. `levels/s2-1/02-le-chemin-des-nuages.json`) |
+| `src/js/00b_niveaux.js` | le chargeur des niveaux (le build y range le contenu de `levels/`) |
 | `versions/vNN.txt` | ce qui a changé à chaque version |
 | `outils/tests/` | tests automatiques |
 | `outils/verif/route2.js` | vérifie qu'une salle de la saison 2 est faisable : `npm run route` |

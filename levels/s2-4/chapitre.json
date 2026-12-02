@@ -1,0 +1,17 @@
+{
+  "$schema": "../schema_v1.json",
+  "version": 1,
+  "id": "s2-4",
+  "chapter": {
+    "name": "Le Nid de la Pie",
+    "season": 2,
+    "num": 4,
+    "deco": "nest",
+    "grants": {"dj": true, "shoot": true, "wall": true, "dash": true},
+    "rooms": [
+      "01-l-orage",
+      "02-le-grand-arbre",
+      "03-la-pie-voleuse"
+    ]
+  }
+}

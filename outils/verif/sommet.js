@@ -6,8 +6,7 @@
 //   --nodiag  : sans le dash en biais (pour vérifier que la corniche de l'étage 3 le demande)
 const fs = require('fs'), path = require('path');
 const R2 = require('./route2.js');
-const src = fs.readFileSync(path.join(__dirname, '../../src/niveaux/saison1.js'), 'utf8');
-const CH = new Function(src + '\n]; return CHAPTERS;')();   // saison1.js est un morceau du tableau CHAPTERS (fermé à la fin de bonus.js)
+const CH = require('../niveaux/charger.js').charger().CHAPTERS;   // niveaux de levels/ (même LevelLoader que le jeu)
 const ch = CH.find(c => c.bonus && c.rooms.some(r => r.name === 'Le Grand Sommet'));
 const room = ch.rooms.find(r => r.name === 'Le Grand Sommet');
 const abil = {dj:true, wall:true, dash:true};

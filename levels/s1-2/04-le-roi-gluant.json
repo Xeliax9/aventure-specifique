@@ -1,0 +1,29 @@
+{
+  "$schema": "../schema_v1.json",
+  "version": 1,
+  "id": "s1-2-4",
+  "chapter": "s1-2",
+  "room": {
+    "notes": [
+      "platforms : v51 : plus de plateformes en l'air (elles ne servaient pas) ; cœur et pièces à hauteur d'un saut",
+      "glueDJ : le Roi Gluant englue le double saut pendant le combat (05d_gelee_gluant.js)"
+    ],
+    "name": "Le Roi Gluant",
+    "label": "Combat de boss",
+    "start": {"x": 30, "y": 300},
+    "platforms": [
+      {"x": 0, "y": 340, "w": 640, "h": 20}
+    ],
+    "signs": [
+      {"x": 80, "y": 340, "text": "Saute-lui sur la tête !"}
+    ],
+    "powerUps": [
+      {"x": 310, "y": 255, "type": "life"}
+    ],
+    "coins": [[105, 265], [535, 265]],
+    "boss": {"mode": "slime", "name": "Le Roi Gluant", "hp": 3, "hp2": 5, "x": 420, "y": 292, "w": 64, "h": 48},
+    "needsBoss": true,
+    "glueDJ": true,
+    "door": {"x": 600, "y": 300}
+  }
+}

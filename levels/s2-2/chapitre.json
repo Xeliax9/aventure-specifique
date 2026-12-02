@@ -1,0 +1,18 @@
+{
+  "$schema": "../schema_v1.json",
+  "version": 1,
+  "id": "s2-2",
+  "chapter": {
+    "name": "Les Gorges",
+    "season": 2,
+    "num": 2,
+    "deco": "canyon",
+    "grants": {"dj": true, "shoot": true},
+    "rooms": [
+      "01-les-ventouses",
+      "02-le-canyon",
+      "03-la-faille",
+      "04-le-gecko-geant"
+    ]
+  }
+}

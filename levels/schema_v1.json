@@ -1,0 +1,298 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "aventure-specifique/levels/schema_v1.json",
+  "title": "L'aventure spécifique : fichiers de niveaux, version 1",
+  "description": "Trois sortes de fichiers : levels/index.json (manifeste), levels/<chapitre>/chapitre.json (en-tête), levels/<chapitre>/<salle>.json (une salle). Le champ `room` d'une salle est EXACTEMENT l'objet que le moteur lit aujourd'hui (mêmes noms de champs) ; `note` est ignoré par le moteur (le levelLoader l'enlève). Coordonnées en px, monde du jeu (écran 640 × 360, y vers le bas), vitesses en px/image à 60 images/s.",
+  "oneOf": [
+    {"$ref": "#/$defs/indexFile"},
+    {"$ref": "#/$defs/chapterFile"},
+    {"$ref": "#/$defs/roomFile"}
+  ],
+  "$defs": {
+    "note": {"type": "string", "description": "Commentaire de conception (remplace les // du JS). Ignoré par le moteur."},
+    "notes": {"type": "array", "items": {"type": "string"}, "description": "Commentaires de la salle ou de l'index (le préfixe « champ : » dit à quelle liste ils se rapportent). Ignorés par le moteur."},
+    "num": {"type": "number"},
+    "int": {"type": "integer"},
+    "color": {"type": "string", "pattern": "^#[0-9a-fA-F]{6}$"},
+    "point": {
+      "type": "object", "required": ["x", "y"], "additionalProperties": false,
+      "properties": {"x": {"$ref": "#/$defs/num"}, "y": {"$ref": "#/$defs/num"}, "note": {"$ref": "#/$defs/note"}}
+    },
+
+    "indexFile": {
+      "type": "object", "required": ["version", "chapters"], "additionalProperties": false,
+      "properties": {
+        "$schema": {"type": "string"},
+        "version": {"const": 1},
+        "notes": {"$ref": "#/$defs/notes"},
+        "chapters": {
+          "description": "L'ORDRE EST FIGÉ : l'index dans cette liste = l'index du chapitre dans CHAPTERS, utilisé par les sauvegardes (gems, bestCh, resume, identifiants c<ch>-<salle>-<pièce>). Ajouter à la fin seulement ; la place 9 (ancien Cosmos) reste vide.",
+          "type": "array",
+          "items": {
+            "type": "object", "required": ["id"], "additionalProperties": false,
+            "properties": {"id": {"type": "string", "pattern": "^[a-z0-9-]+$"}, "index": {"$ref": "#/$defs/int", "description": "Doit être égal à la place dans la liste (garde-fou : le levelLoader refuse un ordre changé)."}, "note": {"$ref": "#/$defs/note"}}
+          }
+        }
+      }
+    },
+
+    "chapterFile": {
+      "type": "object", "required": ["version", "id", "chapter"], "additionalProperties": false,
+      "properties": {
+        "$schema": {"type": "string"},
+        "version": {"const": 1},
+        "id": {"type": "string"},
+        "chapter": {"$ref": "#/$defs/chapter"}
+      }
+    },
+    "chapter": {
+      "type": "object", "required": ["name", "rooms"], "additionalProperties": false,
+      "properties": {
+        "name": {"type": "string"},
+        "season": {"enum": [2], "description": "Absent = saison 1."},
+        "num": {"$ref": "#/$defs/int", "description": "Numéro du monde (saison 2)."},
+        "color": {"$ref": "#/$defs/color", "description": "Couleur de la carte du chapitre (saison 1, bonus)."},
+        "sky": {"type": "array", "items": {"$ref": "#/$defs/color"}, "minItems": 2},
+        "deco": {"$ref": "#/$defs/deco"},
+        "tint": {"$ref": "#/$defs/color"},
+        "bonus": {"const": true, "description": "Chapitre bonus = mode speedrun (13c_speedrun.js)."},
+        "parTime": {"$ref": "#/$defs/int", "description": "Temps à battre du bonus, en ms."},
+        "grants": {
+          "type": "object", "additionalProperties": false,
+          "description": "Pouvoirs donnés d'office au début du chapitre.",
+          "properties": {"dj": {"type": "boolean"}, "shoot": {"type": "boolean"}, "wall": {"type": "boolean"}, "dash": {"type": "boolean"}}
+        },
+        "rooms": {"type": "array", "items": {"type": "string"}, "minItems": 1, "description": "Identifiants des salles, dans l'ordre de jeu (fichiers <id>.json du même dossier)."},
+        "note": {"$ref": "#/$defs/note"}
+      }
+    },
+    "deco": {"enum": ["hills", "cave", "tower", "fortress", "night", "ascent", "sky", "canyon", "ice", "nest"], "description": "Clé de THEMES (01_couleurs_sauvegarde_son.js). L'éditeur lit la liste dans le moteur."},
+
+    "roomFile": {
+      "type": "object", "required": ["version", "id", "chapter", "room"], "additionalProperties": false,
+      "properties": {
+        "$schema": {"type": "string"},
+        "version": {"const": 1},
+        "id": {"type": "string", "description": "Identifiant stable, ex. s2-4-2."},
+        "chapter": {"type": "string"},
+        "editor": {"type": "object", "description": "Réglages de l'éditeur (grille, vue, calques masqués). Jamais lu par le jeu."},
+        "room": {"$ref": "#/$defs/room"}
+      }
+    },
+
+    "room": {
+      "type": "object", "required": ["name", "start", "platforms", "door"], "additionalProperties": false,
+      "properties": {
+        "notes": {"$ref": "#/$defs/notes"},
+        "name": {"type": "string"},
+        "label": {"type": "string", "description": "Sous-titre du bandeau (ex. « Combat de boss »)."},
+        "width": {"$ref": "#/$defs/int", "minimum": 640, "description": "Défaut 640."},
+        "height": {"$ref": "#/$defs/int", "minimum": 360, "description": "Défaut 360."},
+        "sky": {"type": "array", "items": {"$ref": "#/$defs/color"}},
+        "deco": {"$ref": "#/$defs/deco"},
+        "tint": {"$ref": "#/$defs/color"},
+        "start": {"$ref": "#/$defs/point", "description": "Coin haut-gauche de XELIAX (22 × 28)."},
+        "startG": {"enum": [1, -1], "description": "Gravité au départ (-1 = tête en bas). Lu par le moteur, inutilisé à ce jour."},
+        "armed": {"const": true, "description": "Donne le tir en entrant."},
+        "shootUp": {"const": true, "description": "Tirs vers le haut (fuite)."},
+        "finale": {"const": true, "description": "Salle de fin : la ficelle est posée en keySpot (sans boss) ; lave conseillée."},
+        "gold": {"enum": ["gold"], "description": "Ficelle dorée (bonus)."},
+        "giftAll": {"const": true, "description": "Tous les pouvoirs rendus en entrant (05f)."},
+        "ending2": {"const": true, "description": "Salle finale de la saison 2 (fin de saison 2 au lieu des feux d'artifice)."},
+        "noDJ": {"const": true, "description": "Double saut retiré dans cette salle (Gorges)."},
+        "djSteal": {"const": true, "description": "Avec noDJ : cinématique de la pie qui vole le double saut."},
+        "glueDJ": {"const": true, "description": "Le boss englue le double saut (05d)."},
+        "needsBoss": {"const": true, "description": "La porte reste fermée tant que le boss vit."},
+        "needsKey": {"const": true, "description": "La porte demande la clé (keyAt). Inutilisé à ce jour."},
+        "bossReward": {"enum": ["shoot", "dash", "doubleJump", "wall"], "description": "Pouvoir lâché par le boss vaincu ; la porte attend qu'on le prenne."},
+        "keyAt": {"$ref": "#/$defs/point", "description": "Clé à ramasser (centre). Inutilisé à ce jour."},
+        "keySpot": {"$ref": "#/$defs/point", "description": "Centre de la ficelle (salle finale)."},
+        "lava": {
+          "type": "object", "required": ["start", "speed", "min", "delay"], "additionalProperties": false,
+          "description": "Lave montante (fuite).",
+          "properties": {
+            "start": {"$ref": "#/$defs/num", "description": "y de départ de la surface."},
+            "speed": {"$ref": "#/$defs/num", "description": "px/image (voir lavaSpeed())."},
+            "min": {"$ref": "#/$defs/num", "description": "Écart minimal sous la caméra / XELIAX."},
+            "delay": {"$ref": "#/$defs/int", "description": "Images d'attente avant la montée."},
+            "surge": {"$ref": "#/$defs/num", "description": "Vitesse du coup d'accélérateur au départ."},
+            "surgeT": {"$ref": "#/$defs/int"}
+          }
+        },
+        "barrierY": {"$ref": "#/$defs/num", "description": "Barrière de la fuite tant que le boss vit."},
+        "hotFloor": {
+          "type": "object", "required": ["y", "x0", "x1"], "additionalProperties": false,
+          "description": "Sol brûlant pendant le combat final.",
+          "properties": {"y": {"$ref": "#/$defs/num"}, "x0": {"$ref": "#/$defs/num"}, "x1": {"$ref": "#/$defs/num"}, "lava": {"const": true}}
+        },
+        "launchTo": {"$ref": "#/$defs/point", "description": "Où la lave propulse XELIAX après la victoire (Ascension)."},
+        "platforms": {"type": "array", "items": {"$ref": "#/$defs/platform"}},
+        "walls": {"type": "array", "items": {"$ref": "#/$defs/wall"}},
+        "flips": {"type": "array", "items": {"$ref": "#/$defs/flip"}},
+        "springs": {"type": "array", "items": {"$ref": "#/$defs/point"}, "description": "Ressort : x = gauche, y = sol (20 × 10 au-dessus)."},
+        "spikes": {"type": "array", "items": {"$ref": "#/$defs/spike"}},
+        "phase2Spikes": {"type": "array", "items": {"$ref": "#/$defs/spike"}, "description": "Piques qui sortent en phase 2 d'un boss. Lu par le moteur, inutilisé à ce jour."},
+        "turrets": {"type": "array", "items": {"$ref": "#/$defs/turret"}},
+        "enemies": {"type": "array", "items": {"$ref": "#/$defs/enemy"}},
+        "bats": {"type": "array", "items": {"$ref": "#/$defs/bat"}},
+        "signs": {"type": "array", "items": {"$ref": "#/$defs/sign"}},
+        "powerUps": {"type": "array", "items": {"$ref": "#/$defs/powerUp"}},
+        "checkpoints": {"type": "array", "items": {"$ref": "#/$defs/checkpoint"}},
+        "npcs": {"type": "array", "items": {"$ref": "#/$defs/npc"}},
+        "coins": {
+          "type": "array", "description": "Pièces [x, y] (centre). L'INDEX fait partie de l'identifiant sauvegardé (c<ch>-<salle>-<i>) : ajouter à la fin.",
+          "items": {"type": "array", "prefixItems": [{"$ref": "#/$defs/num"}, {"$ref": "#/$defs/num"}], "minItems": 2, "maxItems": 2}
+        },
+        "boss": {"$ref": "#/$defs/boss"},
+        "door": {
+          "description": "Porte de sortie (26 × 40, x,y = coin haut-gauche ; ceil = accrochée au plafond, tête en bas). null = pas de porte (boss, finale).",
+          "oneOf": [
+            {"type": "null"},
+            {"type": "object", "required": ["x", "y"], "additionalProperties": false,
+             "properties": {"x": {"$ref": "#/$defs/num"}, "y": {"$ref": "#/$defs/num"}, "ceil": {"const": true}, "note": {"$ref": "#/$defs/note"}}}
+          ]
+        },
+        "hidden": {"const": true, "description": "Réservé à l'éditeur : salle brouillon, jamais assemblée par le build."}
+      }
+    },
+
+    "platform": {
+      "type": "object", "required": ["x", "y", "w"], "additionalProperties": false,
+      "description": "Sans `solid` : plateforme qu'on traverse par dessous (on se pose dessus). h par défaut : 14 (16 pour fall).",
+      "properties": {
+        "x": {"$ref": "#/$defs/num"}, "y": {"$ref": "#/$defs/num"}, "w": {"$ref": "#/$defs/num", "exclusiveMinimum": 0}, "h": {"$ref": "#/$defs/num", "exclusiveMinimum": 0},
+        "solid": {"const": true, "description": "Bloc plein : murs, sols, plafonds ; on s'y accroche (saut de mur) sauf slick."},
+        "slick": {"const": true, "description": "Mur glissant : pas d'accroche ni de saut de mur."},
+        "ice": {"const": true, "description": "Sol de glace : on glisse (ICE_ACCEL)."},
+        "hang": {"const": true, "description": "Dessin retourné (pilier qui pend du plafond). Purement visuel."},
+        "crumble": {"const": true, "description": "S'effondre peu après qu'on s'y pose ; revient après `back` images."},
+        "back": {"$ref": "#/$defs/int", "description": "Délai de retour d'une plateforme crumble (défaut 200 ; p2crumble = 600)."},
+        "p2crumble": {"const": true, "description": "Devient fragile en phase 2 du boss (retour après 10 s) ; une bombe la casse."},
+        "move": {
+          "type": "object", "required": ["axis", "min", "max", "speed"], "additionalProperties": false,
+          "description": "Aller-retour sur un axe entre min et max (coordonnée x ou y de la plateforme).",
+          "properties": {"axis": {"enum": ["x", "y"]}, "min": {"$ref": "#/$defs/num"}, "max": {"$ref": "#/$defs/num"}, "speed": {"$ref": "#/$defs/num", "exclusiveMinimum": 0}}
+        },
+        "fall": {"const": true, "description": "Planche qui tombe dans le sens de la gravité après qu'on s'y pose ; se pose sur les pointes (pont), écrase les ennemis."},
+        "again": {"const": true, "description": "Avec fall : revient à sa place après s'être posée."},
+        "lift": {"const": true, "description": "Avec fall : planche-parachute (descend lentement en portant XELIAX)."},
+        "free": {"const": true, "description": "Avec fall : libre dès le début, suit la gravité à chaque orbe."},
+        "opt": {"const": true, "description": "Optionnelle : route2 ne la propose pas comme élément à retirer (--gates). Ignoré par le jeu."},
+        "note": {"$ref": "#/$defs/note"}
+      },
+      "dependentRequired": {"again": ["fall"], "lift": ["fall"], "free": ["fall"], "back": ["crumble"]}
+    },
+    "wall": {
+      "type": "object", "required": ["x", "y", "w", "h"], "additionalProperties": false,
+      "description": "Mur ajouté après les plateformes (index non référençables par `on`).",
+      "properties": {
+        "x": {"$ref": "#/$defs/num"}, "y": {"$ref": "#/$defs/num"}, "w": {"$ref": "#/$defs/num"}, "h": {"$ref": "#/$defs/num"},
+        "hp": {"$ref": "#/$defs/int", "minimum": 1, "description": "Porte en bois : nombre de tirs."},
+        "lock": {"const": true, "description": "Cadenas : seul un super tir l'ouvre (avec hp)."},
+        "glass": {"const": true, "description": "Vitre : un dash la casse."},
+        "slick": {"const": true}, "ice": {"const": true},
+        "note": {"$ref": "#/$defs/note"}
+      },
+      "dependentRequired": {"lock": ["hp"]}
+    },
+    "flip": {
+      "description": "Sans w/h : orbe rose (x,y = centre, 24 × 24) qui inverse la gravité. Avec w/h : rideau (bande) ; `set` force une direction (1 = normale, -1 = tête en bas) au lieu d'inverser.",
+      "type": "object", "required": ["x", "y"], "additionalProperties": false,
+      "properties": {
+        "x": {"$ref": "#/$defs/num"}, "y": {"$ref": "#/$defs/num"}, "w": {"$ref": "#/$defs/num"}, "h": {"$ref": "#/$defs/num"},
+        "set": {"enum": [1, -1]}, "note": {"$ref": "#/$defs/note"}
+      },
+      "dependentRequired": {"w": ["h"], "h": ["w"]}
+    },
+    "spike": {
+      "description": "Par défaut : piques au sol (y = surface du sol, pointes vers le haut). down : au plafond (y = dessous du plafond). side left/right : sur le flanc d'un mur, hauteur h. lava : bassin de lave (y = surface).",
+      "type": "object", "required": ["x", "y"], "additionalProperties": false,
+      "properties": {
+        "x": {"$ref": "#/$defs/num"}, "y": {"$ref": "#/$defs/num"}, "w": {"$ref": "#/$defs/num"}, "h": {"$ref": "#/$defs/num"},
+        "down": {"const": true}, "side": {"enum": ["left", "right"]}, "lava": {"const": true},
+        "note": {"$ref": "#/$defs/note"}
+      },
+      "oneOf": [
+        {"required": ["side", "h"], "not": {"anyOf": [{"required": ["down"]}, {"required": ["lava"]}]}},
+        {"required": ["w"], "not": {"required": ["side"]}}
+      ]
+    },
+    "turret": {
+      "type": "object", "required": ["x", "y", "dir", "rate"], "additionalProperties": false,
+      "description": "Tourelle 24 × 24 ; ne tire que si elle est à l'écran.",
+      "properties": {
+        "x": {"$ref": "#/$defs/num"}, "y": {"$ref": "#/$defs/num"},
+        "dir": {"enum": ["left", "right", "down", "aim"], "description": "aim (ou toute autre valeur) = vise XELIAX."},
+        "rate": {"$ref": "#/$defs/int", "minimum": 1, "description": "Images entre deux tirs."},
+        "hp": {"$ref": "#/$defs/int", "minimum": 1, "description": "Défaut 3."},
+        "note": {"$ref": "#/$defs/note"}
+      }
+    },
+    "enemy": {
+      "type": "object", "required": ["on", "from", "to", "speed"], "additionalProperties": false,
+      "description": "Ennemi 24 × 18 qui patrouille sur la plateforme d'INDEX `on` (dans `platforms`, pas `walls`). Position x = plateforme.x + décalage, entre from et min(to, largeur) - 24. Suit la plateforme si elle bouge.",
+      "properties": {
+        "on": {"$ref": "#/$defs/int", "minimum": 0, "description": "Index dans room.platforms. L'éditeur le dessine comme un lien et le renumérote tout seul."},
+        "from": {"$ref": "#/$defs/num", "minimum": 0}, "to": {"$ref": "#/$defs/num"},
+        "speed": {"$ref": "#/$defs/num", "exclusiveMinimum": 0},
+        "ceil": {"const": true, "description": "Marche sous la plateforme (tête en bas)."},
+        "spiky": {"const": true, "description": "Hérisson : ni saut dessus, ni dash, ni tir ; seule une planche fall le bat."},
+        "note": {"$ref": "#/$defs/note"}
+      }
+    },
+    "bat": {
+      "type": "object", "required": ["x", "y", "ax", "ay", "speed"], "additionalProperties": false,
+      "description": "Chauve-souris 24 × 16 : x = x0 + sin(t)·ax, y = y0 + sin(2t)·ay (un huit), t += speed par image.",
+      "properties": {
+        "x": {"$ref": "#/$defs/num"}, "y": {"$ref": "#/$defs/num"}, "ax": {"$ref": "#/$defs/num"}, "ay": {"$ref": "#/$defs/num"},
+        "speed": {"$ref": "#/$defs/num", "exclusiveMinimum": 0}, "note": {"$ref": "#/$defs/note"}
+      }
+    },
+    "sign": {
+      "type": "object", "required": ["x", "y", "text"], "additionalProperties": false,
+      "description": "Panneau posé sur un sol (y = surface) ou accroché au plafond (ceil). {move}, {jump}, {dash}… = touches réglées par le joueur.",
+      "properties": {"x": {"$ref": "#/$defs/num"}, "y": {"$ref": "#/$defs/num"}, "text": {"type": "string", "minLength": 1}, "ceil": {"const": true}, "note": {"$ref": "#/$defs/note"}}
+    },
+    "powerUp": {
+      "type": "object", "required": ["x", "y", "type"], "additionalProperties": false,
+      "description": "Objet 20 × 20 (x,y = coin haut-gauche). Index = identifiant sauvegardé p<ch>-<salle>-<i>.",
+      "properties": {
+        "x": {"$ref": "#/$defs/num"}, "y": {"$ref": "#/$defs/num"},
+        "type": {"enum": ["life", "gem", "doubleJump", "shoot", "wall", "dash"]},
+        "back": {"const": true, "description": "dash rendu (message « Dash récupéré »)."},
+        "note": {"$ref": "#/$defs/note"}
+      }
+    },
+    "checkpoint": {
+      "type": "object", "required": ["x", "y"], "additionalProperties": false,
+      "description": "Drapeau (y = surface du sol ; ceil = au plafond).",
+      "properties": {"x": {"$ref": "#/$defs/num"}, "y": {"$ref": "#/$defs/num"}, "ceil": {"const": true}, "note": {"$ref": "#/$defs/note"}}
+    },
+    "npc": {
+      "type": "object", "required": ["who", "x", "y"], "additionalProperties": false,
+      "description": "Personnage (y = sol). `who` = clé de NPCS (10_personnages.js) : dialogues dans le moteur.",
+      "properties": {
+        "who": {"enum": ["farine", "gaston", "olivia", "levain", "farine2", "gaston2", "gaston3", "olivia2", "levain2"]},
+        "x": {"$ref": "#/$defs/num"}, "y": {"$ref": "#/$defs/num"},
+        "gives": {"enum": ["wall"], "description": "Donne un pouvoir à la fin du dialogue."},
+        "note": {"$ref": "#/$defs/note"}
+      }
+    },
+    "boss": {
+      "type": "object", "required": ["mode", "name", "hp", "x", "y", "w", "h"], "additionalProperties": false,
+      "description": "Le comportement est dans le moteur (03, 06, 09) ; ici, seulement le réglage.",
+      "properties": {
+        "mode": {"enum": ["slime", "swoop", "arena", "ascent", "gecko", "yeti", "magpie"]},
+        "name": {"type": "string"}, "fem": {"const": true, "description": "Accords au féminin (« vaincue »)."},
+        "hp": {"$ref": "#/$defs/int", "minimum": 1}, "hp2": {"$ref": "#/$defs/int", "minimum": 1}, "hp3": {"$ref": "#/$defs/int", "minimum": 1},
+        "x": {"$ref": "#/$defs/num"}, "y": {"$ref": "#/$defs/num"}, "w": {"$ref": "#/$defs/num"}, "h": {"$ref": "#/$defs/num"},
+        "minX": {"$ref": "#/$defs/num"}, "maxX": {"$ref": "#/$defs/num"}, "minY": {"$ref": "#/$defs/num"}, "maxY": {"$ref": "#/$defs/num"},
+        "note": {"$ref": "#/$defs/note"}
+      },
+      "allOf": [
+        {"if": {"properties": {"mode": {"const": "arena"}}}, "then": {"required": ["minX", "maxX", "minY", "maxY"]}},
+        {"if": {"properties": {"mode": {"const": "magpie"}}}, "then": {"required": ["hp2", "hp3"]}}
+      ]
+    }
+  }
+}

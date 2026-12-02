@@ -1,0 +1,19 @@
+{
+  "$schema": "../schema_v1.json",
+  "version": 1,
+  "id": "s1-1",
+  "chapter": {
+    "name": "Les Plaines",
+    "color": "#62d26f",
+    "sky": ["#0b1d3a", "#2e5f8f"],
+    "deco": "hills",
+    "tint": "#123354",
+    "grants": {},
+    "rooms": [
+      "01-premiers-pas",
+      "02-le-cristal-bleu",
+      "03-ressorts",
+      "04-les-fondations"
+    ]
+  }
+}
