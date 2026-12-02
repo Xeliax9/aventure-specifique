@@ -22,7 +22,7 @@
   flips:[{x:600, y:440}],
   spikes:[{x:480, y:1400, w:80}, {x:520, y:264, w:60, down:true}],   // v62 : plus de piques au plafond près de la porte : un moment calme avant la pie
   turrets:[{x:736, y:830, dir:'left', rate:120, hp:2}],
-  enemies:[{on:4, from:20, to:200, speed:1.2}, {on:8, from:40, to:260, speed:1.2}, {on:9, from:40, to:300, speed:1.3, ceil:true}],
+  enemies:[{on:5, from:20, to:200, speed:1.2}, {on:9, from:40, to:260, speed:1.2}, {on:10, from:40, to:300, speed:1.3, ceil:true}],   // v63 : +1 (le mur de droite est coupé en deux, index 1 et 2)
   bats:[{x:500, y:1200, ax:80, ay:40, speed:0.04}, {x:420, y:700, ax:100, ay:40, speed:0.04}, {x:260, y:330, ax:100, ay:40, speed:0.045}],
   signs:[
     {x:420, y:1000, text:'Les branches fragiles cassent : grimpe vite !'},
