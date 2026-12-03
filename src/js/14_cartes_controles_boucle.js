@@ -255,7 +255,20 @@ function cachedLayer(name, key, draw){
 // Avant, tout le décor était redessiné à chaque image derrière le panneau (c'était le plus cher de l'écran de résultats).
 function sceneKey(){
   if(!UI_STATES.has(state) || state === 'title' || state === 'pet' || fadeDir !== 0) return null;
-  return `${state}|${chIndex}|${rIndex}|${stateT < 16 ? frame : 'figé'}|${muted}|${SET.timer}|${skinOf().id}`;
+  // v63 (perf) : pendant l'indice de la suite (fin de chapitre), stateT est remis à 0 à chaque étape : on compte alors le
+  // temps de l'indice, sinon tout le jeu sous le voile était redessiné en pleine résolution à chaque image pendant 4 s
+  const t = state === 'chapter' && clearInfo && clearInfo.teaser ? clearInfo.teaser.t : stateT;
+  return `${state}|${chIndex}|${rIndex}|${t < 16 ? frame : 'figé'}|${muted}|${SET.timer}|${skinOf().id}|${teaserBackBaked() ? 'indice' : ''}|${dimToBake()}`;
+}
+// v63 (perf) : une fois l'écran posé (jeu figé), le voile sombre des écrans par-dessus le jeu ne change plus : il est peint
+// une fois dans le calque 'monde' au lieu de recouvrir tout l'écran à chaque image (un remplissage plein écran de moins ;
+// en rendu logiciel sur un écran de 2100 px, c'est le quart du temps de l'image). Même opacité que dans overlayDim.
+const DIM_OF = {pause:0.55, over:0.62, chapter:0.6, win:0.55};
+let DIM_BAKED = false;
+function dimToBake(){
+  if(!(state in DIM_OF) || fadeDir !== 0 || stateT < 16) return 0;
+  if(state === 'chapter' && (!clearInfo || clearInfo.teaser)) return 0;   // l'indice de la suite a son propre voile
+  return DIM_OF[state];
 }
 function drawScene(cx, cy){
   let sx = 0, sy = 0;
@@ -292,8 +305,14 @@ function render(alpha){
   const cx = lerp(prevCamX, camX, ALPHA), cy = lerp(prevCamY, camY, ALPHA);
   viewX = cx; viewY = cy;
   const sk = sceneKey();
-  if(sk) cachedLayer('monde', sk, () => drawScene(cx, cy));
+  const dimA = sk ? dimToBake() : 0;
+  if(sk) cachedLayer('monde', sk, () => {
+    drawScene(cx, cy);
+    if(teaserBackBaked()) drawTeaserBack(1);   // v63 (perf) : voile de l'indice compris
+    if(dimA){ ctx.fillStyle = `rgba(10,6,28,${dimA})`; ctx.fillRect(0, 0, W, H); }   // v63 (perf) : voile de l'écran compris
+  });
   else drawScene(cx, cy);
+  DIM_BAKED = dimA > 0;
   drawCine();
   drawFinaleOverlay(cx, cy);
   drawFinalePrompt();
@@ -494,52 +513,94 @@ let last = null, acc = 0;
 // physics run at a fixed 60 steps per second; drawing happens on every screen refresh (60, 120, 144 Hz…)
 // with positions interpolated between steps, so a 120 Hz screen shows 120 smooth images per second
 let fpsShown = 0, fpsAcc = 0, fpsN = 0;
+// v63 (perf) : boucles requestAnimationFrame en attente (+1 quand on en demande une, −1 quand elle s'exécute) : doit
+// toujours valoir 1 (affiché par le diagnostic F3, vérifié par tests_perf.js)
+let RAF_LIVE = 0;
+function rafLoop(){ RAF_LIVE++; requestAnimationFrame(loop); }
 // v54 : qualité automatique. perfQ.ref = durée d'un rafraîchissement de l'écran (≈4,2 ms à 240 Hz, 16,7 ms à 60 Hz),
 // mesurée en continu ; si les images prennent nettement plus longtemps pendant ~1 s, on dessine en plus petit.
-const perfQ = {avg:16.7, slow:0, ref:16.7, fast:0, drops:0};
+// v63 (perf) : room = la salle où l'on mesure ; down = salle de la dernière baisse ; up = salle de la dernière remontée
+const perfQ = {avg:16.7, slow:0, ref:16.7, fast:0, drops:0, room:null, down:null, up:null};
 const UI_STATES = new Set(['intro', 'title', 'pause', 'chapter', 'win', 'over', 'pet']);   // v62 : écrans d'interface, toujours nets
 function autoQuality(dt){
-  if(dt > 100 || document.hidden || CANVAS_UI) return;   // v62 : les menus restent toujours nets
+  if(dt > 100 || document.hidden || CANVAS_UI || state === 'pause') return;   // v62 : les menus restent toujours nets
+  // v63 (perf) : nouvelle salle → quelques images de grâce (cuissons des plateformes et du décor de la salle)
+  if(perfQ.room !== room){ perfQ.room = room; PERF_GRACE = Math.max(PERF_GRACE, 30); perfQ.slow = perfQ.fast = 0; }
+  if(PERF_GRACE > 0){ PERF_GRACE--; return; }   // retour d'onglet, canvas redimensionné, salle neuve : images pas représentatives
   if(dt > 2.5) perfQ.ref = Math.min(perfQ.ref + 0.002, dt);   // le plus court intervalle vu = la fréquence de l'écran
   perfQ.avg = perfQ.avg * 0.95 + dt * 0.05;
   // v63 : avec la limite à 60 images/s, l'intervalle normal est ~16,7 ms même sur un écran 240 Hz : ne pas le prendre pour de la lenteur
   const ref = SET.cap60 ? Math.max(perfQ.ref, 15.5) : perfQ.ref;
   if(perfQ.avg > ref * 1.45 && RES_K > 0.6){
     perfQ.fast = 0;
-    if(++perfQ.slow > Math.round(1000 / ref)){ RES_K = Math.max(0.6, RES_K * 0.85); perfQ.drops++; perfQ.slow = 0; perfQ.avg = ref; fitCanvas(); }
+    if(++perfQ.slow > Math.round(1000 / ref)){ RES_K = Math.max(0.6, RES_K * 0.85); perfQ.drops++; perfQ.slow = 0; perfQ.avg = ref; perfQ.down = room; fitCanvas(); }
   } else {
     perfQ.slow = 0;
     // v63 : la qualité REMONTE quand le PC suit de nouveau (avant, elle ne faisait que baisser : un seul moment lent
     // — chargement, autre programme, onglet en arrière-plan — laissait le jeu flou jusqu'au rechargement de la page).
     // Il faut ~3 s d'images rapides pour remonter d'un cran (plus longtemps après plusieurs baisses).
-    if(RES_K < 1 && perfQ.avg < ref * 1.15){
+    // v63 (perf) : jamais dans la salle où elle vient de baisser, et une seule fois par salle : chaque changement de
+    // résolution recuit tout le décor, un va-et-vient baisse / remonte faisait une saccade toutes les quelques secondes
+    if(RES_K < 1 && perfQ.avg < ref * 1.15 && perfQ.down !== room && perfQ.up !== room){
       if(++perfQ.fast > Math.round(3000 * Math.min(5, 1 + perfQ.drops) / ref)){   // attente plus longue si ça a déjà ramé (pas de va-et-vient)
-        RES_K = Math.min(1, RES_K / 0.85); if(RES_K > 0.97) RES_K = 1; perfQ.fast = 0; fitCanvas(); }
+        RES_K = Math.min(1, RES_K / 0.85); if(RES_K > 0.97) RES_K = 1; perfQ.fast = 0; perfQ.up = room; fitCanvas(); }
     } else perfQ.fast = 0;
   }
 }
+// v63 (perf) : retour d'onglet (ou page reprise depuis le cache du navigateur) : on repart de zéro. Pas de rattrapage
+// de la simulation (avant : jusqu'à 6 étapes d'un coup dans la première image), le compteur d'images/s ne compte plus
+// le temps passé dans l'autre onglet (il affichait 20 img/s au lieu de 60), la qualité automatique attend 30 images.
+function loopReset(){
+  last = null; lastDraw = null; acc = Math.min(acc, STEP - 0.001);
+  fpsAcc = 0; fpsN = 0;
+  perfQ.slow = 0; perfQ.fast = 0; PERF_GRACE = Math.max(PERF_GRACE, 30);
+  visSteps = 0;
+}
+document.addEventListener('visibilitychange', loopReset);
+window.addEventListener('pageshow', loopReset);
+// la pause passe en pleine résolution (texte net) seulement si elle dure : une pause d'un éclair (changement d'onglet
+// et retour aussitôt) ne réalloue plus le canvas ni ne recuit les images du décor, deux fois par aller-retour
+// (visSteps : étapes jouées depuis le dernier retour d'onglet ; des allers-retours répétés ne l'additionnent pas)
+const PAUSE_SHARP_T = 30;
+let visSteps = 0;
+function uiCanvas(){ return UI_STATES.has(state) && (state !== 'pause' || (stateT >= PAUSE_SHARP_T && visSteps >= PAUSE_SHARP_T && !document.hidden)); }
 // v54 : on dessine à chaque rafraîchissement de l'écran (60, 144, 240 Hz…) ; option SET.cap60 pour se limiter à 60 images/s si le PC rame.
 let nextDraw = 0, lastDraw = null;
 function loop(ts){
+  RAF_LIVE--;
+  // v63 (perf) : onglet caché (si le navigateur appelle encore la boucle) : la partie est en pause, rien ne s'accumule
+  if(document.hidden){ last = null; lastDraw = null; rafLoop(); return; }
   if(last === null) last = ts;
   acc += Math.min(ts - last, 100);
   last = ts;
-  while(acc >= STEP){ step(); acc -= STEP; }
+  const d0 = DIAG.on ? performance.now() : 0;
+  let nSteps = 0;
+  while(acc >= STEP){ step(); acc -= STEP; nSteps++; }
+  visSteps += nSteps;
+  if(DIAG.on) diagStep(performance.now() - d0, nSteps);
   // v63 : correction du bouton « Limiter à 60 images/s ». Avant, nextDraw avançait de 16,7 ms à CHAQUE image dessinée,
   // même sans la limite : sur un écran 144 ou 240 Hz il filait 2,4 à 4 fois plus vite que l'horloge, et en activant
   // la limite après quelques minutes l'écran restait figé (interrupteur bloqué sur NON) jusqu'à ce que l'horloge le rattrape.
   // Maintenant il ne sert qu'avec la limite, et ne peut jamais être en avance de plus d'une image.
   if(SET.cap60){
     if(nextDraw > ts + 1000 / 60) nextDraw = ts;   // garde-fou : jamais plus d'une image d'avance
-    if(ts < nextDraw - 2){ requestAnimationFrame(loop); return; }
+    if(ts < nextDraw - 2){ rafLoop(); return; }
     nextDraw += 1000 / 60; if(nextDraw < ts) nextDraw = ts + 1000 / 60;
   } else nextDraw = ts;
-  if(lastDraw !== null){ const dt = ts - lastDraw; autoQuality(dt); fpsAcc += dt; fpsN++; if(fpsAcc >= 500){ fpsShown = Math.round(fpsN * 1000 / fpsAcc); fpsAcc = 0; fpsN = 0; } }
+  if(lastDraw !== null){
+    const dt = ts - lastDraw;
+    // v63 (perf) : un trou de plus de 250 ms (onglet, veille, fenêtre réduite) ne compte ni pour la qualité ni pour le compteur
+    if(dt < 250){ autoQuality(dt); fpsAcc += dt; fpsN++; if(fpsAcc >= 500){ fpsShown = Math.round(fpsN * 1000 / fpsAcc); fpsAcc = 0; fpsN = 0; } }
+    else { fpsAcc = 0; fpsN = 0; }
+  }
   lastDraw = ts;
-  canvasModeSync(UI_STATES.has(state));   // v62 : menus en pleine résolution, jeu avec la qualité automatique
+  canvasModeSync(uiCanvas());   // v62 : menus en pleine résolution, jeu avec la qualité automatique
+  const r0 = DIAG.on ? performance.now() : 0;
   render(acc / STEP);
-  if(SET.fps){ ctx.setTransform(SCALE, 0, 0, SCALE, 0, 0); cartouche(W - 74, H - 24, 66, 18, {r:4, d:2, fill:PAL.prune}); txt(`${fpsShown} img/s`, W - 41, H - 11, 11, fpsShown >= 58 ? PAL.oliveClair : PAL.mie, 700); }   // passe 2 : cartouche plein
-  requestAnimationFrame(loop);
+  if(DIAG.on){ diagRender(performance.now() - r0); drawDiag(); }
+  else if(SET.fps){ ctx.setTransform(SCALE, 0, 0, SCALE, 0, 0); cartouche(W - 74, H - 24, 66, 18, {r:4, d:2, fill:PAL.prune}); txt(`${fpsShown} img/s`, W - 41, H - 11, 11, fpsShown >= 58 ? PAL.oliveClair : PAL.mie, 700); }   // passe 2 : cartouche plein (F3 : le diagnostic le remplace)
+  if(SAVE_DIRTY) persistTick();   // v63 (perf) : pièces ramassées enregistrées au plus une fois par seconde
+  rafLoop();
 }
 
 // keep a run going when the page is updated while someone is playing
@@ -571,7 +632,7 @@ function start(data){
   menu.scroll = appPos(appIndex(menuSel));
   // v63 : crédits puis écran titre (13h_demarrage.js), sauf avec ?skipIntro=1 : alors l'accueil tout de suite
   if(!restoreFrom(data || {})){ loadRoom(menuSel, 0); if(!introStart()) setState('title'); }
-  requestAnimationFrame(loop);
+  rafLoop();
 }
 try{ if(window.claude && window.claude.hot && window.claude.hot.snapshot) window.claude.hot.snapshot(hotData); }catch(e){}
 if(window.claude && window.claude.hot && window.claude.hot.ready) window.claude.hot.ready(start);

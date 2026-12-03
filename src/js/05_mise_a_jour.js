@@ -219,7 +219,7 @@ function updateHud(){
   if(hud.gainT > 0) hud.gainT = Math.max(0, hud.gainT - 0.045);
   if(hud.flash > 0) hud.flash = Math.max(0, hud.flash - 0.05);
   for(const f of flyers){ f.t += 1 / 32; if(f.t >= 1 && !f.done){ f.done = true; hud.coinBump = 1; } }
-  flyers = flyers.filter(f => f.t < 1);
+  keepIf(flyers, f => f.t < 1);   // v63 (perf) : sur place
   if(boss && boss.alive){
     const target = boss.hp / boss.maxHp;
     hud.bossShown += (target - hud.bossShown) * 0.25;
@@ -230,7 +230,7 @@ function updateHud(){
 
 function updatePopups(){
   for(const p of popups) p.t++;
-  popups = popups.filter(p => p.t < 50);
+  keepIf(popups, p => p.t < 50);
 }
 
 // moving scenery without the player (title preview)
@@ -527,7 +527,7 @@ function updateWorld(){
       }
     }
   }
-  bullets = bullets.filter(b => !b.dead && b.x > camX - 40 && b.x < camX + W + 40 && b.y > camY - 40 && b.y < camY + H + 40);
+  keepIf(bullets, b => !b.dead && b.x > camX - 40 && b.x < camX + W + 40 && b.y > camY - 40 && b.y < camY + H + 40);   // v63 (perf) : sur place
   for(const f of fires){ f.t++; if(f.t % 9 === 0 && f.t < f.max - 20) particles.push({x:f.x + 6 + Math.random() * (f.w - 12), y:FLOOR - 10, vx:(Math.random() - 0.5) * 0.4, vy:-0.8 - Math.random(), life:26, max:26, color:f.acid ? (Math.random() < 0.5 ? '#9dff5a' : '#d8ffa8') : Math.random() < 0.5 ? '#ffb347' : '#ffe08a', grav:-0.01, size:2.4, type:'dot'}); }
   fires = fires.filter(f => f.t < f.max);
 }
@@ -806,7 +806,7 @@ function updatePlayer(){
   }
   if(player.dashCD > 0) player.dashCD--;
   for(const gh of player.ghosts) gh.t--;
-  player.ghosts = player.ghosts.filter(gh => gh.t > 0);
+  keepIf(player.ghosts, gh => gh.t > 0);
 
   // dash (season 2, chapter 3 onwards)
   if(input.dashPressed){
@@ -1204,7 +1204,7 @@ function updatePlayer(){
       SFX.ting();
     }
   }
-  shots = shots.filter(s => !s.dead && s.x > camX - 30 && s.x < camX + W + 30 && s.y > camY - 30 && s.y < camY + H + 30);
+  keepIf(shots, s => !s.dead && s.x > camX - 30 && s.x < camX + W + 30 && s.y > camY - 30 && s.y < camY + H + 30);   // v63 (perf) : sur place
 
   // jeté au sol par le Gardien : l'atterrissage coûte un cœur
   if(player.slam && player.onGround){

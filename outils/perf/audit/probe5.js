@@ -1,6 +1,6 @@
-const ROOT = 'C:/Users/Xeliax9/Documents/MAIN(pas_le_character_hein)/STPLEVRAITPS/aventure-specifique';
+const ROOT = require('path').resolve(__dirname, '../../..');   // racine du dépôt
 const { chromium } = require(ROOT + '/node_modules/playwright');
-const GAME = require('url').pathToFileURL(ROOT + '/dist/aventure.html').href;
+const GAME = require('url').pathToFileURL(process.env.GAME || (ROOT + '/dist/aventure.html')).href;
 (async () => {
   for(const [dsf, w, h] of [[1, 1280, 720], [2, 1920, 1080]]){
     const b = await chromium.launch({channel:'chromium'});

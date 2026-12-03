@@ -1,8 +1,8 @@
 // AudioContext après des allers-retours d'onglet rapides (visibilitychange seul, sans gel de la page)
-const ROOT = 'C:/Users/Xeliax9/Documents/MAIN(pas_le_character_hein)/STPLEVRAITPS/aventure-specifique';
+const ROOT = require('path').resolve(__dirname, '../../..');   // racine du dépôt
 const { chromium } = require(ROOT + '/node_modules/playwright');
 const url = require('url');
-const GAME = url.pathToFileURL(ROOT + '/dist/aventure.html').href;
+const GAME = url.pathToFileURL(process.env.GAME || (ROOT + '/dist/aventure.html')).href;
 (async () => {
   const b = await chromium.launch({channel:'chromium', args:['--autoplay-policy=no-user-gesture-required']});
   const ctx = await b.newContext({viewport:{width:1280, height:720}});

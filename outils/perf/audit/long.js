@@ -1,5 +1,5 @@
 // test long : MIN minutes simulées dans une salle, XELIAX immobile qui tire sans arrêt (invulnérable)
-const { chromium } = require(process.env.PW);
+const { chromium } = require(process.env.PW || require('path').resolve(__dirname, '../../../node_modules/playwright'));
 const url = require('url');
 const [ci, ri] = (process.argv[2] || '8:0').split(':').map(Number);
 const MIN = +(process.env.MIN || 5);
@@ -10,7 +10,7 @@ const MIN = +(process.env.MIN || 5);
     window.__cv = 0; const ce = document.createElement; document.createElement = function(t){ if(String(t).toLowerCase() === 'canvas') window.__cv++; return ce.apply(this, arguments); }; });
   const p = await ctx.newPage();
   const errs = []; p.on('pageerror', e => errs.push(e.message));
-  await p.goto(url.pathToFileURL(process.env.GAME).href);
+  await p.goto(url.pathToFileURL(process.env.GAME || require('path').resolve(__dirname, '../../../dist/aventure.html')).href);
   await p.waitForTimeout(600);
   await p.evaluate(({ci, ri, X}) => {
     autoQuality = () => {}; RES_K = 1; fitCanvas();

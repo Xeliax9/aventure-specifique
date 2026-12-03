@@ -1,8 +1,8 @@
 // Coût d'une bascule pause <-> jeu (ce que fait chaque « blur » d'onglet), selon RES_K. node probe2.js <resk> [dsf] [vw] [vh] [chapitre]
-const ROOT = 'C:/Users/Xeliax9/Documents/MAIN(pas_le_character_hein)/STPLEVRAITPS/aventure-specifique';
+const ROOT = require('path').resolve(__dirname, '../../..');   // racine du dépôt
 const { chromium } = require(ROOT + '/node_modules/playwright');
 const url = require('url');
-const GAME = url.pathToFileURL(ROOT + '/dist/aventure.html').href;
+const GAME = url.pathToFileURL(process.env.GAME || (ROOT + '/dist/aventure.html')).href;
 const RESK = +(process.argv[2] || 1), DSF = +(process.argv[3] || 1), VW = +(process.argv[4] || 1280), VH = +(process.argv[5] || 720), CH = +(process.argv[6] || 0);
 (async () => {
   const b = await chromium.launch({channel:'chromium'});

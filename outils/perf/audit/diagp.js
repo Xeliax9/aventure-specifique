@@ -1,10 +1,10 @@
-const { chromium } = require(process.env.PW);
+const { chromium } = require(process.env.PW || require('path').resolve(__dirname, '../../../node_modules/playwright'));
 (async () => {
   const b = await chromium.launch();
   const ctx = await b.newContext({viewport:{width:1280, height:720}});
   await ctx.addInitScript(() => { Object.defineProperty(navigator, 'getGamepads', {configurable:true, value:() => [null, null, null, null]}); window.requestAnimationFrame = () => 0; });
   const p = await ctx.newPage();
-  await p.goto(require('url').pathToFileURL(process.env.GAME).href);
+  await p.goto(require('url').pathToFileURL(process.env.GAME || require('path').resolve(__dirname, '../../../dist/aventure.html')).href);
   await p.waitForTimeout(500);
   const [ci, ri] = process.argv[2].split(':').map(Number);
   const r = await p.evaluate(({ci, ri}) => {

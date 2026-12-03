@@ -310,16 +310,20 @@ function drawFire(f){
   }
 }
 
+let RISE_GRAD = null, BARRIER_GRAD = null;
 function drawRisingLava(){
   const top = lavaY;
   if(top > camY + H + 20) return;
   const wave = x => top + Math.sin(x * 0.045 + frame * 0.08) * 4 + Math.sin(x * 0.11 - frame * 0.05) * 2;
-  const g = ctx.createLinearGradient(0, top - 6, 0, top + 140);
-  g.addColorStop(0, '#fff1a8'); g.addColorStop(0.08, '#ffb03a'); g.addColorStop(0.3, '#ff5a1f'); g.addColorStop(1, '#6a0f08');
-  ctx.fillStyle = g;
   ctx.beginPath(); ctx.moveTo(0, camY + H + 40);
   for(let x = 0; x <= W; x += 8) ctx.lineTo(x, wave(x));
-  ctx.lineTo(W, camY + H + 40); ctx.closePath(); ctx.fill();
+  ctx.lineTo(W, camY + H + 40); ctx.closePath();
+  // v63 (perf) : le dégradé est créé une seule fois (de 0 à 146 px) et suit la lave par la transformation du remplissage
+  if(!RISE_GRAD){
+    RISE_GRAD = ctx.createLinearGradient(0, 0, 0, 146);
+    RISE_GRAD.addColorStop(0, '#fff1a8'); RISE_GRAD.addColorStop(0.08, '#ffb03a'); RISE_GRAD.addColorStop(0.3, '#ff5a1f'); RISE_GRAD.addColorStop(1, '#6a0f08');
+  }
+  ctx.save(); ctx.translate(0, top - 6); ctx.fillStyle = RISE_GRAD; ctx.fill(); ctx.restore();
   ctx.strokeStyle = 'rgba(255,245,200,0.85)'; ctx.lineWidth = 2;
   ctx.beginPath(); for(let x = 0; x <= W; x += 8){ if(x === 0) ctx.moveTo(x, wave(x)); else ctx.lineTo(x, wave(x)); } ctx.stroke();
   lavaBubbles(12, i => { const bx = 10 + hash(i * 11) * (W - 20); return [bx, wave(bx) + 1]; }, 77);
@@ -341,12 +345,19 @@ function drawLavaHeat(cy){
 
 function drawBarrier(){
   const y = room.barrierY;
-  const gl = ctx.createLinearGradient(0, y - 14, 0, y + 14);
-  gl.addColorStop(0, 'rgba(255,60,120,0)'); gl.addColorStop(0.5, `rgba(255,60,120,${0.4 + 0.15 * Math.sin(frame * 0.3)})`); gl.addColorStop(1, 'rgba(255,60,120,0)');
-  ctx.fillStyle = gl; ctx.fillRect(0, y - 14, room.w, 28);
+  // v63 (perf) : seulement la largeur de l'écran (avant : toute la salle), dégradé gardé (l'éclat qui pulse passe par
+  // globalAlpha : même image qu'avant, où le milieu du dégradé valait 0,4 + 0,15 sin)
+  const xa = Math.max(0, Math.floor((viewX - 20) / 10) * 10), xb = Math.min(room.w, viewX + W + 20);
+  if(!BARRIER_GRAD){
+    BARRIER_GRAD = ctx.createLinearGradient(0, -14, 0, 14);
+    BARRIER_GRAD.addColorStop(0, 'rgba(255,60,120,0)'); BARRIER_GRAD.addColorStop(0.5, 'rgba(255,60,120,1)'); BARRIER_GRAD.addColorStop(1, 'rgba(255,60,120,0)');
+  }
+  ctx.save(); ctx.translate(0, y); ctx.globalAlpha *= 0.4 + 0.15 * Math.sin(frame * 0.3);
+  ctx.fillStyle = BARRIER_GRAD; ctx.fillRect(xa, -14, xb - xa, 28);
+  ctx.restore();
   for(const [col, lw, amp] of [['rgba(255,120,180,0.9)', 3, 4], ['#ffffff', 1.2, 2.5]]){
     ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.beginPath();
-    for(let x = 0; x <= room.w; x += 10) ctx.lineTo(x, y + (hash(x * 3 + Math.floor(frame / 3) * 101) - 0.5) * amp * 2);
+    for(let x = xa, xe = Math.min(room.w, xb + 10); x <= xe; x += 10) ctx.lineTo(x, y + (hash(x * 3 + Math.floor(frame / 3) * 101) - 0.5) * amp * 2);
     ctx.stroke();
   }
 }
@@ -441,7 +452,7 @@ function spikesOnView(s){
   return onView(s.x - 3, s.y - 145, s.w + 6, 165, 40);
 }
 function drawWorld(){
-  PL_M = ctx.getTransform(); PL_BAKES = 3;
+  PL_M = ctx.getTransform(); plFrame();   // v63 (perf) : budget de cuisson de l'image (08_dessin_monde.js)
   for(const p of platforms) if(p.move && (p.move.axis === 'x' ? onView(p.move.min, p.y, p.move.max - p.move.min + p.w, p.h, 20) : onView(p.x, p.move.min, p.w, p.move.max - p.move.min + p.h, 20))) drawRail(p);
   for(const s of signs) drawSign(s);
   for(const c of checkpoints) drawCheckpoint(c);
@@ -473,6 +484,7 @@ function drawWorld(){
   if(state === 'play'){ for(const s of signs) drawSignBubble(s); for(const n of npcs) drawNpcPrompt(n); drawLockHints(); }
   drawIdleBubble();
   drawBossShout();   // v55 : « Nonnnn, tu vas le payerrr !! »
+  platWarm();   // v63 (perf) : précuisson avec le reste du budget
   PL_M = null;
 }
 

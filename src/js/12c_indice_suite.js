@@ -6,6 +6,7 @@
 //  La première fois on la regarde en entier ; ensuite Espace la passe.
 // =====================================================================
 const TZ_LEN = 230;
+const TZ_ART_K = 2; let TZ_ART = null;   // v63 (perf) : canvas de l'image du prochain chapitre (drawTeaser)
 function startTeaser(){
   const next = chIndex + 1;
   if(!clearInfo || !CHAPTERS[next] || CHAPTERS[next].bonus || CHAPTERS[next].season !== chapter.season) return;
@@ -28,14 +29,24 @@ function teaserSkip(){
   if(z.skippable && z.t > 20){ SFX.menu(); endTeaser(); }
   return true;
 }
+// le voile sombre et les bandes noires de l'indice
+function drawTeaserBack(inA){
+  ctx.fillStyle = `rgba(8,4,24,${0.93 * inA})`; ctx.fillRect(0, 0, W, H);
+  const bar = 30 * inA;
+  ctx.fillStyle = '#000000'; ctx.fillRect(0, 0, W, bar); ctx.fillRect(0, H - bar, W, bar);
+}
+// v63 (perf) : voile complètement posé (ni entrée ni sortie) : il ne change plus, il est peint une fois dans le calque
+// du jeu figé (cachedLayer 'monde', voir sceneKey) au lieu d'être repeint sur tout l'écran à chaque image
+function teaserBackBaked(){
+  const z = state === 'chapter' && clearInfo && clearInfo.teaser;
+  return !!z && z.t >= 30 && z.t < TZ_LEN - 22;
+}
 function drawTeaser(){
   const z = clearInfo.teaser, t = z.t, acc = CH_ACCENT[z.next] || '#ffd54a';
   const inA = easeOutCubic(clamp(t / 30, 0, 1)), out = 1 - clamp((t - (TZ_LEN - 22)) / 22, 0, 1);
   ctx.save();
   ctx.globalAlpha = out;
-  ctx.fillStyle = `rgba(8,4,24,${0.93 * inA})`; ctx.fillRect(0, 0, W, H);
-  const bar = 30 * inA;
-  ctx.fillStyle = '#000000'; ctx.fillRect(0, 0, W, bar); ctx.fillRect(0, H - bar, W, bar);
+  if(!teaserBackBaked()) drawTeaserBack(inA);   // v63 (perf) : sinon déjà peint dans l'image du jeu en cache (render)
   // la fenêtre sur le prochain chapitre (l'image de sa carte), qui avance doucement
   const fw = 300, fh = 160, fx = W / 2 - fw / 2, fy = 52 + (1 - inA) * 24;
   const op = easeOutBack(clamp((t - 8) / 30, 0.001, 1));
@@ -46,10 +57,19 @@ function drawTeaser(){
   ctx.save();
   rr(fx, fy, fw, fh, 8); ctx.clip();
   const zm = 3.1 + t * 0.003;
-  ctx.save();
-  ctx.translate(W / 2, fy + fh / 2); ctx.scale(zm, zm); ctx.translate(-50, -56);
-  appArt(z.next);
-  ctx.restore();
+  // v63 (perf) : l'image (animée) est peinte dans un petit canvas de la taille de la fenêtre, au plus TZ_ART_K pixels par
+  // pixel du jeu, puis posée d'un seul drawImage. Avant, elle était peinte directement à ×3 dans une découpe arrondie :
+  // jusqu'à 60 ms par image sur un grand écran (10 img/s pendant tout l'indice)
+  const kk = Math.min(SCALE, TZ_ART_K), cw = Math.ceil(fw * kk), ch = Math.ceil(fh * kk);
+  if(!TZ_ART) TZ_ART = document.createElement('canvas');
+  if(TZ_ART.width !== cw || TZ_ART.height !== ch){ TZ_ART.width = cw; TZ_ART.height = ch; }
+  const keep = ctx; ctx = TZ_ART.getContext('2d');
+  try{
+    ctx.setTransform(kk, 0, 0, kk, 0, 0); ctx.clearRect(0, 0, fw, fh);
+    ctx.translate(fw / 2, fh / 2); ctx.scale(zm, zm); ctx.translate(-50, -56);
+    appArt(z.next);
+  } finally { ctx = keep; }
+  ctx.drawImage(TZ_ART, fx, fy, fw, fh);
   // le voleur passe au loin, petit et discret, dans le ciel de l'image (il disparaît aux bords du cadre)
   const k = clamp((t - 60) / 100, 0, 1);
   if(k > 0 && k < 1){

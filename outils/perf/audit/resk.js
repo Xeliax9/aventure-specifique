@@ -1,5 +1,5 @@
 // coût d'un changement de RES_K (qualité automatique) et effet sur le budget des tuiles de plateformes
-const { chromium } = require(process.env.PW);
+const { chromium } = require(process.env.PW || require('path').resolve(__dirname, '../../../node_modules/playwright'));
 const [VW, VH] = (process.env.SIZE || '2560x1440').split('x').map(Number);
 (async () => {
   const b = await chromium.launch({args:['--enable-precise-memory-info', '--js-flags=--expose-gc', ...(process.env.GPU ? ['--ignore-gpu-blocklist','--enable-gpu-rasterization','--use-angle=d3d11','--enable-accelerated-2d-canvas'] : [])]});
@@ -9,7 +9,7 @@ const [VW, VH] = (process.env.SIZE || '2560x1440').split('x').map(Number);
     window.__ds = 0; });
   const p = await ctx.newPage();
   const errs = []; p.on('pageerror', e => errs.push(e.message));
-  await p.goto(require('url').pathToFileURL(process.env.GAME).href);
+  await p.goto(require('url').pathToFileURL(process.env.GAME || require('path').resolve(__dirname, '../../../dist/aventure.html')).href);
   await p.waitForTimeout(600);
   for(const spec of process.argv.slice(2)){
     const [ci, ri, frac] = spec.split(':').map(Number);

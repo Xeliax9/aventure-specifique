@@ -1,5 +1,5 @@
 // budget des tuiles épuisé (PL_TILE_PX > PL_TILE_MAX) : coût du rendu le long de la salle, comparé au budget normal
-const { chromium } = require(process.env.PW);
+const { chromium } = require(process.env.PW || require('path').resolve(__dirname, '../../../node_modules/playwright'));
 const [VW, VH] = (process.env.SIZE || '2560x1440').split('x').map(Number);
 (async () => {
   const args = ['--ignore-gpu-blocklist', '--enable-gpu-rasterization', '--use-angle=d3d11', '--enable-accelerated-2d-canvas'];
@@ -7,7 +7,7 @@ const [VW, VH] = (process.env.SIZE || '2560x1440').split('x').map(Number);
   const ctx = await b.newContext({viewport:{width:VW, height:VH}});
   await ctx.addInitScript(() => { Object.defineProperty(navigator, 'getGamepads', {configurable:true, value:() => [null, null, null, null]}); window.requestAnimationFrame = () => 0; });
   const p = await ctx.newPage();
-  await p.goto(require('url').pathToFileURL(process.env.GAME).href);
+  await p.goto(require('url').pathToFileURL(process.env.GAME || require('path').resolve(__dirname, '../../../dist/aventure.html')).href);
   await p.waitForTimeout(600);
   for(const spec of process.argv.slice(2)){
     const [ci, ri] = spec.split(':').map(Number);

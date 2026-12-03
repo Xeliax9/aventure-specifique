@@ -13,7 +13,7 @@ const AU = {};   // les nœuds du mixage (remplis par buildAudio)
 if(SET.music == null) SET.music = SET.sound !== false;   // ancienne sauvegarde : la musique suit l'ancien réglage du son
 
 function initAudio(){
-  if(ac){ if(ac.state === 'suspended' && !document.hidden){ try{ ac.resume(); }catch(e){} } return; }
+  if(ac){ if(ac.state === 'suspended' && !document.hidden) auSync(); return; }   // v63 (perf) : par auSync (une demande à la fois)
   try{ ac = new (window.AudioContext || window.webkitAudioContext)(); }catch(e){ ac = null; return; }
   try{ buildAudio(); }catch(e){ ac = null; }
 }
@@ -64,10 +64,22 @@ function buildAudio(){
   AU.lastM = -1; AU.lastMV = -1; AU.lastF = -1;
 }
 // onglet caché : on met le son en veille (la musique reprend où elle en était)
-document.addEventListener('visibilitychange', () => {
-  if(!ac) return;
-  try{ if(document.hidden) ac.suspend(); else ac.resume(); }catch(e){}
-});
+// v63 (perf) : allers-retours d'onglet rapides : un resume() arrivé pendant un suspend() pas encore fini était perdu et
+// le son restait muet. On n'envoie qu'une demande à la fois ; quand elle se termine, si l'onglet a changé entre-temps
+// (le dernier état voulu gagne), on renvoie la bonne.
+let auBusy = false;
+function auSync(){
+  if(!ac || auBusy) return;
+  const want = !document.hidden;
+  if(want ? ac.state === 'running' : ac.state !== 'running') return;
+  let p = null;
+  try{ p = want ? ac.resume() : ac.suspend(); }catch(e){ return; }
+  if(!p || !p.then) return;
+  auBusy = true;
+  const done = () => { auBusy = false; auSync(); };
+  p.then(done, done);
+}
+document.addEventListener('visibilitychange', auSync);
 
 // ---------------------------------------------------------------------
 //  Briques de base : enveloppes sans clic (on part toujours de 0)

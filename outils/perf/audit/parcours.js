@@ -1,5 +1,5 @@
 // mesure le coût de step()/render() le long d'une salle (téléportation de start à la porte)
-const { chromium } = require(process.env.PW);
+const { chromium } = require(process.env.PW || require('path').resolve(__dirname, '../../../node_modules/playwright'));
 const url = require('url');
 const [VW, VH] = (process.env.SIZE || '1280x720').split('x').map(Number);
 const GPU = !!process.env.GPU;
@@ -26,7 +26,7 @@ const rooms = process.argv.slice(2);   // "ci:ri"
   });
   const p = await ctx.newPage();
   const errs = []; p.on('pageerror', e => errs.push(e.message));
-  await p.goto(url.pathToFileURL(process.env.GAME).href);
+  await p.goto(url.pathToFileURL(process.env.GAME || require('path').resolve(__dirname, '../../../dist/aventure.html')).href);
   await p.waitForTimeout(600);
   for(const spec of rooms){
     const [ci, ri] = spec.split(':').map(Number);
