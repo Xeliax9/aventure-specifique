@@ -158,7 +158,7 @@ ED.exporter = () => {
 };
 ED.save = async () => {
   if(!ED.doc) return;
-  if(!ED.dir || !ED.file){ const n = ED.exporter(); ED.toast('Téléchargé : ' + n + (ED.dir ? '' : ' (choisis « Dossier… » pour écrire directement dans levels/)')); return; }
+  if(!ED.dir || !ED.file){ const n = ED.exporter(); ED.toast('Téléchargé : ' + n + (ED.dir ? '' : ' : double-clic sur importer_salles.bat pour le mettre dans le jeu')); return; }
   try{
     if(!(await permit(ED.dir))) throw new Error('permission refusée');
     checkBefore();
@@ -181,7 +181,7 @@ ED.save = async () => {
   }catch(e){ ED.toast('Écriture impossible (' + e.message + ') : fichier téléchargé à la place.', true); ED.exporter(); }
 };
 $('bEnregistrer').addEventListener('click', () => ED.save());
-$('bExporter').addEventListener('click', () => { const n = ED.exporter(); ED.toast('Téléchargé : ' + n); });
+$('bExporter').addEventListener('click', () => { const n = ED.exporter(); ED.toast('Téléchargé : ' + n + ' : double-clic sur importer_salles.bat pour le mettre dans le jeu'); });
 
 // ---------------------------------------------------------------- brouillon automatique
 let draftT = 0;

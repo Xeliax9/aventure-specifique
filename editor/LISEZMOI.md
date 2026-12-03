@@ -62,6 +62,21 @@ prendre deux minutes ; recliquer pour arrêter). Il ne simule ni les planches qu
 3. Puis, pour que le jeu en profite : `node outils/build.js` (et les tests habituels).
 
 Sans « Dossier… », Enregistrer télécharge le fichier JSON : le copier ensuite dans `levels/<chapitre>/`.
+
+### Le plus simple : Exporter, puis double-clic sur `importer_salles.bat`
+
+1. Dans l'éditeur, **Exporter** (Ctrl+Maj+S) : la salle arrive dans Téléchargements. On peut exporter autant de
+   fois qu'on veut : « 02-effondrement(1).json », « (2) »… seul le plus récent compte.
+2. Double-clic sur **`importer_salles.bat`** (à la racine du projet). Il :
+   - met chaque salle exportée à sa place dans `levels/` (une nouvelle salle est ajoutée à la fin de son chapitre) ;
+   - refuse un export plus ancien que la salle déjà dans le jeu ;
+   - range une copie de tous les exports dans `perso/salles_importees/<date>/` et vide Téléchargements de ces fichiers ;
+   - reconstruit le jeu, la démo et le moteur de l'éditeur, vérifie les niveaux ;
+   - enregistre sur GitHub (commit + push) : chaque import = une version de la salle, l'ancienne reste dans l'historique.
+3. F5 dans l'éditeur et dans le jeu : la salle est à jour partout, plus besoin de la refaire.
+
+En ligne de commande : `node outils/niveaux/importer.js` (`--essai` pour voir sans rien changer, `--sans-push`).
+
 On peut aussi glisser un fichier JSON dans la fenêtre pour l'ouvrir.
 
 Le travail en cours est gardé tout seul (brouillon) : en rouvrant l'éditeur, on retrouve la salle là où on l'avait laissée.

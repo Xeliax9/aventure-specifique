@@ -38,6 +38,11 @@ Bonus Les Étoiles (jeu complet)
 - Salle 1 : porte en bois à casser en courant, tour au double saut, tourelle au-dessus du grand écart, cadenas doré
   au super tir.
 
+Salles refaites dans l'éditeur (chapitre 2, Les Grottes)
+- Effondrement : un pilier au milieu (piques sur sa face gauche) avec une grande plateforme à son sommet et une
+  dalle fragile dessous ; une chauve-souris déplacée, une pièce sous le pilier.
+- La Descente : un ressort, deux dalles fragiles, un bloc et de nouvelles piques en bas ; un ennemi de moins.
+
 Corrections
 - Saison 2, salle 4-2 : trois ennemis étaient posés sur les mauvaises plateformes ; ils sont revenus à leur place.
 
@@ -45,4 +50,6 @@ Coulisses
 - Les niveaux sont rangés en fichiers JSON (dossier levels/).
 - Éditeur de niveaux (outil à part, pas dans le jeu) : editor/editor.html dessine les salles avec le vrai moteur,
   permet de les modifier à la souris, signale les erreurs et lance un test du niveau sans toucher à la sauvegarde.
+- importer_salles.bat : met dans le jeu les salles exportées par l'éditeur (Téléchargements), reconstruit,
+  vérifie et enregistre sur GitHub ; une copie de chaque export est gardée.
 - Préparé pour la sortie du jeu complet : en version 1.0.0, la sauvegarde sera remise à zéro une seule fois.
