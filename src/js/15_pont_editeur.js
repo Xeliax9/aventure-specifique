@@ -18,6 +18,21 @@ const PONT = {
 };
 const pontSend = m => { try{ window.parent.postMessage(m, '*'); }catch(e){} };
 
+// Ouvert tout seul (double-clic sur dist/editeur_moteur.html au lieu de editor/editor.html) : il n'y a personne pour
+// lui envoyer une salle, la page resterait toute bleue. On dit où cliquer.
+if(window.parent === window){
+  try{
+    const href = new URL('../editor/editor.html', location.href).href;
+    const show = () => {
+      const d = document.createElement('div');
+      d.style.cssText = 'position:fixed!important;inset:0;display:flex!important;align-items:center;justify-content:center;background:#14102a;color:#f3ead6;font:600 18px system-ui,sans-serif;z-index:99;text-align:center;padding:24px';
+      d.innerHTML = '<div style="max-width:560px;line-height:1.5">Ce fichier est le moteur de l’éditeur : il ne s’ouvre pas tout seul.<br>Ouvre <a style="color:#e9b04f" href="' + href + '">editor/editor.html</a> (dans le dossier <b>editor</b> du projet).</div>';
+      document.body.appendChild(d);
+    };
+    if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', show); else show();
+  }catch(e){}
+}
+
 // ---- la vraie sauvegarde est intouchable (deuxième verrou, après la clé changée par le build)
 persist = function(){};
 try{
