@@ -48,8 +48,9 @@ function edgeSnap(vals, axis, skip){
   const th = 6 / ED.cam.z;
   let best = 0, bd = th + 1;
   for(const ref of ED.all()){
-    if(skip(ref)) continue;
-    const b = ED.box(ref); if(!b || ref.l === 'lava') continue;
+    // seulement les éléments de construction (plateformes, murs, rideaux, piques) : pas les pièces ni les objets
+    if(skip(ref) || !['platforms', 'walls', 'flips', 'spikes'].includes(ref.l)) continue;
+    const b = ED.box(ref); if(!b) continue;
     const edges = axis === 'x' ? [b.x, b.x + b.w] : [b.y, b.y + b.h];
     for(const v of vals) for(const e of edges){ const d = e - v; if(Math.abs(d) < bd){ bd = Math.abs(d); best = d; } }
   }
@@ -215,7 +216,12 @@ function label(t, b){
   g.fillStyle = '#0b0716'; g.fillRect(x, y - 18, tw, 16); g.fillStyle = '#ffd54a'; g.fillText(t, x + 4, y - 6);
 }
 const normRect = (x0, y0, x1, y1) => ({x:Math.min(x0, x1), y:Math.min(y0, y1), w:Math.abs(x1 - x0), h:Math.abs(y1 - y0)});
-function loop(){ if(V.dirty) draw(); requestAnimationFrame(loop); }
+// une seule boucle d'animation pour l'éditeur : le calque, et l'envoi de la salle au moteur (au plus une fois par image)
+function loop(){
+  if(ED.roomQ){ ED.roomQ = false; ED.flushRoom && ED.flushRoom(); }
+  if(V.dirty) draw();
+  requestAnimationFrame(loop);
+}
 requestAnimationFrame(loop);
 V.redraw = () => { V.dirty = true; };
 

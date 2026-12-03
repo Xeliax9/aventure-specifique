@@ -19,7 +19,7 @@ ED.openDoc = (doc, file, srcText, opts = {}) => {
   ED.orig = opts.orig || ED.clone(doc);
   ED.sel = []; ED.undo = []; ED.redo = []; ED.routeMsg = null;
   ED.changed('open');
-  if(!opts.keepCam) requestAnimationFrame(() => ED.vue.fit());
+  if(!opts.keepCam) setTimeout(() => ED.vue.fit(), 0);
   return true;
 };
 ED.openRoom = (chapter, name) => {

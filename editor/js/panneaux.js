@@ -160,11 +160,23 @@ function enumOf(def, key, p){
   }
   return p.enum || null;
 }
+// noms français des champs (le nom du moteur reste affiché en petit ; la description du schéma est dans l'infobulle)
+const FR = {x:'x', y:'y', w:'largeur', h:'hauteur', solid:'Bloc plein', slick:'Glissant', ice:'Glace', hang:'Pendu (dessin)', crumble:'Fragile',
+  back:'Retour (images)', p2crumble:'Fragile en phase 2', fall:'Tombe', again:'Revient', lift:'Parachute', free:'Libre', opt:'Optionnelle',
+  hp:'PV', hp2:'PV phase 2', hp3:'PV phase 3', lock:'Cadenas', glass:'Vitre', set:'Force la gravité', down:'Au plafond', side:'Côté', lava:'Lave',
+  dir:'Direction', rate:'Cadence (images)', from:'Début de course', to:'Fin de course', speed:'Vitesse', ceil:'Au plafond', spiky:'Hérisson',
+  ax:'Amplitude x', ay:'Amplitude y', text:'Texte', type:'Type', who:'Personnage', gives:'Donne', mode:'Mode', name:'Nom', fem:'Au féminin',
+  minX:'Arène min x', maxX:'Arène max x', minY:'Arène min y', maxY:'Arène max y', label:'Sous-titre', width:'Largeur', height:'Hauteur',
+  deco:'Décor', sky:'Ciel', tint:'Teinte', startG:'Gravité au départ', armed:'Tir donné', shootUp:'Tirs vers le haut', finale:'Salle finale',
+  gold:'Ficelle dorée', giftAll:'Tous les pouvoirs', ending2:'Fin de saison 2', noDJ:'Sans double saut', djSteal:'Vol du double saut',
+  glueDJ:'Double saut englué', needsBoss:'Porte après le boss', needsKey:'Porte à clé', bossReward:'Pouvoir du boss', barrierY:'Barrière (y)',
+  start:'Départ (y)', min:'Min', max:'Max', delay:'Attente (images)', surge:'Poussée', surgeT:'Durée poussée', axis:'Axe', x0:'x début', x1:'x fin'};
+const labelOf = (key, label) => { const fr = FR[key]; return fr && fr !== key ? [fr + ' ', el('code', {}, label || key)] : [label || key]; };
 // un champ de formulaire lié à obj[key] ; chaque changement = une entrée d'historique
 function field(def, obj, key, p, getObj, label){
   p = resolve(p);
   const title = p.description || '';
-  const lab = label || key;
+  const lab = labelOf(key, label);
   const set = v => ED.mutate(() => {
     const o = getObj();
     if(v === undefined) delete o[key]; else o[key] = v;
@@ -173,7 +185,7 @@ function field(def, obj, key, p, getObj, label){
   if(p.const === true){
     const cb = el('input', {type:'checkbox'}); cb.checked = obj[key] === true;
     cb.addEventListener('change', () => set(cb.checked ? true : undefined));
-    return el('div', {class:'champ coche', title}, el('label', {}, cb, lab, title ? el('small', {}, title) : null));
+    return el('div', {class:'champ coche', title}, el('label', {}, cb, ...lab));
   }
   let input;
   if(en){
@@ -198,7 +210,7 @@ function field(def, obj, key, p, getObj, label){
     input.addEventListener('change', () => { const a = input.value.split(',').map(s => s.trim()).filter(Boolean); set(a.length ? a : undefined); });
   } else return null;
   input.title = title;
-  return el('div', {class:'champ', title}, el('label', {}, lab), input);
+  return el('div', {class:'champ', title}, el('label', {}, ...lab), input);
 }
 // un sous-objet facultatif (move d'une plateforme, lave, sol brûlant) : une case pour l'ajouter ou l'enlever
 function subObject(def, getParent, key, p, defaults, label){
@@ -206,8 +218,8 @@ function subObject(def, getParent, key, p, defaults, label){
   const parent = getParent(), on = !!parent[key];
   const wrap = el('div', {});
   const cb = el('input', {type:'checkbox'}); cb.checked = on;
-  cb.addEventListener('change', () => ED.mutate(() => { const o = getParent(); if(cb.checked) o[key] = defaults(o); else delete o[key]; }));
-  wrap.append(el('div', {class:'champ coche', title:p.description || ''}, el('label', {}, cb, label || key, p.description ? el('small', {}, p.description) : null)));
+  cb.addEventListener('change', () => ED.mutate(() => { const o = getParent(); if(cb.checked){ if(def === 'room') ED.setRoomKey(key, defaults(o)); else o[key] = defaults(o); } else delete o[key]; }));
+  wrap.append(el('div', {class:'champ coche', title:p.description || ''}, el('label', {}, cb, label || key)));
   if(on) for(const [k, q] of Object.entries(p.properties || {})){ const f = field(def + '.' + key, parent[key], k, q, () => getParent()[key]); if(f) wrap.append(f); }
   return wrap;
 }
@@ -244,12 +256,17 @@ ED.inspect = () => {
       let props;
       if(ref.l === 'door'){ props = schemaDef('room').properties.door.oneOf.find(x => x.type === 'object').properties; }
       else props = (schemaDef(def) || {}).properties || {};
+      // valeurs d'abord, puis les cases à cocher sur deux colonnes, puis le trajet d'une plateforme mobile
+      const coches = el('div', {class:'coches'});
+      let move = null;
       for(const [k, q] of Object.entries(props)){
         if(k === 'note') continue;
-        if(k === 'move'){ box.append(subObject('platform', get, 'move', q, p => ({axis:'x', min:p.x, max:p.x + 120, speed:1}), 'mobile (move)')); continue; }
+        if(k === 'move'){ move = subObject('platform', get, 'move', q, p => ({axis:'x', min:p.x, max:p.x + 120, speed:1}), 'Mobile (move)'); continue; }
         if(ref.l === 'enemies' && k === 'on') continue;
-        const f = field(def, o, k, q, get); if(f) box.append(f);
+        const f = field(def, o, k, q, get); if(f) (f.classList.contains('coche') ? coches : box).append(f);
       }
+      if(coches.childNodes.length) box.append(coches);
+      if(move) box.append(move);
       if(ref.l === 'enemies'){
         const p = r.platforms[o.on];
         box.append(el('h4', {}, 'Plateforme'));
@@ -291,7 +308,11 @@ ED.inspect = () => {
   const ch = ED.file && ED.chapterHead(ED.file.chapter);
   if(ch) box.append(el('p', {class:'aide'}, 'Chapitre « ' + ch.name + ' » : décor ' + (ch.deco || 'hills') + (ch.grants ? ', pouvoirs donnés : ' + (Object.keys(ch.grants).filter(k => ch.grants[k]).join(', ') || 'aucun') : '') + '.'));
   box.append(el('h4', {}, 'Règles de la salle'));
-  for(const [k, q] of Object.entries(rp)) if(!skip.has(k) && !main.includes(k)){ const f = fieldRoom(k, q, get); if(f) box.append(f); }
+  const coches = el('div', {class:'coches'});
+  for(const [k, q] of Object.entries(rp)) if(!skip.has(k) && !main.includes(k)){ const f = fieldRoom(k, q, get); if(f) (f.classList.contains('coche') ? coches : box).append(f); }
+  box.append(coches);
+  // lave montante : un sous-objet de la salle
+  box.append(subObject('room', get, 'lava', rp.lava, () => ({start:(room().height || ED.H) + 40, speed:0.6, min:0, delay:120}), 'Lave montante (lava)'));
   box.append(el('h4', {}, 'Notes de conception'));
   const nt = el('textarea', {rows:4, placeholder:'Une note par ligne (ignorées par le jeu)'}); nt.value = (r.notes || []).join('\n');
   nt.addEventListener('change', () => ED.mutate(() => { const a = nt.value.split('\n').map(s => s.trim()).filter(Boolean); if(a.length) ED.setRoomKey('notes', a); else delete room().notes; }));

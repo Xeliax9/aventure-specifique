@@ -14,11 +14,9 @@ ED.toast = (msg, err) => {
 };
 
 // ---------------------------------------------------------------- après chaque modification
-let sendQ = false, inspT = 0, validT = 0;
-ED.sendRoom = () => {
-  if(sendQ) return; sendQ = true;
-  requestAnimationFrame(() => { sendQ = false; if(vueWin && ED.doc) vueWin.postMessage({pont:'room', doc:ED.doc, chapter:ED.file ? ED.file.chapter : ED.doc.chapter, roomId:ED.file ? ED.file.name : null}, '*'); });
-};
+let inspT = 0, validT = 0;
+ED.sendRoom = () => { ED.roomQ = true; };   // envoyé par la boucle du calque (vue.js), au plus une fois par image
+ED.flushRoom = () => { if(vueWin && ED.doc) vueWin.postMessage({pont:'room', doc:ED.doc, chapter:ED.file ? ED.file.chapter : ED.doc.chapter, roomId:ED.file ? ED.file.name : null}, '*'); };
 ED.sendCam = () => { if(vueWin) vueWin.postMessage({pont:'cam', x:ED.cam.x, y:ED.cam.y, z:ED.cam.z}, '*'); };
 ED.validate = () => { ED.alerts = ED.valider(); ED.showAlerts(ED.alerts); return ED.alerts; };
 ED.changed = label => {
@@ -149,6 +147,7 @@ ED.startTest = fromCursor => {
   testArgs = {pont:'test', doc:ED.clone(ED.doc), chapter:ED.file ? ED.file.chapter : ED.doc.chapter, roomId:ED.file ? ED.file.name : null, from, powers};
   $('testInfo').textContent = (room().name || '') + (from ? ' · depuis le curseur' : ' · depuis le départ') + ' · pouvoirs : ' + (Object.keys(powers).filter(k => powers[k]).map(k => ({dj:'double saut', shoot:'tir', wall:'mur', dash:'dash'}[k])).join(', ') || 'aucun');
   $('test').hidden = false;
+  $('toast').classList.remove('vu');
   testFrame = document.createElement('iframe');
   testFrame.title = 'Test du niveau dans le moteur du jeu';
   testFrame.src = MOTEUR + '?pont=test';

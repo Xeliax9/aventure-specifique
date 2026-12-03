@@ -153,7 +153,7 @@ ED.valider = function(){
   (r.signs || []).forEach((s, i) => {
     const ref = {l:'signs', i};
     if(typeof s.text !== 'string' || !s.text.trim()) return add('error', `Panneau #${i} sans texte.`, ref);
-    if(s.text.length > 70) add('warn', `Panneau #${i} : texte long (${s.text.length} caractères) pour une bulle.`, ref);
+    if(s.text.length > 90) add('warn', `Panneau #${i} : texte long (${s.text.length} caractères) pour une bulle.`, ref);
     if(/[^\s:;!?«»({  ][:;!?]/.test(s.text.replace(/\{\w+\}/g, ''))) add('warn', `Panneau #${i} : typographie, une espace avant « : ; ! ? ».`, ref);
   });
   (r.npcs || []).forEach((n, i) => { if(C && !C.npcs[n.who]) add('error', `Personnage #${i} inconnu du moteur : « ${n.who} ».`, {l:'npcs', i}); });
@@ -177,7 +177,7 @@ ED.valider = function(){
     const b = ED.box({l, i});
     if(!b) return;
     if(b.x + b.w < 0 || b.x > W || b.y > H) add('error', `${ED.nom({l, i})} hors de la salle.`, {l, i});
-    else if(b.y + b.h < 0) add('warn', `${ED.nom({l, i})} au-dessus de la salle (gemme cachée ?).`, {l, i});
+    else if(b.y + b.h < 0) add('info', `${ED.nom({l, i})} au-dessus de la salle : visible seulement une fois monté (gemme cachée ?).`, {l, i});
   });
 
   // ---- le chapitre : une seule gemme (règle v60)

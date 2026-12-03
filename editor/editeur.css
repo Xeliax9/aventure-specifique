@@ -95,11 +95,13 @@ button.valid.zero .err::before{color:var(--olive)}
 #insp h2{margin:2px 0 2px; font:400 16px 'Young Serif', Georgia, serif}
 #insp .sous{color:var(--texte3); font-size:12px; margin-bottom:8px}
 #insp h4{margin:12px 0 4px; font-size:11px; text-transform:uppercase; letter-spacing:.08em; color:var(--texte3); font-weight:700}
-.champ{display:grid; grid-template-columns:92px 1fr; align-items:center; gap:6px; margin:3px 0}
+.champ{display:grid; grid-template-columns:108px 1fr; align-items:center; gap:6px; margin:3px 0}
 .champ > label{color:var(--texte2); font-size:13px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
-.champ.coche{grid-template-columns:1fr}
-.champ.coche label{color:var(--creme); white-space:normal}
-.champ.coche label small{color:var(--texte3); display:block; margin-left:20px; font-size:11.5px}
+.champ.coche{grid-template-columns:1fr; margin:1px 0}
+.champ.coche label{color:var(--creme); white-space:normal; cursor:pointer}
+.champ label code{color:var(--texte3); font-size:11px}
+.coches{display:grid; grid-template-columns:1fr 1fr; column-gap:6px}
+#insp > textarea{width:100%; resize:vertical}
 .champ textarea{width:100%; min-height:48px; resize:vertical}
 .duo{display:grid; grid-template-columns:1fr 1fr; gap:4px}
 .quatre{display:grid; grid-template-columns:repeat(4, 1fr); gap:4px}
