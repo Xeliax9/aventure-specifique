@@ -120,3 +120,5 @@ Style plus sobre
 - Nouvelle ouverture du jeu : d'abord les crédits (4 s, on peut les passer), puis un écran titre la nuit dans
   les Plaines (XELIAX près de sa ficelle, la pie passe devant la lune) ; une touche ou un clic, et on arrive au menu.
 - Les niveaux sont maintenant rangés en fichiers JSON (dossier levels/), première étape de l'éditeur de niveaux.
+- Éditeur de niveaux (outil à part, pas dans le jeu) : editor/editor.html dessine les salles avec le vrai moteur,
+  permet de les modifier à la souris, signale les erreurs et lance un test du niveau sans toucher à la sauvegarde.

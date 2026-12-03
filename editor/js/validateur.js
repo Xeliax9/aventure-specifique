@@ -216,9 +216,11 @@ ED.route2 = function(done){
   let w;
   try{ w = new Worker(URL.createObjectURL(new Blob([src], {type:'text/javascript'}))); }
   catch(e){ return done({err:'Worker impossible ici (' + e.message + ')'}); }
-  const t = setTimeout(() => { w.terminate(); done({err:'trop long (plus de 60 s), arrêté'}); }, 60000);
+  // les grandes salles peuvent demander plusieurs minutes (comme en ligne de commande) : 5 min au plus, et on peut arrêter
+  const t = setTimeout(() => { w.terminate(); done({err:'trop long (plus de 5 min), arrêté'}); }, 300000);
   w.onmessage = e => { clearTimeout(t); w.terminate(); done(Object.assign({abil}, e.data)); };
   w.onerror = e => { clearTimeout(t); w.terminate(); done({err:e.message || 'erreur dans le Worker'}); };
   w.postMessage({room:r, abil});
+  return {stop(){ clearTimeout(t); w.terminate(); done({err:'arrêté'}); }};
 };
 })();

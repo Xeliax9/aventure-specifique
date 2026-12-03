@@ -83,14 +83,16 @@ $('bGrille').addEventListener('click', ED.cycleGrid);
 $('bBords').addEventListener('click', () => { ED.edges = !ED.edges; $('bBords').classList.toggle('actif', ED.edges); });
 $('bTete').addEventListener('click', () => { ED.upside = !ED.upside; $('bTete').classList.toggle('actif', ED.upside); ED.vue.redraw(); });
 $('bValid').addEventListener('click', () => { const a = (ED.alerts || []).find(x => x.lvl === 'error') || (ED.alerts || [])[0]; if(a) ED.goAlert(a); $('alertes').scrollTop = 0; });
+let routeRun = null;
 $('bRoute').addEventListener('click', () => {
   if(!ED.doc) return;
+  if(routeRun){ routeRun.stop(); return; }   // deuxième clic : arrêter
   if(room().boss){ ED.routeMsg = {lvl:'info', msg:'Faisabilité : route2 ne simule pas les boss. À vérifier avec ▶ Tester.'}; ED.validate(); return; }
   ED.routeMsg = {lvl:'info', msg:'Faisabilité : route2 cherche un chemin (copie exacte de la physique)…'}; ED.validate();
-  $('bRoute').disabled = true;
+  $('bRoute').textContent = 'Arrêter route2';
   const t0 = performance.now();
-  ED.route2(res => {
-    $('bRoute').disabled = false;
+  routeRun = ED.route2(res => {
+    routeRun = null; $('bRoute').textContent = 'Faisabilité (route2)';
     const ab = res.abil ? Object.keys(res.abil).filter(k => res.abil[k]).join(' + ') || 'aucun pouvoir' : '';
     const lim = ' (route2 ne simule ni les planches qui tombent, ni les portes en bois, ni les boss)';
     if(res.err) ED.routeMsg = {lvl:'warn', msg:'Faisabilité : ' + res.err};

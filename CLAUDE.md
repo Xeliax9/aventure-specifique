@@ -32,8 +32,24 @@ Saison 1 (4 chapitres + bonus) et saison 2 (4 mondes : 1 gravité, 2 gorges/murs
   (`DEMO` dans `00_bases.js` : chapitres 1 et 2 seulement ; Crédits, Nourrir XELIAX bloqués ; Paramètres : Son, Jeu, Commandes, Connexion admin ; `demoOn()` = démo active, l'admin connecté lève tout).
   Enlever `--demo` du workflow pour mettre le jeu complet en ligne.
 
+## Éditeur de niveaux (`editor/`, outil à part : jamais dans le jeu)
+- Ouvrir : `node outils/build.js --editeur` (fait `dist/editeur_moteur.html`), puis double-clic sur `editor/editor.html`
+  (Chrome ou Edge ; tout marche en `file://`, pas besoin de serveur). Mode d'emploi pour l'utilisateur : `editor/LISEZMOI.md`.
+- Pont : `src/js/15_pont_editeur.js`, ajouté **seulement** par `--editeur` (jamais dans `src/ordre.json`, ni dans aventure.html /
+  demo.html : `tests_editeur.js` le vérifie). L'éditeur charge le moteur en iframe et lui parle par `postMessage` :
+  `describe` (catalogue lu dans le moteur : tailles, THEMES, NPCS, modes de boss, types d'objets, PAL, levels/ embarqués, schéma,
+  texte de route2), `room` + `cam` (iframe `?pont=vue` : la salle dessinée par `drawBackground`/`drawWorld`, sans physique),
+  `test` (iframe `?pont=test` créée au lancement et retirée à l'arrêt : porte / fin / Échap → `exit`).
+- **Sauvegarde séparée** : le moteur de l'éditeur utilise la clé `aventure_editeur_v1` (remplacée par le build), `persist()` y est
+  vide et `platformer_save_v2` y est bloquée : un test ne touche jamais la vraie sauvegarde. Brouillon de l'éditeur :
+  `aventure_editeur_brouillon`.
+- Écriture : « Dossier… » (File System Access) puis Ctrl+S écrit `levels/<chapitre>/<salle>.json` (même mise en forme que
+  `convertir.js`, notes et fins de ligne gardées ; nouvelle salle ajoutée à la fin de `chapitre.json`) ; sinon téléchargement.
+  Après : `node outils/build.js`. Les `on` des ennemis sont renumérotés par l'éditeur (`ED.remove`, `ED.movePlatformIndex`).
+- Test : `node outils/tests/tests_editeur.js` (après `build.js` et `build.js --editeur`) ; captures dans `perso/editeur/captures/`.
+
 ## Commandes
-- Construire : `node outils/build.js` (relit `levels/`, réécrit `outils/cache/chapters2.js` pour route2)
+- Construire : `node outils/build.js` (relit `levels/`, réécrit `outils/cache/chapters2.js` pour route2) ; `--editeur` = moteur de l'éditeur
 - Tests (Playwright, `npm install` une fois) : `node outils/tests/tests19.js`, `tests_s2.js`, `tests14.js`, `tests_lave.js`, `tests_nettete.js`, `tests_ouverture.js` (a besoin de `dist/demo.html` : `node outils/build.js --demo --out dist/demo.html`)
 - Vérifier qu'une salle saison 2 est faisable (copie exacte de la physique) :
   `node outils/verif/route2.js outils/cache/chapters2.js 2-3 --gates` (avec la variable `NOLONE=1` pour interdire
