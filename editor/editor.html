@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Éditeur de niveaux — L'aventure spécifique</title>
+<!-- Outil de production : jamais assemblé dans le jeu. Mode d'emploi : editor/LISEZMOI.md.
+     Le rendu et les tests passent par le VRAI moteur (dist/editeur_moteur.html, fait par `node outils/build.js --editeur`). -->
+<link rel="stylesheet" href="editeur.css">
+</head>
+<body>
+<header id="barre">
+  <div class="groupe">
+    <button id="bNouveau" title="Nouvelle salle (Ctrl+N)">Nouveau</button>
+    <button id="bSalles" title="Ouvrir une salle de levels/">Salles…</button>
+    <button id="bOuvrir" title="Ouvrir un fichier JSON (ou le glisser dans la fenêtre)">Ouvrir JSON</button>
+    <button id="bEnregistrer" title="Enregistrer dans levels/ (Ctrl+S) ; sans dossier choisi : téléchargement">Enregistrer</button>
+    <button id="bExporter" title="Télécharger le JSON (Ctrl+Maj+S)">Exporter</button>
+    <button id="bDossier" title="Choisir le dossier du projet (ou levels/) pour lire et écrire les salles directement">Dossier…</button>
+  </div>
+  <div class="groupe">
+    <button id="bAnnuler" title="Annuler (Ctrl+Z)">Annuler</button>
+    <button id="bRetablir" title="Rétablir (Ctrl+Y)">Rétablir</button>
+  </div>
+  <div class="groupe">
+    <button id="bGrille" title="Magnétisme : grille 10 px, 20 px ou libre (G) ; Alt = libre pendant le geste">Grille 10</button>
+    <button id="bBords" class="actif" title="Aimanter aux bords des autres éléments">Bords</button>
+    <button id="bTete" title="Montrer ce qui sert tête en bas (éléments « ceil », rideaux)">Tête en bas</button>
+  </div>
+  <div class="titre"><span id="nomSalle">—</span><span id="modifie" title="Modifié depuis le dernier enregistrement"></span></div>
+  <div class="groupe droite">
+    <button id="bValid" class="valid" title="Validateur : erreurs / avertissements (cliquer pour ouvrir la liste)"><span class="err">0</span><span class="warn">0</span></button>
+    <button id="bPouvoirs" title="Pouvoirs pendant le test">Pouvoirs</button>
+    <button id="bTester" class="tester" title="Tester le niveau dans le vrai jeu (F5) ; depuis le curseur : Maj+F5">▶ TESTER LE NIVEAU</button>
+  </div>
+</header>
+
+<aside id="palette" aria-label="Palette">
+  <div class="outils" role="toolbar" aria-label="Outils">
+    <button data-outil="select" title="Sélectionner / déplacer (V)"><b>V</b>Sélection</button>
+    <button data-outil="place" title="Placer l'élément choisi (B)"><b>B</b>Placer</button>
+    <button data-outil="erase" title="Gomme (E, ou clic droit)"><b>E</b>Gomme</button>
+    <button data-outil="pick" title="Pipette : reprendre un élément comme modèle (I)"><b>I</b>Pipette</button>
+  </div>
+  <input id="filtre" type="search" placeholder="Filtrer la palette" aria-label="Filtrer la palette">
+  <div id="cats"></div>
+</aside>
+
+<main id="centre">
+  <div id="vue">
+    <iframe id="moteur" title="Rendu du moteur du jeu" tabindex="-1"></iframe>
+    <canvas id="calque" tabindex="0" aria-label="Salle en cours d'édition"></canvas>
+    <div id="sansMoteur" hidden>
+      <p><b>Moteur introuvable.</b> Lance d'abord <code>node outils/build.js --editeur</code> (il crée <code>dist/editeur_moteur.html</code>), puis recharge cette page.</p>
+    </div>
+    <div id="infos"><span id="posCurseur">x 0 · y 0</span><span id="zoomTxt">100 %</span></div>
+  </div>
+  <section id="console" aria-label="Validateur">
+    <header><b>Validateur</b><span id="resume"></span>
+      <button id="bRoute" title="Faisabilité : outils/verif/route2.js (copie de la physique) cherche un chemin jusqu'à la sortie">Faisabilité (route2)</button>
+      <label class="petit"><input type="checkbox" id="cNolone"> NOLONE</label>
+    </header>
+    <ol id="alertes"></ol>
+  </section>
+</main>
+
+<aside id="inspecteur" aria-label="Inspecteur">
+  <div id="insp"></div>
+</aside>
+
+<!-- test dans le vrai moteur : une iframe créée au lancement, retirée à l'arrêt (aucune boucle ne survit) -->
+<div id="test" hidden>
+  <div class="bandeau">
+    <b>Test en cours</b><span id="testInfo"></span>
+    <span class="aide">Échap : retour à l'éditeur · R : recommencer</span>
+    <button id="bStop">⏹ Arrêter le test</button>
+  </div>
+  <div id="testCadre"></div>
+</div>
+
+<div id="pop" hidden></div>
+<div id="toast" role="status" aria-live="polite"></div>
+<input id="fichier" type="file" accept=".json,application/json" hidden>
+
+<script src="js/donnees.js"></script>
+<script src="js/validateur.js"></script>
+<script src="js/vue.js"></script>
+<script src="js/panneaux.js"></script>
+<script src="js/fichiers.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>

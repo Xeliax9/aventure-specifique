@@ -1,0 +1,72 @@
+# Éditeur de niveaux — mode d'emploi
+
+L'éditeur sert à dessiner et modifier les salles du jeu (les fichiers de `levels/`). Il ne fait pas partie du jeu :
+rien de ce dossier n'est mis dans `aventure.html`.
+
+## 1. L'ouvrir
+
+1. Dans le dossier du projet, lancer une fois : `node outils/build.js --editeur`
+   (ça prépare `dist/editeur_moteur.html`, le moteur du jeu dont l'éditeur se sert pour dessiner et tester).
+2. Double-cliquer sur `editor/editor.html` (avec **Chrome** ou **Edge**).
+
+À refaire (étape 1) quand le moteur du jeu a changé, ou pour que la liste « Salles… » montre les dernières salles du dossier
+`levels/` (sinon, voir « Dossier… » plus bas).
+
+## 2. L'écran
+
+- **En haut** : Nouveau, Salles… (ouvrir une salle du jeu), Ouvrir JSON, Enregistrer, Exporter, Dossier…, Annuler,
+  Rétablir, la grille, et le gros bouton **▶ TESTER LE NIVEAU**. Le petit compteur ✖ / ▲ = erreurs / avertissements.
+- **À gauche** : les outils et la palette (blocs, piques, ennemis, boss, orbes, panneaux, objets, pièces…).
+- **Au milieu** : la salle, dessinée par le vrai jeu. Les numéros sur les plateformes sont leurs index.
+- **À droite** : l'inspecteur (les réglages de l'élément choisi, ou de la salle si rien n'est choisi).
+- **En bas** : le validateur. Un clic sur une ligne montre l'élément concerné.
+
+## 3. Outils et raccourcis
+
+| Touche | Action |
+|---|---|
+| V | Sélection : cliquer, glisser pour déplacer, carré autour de plusieurs éléments, Maj = ajouter |
+| B | Placer l'élément choisi dans la palette (glisser = tracer un bloc, des piques, un rideau) |
+| E ou clic droit | Gomme |
+| I | Pipette : reprendre un élément comme modèle |
+| Molette | Zoom ; Espace + glisser ou bouton du milieu = se déplacer |
+| G | Grille 10 px, 20 px ou libre (Alt pendant un geste = libre) |
+| Flèches | Bouger d'1 px (Maj : d'un pas de grille) |
+| Suppr | Supprimer ; Ctrl+D = dupliquer |
+| Ctrl+Z / Ctrl+Y | Annuler / rétablir |
+| Page préc. / Page suiv. | Changer l'ordre d'une plateforme dans la liste |
+| H | Voir toute la salle ; F = centrer sur la sélection |
+| Ctrl+S | Enregistrer ; Ctrl+Maj+S = exporter (télécharger) |
+| F5 | Tester depuis le départ ; Maj+F5 = depuis le curseur |
+
+Les poignées rondes servent à régler : le trajet d'une plateforme mobile (jaune), la course d'un ennemi (bleu),
+le vol d'une chauve-souris (violet). Un ennemi glissé sur une autre plateforme s'y accroche ; quand on ajoute,
+supprime ou réordonne des plateformes, les ennemis gardent la bonne plateforme tout seuls.
+
+## 4. Tester
+
+**▶ TESTER LE NIVEAU** (ou F5) lance le vrai jeu sur la salle telle qu'elle est (pas besoin d'enregistrer).
+Échap ou « ⏹ Arrêter le test » revient à l'éditeur au même endroit ; R recommence. Atteindre la porte termine le test.
+« Pouvoirs » choisit le double saut, le tir, le mur et le dash pendant le test (par défaut : ceux qu'on a à ce moment du jeu).
+Le test n'écrit **jamais** dans ta vraie sauvegarde.
+
+« Faisabilité (route2) », en bas, cherche un chemin jusqu'à la sortie avec une copie de la physique (une grande salle peut
+prendre deux minutes ; recliquer pour arrêter). Il ne simule ni les planches qui tombent, ni les portes en bois, ni les boss.
+
+## 5. Enregistrer dans levels/
+
+1. Cliquer **Dossier…** et choisir le dossier du projet (celui qui contient `levels/`). Chrome demande la permission
+   d'écrire : accepter.
+2. **Ctrl+S** écrit directement `levels/<chapitre>/<salle>.json` (une nouvelle salle est ajoutée à la fin de son chapitre).
+3. Puis, pour que le jeu en profite : `node outils/build.js` (et les tests habituels).
+
+Sans « Dossier… », Enregistrer télécharge le fichier JSON : le copier ensuite dans `levels/<chapitre>/`.
+On peut aussi glisser un fichier JSON dans la fenêtre pour l'ouvrir.
+
+Le travail en cours est gardé tout seul (brouillon) : en rouvrant l'éditeur, on retrouve la salle là où on l'avait laissée.
+
+## À savoir
+
+- Les pièces et les objets ont un numéro qui sert aux sauvegardes des joueurs : ajouter les nouveaux à la fin plutôt
+  que d'en retirer au milieu (le validateur prévient).
+- Pas de piques sur un mur qu'on doit escalader, pas de piège invisible : le validateur aide, mais il faut tester.

@@ -2,10 +2,14 @@
 //   1. les niveaux (levels/index.json, levels/<chapitre>/*.json) sont lus, vérifiés par le LevelLoader et embarqués
 //      dans src/js/00b_niveaux.js (marque /*@LEVELS*/null) ; outils/cache/chapters2.js (saison 2 pour route2.js) est réécrit
 //   2. les fichiers de src/js sont mis bout à bout dans l'ordre de src/ordre.json
-// usage : node outils/build.js [--out chemin.html] [--demo]
+//   --editeur : le moteur de l'éditeur de niveaux (dist/editeur_moteur.html, chargé en iframe par editor/editor.html) :
+//      le jeu + src/js/15_pont_editeur.js (ce pont n'entre JAMAIS dans aventure.html ni demo.html), une autre clé de
+//      sauvegarde (aventure_editeur_v1 au lieu de platformer_save_v2), le schéma des niveaux et le texte de route2.js
+// usage : node outils/build.js [--out chemin.html] [--demo] [--editeur]
 const fs = require('fs'), path = require('path');
 const ROOT = path.join(__dirname, '..'), SRC = path.join(ROOT, 'src');
-const out = process.argv.includes('--out') ? process.argv[process.argv.indexOf('--out') + 1] : path.join(ROOT, 'dist', 'aventure.html');
+const EDITEUR = process.argv.includes('--editeur');
+const out = process.argv.includes('--out') ? process.argv[process.argv.indexOf('--out') + 1] : path.join(ROOT, 'dist', EDITEUR ? 'editeur_moteur.html' : 'aventure.html');
 
 // ---- niveaux : levels/*.json, embarqués dans le jeu (src/js/00b_niveaux.js, marque /*@LEVELS*/null)
 const NIV = require('./niveaux/charger.js');
@@ -47,9 +51,20 @@ fs.writeFileSync(path.join(ROOT, 'outils', 'cache', 'chapters2.js'), 'const CHAP
 
 // ---- assemblage
 const order = JSON.parse(fs.readFileSync(path.join(SRC, 'ordre.json'), 'utf8'));
+if(order.includes('js/15_pont_editeur.js')) throw new Error('src/ordre.json ne doit pas contenir le pont de l’éditeur (il est ajouté par --editeur seulement)');
+if(EDITEUR) order.push('js/15_pont_editeur.js');
 let js = order.map(f => { const t = fs.readFileSync(path.join(SRC, f), 'utf8'); return f === 'js/00b_niveaux.js' ? NIV.injecter(t, levelData) : t; }).join('');
 // --demo : version en ligne, seuls les chapitres 1 et 2 (voir DEMO dans src/js/00_bases.js)
 if(process.argv.includes('--demo')) js = js.replace('/*@DEMO*/false', 'true');
+if(EDITEUR){
+  const before = js;
+  js = js.replace("const SAVE_KEY = 'platformer_save_v2';", "const SAVE_KEY = 'aventure_editeur_v1';");   // jamais la vraie sauvegarde
+  if(js === before) throw new Error('--editeur : clé de sauvegarde introuvable dans 01_couleurs_sauvegarde_son.js');
+  // « < » écrit en échappement unicode (u003c) : aucun « </script> » possible dans le HTML
+  const asJS = v => JSON.stringify(v).replace(/</g, () => String.fromCharCode(92) + 'u003c');
+  js = js.replace('/*@SCHEMA*/null', () => asJS(JSON.parse(fs.readFileSync(path.join(ROOT, 'levels', 'schema_v1.json'), 'utf8'))));
+  js = js.replace('/*@ROUTE2*/null', () => asJS(fs.readFileSync(path.join(ROOT, 'outils', 'verif', 'route2.js'), 'utf8')));
+}
 // numéro de version : 0.9.NN, NN = le plus grand versions/vNN.txt
 const vMax = Math.max(0, ...fs.readdirSync(path.join(ROOT, 'versions')).map(f => +(/^v(\d+)\.txt$/.exec(f) || [])[1] || 0));
 js = js.replace("/*@VERSION*/''", () => `'v0.9.${vMax}'`);   // affiché « v0.9.50 » (0.9 = démo, jeu pas fini ; 1.0.0 = jeu complet en ligne) ; le tag GitHub a le même nom
@@ -64,4 +79,4 @@ const fonts = [['Young Serif', 400, 'young-serif-400'], ['Barlow Semi Condensed'
 const html = page.replace('/*@POLICES*/', () => fonts).replace('/*@CSS*/', () => css).replace('/*@JS*/', () => js);
 fs.mkdirSync(path.dirname(out), {recursive:true});
 fs.writeFileSync(out, html);
-console.log('ok :', path.relative(process.cwd(), out), (html.length / 1024).toFixed(0) + ' Ko', '| saison 2 :', chapters.map(c => `${c.obj.num}:${c.obj.rooms.length}`).join(' '));
+console.log('ok :', path.relative(process.cwd(), out), (html.length / 1024).toFixed(0) + ' Ko' + (EDITEUR ? ' (moteur de l’éditeur : editor/editor.html)' : ''), '| saison 2 :', chapters.map(c => `${c.obj.num}:${c.obj.rooms.length}`).join(' '));

@@ -124,3 +124,5 @@ Style plus sobre
 - Plus de ralentissement vers la fin des grandes salles (le décor n'est plus redessiné en entier quand la qualité change).
 - Fin de chapitre sur un grand écran : l'indice de la suite et le tableau des résultats ne rament plus (10 img/s avant).
 - F3 : un petit affichage de diagnostic (images par seconde, temps de dessin, nombre d'éléments) ; F3 de nouveau pour l'enlever.
+- Éditeur de niveaux (outil à part, pas dans le jeu) : editor/editor.html dessine les salles avec le vrai moteur,
+  permet de les modifier à la souris, signale les erreurs et lance un test du niveau sans toucher à la sauvegarde.
