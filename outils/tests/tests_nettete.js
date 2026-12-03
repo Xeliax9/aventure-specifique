@@ -21,7 +21,11 @@ const { chromium } = require('playwright');
       newRun(0); loadRoom(0, 1); fade = 0; fadeDir = 0; setState('play'); await wait(3);
       RES_K = 0.6; fitCanvas(); await wait(2);
       ok(canvas.width < canvas.getBoundingClientRect().width * devicePixelRatio - 2, 'en jeu, la qualité automatique peut baisser la résolution');
-      setState('pause'); await wait(3); sharp('pause après un jeu lent');
+      // v63 (perf) : la pause garde d'abord la résolution du jeu (un changement d'onglet éclair ne réalloue plus le canvas),
+      // puis passe en pleine résolution au bout de 0,5 s (30 étapes)
+      setState('pause'); await wait(3);
+      ok(!CANVAS_UI, "pause d'un éclair : pas de changement de résolution");
+      await wait(45); sharp('pause après un jeu lent');
       setState('title'); goPage('settings'); menu.t = 1; await wait(3); sharp('Paramètres après un jeu lent');
       // les clics : coordonnées du jeu indépendantes de la taille du canvas
       const rc = canvas.getBoundingClientRect();

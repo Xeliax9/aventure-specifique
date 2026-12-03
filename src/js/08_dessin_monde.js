@@ -310,28 +310,36 @@ function drawBand(key, f, off, base, top, bot, paint, under){
     // toute la salle d'un coup (et plus si la caméra en sort, comme pour le gros plan d'une fin de boss) ;
     // sans parallaxe connue (f = 0 : l'ouverture du jeu), deux écrans de chaque côté, refaits quand on en sort
     const wx0 = Math.floor(f ? Math.min(need0, -W * f - 12) : need0 - 2 * W), wx1 = Math.ceil(f ? Math.max(need1, (rw + W) * f + W + 12) : need1 + 2 * W);
-    const hDev = Math.ceil((bot - top) * k), tw = BAND_TILE / k, tiles = [];
-    for(let i = 0, x = wx0; x < wx1; i++, x = wx0 + i * tw){
-      const c = document.createElement('canvas');
-      c.width = Math.max(1, Math.ceil(Math.min(tw, wx1 - x) * k)); c.height = hDev;
-      const g = c.getContext('2d');
-      g.setTransform(k, 0, 0, k, -x * k, -top * k);
-      paint(g, x - 12, x + tw + 12);   // un peu plus large que la tuile : le tracé ne s'arrête jamais au bord d'une tuile
-      tiles.push(c);
-    }
-    b = {k, room, wx0, wx1, tiles, hDev};
+    // v63 (perf) : les tuiles sont cuites à la demande (celles qui sont à l'écran, plus une voisine par image), et non plus
+    // toute la largeur de la salle d'un coup à chaque changement de résolution (saccade de 50 à 100 ms)
+    const hDev = Math.ceil((bot - top) * k), tw = BAND_TILE / k, n = Math.max(1, Math.ceil((wx1 - wx0) / tw));
+    b = {k, room, wx0, wx1, tiles:new Array(n).fill(null), hDev, tw, top};
     BANDS.set(key, b);
   }
+  const bakeTile = i => {
+    const x = b.wx0 + i * b.tw, c = document.createElement('canvas');
+    c.width = Math.max(1, Math.ceil(Math.min(b.tw, b.wx1 - x) * k)); c.height = b.hDev;
+    const g = c.getContext('2d');
+    g.setTransform(k, 0, 0, k, -x * k, -top * k);
+    paint(g, x - 12, x + b.tw + 12);   // un peu plus large que la tuile : le tracé ne s'arrête jamais au bord d'une tuile
+    b.tiles[i] = c;
+  };
   // posée au pixel près de l'écran : tuiles bout à bout (BAND_TILE pixels chacune), sans joint ni flou
   const m = ctx.getTransform();
   ctx.save();
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   const y0 = Math.round(m.f + (base + top) * k), x0 = Math.round(m.e + (b.wx0 - off) * k), right = m.e + W * k + 4;
+  let near = -1;
   for(let i = 0; i < b.tiles.length; i++){
-    const x = x0 + i * BAND_TILE, c = b.tiles[i];
-    if(x > right || x + c.width < m.e - 4) continue;
-    ctx.drawImage(c, x, y0);
+    const x = x0 + i * BAND_TILE;
+    if(x > right || x + BAND_TILE < m.e - 4){
+      if(!b.tiles[i] && near < 0 && x <= right + BAND_TILE && x + 2 * BAND_TILE >= m.e - 4) near = i;   // voisine pas encore cuite
+      continue;
+    }
+    if(!b.tiles[i]) bakeTile(i);
+    ctx.drawImage(b.tiles[i], x, y0);
   }
+  if(near >= 0) bakeTile(near);
   const yb = y0 + b.hDev, bottom = Math.ceil(m.f + (H + 40) * k);
   if(under && bottom > yb){ ctx.fillStyle = under; ctx.fillRect(Math.floor(m.e - 20 * k), yb, Math.ceil((W + 40) * k), bottom - yb); }
   ctx.restore();
@@ -840,7 +848,7 @@ function ivy(p, x, y, w, h, th){
 // v54 : une plateforme fixe se dessine en passes ; les passes fixes (1 et 3) sont gardées dans un canvas hors écran
 // (PLAT_SPR), les passes animées (2 : motif scintillant sous le contour, 4 : herbe, cristaux, lierre) sont redessinées.
 // PL_PASS = 0 : tout, dans l'ordre d'origine.
-let PL_PASS = 0, PL_M = null, PL_BAKES = 0;
+let PL_PASS = 0, PL_M = null;
 const SOLID_MID = d => d === 'night' || !['hills', 'tower', 'cave', 'sky', 'canyon', 'ice', 'nest'].includes(d);
 const WALL_MID = d => d === 'night' || d === 'fortress' || d === 'ascent';
 function plPass(mid, stat){ return PL_PASS === 0 || (stat ? (mid ? PL_PASS === stat : PL_PASS === 1) : (mid && PL_PASS === 2)); }
@@ -1293,9 +1301,53 @@ function drawPlatform(p){
 // v54 : plateformes fixes (sol, murs, corniches) gardées en image, à la résolution de l'écran ;
 // l'image est posée au pixel près, les détails animés sont redessinés par-dessus dans le bon ordre.
 const PL_PAD = 18, PL_MAXPX = 4.2e6;
-// tuiles des grandes plateformes : 1024 pixels de côté ; au plus PL_TILE_MAX pixels de tuiles par salle (≈ 200 Mo)
+// tuiles des grandes plateformes : 1024 pixels de côté ; au plus PL_TILE_MAX pixels de tuiles en mémoire (≈ 200 Mo)
+// v63 (perf) : le compte PL_TILE_PX est exact (il baisse quand des tuiles sont jetées : autre résolution, salle quittée) ;
+// au plafond, on libère les tuiles vues il y a le plus longtemps au lieu de refuser les nouvelles. Avant, après 2 ou 3
+// changements de qualité automatique dans une grande salle, le compteur dépassait le plafond et la fin de la salle était
+// redessinée en entier à chaque image (le « lag vers 80 % du niveau »).
 const PL_TILE = 1024, PL_TILE_MAX = 5e7;
 let PL_TILE_ROOM = null, PL_TILE_PX = 0;
+const PL_BIG = new Set();   // les caches en tuiles qui ont des tuiles cuites
+// v63 (perf) : budget de cuisson en millisecondes par image (avant : 3 cuissons, quelle que soit leur taille) ; au moins
+// une cuisson par image pour toujours avancer. PL_WARM : images « d'entrée de salle » où le budget est plus large
+// (la salle apparaît dans le fondu, on précuit ce qui est autour du départ).
+const PL_BAKE_MS = 2, PL_WARM_MS = 8;
+let PL_BAKE_T0 = 0, PL_BAKE_N = 0, PL_TICK = 0, PL_WARM = 0, PL_ROOM = null;
+function plBudgetLeft(){ return performance.now() - PL_BAKE_T0 < (PL_WARM > 0 ? PL_WARM_MS : PL_BAKE_MS); }
+function plCanBake(){ return PL_BAKE_N === 0 || plBudgetLeft(); }
+// début de drawWorld : nouvelle image (budget remis), nouvelle salle (on jette les tuiles et les bandes de l'ancienne)
+function plFrame(){
+  PL_BAKE_T0 = performance.now(); PL_BAKE_N = 0; PL_TICK++;
+  if(PL_WARM > 0) PL_WARM--;
+  if(room !== PL_ROOM){
+    PL_ROOM = room; PL_WARM = 30;
+    plTileReset();
+    for(const [k, b] of BANDS) if(b.room !== room) BANDS.delete(k);   // bandes de décor des salles quittées
+  }
+}
+function plTileReset(){
+  for(const c of PL_BIG) c.tiles.clear();
+  PL_BIG.clear(); PL_TILE_PX = 0; PL_TILE_ROOM = room;
+}
+// jette toutes les tuiles d'un cache (devenu inutile) et les retire du compte
+function plTileDrop(c){
+  if(!c || !c.big) return;
+  for(const t of c.tiles.values()) PL_TILE_PX -= t.px;
+  c.tiles.clear(); PL_BIG.delete(c);
+}
+// fait de la place pour need pixels : les tuiles qui n'ont pas servi depuis le plus longtemps partent d'abord
+// (jamais celles de l'image en cours)
+function plTileEvict(need){
+  const all = [];
+  for(const c of PL_BIG) for(const [id, t] of c.tiles) if(t.used !== PL_TICK) all.push([t.used, c, id, t]);
+  all.sort((a, b) => a[0] - b[0]);
+  for(const [, c, id, t] of all){
+    if(PL_TILE_PX + need <= PL_TILE_MAX) break;
+    c.tiles.delete(id); PL_TILE_PX -= t.px;
+    if(!c.tiles.size) PL_BIG.delete(c);
+  }
+}
 // tile : [tx, ty] = une tuile de PL_TILE pixels d'une grande plateforme (voir platCached), sinon toute la plateforme
 function platBake(p, x, y, w, h, th, pass, S, deco, tile){
   let cw = Math.ceil((w + PL_PAD * 2) * S), ch = Math.ceil((h + PL_PAD * 2) * S), ox = 0, oy = 0;
@@ -1313,54 +1365,99 @@ function platBake(p, x, y, w, h, th, pass, S, deco, tile){
   } finally { ctx = keep; PL_PASS = kp; }
   return cv;
 }
-function platCached(p, x, y, w, h, th){
+// pose une image cuite (ou ses tuiles) ; r = agrandissement quand l'image vient d'une autre résolution (en attendant
+// la nouvelle cuisson : un peu floue pendant quelques images, mais pas de plateforme redessinée en entier)
+function plBlit(c, k, tiles, dx, dy, r){
+  if(r === 1){
+    if(tiles) for(const t of tiles) ctx.drawImage(t[k], dx + t.x, dy + t.y);
+    else ctx.drawImage(c[k], dx, dy);
+  } else if(tiles){
+    for(const t of tiles){ const im = t[k]; ctx.drawImage(im, dx + t.x * r, dy + t.y * r, im.width * r, im.height * r); }
+  } else { const im = c[k]; ctx.drawImage(im, dx, dy, im.width * r, im.height * r); }
+}
+// tuiles d'un cache en tuiles qui couvrent le rectangle (en pixels de son image) [x0, x1] × [y0, y1] ; null s'il en manque
+// une (bake : de quoi la cuire, si le budget de l'image le permet)
+function plTilesIn(c, cw, ch, x0, x1, y0, y1, bake){
+  const t0 = Math.max(0, Math.floor(x0 / PL_TILE)), t1 = Math.min(Math.ceil(cw / PL_TILE) - 1, Math.floor(x1 / PL_TILE));
+  const u0 = Math.max(0, Math.floor(y0 / PL_TILE)), u1 = Math.min(Math.ceil(ch / PL_TILE) - 1, Math.floor(y1 / PL_TILE));
+  const vis = [];
+  let miss = false;
+  for(let ty = u0; ty <= u1; ty++) for(let tx = t0; tx <= t1; tx++){
+    const id = tx + ty * 1000;
+    let t = c.tiles.get(id);
+    if(!t && bake && plCanBake()){
+      PL_BAKE_N++;
+      const P = bake;
+      const a = platBake(P.p, P.x, P.y, P.w, P.h, P.th, 1, c.S, P.deco, [tx, ty]), b = c.mid ? platBake(P.p, P.x, P.y, P.w, P.h, P.th, 3, c.S, P.deco, [tx, ty]) : null;
+      t = {a, b, x:tx * PL_TILE, y:ty * PL_TILE, px:a.width * a.height * (b ? 2 : 1), used:PL_TICK};
+      if(PL_TILE_PX + t.px > PL_TILE_MAX) plTileEvict(t.px);
+      c.tiles.set(id, t); PL_BIG.add(c); PL_TILE_PX += t.px;
+    }
+    if(!t){ miss = true; continue; }
+    t.used = PL_TICK;
+    vis.push(t);
+  }
+  return miss ? null : vis;
+}
+// warm : précuisson seulement (rien n'est dessiné) ; la plateforme peut être hors de l'écran
+function platCached(p, x, y, w, h, th, warm){
   const m = PL_M;
   if(!m || m.b !== 0 || m.c !== 0 || m.a !== m.d || Math.abs(m.a - SCALE) > 1e-6) return false;
-  if(ctx.globalAlpha !== 1 || ctx.globalCompositeOperation !== 'source-over') return false;
+  if(!warm && (ctx.globalAlpha !== 1 || ctx.globalCompositeOperation !== 'source-over')) return false;
   const deco = decoOf(), S = m.a;
-  const key = S + '|' + deco + '|' + w + '|' + h + '|' + (deco === 'canyon' ? y : '');
+  const gk = deco + '|' + w + '|' + h + '|' + (deco === 'canyon' ? y : '');
+  const key = S + '|' + gk;
   let c = p._spr;
   const mid = p.solid ? WALL_MID(deco) : SOLID_MID(deco);
   // v63 (vitesse) : une très grande plateforme (sol de 1000 × 500, mur de 1280 de haut…) ne tenait pas dans une seule
   // image à 2560 px de large : elle était redessinée en entier à chaque image (des milliers de petits motifs). Elle est
   // maintenant gardée en tuiles de PL_TILE pixels, cuites seulement quand elles passent à l'écran.
-  const big = Math.ceil((w + PL_PAD * 2) * S) * Math.ceil((h + PL_PAD * 2) * S) > PL_MAXPX;
+  const cw = Math.ceil((w + PL_PAD * 2) * S), ch = Math.ceil((h + PL_PAD * 2) * S);
+  const big = cw * ch > PL_MAXPX;
+  if(room !== PL_TILE_ROOM) plTileReset();
   if(!c || c.key !== key){
     if(c && c.fail === key) return false;
-    if(big) c = p._spr = {key, big:true, mid, tiles:new Map()};
-    else {
-      if(PL_BAKES <= 0) return false;      // pas plus de quelques cuissons par image (pas de saccade quand beaucoup de plateformes apparaissent)
-      PL_BAKES--;
-      const a = platBake(p, x, y, w, h, th, 1, S, deco), b = a && mid ? platBake(p, x, y, w, h, th, 3, S, deco) : null;
-      if(!a || (mid && !b)){ p._spr = {fail:key}; return false; }
-      c = p._spr = {key, a, b, mid};
-    }
+    // v63 (perf) : la résolution a changé (qualité automatique) : l'ancienne image est gardée (prev) et posée à la
+    // nouvelle taille tant que la nouvelle n'est pas cuite ; les cuissons s'étalent sur plusieurs images
+    const prev = c && !c.fail && c.gk === gk ? ((c.big ? c.tiles.size : c.a) ? c : c.prev) : null;
+    if(c && c !== prev){ plTileDrop(c); if(c.prev && c.prev !== prev) plTileDrop(c.prev); }
+    if(prev && prev.prev){ plTileDrop(prev.prev); prev.prev = null; }
+    c = p._spr = big ? {key, gk, S, big:true, mid, tiles:new Map(), prev} : {key, gk, S, a:null, b:null, mid, prev};
   }
   // position au pixel près de l'écran (au plus un demi-pixel d'écart)
   const dx = Math.round(m.a * (x - PL_PAD) + m.e), dy = Math.round(m.d * (y - PL_PAD) + m.f);
   const sx = (dx - m.e) / m.a + PL_PAD, sy = (dy - m.f) / m.d + PL_PAD;
-  let vis = null;
+  const vw = ctx.canvas.width, vh = ctx.canvas.height;
+  let src = c, vis = null, r = 1;
   if(c.big){
-    // les tuiles visibles (cuites au besoin, quelques-unes par image ; s'il en manque, la plateforme est dessinée en entier)
-    if(room !== PL_TILE_ROOM){ PL_TILE_ROOM = room; PL_TILE_PX = 0; }
-    const cw = Math.ceil((w + PL_PAD * 2) * S), ch = Math.ceil((h + PL_PAD * 2) * S), vw = ctx.canvas.width, vh = ctx.canvas.height;
-    const t0 = Math.max(0, Math.floor(-dx / PL_TILE)), t1 = Math.min(Math.ceil(cw / PL_TILE) - 1, Math.floor((vw - dx) / PL_TILE));
-    const u0 = Math.max(0, Math.floor(-dy / PL_TILE)), u1 = Math.min(Math.ceil(ch / PL_TILE) - 1, Math.floor((vh - dy) / PL_TILE));
-    vis = [];
-    for(let ty = u0; ty <= u1; ty++) for(let tx = t0; tx <= t1; tx++){
-      const id = tx + ty * 1000;
-      let t = c.tiles.get(id);
-      if(!t){
-        if(PL_BAKES <= 0 || PL_TILE_PX > PL_TILE_MAX) return false;
-        PL_BAKES--;
-        const a = platBake(p, x, y, w, h, th, 1, S, deco, [tx, ty]), b = mid ? platBake(p, x, y, w, h, th, 3, S, deco, [tx, ty]) : null;
-        t = {a, b, x:tx * PL_TILE, y:ty * PL_TILE};
-        c.tiles.set(id, t); PL_TILE_PX += a.width * a.height * (b ? 2 : 1);
-      }
-      vis.push(t);
-    }
+    // les tuiles visibles (cuites au besoin, dans le budget de l'image) ; précuisson : une demi-tuile autour de l'écran
+    const mg = warm ? PL_TILE / 2 : 0;
+    vis = plTilesIn(c, cw, ch, -dx - mg, vw - dx + mg, -dy - mg, vh - dy + mg, {p, x, y, w, h, th, deco});
+    if(warm) return true;
+    if(!vis) src = null;
+  } else if(!c.a){
+    if(plCanBake()){
+      PL_BAKE_N++;
+      const a = platBake(p, x, y, w, h, th, 1, S, deco), b = a && mid ? platBake(p, x, y, w, h, th, 3, S, deco) : null;
+      if(!a || (mid && !b)){ plTileDrop(c.prev); p._spr = {fail:key}; return false; }
+      c.a = a; c.b = b;
+    } else src = null;
+    if(warm) return true;
+  } else if(warm) return true;
+  if(src && c.prev){ plTileDrop(c.prev); c.prev = null; }   // la nouvelle image est prête : l'ancienne ne sert plus
+  if(!src){
+    // pas encore cuite : l'ancienne résolution, agrandie ou réduite, si elle couvre ce qui est à l'écran
+    const q = c.prev;
+    if(!q) return false;
+    r = S / q.S;
+    if(q.big){
+      const qw = Math.ceil((w + PL_PAD * 2) * q.S), qh = Math.ceil((h + PL_PAD * 2) * q.S);
+      vis = plTilesIn(q, qw, qh, -dx / r, (vw - dx) / r, -dy / r, (vh - dy) / r, null);
+      if(!vis) return false;
+    } else { if(!q.a) return false; vis = null; }
+    src = q;
   }
-  const blit = k => { if(vis) for(const t of vis) ctx.drawImage(t[k], dx + t.x, dy + t.y); else ctx.drawImage(c[k], dx, dy); };
+  const blit = k => plBlit(src, k, vis, dx, dy, r);
   ctx.save();
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   blit('a');
@@ -1373,7 +1470,7 @@ function platCached(p, x, y, w, h, th){
     if(flip) ctx.restore();
     PL_PASS = 0;
   };
-  if(c.mid){
+  if(src.mid){
     dyn(2);
     ctx.setTransform(1, 0, 0, 1, 0, 0); blit('b'); ctx.setTransform(m);
   }
@@ -1381,6 +1478,21 @@ function platCached(p, x, y, w, h, th){
   if(p.ice) iceTop(sx, sy, w);
   ctx.restore();
   return true;
+}
+// v63 (perf) : précuisson, à la fin de drawWorld, avec ce qui reste du budget de l'image : les plateformes fixes à moins
+// d'un écran de la caméra (et, en entrant dans une salle, celles autour du départ) sont cuites avant d'arriver à l'écran
+function platWarm(){
+  if(!PL_M || !plBudgetLeft()) return;
+  const th = theme();
+  for(const p of platforms){
+    if(p.gone || p.appear < 1 || p.gate || p.glass || p.slick || p.move || p.crumble || p.fall) continue;
+    const x = ix(p), y = iy(p);
+    if(!onView(x, y, p.w, p.h, W)) continue;
+    const c = p._spr;
+    if(c && c.S === PL_M.a && !c.big && c.a) continue;   // déjà cuite (test rapide, sans fabriquer la clé)
+    platCached(p, x, y, p.w, p.h, th, true);
+    if(!plBudgetLeft()) return;
+  }
 }
 
 // slippery ice on top of a ledge
@@ -1530,37 +1642,63 @@ function lavaBubbles(n, at, seed){
   }
 }
 
+// v63 (perf) : le dégradé d'un bassin de lave, de 0 (surface − 3) à 43 px plus bas, créé une seule fois
+let LAVA_POOL_GRAD = null;
+function lavaPoolGrad(){
+  if(!LAVA_POOL_GRAD){
+    const g = LAVA_POOL_GRAD = ctx.createLinearGradient(0, 0, 0, 43);
+    g.addColorStop(0, '#fff1a8'); g.addColorStop(0.12, '#ffb03a'); g.addColorStop(0.4, '#ff5a1f'); g.addColorStop(1, '#8a1408');
+  }
+  return LAVA_POOL_GRAD;
+}
 function drawLavaPool(s){
   const top = s.y + 1;
   const pulse = 0.85 + 0.15 * Math.sin(frame * 0.05 + s.x * 0.01);
   softGlow(s.x + s.w / 2, top, s.w / 2 + 34, 52, '255,120,40', 0.32 * pulse);
   // the pit cut into the ground, lit from below
   const bottom = room.h + 30;
-  ctx.fillStyle = '#2b0d0a'; ctx.fillRect(s.x, s.y - 3, s.w, bottom - s.y + 3);
-  const x0 = s.x + 2, x1 = s.x + s.w - 2;
-  const xs = []; for(let x = x0; x < x1; x += 5) xs.push(x); xs.push(x1);
+  // v63 (perf) : seulement la partie du bassin qui est à l'écran (avant : toute sa largeur, un tableau neuf par image)
+  const vx0 = Math.max(s.x, viewX - 20), vx1 = Math.min(s.x + s.w, viewX + W + 20);
+  ctx.fillStyle = '#2b0d0a'; ctx.fillRect(vx0, s.y - 3, vx1 - vx0, bottom - s.y + 3);
+  const X0 = s.x + 2, X1 = s.x + s.w - 2;
+  // les points de la vague restent sur la même grille de 5 px qu'avant (rien ne bouge quand la caméra avance)
+  const x0 = Math.max(X0, X0 + Math.floor((vx0 - X0) / 5) * 5), x1 = Math.min(X1, X0 + Math.ceil((vx1 - X0) / 5) * 5);
   const wave = x => top + Math.sin(x * 0.06 + frame * 0.08) * 1.6 + Math.sin(x * 0.13 - frame * 0.05) * 1;
-  const g = ctx.createLinearGradient(0, top - 3, 0, top + 40);
-  g.addColorStop(0, '#fff1a8'); g.addColorStop(0.12, '#ffb03a'); g.addColorStop(0.4, '#ff5a1f'); g.addColorStop(1, '#8a1408');
-  ctx.fillStyle = g;
+  const surf = () => { for(let x = x0; x < x1; x += 5) ctx.lineTo(x, wave(x)); ctx.lineTo(x1, wave(x1)); };
   ctx.beginPath(); ctx.moveTo(x0, bottom);
-  for(const x of xs) ctx.lineTo(x, wave(x));
-  ctx.lineTo(x1, bottom); ctx.closePath(); ctx.fill();
+  surf();
+  ctx.lineTo(x1, bottom); ctx.closePath();
+  // le tracé est déjà posé : le dégradé (gardé une fois pour toutes, de 0 à 43 px) suit la transformation du remplissage
+  ctx.save(); ctx.translate(0, top - 3); ctx.fillStyle = lavaPoolGrad(); ctx.fill(); ctx.restore();
   // v63 : plaques de croûte refroidie qui dérivent lentement, veinées de lumière
   for(let i = 0; i < Math.floor(s.w / 70); i++){
     const span = s.w - 30, u = ((hash(i * 13 + (s.x | 0)) * span + frame * (0.08 + hash(i * 3) * 0.08)) % span + span) % span;
     const cx = s.x + 15 + u, cy = top + 9 + hash(i * 17) * 8, rw = 7 + hash(i * 5) * 9;
+    if(cx + rw < vx0 || cx - rw > vx1) continue;
     ctx.fillStyle = 'rgba(110,22,10,0.55)'; ctx.beginPath(); ctx.ellipse(cx, cy, rw, 2.4, 0, 0, TAU); ctx.fill();
     ctx.strokeStyle = 'rgba(255,190,90,0.5)'; ctx.lineWidth = 0.8; ctx.beginPath(); ctx.moveTo(cx - rw * 0.6, cy); ctx.lineTo(cx + rw * 0.1, cy - 0.8); ctx.lineTo(cx + rw * 0.5, cy + 0.6); ctx.stroke();
   }
   ctx.strokeStyle = 'rgba(255,243,192,0.8)'; ctx.lineWidth = 1.4;
-  ctx.beginPath(); xs.forEach((x, i) => i ? ctx.lineTo(x, wave(x)) : ctx.moveTo(x, wave(x))); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(x0, wave(x0)); surf(); ctx.stroke();
   ctx.fillStyle = 'rgba(255,170,90,0.55)';
   ctx.fillRect(s.x, s.y - 3, 2, top - s.y + 4); ctx.fillRect(s.x + s.w - 2, s.y - 3, 2, top - s.y + 4);
   const n = Math.max(1, Math.floor(s.w / 40));
   lavaBubbles(n, i => { const bx = s.x + 12 + (i + hash(i * 7 + (s.x | 0)) * 0.6) * (s.w - 24) / n; return [bx, wave(bx) + 1]; }, s.x | 0);
 }
 
+// v63 (perf) : dégradé acier d'une dent de pique (de 0 à gx en largeur, ou de 0 à gy en hauteur), gardé par taille
+const SPIKE_GRAD = new Map();
+function spikeGrad(gx, gy){
+  const k = gx.toFixed(2) + '|' + gy.toFixed(2);
+  let g = SPIKE_GRAD.get(k);
+  if(!g){
+    if(SPIKE_GRAD.size > 64) SPIKE_GRAD.clear();
+    g = ctx.createLinearGradient(0, 0, gx, gy);
+    g.addColorStop(0, '#f6f8ff'); g.addColorStop(0.5, '#c3c8e0'); g.addColorStop(1, '#868cad');
+    SPIKE_GRAD.set(k, g);
+  }
+  return g;
+}
 function drawSpikes(s){
   if(s.lava){ drawLavaPool(s); return; }
   if(s.side){
@@ -1569,10 +1707,11 @@ function drawSpikes(s){
     ctx.fillStyle = '#4a4d6a'; rr(s.x - 1.5, s.y, 3, s.h, 1.5); ctx.fill();
     for(let i = 0; i < n; i++){
       const y = s.y + i * sh;
-      ctx.beginPath(); ctx.moveTo(s.x, y + 0.5); ctx.lineTo(s.x + d * 11, y + sh / 2); ctx.lineTo(s.x, y + sh - 0.5); ctx.closePath();
-      const g = ctx.createLinearGradient(0, y, 0, y + sh);
-      g.addColorStop(0, '#f6f8ff'); g.addColorStop(0.5, '#c3c8e0'); g.addColorStop(1, '#868cad');
-      ctx.fillStyle = g; ctx.fill(); ctx.strokeStyle = '#2b2d45'; ctx.lineWidth = 1.1; ctx.stroke();
+      // v63 (perf) : un seul dégradé par taille de dent, gardé (avant : un dégradé neuf par dent et par image), posé par translate
+      ctx.translate(0, y);
+      ctx.beginPath(); ctx.moveTo(s.x, 0.5); ctx.lineTo(s.x + d * 11, sh / 2); ctx.lineTo(s.x, sh - 0.5); ctx.closePath();
+      ctx.fillStyle = spikeGrad(0, sh); ctx.fill(); ctx.strokeStyle = '#2b2d45'; ctx.lineWidth = 1.1; ctx.stroke();
+      ctx.translate(0, -y);
     }
     return;
   }
@@ -1591,7 +1730,9 @@ function drawSpikes(s){
   if(ap <= 0.01) return;
   const n = Math.max(1, Math.round(s.w / 10)), sw = s.w / n;
   const len = 11 * ap;
-  if(s.down && !solids.some(w => s.x + s.w / 2 > w.x && s.x + s.w / 2 < w.x + w.w && s.y - 4 > w.y && s.y - 4 < w.y + w.h)){
+  // v63 (perf) : « pousse-t-elle sous un plafond de roche ? » calculé une fois (refait seulement si les blocs changent)
+  if(s.down && s._rockOf !== solids){ s._rockOf = solids; s._rock = solids.some(w => s.x + s.w / 2 > w.x && s.x + s.w / 2 < w.x + w.w && s.y - 4 > w.y && s.y - 4 < w.y + w.h); }
+  if(s.down && !s._rock){
     // a beam hanging from two chains holds ceiling spikes (unless they grow out of a rock ceiling)
     ctx.strokeStyle = 'rgba(30,22,30,0.85)'; ctx.lineWidth = 1.6; ctx.setLineDash([3, 2]);
     ctx.beginPath(); for(const cx of [s.x + 10, s.x + s.w - 10]){ ctx.moveTo(cx, s.y - 7); ctx.lineTo(cx, s.y - 140); } ctx.stroke();
@@ -1604,11 +1745,11 @@ function drawSpikes(s){
   for(let i = 0; i < n; i++){
     const x = s.x + i * sw;
     const tipY = s.down ? s.y + len : s.y - len;
-    ctx.beginPath(); ctx.moveTo(x + 0.5, s.y); ctx.lineTo(x + sw / 2, tipY); ctx.lineTo(x + sw - 0.5, s.y); ctx.closePath();
-    const g = ctx.createLinearGradient(x, 0, x + sw, 0);
-    g.addColorStop(0, '#f6f8ff'); g.addColorStop(0.5, '#c3c8e0'); g.addColorStop(1, '#868cad');
-    ctx.fillStyle = g; ctx.fill();
+    ctx.translate(x, 0);
+    ctx.beginPath(); ctx.moveTo(0.5, s.y); ctx.lineTo(sw / 2, tipY); ctx.lineTo(sw - 0.5, s.y); ctx.closePath();
+    ctx.fillStyle = spikeGrad(sw, 0); ctx.fill();
     ctx.strokeStyle = '#2b2d45'; ctx.lineWidth = 1.1; ctx.stroke();
+    ctx.translate(-x, 0);
   }
   if(ap > 0.6){
     ctx.strokeStyle = 'rgba(255,255,255,0.85)'; ctx.lineWidth = 0.9; ctx.beginPath();
@@ -1852,8 +1993,15 @@ function drawFicelle(x, y, len=32, rot=0, glow=true, th=6.5, gold=false){
     ctx.beginPath(); ctx.moveTo(cx - th * 0.45, th * 0.18); ctx.lineTo(cx + th * 0.05, -th * 0.28); ctx.stroke();
   }
   ctx.fillStyle = gold ? 'rgba(255,255,255,0.6)' : 'rgba(255,255,255,0.28)'; rr(-len / 2 + th * 0.6, -th * 0.38, len - th * 1.2, th * 0.18, th * 0.09); ctx.fill();
-  if(gold && frame % 50 < 14){ ctx.fillStyle = '#ffffff'; star(len * 0.25, -th * 0.3, th * 0.7 * (1 - (frame % 50) / 14), frame * 0.1); }
+  if(gold && FIC_GLINT) ficelleGlint(0, 0, len, th);
   ctx.restore();
+}
+// v63 (perf) : le reflet qui passe sur une ficelle dorée (x, y = son milieu, sans rotation). FIC_GLINT = false pendant la
+// cuisson d'un panneau en cache : le reflet est alors posé à part, à chaque image (panelSkin)
+let FIC_GLINT = true;
+function ficelleGlint(x, y, len, th){
+  if(frame % 50 >= 14) return;
+  ctx.fillStyle = '#ffffff'; star(x + len * 0.25, y - th * 0.3, th * 0.7 * (1 - (frame % 50) / 14), frame * 0.1);
 }
 
 function drawKey(k){

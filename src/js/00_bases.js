@@ -23,6 +23,14 @@ function hash(n){
 }
 function hexRGB(hex){ const n = parseInt(hex.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; }
 function rgba(hex, a){ const [r, g, b] = hexRGB(hex); return `rgba(${r},${g},${b},${a})`; }
+// v63 (perf) : garde les éléments d'un tableau pour lesquels keep(e) est vrai, SUR PLACE et dans le même ordre
+// (comme filter, mais sans fabriquer un nouveau tableau à chaque étape : moins de travail pour le ramasse-miettes)
+function keepIf(a, keep){
+  let n = 0;
+  for(let i = 0; i < a.length; i++){ const e = a[i]; if(keep(e)) a[n++] = e; }
+  a.length = n;
+  return a;
+}
 function shade(hex, amt){
   let [r, g, b] = hexRGB(hex);
   if(amt < 0){ r *= 1 + amt; g *= 1 + amt; b *= 1 + amt; }
@@ -45,6 +53,9 @@ let REDUCED = MEDIA_REDUCED;      // also on when « Animations réduites » is 
 // jusqu'à la 4K. En jeu : au plus 2560 px de large (2 pixels d'écran par pixel CSS au plus), fois RES_K (qualité automatique).
 let CANVAS_UI = true;     // vrai dans les menus et écrans d'interface (mis à jour par la boucle, voir canvasModeSync)
 let DEV_PX = null;        // taille exacte en pixels d'écran donnée par le navigateur (Chrome, Edge, Firefox récents)
+// v63 (perf) : nombre d'images que la qualité automatique ignore encore (après un retour d'onglet, un changement de taille du
+// canvas ou une nouvelle salle : ces images-là sont lentes à cause des recuissons, pas parce que le PC rame)
+let PERF_GRACE = 30;
 function fitCanvas(){
   const r = canvas.getBoundingClientRect();
   const dpr = window.devicePixelRatio || 1;
@@ -58,7 +69,7 @@ function fitCanvas(){
     const cap = CANVAS_UI ? 3840 : Math.min(2560, Math.round(cw * Math.min(dpr, 2)));
     bw = Math.round(clamp(Math.min(devW, cap) * (CANVAS_UI ? 1 : RES_K), 320, 3840)); bh = Math.round(bw * H / W);
   }
-  if(canvas.width !== bw || canvas.height !== bh){ canvas.width = bw; canvas.height = bh; }
+  if(canvas.width !== bw || canvas.height !== bh){ canvas.width = bw; canvas.height = bh; PERF_GRACE = 30; }   // v63 (perf) : les images qui suivent un changement de taille (recuissons) ne comptent pas pour la qualité auto
   SCALE = bw / W;
 }
 // appelé à chaque image par la boucle : passe le canvas en pleine résolution dans les menus, en résolution « jeu » sinon

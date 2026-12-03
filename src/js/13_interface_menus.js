@@ -61,8 +61,15 @@ function woodBoard(x, y, w, h, r = 7, step = 0, id = 'bois'){
 // puis posé d'un seul drawImage à chaque image, avec la transformation et l'opacité en cours (zoom d'entrée, panneau
 // penché…). Refait seulement quand sa clé (taille, couleur…) ou l'échelle change. Une entrée par `id`.
 const SKIN_CACHE = new Map();
+// v63 (perf) : l'échelle de cuisson est arrondie au quart d'octave supérieur autour de SCALE. Avant, la clé suivait
+// l'échelle exacte : pendant le zoom d'entrée d'un panneau (0,88 → 1, avec dépassement), le canvas était réalloué et le
+// décor repeint en pleine résolution à CHAQUE image (≈ 20 Mpx en une demi-seconde sur un écran de 2100 px).
+function skinScale(k){
+  const q = Math.pow(2, Math.ceil(Math.log2(k / SCALE) * 4 - 1e-6) / 4) * SCALE;
+  return clamp(q, 0.25, 8);
+}
 function cachedSkin(id, key, x, y, w, h, pad, draw){
-  const m = ctx.getTransform(), k = clamp(Math.hypot(m.a, m.b), 0.25, 6);
+  const m = ctx.getTransform(), k = skinScale(clamp(Math.hypot(m.a, m.b), 0.25, 6));
   const full = `${key}|${k.toFixed(3)}`;
   let C = SKIN_CACHE.get(id);
   if(!C){ C = {c:document.createElement('canvas'), k:null}; C.g = C.c.getContext('2d'); SKIN_CACHE.set(id, C); }
@@ -1582,6 +1589,7 @@ function drawMenu(){
 }
 
 function overlayDim(a=0.55){
+  if(DIM_BAKED) return;   // v63 (perf) : voile déjà peint dans le calque du jeu figé (render, 14_cartes_controles_boucle.js)
   ctx.fillStyle = `rgba(10,6,28,${a * clamp(stateT / 12, 0, 1)})`;
   ctx.fillRect(0, 0, W, H);
 }
@@ -1619,9 +1627,10 @@ function panelContent(b){
 }
 function panelSkin(b, accent){
   const {x, y, w, h, kind} = b;
-  // le décor du panneau est mis en cache ; seuls les reflets de la ficelle dorée (bois) changent sa clé
-  const glint = kind === 'bois' && frame % 50 < 14 ? frame % 50 : -1;
-  cachedSkin('panneau', `${kind}|${w}|${h}|${accent}|${glint}`, x, y, w, h, 14, () => panelSkinDraw(b, accent));
+  // le décor du panneau est mis en cache ; v63 (perf) : le reflet de la ficelle dorée (bois) est dessiné par-dessus à
+  // chaque image (avant, il changeait la clé du cache : tout le panneau repeint 14 images sur 50)
+  cachedSkin('panneau', `${kind}|${w}|${h}|${accent}`, x, y, w, h, 14, () => { FIC_GLINT = false; try{ panelSkinDraw(b, accent); } finally { FIC_GLINT = true; } });
+  if(kind === 'bois') ficelleGlint(W / 2, y + 1, w - 60, 8);
   if(kind === 'pierre'){   // les braises scintillent : dessinées à chaque image, par-dessus
     const ga = ctx.globalAlpha;
     for(let k = 0; k < 18; k++){

@@ -117,7 +117,20 @@ const isUnlocked = i => {
 };
 const bonusVisible = () => CHAPTERS.some((c, i) => c.bonus && isUnlocked(i));
 const isNewApp = i => isUnlocked(i) && !save.seen[i] && save.bestCh[i] == null && !(i === S2_FIRST && save.s2Seen);
-function persist(){ try{ localStorage.setItem(SAVE_KEY, JSON.stringify(DEMO ? demoSaveView() : save)); }catch(e){} }
+// v63 (perf) : SAVE_DIRTY = une pièce (tirelire) a été gagnée depuis la dernière sauvegarde ; SAVE_T = heure de la dernière
+let SAVE_DIRTY = false, SAVE_T = 0, SAVE_ROOM = null;
+function persist(){ SAVE_DIRTY = false; SAVE_T = performance.now(); try{ localStorage.setItem(SAVE_KEY, JSON.stringify(DEMO ? demoSaveView() : save)); }catch(e){} }
+// v63 (perf) : appelé par la boucle quand SAVE_DIRTY : on écrit au plus une fois par seconde en jeu (avant : toute la
+// sauvegarde, fantômes du speedrun compris, à chaque pièce), et tout de suite en quittant le jeu (pause, menus,
+// résultats), en changeant de salle, ou quand l'onglet est caché ou fermé (rien n'est perdu)
+function persistTick(){
+  const r = typeof room === 'undefined' ? null : room;
+  if(state !== 'play' || r !== SAVE_ROOM || performance.now() - SAVE_T >= 1000){ SAVE_ROOM = r; persist(); }
+}
+const persistNow = () => { if(SAVE_DIRTY) persist(); };
+window.addEventListener('pagehide', persistNow);
+window.addEventListener('beforeunload', persistNow);
+document.addEventListener('visibilitychange', () => { if(document.hidden) persistNow(); });
 // démo et jeu complet ouverts en local partagent la même sauvegarde : la connexion admin de la démo est rangée à part
 // (settings.demoAdmin), sinon le mode créateur du jeu complet ouvrait toute la démo (saison 2, la pie…) sans mot de passe
 function demoSaveView(){
@@ -157,7 +170,7 @@ const SKINS = [
 if(!(save.bank >= 0)) save.bank = 0;
 if(!save.owned || typeof save.owned !== 'object') save.owned = {};
 const gemCount = () => (save.gems || []).filter(Boolean).length;
-function addBank(n){ save.bank = (save.bank || 0) + n; persist(); }
+function addBank(n){ save.bank = (save.bank || 0) + n; SAVE_DIRTY = true; }   // v63 (perf) : écrit par persistTick (boucle)
 save.settings = Object.assign({vol:8, sound:true, shake:true, reduced:false, timer:true, skin:'indigo', creator:false, creatorFound:false}, save.settings || {});
 delete save.settings.lives;   // v54 : plus de choix du nombre de vies (les anciennes sauvegardes à 3, 7 ou 9 repartent à 5)
 const SET = save.settings;

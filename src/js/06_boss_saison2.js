@@ -792,8 +792,11 @@ function updateParticles(){
     if(p.vr) p.rot += p.vr;
     p.life--;
   }
-  particles = particles.filter(p => p.life > 0);
+  keepIf(particles, p => p.life > 0);   // v63 (perf) : sur place, sans nouveau tableau à chaque étape
+  // v63 (perf) : plafond (des morts à répétition en crachaient jusqu'à 1 300) : au-delà, les plus vieilles s'en vont
+  if(particles.length > PART_MAX) particles.splice(0, particles.length - PART_MAX);
 }
+const PART_MAX = 600;
 
 // floating pollen, spores or embers drawn over the scene
 function makeAmbient(){
