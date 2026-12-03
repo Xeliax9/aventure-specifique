@@ -185,7 +185,9 @@ function drawBootText(a, t){
   heading('Personnages, idées, boss, mécaniques & histoire', W / 2, 158 + lift(1), 19, PAL.creme, 'center', false);
   // 3. la signature : ombre dure couleur croûte, sans flou, et la ficelle aux olives dessous
   ctx.globalAlpha = al(2);
-  const y3 = 232 + lift(2);
+  // « par », petit, au-dessus de la signature (demande de l'utilisateur : « par Xeliax »)
+  heading('par', W / 2, 196 + lift(2), 17, PAL.texte2, 'center', false);
+  const y3 = 250 + lift(2);
   ctx.font = `400 62px ${FD}`; const w3 = ctx.measureText('XELIAX').width;
   ctx.fillStyle = PAL.croute; ctx.fillText('XELIAX', W / 2 + 3, y3 + 4);
   ctx.fillStyle = PAL.mie; ctx.fillText('XELIAX', W / 2, y3);

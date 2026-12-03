@@ -23,8 +23,24 @@ function recipeText(){ const n = recipeCount(); return n === 4 ? 'recette compl�
 function heading(text, x, y, size, color, align='center', shadow=true){
   ctx.font = `400 ${size}px ${FD}`;
   ctx.textAlign = align; ctx.textBaseline = 'alphabetic';
+  if(/d/.test(text)) return headingDigits(text, x, y, size, color, align, shadow);
   if(shadow){ ctx.fillStyle = 'rgba(8,4,24,0.5)'; ctx.fillText(text, x + 1.2, y + 2.2); }
   ctx.fillStyle = color; ctx.fillText(text, x, y);
+}
+// Young Serif a des chiffres « à l'ancienne » : son 1 se lit « ı » (« Chapitre ı terminé »). Les chiffres d'un titre
+// sont donc écrits en Barlow gras (chiffres droits), à la même hauteur, le reste en Young Serif.
+function headingDigits(text, x, y, size, color, align, shadow){
+  const runs = text.split(/(d+)/).filter(Boolean), fonts = runs.map(r => /^d/.test(r) ? `700 ${size * 1.06}px ${FU}` : `400 ${size}px ${FD}`);
+  let w = 0; const ws = runs.map((r, i) => { ctx.font = fonts[i]; const m = ctx.measureText(r).width; w += m; return m; });
+  let cx = align === 'center' ? x - w / 2 : align === 'right' ? x - w : x;
+  ctx.textAlign = 'left';
+  for(let i = 0; i < runs.length; i++){
+    ctx.font = fonts[i];
+    if(shadow){ ctx.fillStyle = 'rgba(8,4,24,0.5)'; ctx.fillText(runs[i], cx + 1.2, y + 2.2); }
+    ctx.fillStyle = color; ctx.fillText(runs[i], cx, y);
+    cx += ws[i];
+  }
+  ctx.textAlign = align;
 }
 
 // v64 (passe 2, A1) : les plaquettes du HUD = le cartouche des bandeaux (13g) en petit : aplat prune opaque, coins 6,
