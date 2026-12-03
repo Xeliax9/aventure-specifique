@@ -433,8 +433,12 @@ cv.addEventListener('pointerleave', () => { ED.mouse.in = false; V.hover = null;
 cv.addEventListener('wheel', ev => {
   ev.preventDefault();
   const [sx, sy] = ptr(ev);
-  if(ev.ctrlKey || !ev.shiftKey) V.zoomAt(sx, sy, Math.exp(-ev.deltaY * (ev.deltaMode === 1 ? 0.05 : 0.0015)));
-  else { ED.cam.x += ev.deltaY / ED.cam.z; V.camChanged(); }
+  const k = ev.deltaMode === 1 ? 20 : 1;
+  // pavé tactile : un glissement à deux doigts vers la gauche/droite (deltaX) déplace la vue
+  if(!ev.ctrlKey && Math.abs(ev.deltaX) > Math.abs(ev.deltaY)){ ED.cam.x += ev.deltaX * k / ED.cam.z; V.camChanged(); return; }
+  if(ev.shiftKey && !ev.ctrlKey){ ED.cam.x += ev.deltaY * k / ED.cam.z; V.camChanged(); return; }   // Maj + molette : gauche/droite
+  if(ev.altKey && !ev.ctrlKey){ ED.cam.y += ev.deltaY * k / ED.cam.z; V.camChanged(); return; }     // Alt + molette : haut/bas
+  V.zoomAt(sx, sy, Math.exp(-ev.deltaY * (ev.deltaMode === 1 ? 0.05 : 0.0015)));
 }, {passive:false});
 
 function eraseAt(wx, wy){

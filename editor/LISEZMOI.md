@@ -29,9 +29,10 @@ rien de ce dossier n'est mis dans `aventure.html`.
 | B | Placer l'élément choisi dans la palette (glisser = tracer un bloc, des piques, un rideau) |
 | E ou clic droit | Gomme |
 | I | Pipette : reprendre un élément comme modèle |
-| Molette | Zoom ; Espace + glisser ou bouton du milieu = se déplacer |
+| Molette | Zoom (Ctrl + molette aussi) |
+| Se déplacer | Espace + glisser, bouton du milieu, Maj + molette (gauche/droite), Alt + molette (haut/bas), glisser à deux doigts sur le pavé tactile, ou les flèches quand rien n'est sélectionné |
 | G | Grille 10 px, 20 px ou libre (Alt pendant un geste = libre) |
-| Flèches | Bouger d'1 px (Maj : d'un pas de grille) |
+| Flèches | Avec un élément choisi : le bouger d'1 px (Maj : d'un pas de grille). Sans rien de choisi : déplacer la vue |
 | Suppr | Supprimer ; Ctrl+D = dupliquer |
 | Ctrl+Z / Ctrl+Y | Annuler / rétablir |
 | Page préc. / Page suiv. | Changer l'ordre d'une plateforme dans la liste |
@@ -70,3 +71,9 @@ Le travail en cours est gardé tout seul (brouillon) : en rouvrant l'éditeur, o
 - Les pièces et les objets ont un numéro qui sert aux sauvegardes des joueurs : ajouter les nouveaux à la fin plutôt
   que d'en retirer au milieu (le validateur prévient).
 - Pas de piques sur un mur qu'on doit escalader, pas de piège invisible : le validateur aide, mais il faut tester.
+
+## Agrandir la salle
+
+Clique dans le vide (rien de sélectionné) : l'inspecteur montre la **Salle**. Dans « Taille de la salle », les boutons
+« +200 à droite / à gauche / en bas / en haut » ajoutent de la place (à gauche et en haut, tout le contenu est décalé
+pour rester au même endroit). On peut aussi taper la largeur et la hauteur à la main.

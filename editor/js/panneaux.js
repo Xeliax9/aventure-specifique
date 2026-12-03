@@ -317,8 +317,45 @@ ED.inspect = () => {
   const nt = el('textarea', {rows:4, placeholder:'Une note par ligne (ignorées par le jeu)'}); nt.value = (r.notes || []).join('\n');
   nt.addEventListener('change', () => ED.mutate(() => { const a = nt.value.split('\n').map(s => s.trim()).filter(Boolean); if(a.length) ED.setRoomKey('notes', a); else delete room().notes; }));
   box.append(nt);
+  box.append(el('h4', {}, 'Taille de la salle'));
+  box.append(el('p', {class:'aide'}, RW() + ' × ' + RH() + ' px (l’écran du jeu fait ' + ED.W + ' × ' + ED.H + '). Ajouter de la place :'));
+  const pas = 200, grow = (dx0, dx1, dy0, dy1) => ED.mutate(() => {
+    const r = room(), w = RW() + dx0 + dx1, h = RH() + dy0 + dy1;
+    if(w < ED.W || h < ED.H){ ED.toast('Une salle ne peut pas être plus petite que l’écran (' + ED.W + ' × ' + ED.H + ').'); return; }
+    if(dx0 || dy0) shiftRoom(r, dx0, dy0);
+    if(w === ED.W && r.width == null) {} else ED.setRoomKey('width', w);
+    if(h !== ED.H || r.height != null) ED.setRoomKey('height', h);
+  }, 'taille');
+  box.append(el('div', {class:'boutons'},
+    el('button', {onclick:() => grow(0, pas, 0, 0)}, '+' + pas + ' à droite'),
+    el('button', {onclick:() => grow(pas, 0, 0, 0)}, '+' + pas + ' à gauche')));
+  box.append(el('div', {class:'boutons'},
+    el('button', {onclick:() => grow(0, 0, 0, pas)}, '+' + pas + ' en bas'),
+    el('button', {onclick:() => grow(0, 0, pas, 0)}, '+' + pas + ' en haut')));
+  box.append(el('div', {class:'boutons'},
+    el('button', {onclick:() => grow(0, -pas, 0, 0)}, '−' + pas + ' à droite'),
+    el('button', {onclick:() => grow(0, 0, 0, -pas)}, '−' + pas + ' en bas')));
   box.append(el('div', {class:'boutons'}, el('button', {onclick:() => ED.vue.fit()}, 'Voir toute la salle (Origine)')));
 };
+// décale tout le contenu d'une salle (agrandir à gauche / en haut). Les ennemis (from/to relatifs à leur plateforme)
+// ne bougent pas ; les bornes des plateformes mobiles suivent leur axe ; la lave suit la hauteur.
+function shiftRoom(r, dx, dy){
+  const pt = o => { if(o && typeof o === 'object'){ if(typeof o.x === 'number') o.x += dx; if(typeof o.y === 'number') o.y += dy; } };
+  for(const [k, v] of Object.entries(r)){
+    if(k === 'enemies' || k === 'notes') continue;
+    if(k === 'coins' && Array.isArray(v)){ for(const c of v){ c[0] += dx; c[1] += dy; } continue; }
+    if(k === 'lava' && v){ if(typeof v.start === 'number') v.start += dy; if(typeof v.min === 'number' && v.min) v.min += dy; continue; }
+    if(Array.isArray(v)) for(const o of v){
+      pt(o);
+      if(o && o.move){ const a = o.move.axis === 'y' ? dy : dx; if(typeof o.move.min === 'number') o.move.min += a; if(typeof o.move.max === 'number') o.move.max += a; }
+    }
+    else if(v && typeof v === 'object'){
+      pt(v);
+      for(const kk of ['minX', 'maxX']) if(typeof v[kk] === 'number') v[kk] += dx;
+      for(const kk of ['minY', 'maxY']) if(typeof v[kk] === 'number') v[kk] += dy;
+    }
+  }
+}
 // champ de la salle : une clé nouvelle se range à sa place (ED.setRoomKey)
 function fieldRoom(k, q, get){
   const f = field('room', room(), k, q, () => new Proxy(room(), {set(t, key, v){ ED.setRoomKey(key, v); return true; }, deleteProperty(t, key){ delete room()[key]; return true; }}));

@@ -201,6 +201,11 @@ window.addEventListener('keydown', e => {
   else if(k === 'PageDown') ED.reorder(1);
   else if(k.startsWith('Arrow')){
     e.preventDefault();
+    if(!ED.sel.length){   // rien de choisi : les flèches déplacent la vue (Maj = plus vite)
+      const p = (e.shiftKey ? 240 : 60) / ED.cam.z;
+      ED.cam.x += k === 'ArrowLeft' ? -p : k === 'ArrowRight' ? p : 0; ED.cam.y += k === 'ArrowUp' ? -p : k === 'ArrowDown' ? p : 0;
+      ED.vue.camChanged(); return;
+    }
     const s = e.shiftKey ? (ED.grid || 10) : 1;
     ED.nudge(k === 'ArrowLeft' ? -s : k === 'ArrowRight' ? s : 0, k === 'ArrowUp' ? -s : k === 'ArrowDown' ? s : 0);
   }
