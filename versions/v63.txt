@@ -4,7 +4,6 @@ Jouer
 - Manette (Xbox, PlayStation, autres) : en jeu et dans tous les menus. A / Croix = sauter, X / Carré = tirer
   (garder = super tir), B / Rond = dash, Start = pause. Les touches affichées deviennent les boutons de la manette.
   Brancher une manette affiche « Manette connectée » ; la débrancher en pleine partie met le jeu en pause.
-- Les boutons de la manette se changent dans Paramètres > Commandes.
 - Plus de jeu sur téléphone ni tablette : un écran explique que le jeu se joue sur ordinateur, au clavier ou à la
   manette, avec l'adresse du site et un bouton « Copier le lien ».
 - Dash en diagonale : garder ▲ (ou ▼) en dashant fait partir XELIAX en biais. Espace seul donne toujours le dash droit.
@@ -71,15 +70,6 @@ Fluidité
 Bonus Les Étoiles
 - Le chrono s'arrête au moment où XELIAX attrape la ficelle aux olives (avant, une touche pendant la fête le relançait).
 - Temps à battre : 1 min 10 s (avant 1 min 40 s). Argent : 1:27.50, bronze : 1:45.
-- Salle 2 « Le Grand Sommet » refaite : une tour de 8 étages, un pouvoir par étage, la lave qui monte derrière :
-  double saut, cheminée (sauts de mur), couloir au plafond piquant (dash au-dessus du trou, dash dans la vitre),
-  montée en biais (▲ + dash), porte en bois (2 tirs), cadenas doré (super tir), orbe rose (on tombe vers le haut),
-  ascenseur, plateformes fragiles au-dessus des piques, puis la ficelle dorée au sommet. Deux drapeaux.
-- En arrivant au Grand Sommet, une animation rend à XELIAX tous ses pouvoirs (double saut, super tir, escalade,
-  dash) ; le chrono et la lave attendent qu'il bouge (le dash relance aussi le chrono).
-- Salle 1 « La Course des Étoiles » : une porte en bois à casser d'un tir en courant, une tour où le double saut est
-  obligatoire, une tourelle à abattre au-dessus du grand écart, et la dernière porte fermée par un cadenas doré
-  (super tir chargé en courant).
 
 Saison 2
 - Yéti : il saute souvent sur les plateformes. Il s'accroupit d'abord, et une ombre avec une flèche montre où il va
@@ -91,38 +81,3 @@ Saison 2
   en escaladant le mur de gauche ou celui de droite : plafonds ajoutés et murs glissants.
 - 3-2 : la corniche inutile contre le grand mur est retirée (sa pièce est déplacée vers la porte).
 - 4-1 : la chauve-souris ne bouche plus la cheminée ; elle vole au-dessus du grand bloc en bois.
-
-Sauvegarde
-- Préparé pour la sortie du jeu complet : en version 1.0.0, la sauvegarde sera remise à zéro une seule fois (on
-  garde seulement le son, la musique, les touches et les réglages de confort). En 0.9.x, rien ne change.
-
-Style plus sobre
-- Plus d'emojis dans le jeu : la boutique, les cartes de chapitres et les messages montrent les vraies icônes
-  dessinées (pièce, gemme, cadenas, étoiles).
-- Moins de points d'exclamation : ils restent pour les dangers, les victoires et les cris des personnages.
-- Écran pour téléphone refait (panneau en bois, XELIAX dans l'herbe, bouton « M'envoyer le lien »), et enfin à la
-  bonne taille sur un vrai téléphone.
-- Petite icône de XELIAX dans l'onglet, aperçu quand on partage le lien, polices incluses (le jeu garde son style
-  hors ligne).
-- Menus : nouvelle palette (bois, mie dorée, jaune de sélection). Paramètres en panneau de bois avec interrupteurs
-  OUI / NON ; pause en carnet, game over en pierre, fin de chapitre en bois, victoire dorée ; plus de halo ni de
-  reflet sur les cartes de chapitres et le bouton JOUER.
-- En jeu : titres de salle, « Prêt ? », phases des boss, chrono du défi et messages dans un même cartouche plein à
-  ombre nette (plus de bandes en dégradé ni de halos) ; « Combat ! » devient un tampon jaune.
-- Dialogues et descriptions réécrits : une voix par personnage (Mamie Farine, Gaston, Maître Levain…), sous-titres
-  des boss et des chapitres plus concrets.
-- Chrono du défi bonus : un chronomètre de poche sur une étiquette en carton, avec le temps à battre et la
-  médaille visée ; les messages ne le recouvrent plus.
-- Haut de l'écran en jeu, couverture, accueil, boutique, crédits, pause, écrans de fin, dialogues et démo des
-  boss : même style sobre (aplats, ombres nettes, plus de halos ni de pastilles rondes).
-- Le jeu ne reste plus flou : si la qualité baisse un moment parce que le PC rame, elle remonte toute seule
-  dès que ça va mieux.
-- Nouvelle ouverture du jeu : d'abord les crédits (4 s, on peut les passer), puis un écran titre la nuit dans
-  les Plaines (XELIAX près de sa ficelle, la pie passe devant la lune) ; une touche ou un clic, et on arrive au menu.
-- Les niveaux sont maintenant rangés en fichiers JSON (dossier levels/), première étape de l'éditeur de niveaux.
-- Plus fluide quand on change d'onglet : plus de chute d'images au retour, et la musique ne reste plus muette.
-- Plus de ralentissement vers la fin des grandes salles (le décor n'est plus redessiné en entier quand la qualité change).
-- Fin de chapitre sur un grand écran : l'indice de la suite et le tableau des résultats ne rament plus (10 img/s avant).
-- F3 : un petit affichage de diagnostic (images par seconde, temps de dessin, nombre d'éléments) ; F3 de nouveau pour l'enlever.
-- Éditeur de niveaux (outil à part, pas dans le jeu) : editor/editor.html dessine les salles avec le vrai moteur,
-  permet de les modifier à la souris, signale les erreurs et lance un test du niveau sans toucher à la sauvegarde.

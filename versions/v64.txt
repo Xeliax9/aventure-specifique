@@ -1,0 +1,48 @@
+VERSION 64 (v0.9.64) — Nouvelle ouverture, nouveau style, plus fluide, éditeur de niveaux
+
+Ouverture du jeu
+- D'abord les crédits (4 s, on peut les passer) : « Développé avec Claude », puis « Personnages, idées, boss,
+  mécaniques & histoire, par XELIAX ».
+- Puis un écran titre la nuit dans les Plaines : XELIAX près de sa ficelle sur son coussin, la pie qui passe devant
+  la lune, des lucioles. Une touche ou un clic, et l'écran s'ouvre le long de la ficelle jusqu'au menu.
+
+Jouer
+- Les boutons de la manette se changent dans Paramètres > Commandes (colonne Manette), comme les touches du clavier.
+
+Style plus sobre
+- Plus d'emojis : la boutique, les cartes de chapitres et les messages montrent les vraies icônes dessinées (pièce,
+  gemme, cadenas, étoiles).
+- Moins de points d'exclamation : ils restent pour les dangers, les victoires et les cris des personnages.
+- Menus : nouvelle palette (bois, mie dorée, jaune de sélection). Paramètres en panneau de bois avec interrupteurs
+  OUI / NON ; pause en carnet, game over en pierre, fin de chapitre en bois, victoire dorée.
+- En jeu : titres de salle, « Prêt ? », phases des boss et messages dans un même cartouche plein à ombre nette ;
+  « Combat ! » devient un tampon jaune. Haut de l'écran en plaquettes nettes, sans halos ni pastilles rondes.
+- Chrono du défi bonus : un chronomètre de poche sur une étiquette en carton, avec le temps à battre et la médaille
+  visée.
+- Dialogues et descriptions réécrits : une voix par personnage (Mamie Farine, Gaston, Maître Levain…).
+- Les chiffres des titres sont lisibles (« Chapitre 1 terminé » ; avant, le 1 ressemblait à un « ı »).
+- Écran pour téléphone refait (panneau en bois, bouton « M'envoyer le lien ») et enfin à la bonne taille.
+- Petite icône de XELIAX dans l'onglet, aperçu quand on partage le lien, polices incluses (style gardé hors ligne).
+
+Plus fluide
+- Le jeu ne reste plus flou : si la qualité baisse un moment, elle remonte toute seule.
+- Changer d'onglet ne fait plus chuter les images ; la musique ne reste plus muette.
+- Plus de ralentissement vers la fin des grandes salles.
+- Fin de chapitre sur un grand écran : l'indice de la suite et les résultats ne rament plus (10 img/s avant).
+- F3 : un petit affichage de diagnostic (images par seconde, temps de dessin, nombre d'éléments).
+
+Bonus Les Étoiles (jeu complet)
+- Salle 2 « Le Grand Sommet » refaite : une tour de 8 étages, un pouvoir par étage, la lave qui monte derrière.
+- En arrivant au Grand Sommet, une animation rend à XELIAX tous ses pouvoirs ; le chrono et la lave attendent qu'il
+  bouge.
+- Salle 1 : porte en bois à casser en courant, tour au double saut, tourelle au-dessus du grand écart, cadenas doré
+  au super tir.
+
+Corrections
+- Saison 2, salle 4-2 : trois ennemis étaient posés sur les mauvaises plateformes ; ils sont revenus à leur place.
+
+Coulisses
+- Les niveaux sont rangés en fichiers JSON (dossier levels/).
+- Éditeur de niveaux (outil à part, pas dans le jeu) : editor/editor.html dessine les salles avec le vrai moteur,
+  permet de les modifier à la souris, signale les erreurs et lance un test du niveau sans toucher à la sauvegarde.
+- Préparé pour la sortie du jeu complet : en version 1.0.0, la sauvegarde sera remise à zéro une seule fois.
