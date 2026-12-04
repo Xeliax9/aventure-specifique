@@ -20,8 +20,10 @@ Style plus sobre
 - Chrono du défi bonus : un chronomètre de poche sur une étiquette en carton, avec le temps à battre et la médaille
   visée.
 - Dialogues et descriptions réécrits : une voix par personnage (Mamie Farine, Gaston, Maître Levain…).
-- Décor : deux blocs qui se chevauchent ou se touchent forment une seule masse (plus de contour ni de rebord
-  d'herbe ou de mousse coupé au milieu du rocher ; le bloc le plus haut garde sa forme).
+- Décor : deux blocs qui se chevauchent ou se touchent forment une seule masse : plus de contour ni de rebord
+  d'herbe ou de mousse au milieu du rocher, les pierres se continuent d'un bloc à l'autre, même teinte des deux côtés
+  (le bloc le plus haut garde sa forme).
+- Des piques posées sur une plateforme mobile bougent avec elle (avant, elles restaient en l'air).
 - Les chiffres des titres sont lisibles (« Chapitre 1 terminé » ; avant, le 1 ressemblait à un « ı »).
 - Écran pour téléphone refait (panneau en bois, bouton « M'envoyer le lien ») et enfin à la bonne taille.
 - Petite icône de XELIAX dans l'onglet, aperçu quand on partage le lien, polices incluses (style gardé hors ligne).

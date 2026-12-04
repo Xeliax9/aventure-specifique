@@ -854,20 +854,20 @@ const WALL_MID = d => d === 'night' || d === 'fortress' || d === 'ascent';
 function plPass(mid, stat){ return PL_PASS === 0 || (stat ? (mid ? PL_PASS === stat : PL_PASS === 1) : (mid && PL_PASS === 2)); }
 // v63 : volume des plateformes (passe fixe, gardée en image) : ombre sous le rebord, bas plus sombre,
 // bord gauche éclairé et bord droit dans l'ombre (la lumière vient d'en haut à gauche dans tous les mondes)
-function platVolume(x, y, w, h, r, deco){
+function platVolume(x, y, w, h, r, deco, jn = 0, gy = y, gh = h){
   ctx.save();
   rr(x, y, w, h, r); ctx.clip();
   const k = deco === 'night' || deco === 'fortress' || deco === 'ascent' || deco === 'cave' || deco === 'nest' ? 0.3 : 0.22;
-  const g = ctx.createLinearGradient(0, y, 0, y + h);
-  g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(Math.min(0.6, 10 / Math.max(10, h)), 'rgba(0,0,0,0)'); g.addColorStop(1, `rgba(0,0,0,${k})`);
+  const g = ctx.createLinearGradient(0, gy, 0, gy + gh);
+  g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(Math.min(0.6, 10 / Math.max(10, gh)), 'rgba(0,0,0,0)'); g.addColorStop(1, `rgba(0,0,0,${k})`);
   ctx.fillStyle = g; ctx.fillRect(x, y, w, h);
   // ombre portée du rebord sur la face
   const u = ctx.createLinearGradient(0, y + 3, 0, y + 9);
   u.addColorStop(0, 'rgba(0,0,0,0.22)'); u.addColorStop(1, 'rgba(0,0,0,0)');
   ctx.fillStyle = u; ctx.fillRect(x, y + 3, w, 6);
   const sg = ctx.createLinearGradient(x, 0, x + w, 0), e = Math.min(0.5, 5 / Math.max(10, w));
-  sg.addColorStop(0, 'rgba(255,255,255,0.16)'); sg.addColorStop(e, 'rgba(255,255,255,0)');
-  sg.addColorStop(1 - e, 'rgba(0,0,0,0)'); sg.addColorStop(1, 'rgba(0,0,0,0.2)');
+  sg.addColorStop(0, jn & 1 ? 'rgba(255,255,255,0)' : 'rgba(255,255,255,0.16)'); sg.addColorStop(e, 'rgba(255,255,255,0)');
+  sg.addColorStop(1 - e, 'rgba(0,0,0,0)'); sg.addColorStop(1, jn & 2 ? 'rgba(0,0,0,0)' : 'rgba(0,0,0,0.2)');
   ctx.fillStyle = sg; ctx.fillRect(x, y, w, h);
   ctx.restore();
 }
@@ -903,22 +903,24 @@ function platCap(p, x, y, w, th, deco){
 }
 function drawSolid(p, x, y, w, h, th){
   const deco = decoOf();
-  const r = Math.min(7, h / 2);
+  const r = SEAM_NOLINE ? 0 : Math.min(7, h / 2);
   const mid = SOLID_MID(deco);
   if(plPass(mid, 1)){
-    const g = ctx.createLinearGradient(0, y, 0, y + h);
+    const gy = gradY(p, y), g = ctx.createLinearGradient(0, gy, 0, gy + gradH(p, h));
     g.addColorStop(0, th.body[0]); g.addColorStop(1, th.body[1]);
     rr(x, y, w, h, r); ctx.fillStyle = g; ctx.fill();
   }
   if(plPass(mid, 0) || (!mid && PL_PASS === 1)) drawSolidPattern(p, x, y, w, h, th, deco, r);
   if(plPass(mid, 3)){
-    platVolume(x, y, w, h, r, deco);
+    platVolume(x, y, w, h, r, deco, p._jn | 0, gradY(p, y), gradH(p, h));
+    if(!SEAM_NOLINE){
     rr(x, y, w, h, r); ctx.strokeStyle = th.line; ctx.lineWidth = 1.6; ctx.stroke();
     platCap(p, x, y, w, th, deco);
     if(deco === 'sky') cloudFringe(p, x, y, w, h);
     else if(deco === 'ice') icicles(p, x, y, w, h);
+    }
   }
-  if(PL_PASS === 0 || PL_PASS === 4){
+  if(!SEAM_NOLINE && (PL_PASS === 0 || PL_PASS === 4)){
     if(deco === 'hills') grassTufts(p, x, y, w, th);
     else if(deco === 'cave') crystalsOn(p, x, y, w, th);
     else if(deco === 'tower') ivy(p, x, y, w, h, th);
@@ -1129,36 +1131,53 @@ function drawPlank(p, x, y, w, h){
 }
 
 // thick stone blocks: walls and ceilings you cannot pass through
+// rangées et colonnes des pierres d'un mur : [indice, position]. Mur seul : à partir de son coin (comme avant).
+// v64 : mur soudé à un autre (p._grid, voir platJoins) : sur une grille commune du monde, pour que les pierres des deux
+// blocs se continuent à la jointure (x, y = position dessinée, à un demi-pixel près de p.x, p.y)
+function wallRows(p, y, h, bh){
+  const out = [];
+  if(!p._grid || p.hang){ for(let r = 0, yy = y + 5; yy < y + h; r++, yy += bh) out.push([r, yy]); return out; }
+  const d = y - p.y;
+  for(let r = Math.floor((p.y - 5) / bh); r * bh + 5 < p.y + h; r++){ const Y = r * bh + 5; if(Y >= p.y - bh) out.push([r, Y + d]); }
+  return out;
+}
+function wallCols(p, x, w, bw, off, r){
+  const out = [];
+  if(!p._grid || p.hang){ for(let xx = x - bw + ((off + (r % 2) * bw / 2) % bw), j = 0; xx < x + w; xx += bw, j++) out.push([j, xx]); return out; }
+  const d = x - p.x, o = (r & 1) * bw / 2;
+  for(let c = Math.floor((p.x - o) / bw); c * bw + o < p.x + w; c++) out.push([c, c * bw + o + d]);
+  return out;
+}
 function drawWall(p, x, y, w, h, th){
   const deco = decoOf();
-  const mid = WALL_MID(deco), stat1 = plPass(mid, 1), dyn2 = plPass(mid, 0), stat3 = plPass(mid, 3);
+  const mid = WALL_MID(deco), stat1 = plPass(mid, 1), dyn2 = plPass(mid, 0), stat3 = plPass(mid, 3), WR = SEAM_NOLINE ? 0 : 6;
   if(stat1){
-    const g = ctx.createLinearGradient(0, y, 0, y + Math.min(h, 220));
+    const gy = gradY(p, y), g = ctx.createLinearGradient(0, gy, 0, gy + Math.min(gradH(p, h), 220));
     // v63 : la glace reste claire (avant, les murs du Glacier tiraient sur le gris)
     if(deco === 'ice'){ g.addColorStop(0, shade(th.body[0], 0.04)); g.addColorStop(1, shade(th.body[1], -0.1)); }
     else { g.addColorStop(0, shade(th.body[0], -0.08)); g.addColorStop(1, shade(th.body[1], -0.3)); }
-    rr(x, y, w, h, 6); ctx.fillStyle = g; ctx.fill();
+    rr(x, y, w, h, WR); ctx.fillStyle = g; ctx.fill();
   }
   if(stat1 || dyn2 || stat3){
   ctx.save();
-  rr(x, y, w, h, 6); ctx.clip();
+  rr(x, y, w, h, WR); ctx.clip();
   // staggered masonry
   const bh = deco === 'tower' ? 12 : 16, bw = deco === 'tower' ? 22 : 30, off = hash(p.seed) * bw;
   ctx.strokeStyle = rgba(th.line, deco === 'night' ? 0.45 : 0.3); ctx.lineWidth = 1;
   if(stat1){
   // v63 : chaque pierre a sa teinte (seulement quand le mur est gardé en image : PL_PASS > 0)
-  if(PL_PASS > 0 && !['sky', 'canyon', 'ice', 'nest'].includes(deco)) for(let r = 0, yy = y + 5; yy < y + h; r++, yy += bh){
-    for(let xx = x - bw + ((off + (r % 2) * bw / 2) % bw), j = 0; xx < x + w; xx += bw, j++){
-      const q = hash(p.seed + r * 37 + j * 11);
+  if(PL_PASS > 0 && !['sky', 'canyon', 'ice', 'nest'].includes(deco)) for(const [r, yy] of wallRows(p, y, h, bh)){
+    for(const [j, xx] of wallCols(p, x, w, bw, off, r)){
+      const q = p._grid ? hash(7 + r * 37 + j * 11) : hash(p.seed + r * 37 + j * 11);
       ctx.fillStyle = q < 0.5 ? `rgba(255,240,220,${0.09 * q})` : `rgba(10,0,20,${0.14 * (q - 0.5)})`;
       ctx.fillRect(xx + 1, yy + 1, bw - 1, bh - 1);
       ctx.fillStyle = 'rgba(255,255,255,0.07)'; ctx.fillRect(xx + 1, yy + 1, bw - 1, 1.2);
       ctx.fillStyle = 'rgba(0,0,0,0.1)'; ctx.fillRect(xx + 1, yy + bh - 1.6, bw - 1, 1.2);
     }
   }
-  if(!['sky', 'canyon', 'ice', 'nest'].includes(deco)) for(let r = 0, yy = y + 5; yy < y + h; r++, yy += bh){
+  if(!['sky', 'canyon', 'ice', 'nest'].includes(deco)) for(const [r, yy] of wallRows(p, y, h, bh)){
     ctx.beginPath(); ctx.moveTo(x, yy + 0.5); ctx.lineTo(x + w, yy + 0.5); ctx.stroke();
-    for(let xx = x - bw + ((off + (r % 2) * bw / 2) % bw); xx < x + w; xx += bw){ ctx.beginPath(); ctx.moveTo(xx + 0.5, yy); ctx.lineTo(xx + 0.5, yy + bh); ctx.stroke(); }
+    for(const [, xx] of wallCols(p, x, w, bw, off, r)){ ctx.beginPath(); ctx.moveTo(xx + 0.5, yy); ctx.lineTo(xx + 0.5, yy + bh); ctx.stroke(); }
   }
   if(deco === 'canyon'){
     ctx.fillStyle = 'rgba(255,214,160,0.16)';
@@ -1217,8 +1236,9 @@ function drawWall(p, x, y, w, h, th){
   }
   if(stat3){
   // light from the left, shade on the right
-  const sg = ctx.createLinearGradient(x, 0, x + w, 0);
-  sg.addColorStop(0, 'rgba(255,255,255,0.1)'); sg.addColorStop(0.35, 'rgba(255,255,255,0)'); sg.addColorStop(1, 'rgba(0,0,0,0.2)');
+  // v64 : pas de lumière / d'ombre sur un côté soudé à un autre bloc (p._jn, voir platJoins) : la jointure ne se voit plus
+  const sg = ctx.createLinearGradient(x, 0, x + w, 0), jn = p._jn | 0;
+  sg.addColorStop(0, jn & 1 ? 'rgba(255,255,255,0)' : 'rgba(255,255,255,0.1)'); sg.addColorStop(0.35, 'rgba(255,255,255,0)'); sg.addColorStop(1, jn & 2 ? 'rgba(0,0,0,0)' : 'rgba(0,0,0,0.2)');
   ctx.fillStyle = sg; ctx.fillRect(x, y, w, h);
   // v63 : dans la forteresse, la lave éclaire le bas des murs (lumière chaude, par en dessous)
   if(deco === 'fortress' || deco === 'ascent'){
@@ -1230,13 +1250,13 @@ function drawWall(p, x, y, w, h, th){
   }
   ctx.restore();
   }
-  if(stat3){
+  if(stat3 && !SEAM_NOLINE){
     rr(x, y, w, h, 6); ctx.strokeStyle = th.line; ctx.lineWidth = 1.7; ctx.stroke();
     platCap(p, x, y, w, th, deco);
     if(deco === 'sky') cloudFringe(p, x, y, w, h);
     else if(deco === 'ice') icicles(p, x, y, w, h);
   }
-  if(PL_PASS === 0 || PL_PASS === 4){
+  if(!SEAM_NOLINE && (PL_PASS === 0 || PL_PASS === 4)){
     if(deco === 'hills') grassTufts(p, x, y, w, th);
     else if(deco === 'cave') crystalsOn(p, x, y, w, th);
   }
@@ -1317,26 +1337,47 @@ function seamPatch(P, dx, dy, x0, y0, x1, y1){
   PL_M = ctx.getTransform();   // la plateforme en cache se pose d'après PL_M (voir platCached)
   try{ drawPlatform(P); } finally { PL_M = keep; ctx.restore(); }
 }
+// v64 : SEAM_NOLINE = dessiner un bloc sans contour, coins carrés, sans rebord (son « corps » seul) : sert à prolonger
+// le corps d'un bloc jusqu'à son bord, par-dessus son propre contour, à une jointure. Gardé dans son propre cache (_sprN).
+let SEAM_NOLINE = false;
+function seamBody(P, x0, y0, x1, y1){
+  if(x1 - x0 < 0.5 || y1 - y0 < 0.5 || !onView(x0, y0, x1 - x0, y1 - y0, 8)) return;
+  const keep = P._spr;
+  P._spr = P._sprN; SEAM_NOLINE = true;
+  try{ seamPatch(P, 0, 0, x0, y0, x1, y1); }
+  finally { SEAM_NOLINE = false; P._sprN = P._spr; P._spr = keep; }
+}
 function seamLine(x0, x1, y){
   ctx.strokeStyle = theme().line; ctx.lineWidth = 1.7;
   ctx.beginPath(); ctx.moveTo(x0, y); ctx.lineTo(x1, y); ctx.stroke();
 }
 // A et B : deux blocs fixes ; traite les bords de B qui passent dans A, et B collé à droite de A
-// chevauchement : W (le bloc dont le dessus est le plus haut) garde son corps dans toute la partie commune ; L (l'autre)
-// recouvre seulement les bords de W qui passent dans son corps. Ainsi le rebord de L s'arrête net contre W.
+// chevauchement : W (le bloc dont le dessus est le plus haut) garde toute sa forme (L est découpé autour, voir
+// platJoins / drawPlatformCut) ; L recouvre seulement les bords de W qui passent dans son corps.
 function seamOverlap(W, L){
   const wL = W.x, wR = W.x + W.w, wT = W.y, wB = W.y + W.h, lL = L.x, lR = L.x + L.w, lT = L.y, lB = L.y + L.h;
   if(!(lL < wR - SEAM_IN && lR > wL + SEAM_IN && lT < wB - SEAM_IN && lB > wT + SEAM_IN)) return;
-  // les bords de W dans le corps de L (sous le rebord de L)
   const ly0 = lT + capT(L), ly1 = lB - capB(L), lx0 = lL + 2, lx1 = lR - 2;
   const inLX = e => e > lL + SEAM_IN && e < lR - SEAM_IN, inLY = e => e > ly0 && e < lB - SEAM_IN;
-  // (le bord rond de W, rayon 7, est recouvert aussi : la bande va jusqu'à 8 px dans W)
-  if(inLX(wL)) seamPatch(L, 0, 0, wL - 5, Math.max(ly0, wT - 5), wL + 8, Math.min(ly1, wB + 5));
-  if(inLX(wR)) seamPatch(L, 0, 0, wR - 8, Math.max(ly0, wT - 5), wR + 5, Math.min(ly1, wB + 5));
-  if(inLY(wT)) seamPatch(L, 0, 0, Math.max(lx0, wL - 5), wT - 5, Math.min(lx1, wR + 5), wT + 8);
-  if(inLY(wB)) seamPatch(L, 0, 0, Math.max(lx0, wL - 5), wB - 8, Math.min(lx1, wR + 5), wB + 5);
-  // toute la partie de L dans W : le corps de W (contour et dessus de W gardés)
-  seamPatch(W, 0, 0, Math.max(wL + (inLX(wL) ? 8 : 2), lL - 5), Math.max(wT + capT(W), lT - 5), Math.min(wR - (inLX(wR) ? 8 : 2), lR + 5), Math.min(wB - (inLY(wB) ? 8 : capB(W)), lB + 5));
+  // de part et d'autre du bord de W : le corps de L dehors, le corps de W (sans contour, coins carrés) dedans ;
+  // le contour et le coin rond de W disparaissent là où L le touche
+  const bot = Math.abs(wB - lB) <= 2;
+  const vy0 = ly0, vy1 = Math.min(ly1, wB + 5), wy0 = Math.max(ly0, wT + capT(W)), wy1 = Math.min(ly1, wB);
+  if(inLX(wL)){
+    seamPatch(L, 0, 0, wL - 5, vy0, wL + 1, vy1);
+    seamBody(W, wL - 0.5, wy0, wL + 8, wy1);
+    if(bot && !L.hang && !W.hang) seamLine(wL - 5, wL + 8, wB);
+  }
+  if(inLX(wR)){
+    seamPatch(L, 0, 0, wR - 1, vy0, wR + 5, vy1);
+    seamBody(W, wR - 8, wy0, wR + 0.5, wy1);
+    if(bot && !L.hang && !W.hang) seamLine(wR - 8, wR + 5, wB);
+  }
+  if(inLY(wB)){
+    const x0 = Math.max(lx0, wL - 5), x1 = Math.min(lx1, wR + 5);
+    seamPatch(L, 0, 0, x0, wB - 1, x1, wB + 5);
+    seamBody(W, Math.max(x0, wL), wB - 8, Math.min(x1, wR), wB - 0.5);
+  }
 }
 // collés côte à côte : B juste à droite de A ; chaque côté reçoit son propre corps pris SEAM_SHIFT plus loin
 function seamSide(A, B){
@@ -1352,6 +1393,47 @@ function seamSide(A, B){
   }
   // (posés l'un sur l'autre : laissé tel quel, le rebord du dessous reste visible ; les dégradés verticaux des deux
   //  corps ne se raccordent pas, surtout dans la glace)
+}
+// côtés soudés (p._jn : 1 = gauche, 2 = droite), calculés quand les blocs changent (nouvelle salle, éditeur)
+const platFixed = p => !p.gate && !p.glass && !p.slick && !p.move && !p.crumble && !p.fall && !p.lift && !p.free;
+let JOIN_SIG = '';
+function platJoins(){
+  let sig = platforms.length + ':';
+  for(const p of platforms) sig += (p.x | 0) + ',' + (p.y | 0) + ',' + p.w + ',' + p.h + ';';
+  if(sig === JOIN_SIG && platforms._jnDone) return;
+  JOIN_SIG = sig; platforms._jnDone = true;
+  const S = platforms.filter(platFixed);
+  for(const p of platforms){ p._jn = 0; p._grid = false; p._cut = null; p._grp = p; }
+  const root = p => { while(p._grp !== p) p = p._grp = p._grp._grp; return p; }, join = (a, b) => { a = root(a); b = root(b); if(a !== b) a._grp = b; };
+  for(let i = 0; i < S.length; i++) for(let j = i + 1; j < S.length; j++){
+    const A = S[i], B = S[j];
+    if(B.x > A.x + A.w + 2 || B.x + B.w < A.x - 2 || B.y > A.y + A.h + 2 || B.y + B.h < A.y - 2) continue;
+    for(const [P, Q] of [[A, B], [B, A]]){
+      const pR = P.x + P.w, qR = Q.x + Q.w;
+      // collés côte à côte (Q à droite de P), sur plus de 4 px de haut
+      if(Math.abs(Q.x - pR) <= 2 && Math.min(P.y + P.h, Q.y + Q.h) - Math.max(P.y, Q.y) > 4){ P._jn |= 2; Q._jn |= 1; P._grid = Q._grid = true; join(P, Q); }
+    }
+    const W = A.y < B.y ? A : B, L = W === A ? B : A, wR = W.x + W.w, lR = L.x + L.w;
+    if(!(L.x < wR - SEAM_IN && lR > W.x + SEAM_IN && L.y < W.y + W.h - SEAM_IN && L.y + L.h > W.y + SEAM_IN)) continue;
+    if(W.x > L.x + SEAM_IN && W.x < lR - SEAM_IN){ W._jn |= 1; if(lR <= wR + 2) L._jn |= 2; }
+    if(wR > L.x + SEAM_IN && wR < lR - SEAM_IN){ W._jn |= 2; if(L.x >= W.x - 2) L._jn |= 1; }
+    W._grid = L._grid = true; join(W, L);
+    // L n'est pas dessiné dans W (W garde sa forme et son contour) ; un bout de L qui finit dans W est coupé net à son bord
+    (L._cut || (L._cut = [])).push([L.x >= W.x - 2 ? W.x - 3 : W.x, W.y, lR <= wR + 2 ? wR + 3 : wR, W.y + W.h]);
+  }
+  // un groupe de blocs soudés partage un seul dégradé du haut vers le bas (_gy, _gh : haut et hauteur du groupe)
+  const box = new Map();
+  for(const p of S) if(p._grid){ const r = root(p), b = box.get(r) || {y0:Infinity, y1:-Infinity}; b.y0 = Math.min(b.y0, p.y); b.y1 = Math.max(b.y1, p.y + p.h); box.set(r, b); }
+  for(const p of S) if(p._grid){ const b = box.get(root(p)); p._gy = b.y0; p._gh = b.y1 - b.y0; }
+  for(const p of platforms) p._grp = null;
+}
+// dégradé vertical d'un bloc : le sien, ou celui de son groupe de blocs soudés (y = position dessinée)
+const gradY = (p, y) => p._grid && !p.hang ? p._gy + (y - p.y) : y, gradH = (p, h) => p._grid && !p.hang ? p._gh : h;
+function drawPlatformCut(p){
+  if(!p._cut){ drawPlatform(p); return; }
+  ctx.save(); ctx.beginPath(); ctx.rect(-1e5, -1e5, 2e5, 2e5);
+  for(const [x0, y0, x1, y1] of p._cut) ctx.rect(x0, y0, x1 - x0, y1 - y0);
+  ctx.clip('evenodd'); drawPlatform(p); ctx.restore();
 }
 function drawPlatSeams(){
   const S = [];
@@ -1473,7 +1555,7 @@ function platCached(p, x, y, w, h, th, warm){
   if(!m || m.b !== 0 || m.c !== 0 || m.a !== m.d || Math.abs(m.a - SCALE) > 1e-6) return false;
   if(!warm && (ctx.globalAlpha !== 1 || ctx.globalCompositeOperation !== 'source-over')) return false;
   const deco = decoOf(), S = m.a;
-  const gk = deco + '|' + w + '|' + h + '|' + (deco === 'canyon' ? y : '');
+  const gk = deco + '|' + w + '|' + h + '|' + (deco === 'canyon' ? y : '') + '|' + (p._jn | 0) + (p._grid ? 'g' + (p.y - p._gy) + ',' + p._gh : '') + (SEAM_NOLINE ? 'n' : '');
   const key = S + '|' + gk;
   let c = p._spr;
   const mid = p.solid ? WALL_MID(deco) : SOLID_MID(deco);

@@ -460,11 +460,16 @@ function drawWorld(){
   // v64 : d'abord les blocs fixes et leurs raccords (blocs qui se touchent fondus en un seul, 08_dessin_monde.js),
   // puis tout ce qui bouge ou change (plateformes mobiles, fragiles, planches…) par-dessus : un raccord ne doit
   // jamais recouvrir une plateforme qui passe devant
-  for(const p of platforms) if(platStill(p) && onView(ix(p), iy(p), p.w, p.h, 110)) drawPlatform(p);
+  platJoins();   // côtés soudés : sans lumière ni ombre de bord (08_dessin_monde.js)
+  for(const p of platforms) if(platStill(p) && onView(ix(p), iy(p), p.w, p.h, 110)) drawPlatformCut(p);
   drawPlatSeams();
   for(const p of platforms) if(!platStill(p) && onView(ix(p), iy(p), p.w, p.h, 110)) drawPlatform(p);
   for(const s of springs) if(onView(s.x, s.y, s.w, s.h, 60)) drawSpring(s);
-  for(const s of spikes) if(spikesOnView(s)) drawSpikes(s);
+  for(const s of spikes){
+    // piques sur une plateforme mobile : dessinées à la position interpolée de la plateforme (pas de saccade à 120 Hz+)
+    if(s.ride){ const x = s.x, y = s.y; s.x = ix(s.ride) + s.rdx; s.y = iy(s.ride) + s.rdy; if(spikesOnView(s)) drawSpikes(s); s.x = x; s.y = y; }
+    else if(spikesOnView(s)) drawSpikes(s);
+  }
   for(const f of fires) if(onView(f.x, FLOOR - 60, f.w, 70, 120)) drawFire(f);
   if(room.hotFloor && boss && boss.alive) drawHotFloor(room.hotFloor);
   for(const n of npcs) drawNpc(n, n.x + 13, n.y, 1, !!(talk && talk.npc === n && talk.chars < talk.data.lines[talk.line].length), state === 'title' || player.x + player.w / 2 >= n.x + 13 ? 1 : -1);

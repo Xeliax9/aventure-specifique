@@ -233,6 +233,22 @@ function updatePopups(){
   keepIf(popups, p => p.t < 50);
 }
 
+// v64 : des piques posées sur une plateforme mobile (sur le dessus, dessous ou sur une face, à 3 px près, à sa position
+// de départ) sont attachées à elle : elles suivent ses mouvements (avant, elles restaient en l'air)
+function spikeOn(s, p){
+  const yIn = s.y >= p.y - 4 && s.y + (s.h || 0) <= p.y + p.h + 4, xIn = s.x >= p.x - 4 && s.x + (s.w || 0) <= p.x + p.w + 4;
+  if(s.side === 'left') return Math.abs(s.x - p.x) <= 3 && yIn;
+  if(s.side === 'right') return Math.abs(s.x - (p.x + p.w)) <= 3 && yIn;
+  return xIn && Math.abs(s.y - (s.down ? p.y + p.h : p.y)) <= 3;
+}
+function spikeRiders(){
+  for(const s of spikes){
+    if(s.lava) continue;
+    const p = platforms.find(q => q.move && spikeOn(s, q));
+    if(p){ s.ride = p; s.rdx = s.x - p.x; s.rdy = s.y - p.y; }
+  }
+}
+function rideSpikes(){ for(const s of spikes) if(s.ride){ s.x = s.ride.x + s.rdx; s.y = s.ride.y + s.rdy; } }
 // moving scenery without the player (title preview)
 function updateDecor(){
   for(const p of platforms){
@@ -243,6 +259,7 @@ function updateDecor(){
     if(p[a] < p.move.min){ p[a] = p.move.min; p.move.dir = 1; }
     if(p[a] > p.move.max){ p[a] = p.move.max; p.move.dir = -1; }
   }
+  rideSpikes();
   updateWalkers();
   updateBats();
 }
@@ -429,6 +446,7 @@ function updateWorld(){
     if(p[a] > p.move.max){ p[a] = p.move.max; p.move.dir = -1; }
     if(a === 'x') p.dx = p[a] - prev; else p.dy = p[a] - prev;
   }
+  rideSpikes();
   for(const s of springs){ if(s.t > 0) s.t--; if(s.anim > 0) s.anim = Math.max(0, s.anim - 0.035); }
   for(const g of solids){ if(g.flash > 0) g.flash--; if(g.shake > 0) g.shake--; }   // v63 : shake = le cadenas qui tremble
   for(const c of checkpoints) c.raise = c.active ? Math.min(1, c.raise + 0.05) : Math.max(0, c.raise - 0.05);
