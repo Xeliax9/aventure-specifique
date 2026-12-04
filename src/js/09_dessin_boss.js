@@ -458,6 +458,7 @@ function drawWorld(){
   for(const c of checkpoints) drawCheckpoint(c);
   if(door) drawDoor();
   for(const p of platforms) if(onView(ix(p), iy(p), p.w, p.h, 110)) drawPlatform(p);
+  drawPlatSeams();   // v64 : blocs qui se touchent fondus en un seul (08_dessin_monde.js)
   for(const s of springs) if(onView(s.x, s.y, s.w, s.h, 60)) drawSpring(s);
   for(const s of spikes) if(spikesOnView(s)) drawSpikes(s);
   for(const f of fires) if(onView(f.x, FLOOR - 60, f.w, 70, 120)) drawFire(f);

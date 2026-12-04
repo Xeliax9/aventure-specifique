@@ -1298,6 +1298,74 @@ function drawPlatform(p){
   ctx.restore();
 }
 
+// v64 : deux blocs fixes qui se chevauchent ou se touchent se fondent en une seule masse de décor. Le bord de l'un,
+// quand il passe dans le corps de l'autre, est recouvert par une fine bande de ce corps (le même dessin, redessiné
+// sous un découpage). Collés côte à côte : chaque côté de la jointure reçoit son propre corps, pris un peu plus loin
+// à l'intérieur (décalé), pour effacer les deux contours. Le dessus (herbe, mousse, neige) n'est jamais recouvert.
+const SEAM_IN = 4, SEAM_SHIFT = 12;
+function platStill(p){
+  return !p.gone && !(p.appear < 1) && !p.gate && !p.glass && !p.slick && !p.move && !p.crumble && !p.fall && !p.lift && !p.free && !p.loose;
+}
+const capT = p => p.hang ? 2 : 5, capB = p => p.hang ? 5 : 1;
+// redessine P (décalé de dx, dy) seulement dans le rectangle [x0, x1] × [y0, y1]
+function seamPatch(P, dx, dy, x0, y0, x1, y1){
+  if(x1 - x0 < 0.5 || y1 - y0 < 0.5 || !onView(x0, y0, x1 - x0, y1 - y0, 8)) return;
+  const keep = PL_M;
+  ctx.save();
+  ctx.beginPath(); ctx.rect(x0, y0, x1 - x0, y1 - y0); ctx.clip();
+  if(dx || dy) ctx.translate(dx, dy);
+  PL_M = ctx.getTransform();   // la plateforme en cache se pose d'après PL_M (voir platCached)
+  try{ drawPlatform(P); } finally { PL_M = keep; ctx.restore(); }
+}
+function seamLine(x0, x1, y){
+  ctx.strokeStyle = theme().line; ctx.lineWidth = 1.7;
+  ctx.beginPath(); ctx.moveTo(x0, y); ctx.lineTo(x1, y); ctx.stroke();
+}
+// A et B : deux blocs fixes ; traite les bords de B qui passent dans A, et B collé à droite de A
+// chevauchement : W (le bloc dont le dessus est le plus haut) garde son corps dans toute la partie commune ; L (l'autre)
+// recouvre seulement les bords de W qui passent dans son corps. Ainsi le rebord de L s'arrête net contre W.
+function seamOverlap(W, L){
+  const wL = W.x, wR = W.x + W.w, wT = W.y, wB = W.y + W.h, lL = L.x, lR = L.x + L.w, lT = L.y, lB = L.y + L.h;
+  if(!(lL < wR - SEAM_IN && lR > wL + SEAM_IN && lT < wB - SEAM_IN && lB > wT + SEAM_IN)) return;
+  // les bords de W dans le corps de L (sous le rebord de L)
+  const ly0 = lT + capT(L), ly1 = lB - capB(L), lx0 = lL + 2, lx1 = lR - 2;
+  const inLX = e => e > lL + SEAM_IN && e < lR - SEAM_IN, inLY = e => e > ly0 && e < lB - SEAM_IN;
+  // (le bord rond de W, rayon 7, est recouvert aussi : la bande va jusqu'à 8 px dans W)
+  if(inLX(wL)) seamPatch(L, 0, 0, wL - 5, Math.max(ly0, wT - 5), wL + 8, Math.min(ly1, wB + 5));
+  if(inLX(wR)) seamPatch(L, 0, 0, wR - 8, Math.max(ly0, wT - 5), wR + 5, Math.min(ly1, wB + 5));
+  if(inLY(wT)) seamPatch(L, 0, 0, Math.max(lx0, wL - 5), wT - 5, Math.min(lx1, wR + 5), wT + 8);
+  if(inLY(wB)) seamPatch(L, 0, 0, Math.max(lx0, wL - 5), wB - 8, Math.min(lx1, wR + 5), wB + 5);
+  // toute la partie de L dans W : le corps de W (contour et dessus de W gardés)
+  seamPatch(W, 0, 0, Math.max(wL + (inLX(wL) ? 8 : 2), lL - 5), Math.max(wT + capT(W), lT - 5), Math.min(wR - (inLX(wR) ? 8 : 2), lR + 5), Math.min(wB - (inLY(wB) ? 8 : capB(W)), lB + 5));
+}
+// collés côte à côte : B juste à droite de A ; chaque côté reçoit son propre corps pris SEAM_SHIFT plus loin
+function seamSide(A, B){
+  const aR = A.x + A.w, aT = A.y, aB = A.y + A.h, bL = B.x, bT = B.y, bB = B.y + B.h;
+  if(Math.abs(bL - aR) > 2 || A.w <= 2 * SEAM_SHIFT || B.w <= 2 * SEAM_SHIFT) return;
+  const y0 = Math.max(aT + capT(A), bT + capT(B)), y1 = Math.min(aB - capB(A), bB - capB(B)), m = (aR + bL) / 2;
+  if(y1 - y0 <= 4) return;
+  seamPatch(A, SEAM_SHIFT, 0, aR - 7, y0, m, y1);
+  seamPatch(B, -SEAM_SHIFT, 0, m, y0, bL + 7, y1);
+  if(!A.hang && !B.hang){
+    if(aB <= bB) seamLine(aR - 7, m, aB);
+    if(bB <= aB) seamLine(m, bL + 7, bB);
+  }
+  // (posés l'un sur l'autre : laissé tel quel, le rebord du dessous reste visible ; les dégradés verticaux des deux
+  //  corps ne se raccordent pas, surtout dans la glace)
+}
+function drawPlatSeams(){
+  const S = [];
+  for(const p of platforms) if(platStill(p) && onView(p.x, p.y, p.w, p.h, 20)) S.push(p);
+  if(S.length < 2) return;
+  for(let i = 0; i < S.length; i++) for(let j = i + 1; j < S.length; j++){
+    const A = S[i], B = S[j];
+    if(B.x > A.x + A.w + 2 || B.x + B.w < A.x - 2 || B.y > A.y + A.h + 2 || B.y + B.h < A.y - 2) continue;
+    // à hauteur égale, celui dessiné en dernier (B) garde son corps
+    if(A.y < B.y) seamOverlap(A, B); else seamOverlap(B, A);
+    seamSide(A, B); seamSide(B, A);
+  }
+}
+
 // v54 : plateformes fixes (sol, murs, corniches) gardées en image, à la résolution de l'écran ;
 // l'image est posée au pixel près, les détails animés sont redessinés par-dessus dans le bon ordre.
 const PL_PAD = 18, PL_MAXPX = 4.2e6;
