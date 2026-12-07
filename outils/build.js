@@ -65,9 +65,17 @@ if(EDITEUR){
   js = js.replace('/*@SCHEMA*/null', () => asJS(JSON.parse(fs.readFileSync(path.join(ROOT, 'levels', 'schema_v1.json'), 'utf8'))));
   js = js.replace('/*@ROUTE2*/null', () => asJS(fs.readFileSync(path.join(ROOT, 'outils', 'verif', 'route2.js'), 'utf8')));
 }
-// numéro de version : 0.9.NN, NN = le plus grand versions/vNN.txt
-const vMax = Math.max(0, ...fs.readdirSync(path.join(ROOT, 'versions')).map(f => +(/^v(\d+)\.txt$/.exec(f) || [])[1] || 0));
-js = js.replace("/*@VERSION*/''", () => `'v0.9.${vMax}'`);   // affiché « v0.9.50 » (0.9 = démo, jeu pas fini ; 1.0.0 = jeu complet en ligne) ; le tag GitHub a le même nom
+// numéro de version : le plus grand fichier de versions/ ; vNN.txt = « v0.9.NN » (anciennes versions, jusqu'à v64),
+// v0.10.01.txt = « v0.10.01 » (depuis le 7 décembre 2026 : tout ce qui est nouveau va dans 0.10.xx, gardé sur le PC
+// jusqu'à la sortie 1.0.0) ; comparés nombre par nombre, le texte du fichier est affiché tel quel
+const VERS = fs.readdirSync(path.join(ROOT, 'versions')).map(f => {
+  let m = /^v(\d+)\.txt$/.exec(f);
+  if(m) return {n:[0, 9, +m[1]], s:'v0.9.' + m[1]};
+  m = /^v(\d+)\.(\d+)\.(\d+)\.txt$/.exec(f);
+  return m ? {n:[+m[1], +m[2], +m[3]], s:'v' + m[1] + '.' + m[2] + '.' + m[3]} : null;
+}).filter(Boolean).sort((a, b) => a.n[0] - b.n[0] || a.n[1] - b.n[1] || a.n[2] - b.n[2]);
+const VERSION_TXT = VERS.length ? VERS[VERS.length - 1].s : 'v0.9.0';
+js = js.replace("/*@VERSION*/''", () => `'${VERSION_TXT}'`);   // affiché en bas à gauche des menus (1.0.0 = jeu complet : remise à zéro unique de la sauvegarde)
 const css = fs.readFileSync(path.join(SRC, 'style.css'), 'utf8');
 const page = fs.readFileSync(path.join(SRC, 'page.html'), 'utf8');
 // polices intégrées (base64) : le titre et le texte du jeu gardent leur police hors ligne ; licences dans src/polices/OFL-*.txt

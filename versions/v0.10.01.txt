@@ -1,0 +1,22 @@
+VERSION 0.10.01 — Les mécanismes (en cours, gardée sur le PC : rien n'est publié avant la sortie 1.0.0)
+
+Depuis le 7 décembre 2026, tout ce qui est nouveau va dans cette version. Elle n'est ni publiée en ligne ni envoyée sur
+GitHub : le site reste sur la v0.9.63 jusqu'à la sortie du jeu complet (1.0.0). Seuls le graphisme, les animations et
+l'ouverture du jeu pourront être montrés avant, si on le décide.
+
+Nouveaux mécanismes
+- Contrepoids : deux plateformes pendues à une corde qui passe sur deux poulies. Celle où XELIAX se pose descend, l'autre
+  monte ; sans poids, elles reviennent à l'équilibre. Un ennemi posé dessus pèse aussi. Tête en bas, XELIAX pousse vers
+  le haut : le contrepoids part dans l'autre sens. Les piques posées sur un plateau le suivent.
+- Dalle-bouton et herse : se poser sur la dalle fait monter la herse ; un minuteur (anneau qui se vide, tic-tac qui
+  accélère) dit quand elle va retomber. Elle ne se referme jamais sur XELIAX.
+- Cible et pont-levis : un tir sur la cible abaisse le pont-levis au-dessus du vide ou de la lave. Il ne se relève
+  jamais sous XELIAX.
+- Mâchicoulis : un bec dans le plafond verse un rideau de lave en rythme. Il prévient toujours avant : il rougeoie, goutte
+  et gronde, et une lueur montre au sol où la lave va tomber.
+- Une dalle ou une cible et ce qu'elle ouvre portent la même couleur (un petit losange) : on voit tout de suite ce qui va
+  avec quoi.
+
+Coulisses
+- Numéro de version : 0.10.xx à partir de cette version (avant : 0.9.NN).
+- Test : tests_mecanismes.js joue chaque mécanisme dans le vrai moteur.

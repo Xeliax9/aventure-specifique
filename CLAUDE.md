@@ -10,7 +10,9 @@ Saison 1 (4 chapitres + bonus) et saison 2 (4 mondes : 1 gravité, 2 gorges/murs
 - Ne pas mettre de piques sur les murs qu'on doit escalader ; pas de pièges invisibles ; niveaux lisibles comme la saison 1.
 - **Ne jamais réordonner les chapitres** (`levels/index.json` : l'index sert aux sauvegardes et au code) ; dans une salle, ajouter
   pièces et objets à la fin ; **les ennemis `on` = index de plateforme** (insérer une plateforme décale tout : renuméroter les `on`).
-- À chaque nouvelle version : ajouter `versions/vNN.txt` (changements expliqués simplement, en français).
+- À chaque nouvelle version : ajouter un fichier dans `versions/` (changements expliqués simplement, en français). **Depuis le 7 décembre 2026 :**
+  tout ce qui est nouveau va dans `versions/v0.10.01.txt` (version 0.10.01, affichée « v0.10.01 » ; le build prend le plus grand
+  numéro : `vNN.txt` = 0.9.NN, `vA.B.C.txt` = A.B.C). v64 = ce qui a été fait avant.
 - **Rien de neuf n'est montré depuis la v63 jusqu'à la sortie du jeu (v1.0.0)** (demandes du 7 décembre 2026) : **plus de `git push`**
   (dépôt public : commits locaux seulement, tout partira à la sortie), pas de tag v0.9.64+, pas de Release. Seule exception, et seulement
   si l'utilisateur le demande : publier le graphisme, les animations, l'ouverture du jeu. Le site reste sur v0.9.63.
