@@ -69,7 +69,7 @@ ED.nudge = (dx, dy) => {
       if(ref.l === 'coins'){ o[0] += dx; o[1] += dy; }
       else if(ref.l === 'lava') o.start += dy;
       else if(ref.l === 'enemies'){ const p = room().platforms[o.on]; if(p){ const span = o.to - o.from; o.from = Math.max(0, Math.min(p.w - ED.S.enemy.w, o.from + dx)); o.to = Math.min(p.w, o.from + span); } }
-      else { o.x += dx; o.y += dy; if(o.move){ const k = o.move.axis === 'x' ? dx : dy; o.move.min += k; o.move.max += k; } }
+      else { o.x += dx; o.y += dy; if(typeof o.top === 'number') o.top += dy; if(o.move){ const k = o.move.axis === 'x' ? dx : dy; o.move.min += k; o.move.max += k; } }
     }
   });
 };
@@ -94,7 +94,7 @@ $('bRoute').addEventListener('click', () => {
   routeRun = ED.route2(res => {
     routeRun = null; $('bRoute').textContent = 'Faisabilité (route2)';
     const ab = res.abil ? Object.keys(res.abil).filter(k => res.abil[k]).join(' + ') || 'aucun pouvoir' : '';
-    const lim = ' (route2 ne simule ni les planches qui tombent, ni les portes en bois, ni les boss)';
+    const lim = ' (route2 ne simule ni les planches qui tombent, ni les portes en bois, ni les boss)' + (res.mech ? ' ; mécanismes non simulés : ' + res.mech + ' (herses ouvertes, ponts-levis baissés, contrepoids immobiles, coulées ignorées) : à vérifier avec ▶ Tester' : '');
     if(res.err) ED.routeMsg = {lvl:'warn', msg:'Faisabilité : ' + res.err};
     else if(res.cost < 0) ED.routeMsg = {lvl:'error', msg:'Faisabilité : sortie INATTEIGNABLE avec ' + ab + lim + '.'};
     else ED.routeMsg = {lvl:'ok', msg:'Faisabilité : sortie atteinte en ' + res.cost + ' étapes avec ' + ab + (res.gem >= 0 ? ', gemme en ' + res.gem : '') + ' (' + res.nodes + ' nœuds, ' + ((performance.now() - t0) / 1000).toFixed(1) + ' s)' + lim + '.'};

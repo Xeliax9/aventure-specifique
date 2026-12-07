@@ -172,8 +172,61 @@ ED.valider = function(){
   });
   (r.checkpoints || []).forEach((c, i) => { const b = ED.box({l:'checkpoints', i}); if(b && hitSolid({x:c.x, y:c.ceil ? c.y : c.y - 28, w:20, h:28})) add('error', `Drapeau #${i} dans un bloc plein.`, {l:'checkpoints', i}); });
 
+  // ---- v64 : mécanismes (05g_mecanismes.js)
+  const links = ED.links();
+  for(const [k, L] of Object.entries(links)){
+    if(!L.rc.length) L.sw.forEach(ref => add('warn', `${ED.nom(ref)} : son lien « ${k} » n'ouvre rien (aucune herse ni pont-levis de ce nom).`, ref));
+    if(!L.sw.length) L.rc.forEach(ref => add('error', `${ED.nom(ref)} : aucun interrupteur (dalle-bouton ou cible) ne porte le lien « ${k} » : ${ref.l === 'walls' ? 'elle reste fermée' : 'il reste relevé'}.`, ref));
+  }
+  (r.plates || []).forEach((o, i) => {
+    const ref = {l:'plates', i};
+    if(!num(o.x) || !num(o.y)) return add('error', `Dalle-bouton #${i} : x, y attendus.`, ref);
+    if(typeof o.link !== 'string' || !o.link) add('error', `Dalle-bouton #${i} sans lien (\`link\`) : elle n'ouvre rien.`, ref);
+    const w = o.w || 40;
+    const on = plat.some(p => !p.move && !p.fall && p.x < o.x + w && p.x + p.w > o.x && Math.abs((o.ceil ? p.y + ph(p) : p.y) - o.y) <= 2)
+      || (r.walls || []).some(q => !q.herse && q.x < o.x + w && q.x + q.w > o.x && Math.abs((o.ceil ? q.y + q.h : q.y) - o.y) <= 2);
+    if(!on) add('warn', `Dalle-bouton #${i} : ne repose sur aucun ${o.ceil ? 'plafond' : 'sol'} (y = la surface où l'on se pose).`, ref);
+  });
+  (r.targets || []).forEach((o, i) => {
+    const ref = {l:'targets', i};
+    if(!num(o.x) || !num(o.y)) return add('error', `Cible #${i} : x, y attendus.`, ref);
+    if(typeof o.link !== 'string' || !o.link) add('error', `Cible #${i} sans lien (\`link\`) : elle n'ouvre rien.`, ref);
+  });
+  (r.walls || []).forEach((w, i) => {
+    if(!w.herse) return;
+    const ref = {l:'walls', i};
+    // elle monte de toute sa hauteur et rentre dans la maçonnerie : sans rien au-dessus, on la voit flotter
+    const above = solids.some(s => !(s.ref.l === 'walls' && s.ref.i === i) && Math.abs(s.y + s.h - w.y) <= 4 && s.x < w.x + w.w && s.x + s.w > w.x);
+    if(!above) add('info', `Herse « ${w.herse} » (#${i}) : pas de maçonnerie juste au-dessus d'elle (elle monte de ${w.h} px et devrait y rentrer).`, ref);
+    if(w.hp || w.glass) add('warn', `Herse #${i} : aussi porte en bois ou vitre, à éviter.`, ref);
+  });
+  const pul = {};
+  plat.forEach((p, i) => {
+    const ref = {l:'platforms', i};
+    if(p.pulley){ (pul[p.pulley] = pul[p.pulley] || []).push(i); if(p.move || p.fall || p.bridge) add('error', `Contrepoids #${i} : ne peut pas être aussi mobile, planche qui tombe ou pont-levis.`, ref); }
+    if(p.bridge){
+      if(!['left', 'right'].includes(p.bridge)) add('error', `Pont-levis #${i} : bridge vaut « left » ou « right ».`, ref);
+      if(!p.link) add('error', `Pont-levis #${i} sans lien (\`link\`) : il reste relevé.`, ref);
+      if(p.move || p.fall || p.crumble) add('error', `Pont-levis #${i} : ne peut pas être aussi mobile, fragile ou planche qui tombe.`, ref);
+    } else if(p.link) add('warn', `Plateforme #${i} : « link » ne sert qu'aux ponts-levis (bridge).`, ref);
+    if((p.drop !== undefined || p.top !== undefined) && !p.pulley) add('warn', `Plateforme #${i} : drop / top ne servent qu'aux contrepoids (pulley).`, ref);
+  });
+  for(const [k, ids] of Object.entries(pul)) if(ids.length !== 2)
+    ids.forEach(i => add('error', `Contrepoids « ${k} » : ${ids.length} plateforme${ids.length > 1 ? 's' : ''} de ce nom, il en faut exactement 2.`, {l:'platforms', i}));
+  (r.pours || []).forEach((o, i) => {
+    const ref = {l:'pours', i};
+    if(![o.x, o.y, o.h].every(num) || o.h <= 0) return add('error', `Mâchicoulis #${i} : x, y et une longueur h positive attendus.`, ref);
+    const w = o.w || 26, end = o.y + o.h;
+    const floor = plat.some(p => !p.move && !p.fall && p.x < o.x + w && p.x + p.w > o.x && p.y >= end - 4 && p.y <= end + 6)
+      || (r.walls || []).some(q => q.x < o.x + w && q.x + q.w > o.x && q.y >= end - 4 && q.y <= end + 6)
+      || (r.spikes || []).some(s => s.lava && s.x < o.x + w && s.x + (s.w || 20) > o.x && s.y >= end - 4 && s.y <= end + 6);
+    if(!floor) add('warn', `Mâchicoulis #${i} : la coulée (jusqu'à y ${end}) ne touche aucun sol : elle s'arrête dans le vide.`, ref);
+    const period = o.period || 180, on = o.on || 70;
+    if(on + 50 > period) add('warn', `Mâchicoulis #${i} : coulée (${on}) + alerte (50) plus longues que le cycle (${period}) : elle ne s'arrête jamais.`, ref);
+  });
+
   // ---- hors de la salle (au-dessus de l'écran : permis pour une gemme cachée, d'où un simple avertissement)
-  for(const l of ['coins', 'powerUps', 'checkpoints', 'signs', 'turrets', 'bats', 'springs', 'npcs', 'flips']) (r[l] || []).forEach((_, i) => {
+  for(const l of ['coins', 'powerUps', 'checkpoints', 'signs', 'turrets', 'bats', 'springs', 'npcs', 'flips', 'plates', 'targets', 'pours']) (r[l] || []).forEach((_, i) => {
     const b = ED.box({l, i});
     if(!b) return;
     if(b.x + b.w < 0 || b.x > W || b.y > H) add('error', `${ED.nom({l, i})} hors de la salle.`, {l, i});
@@ -206,6 +259,16 @@ ED.route2 = function(done){
   const C = ED.cat;
   if(!C || !C.route2) return done({err:'route2 indisponible (reconstruire avec node outils/build.js --editeur)'});
   const r = ED.clone(ED.doc.room);
+  // v64 : route2 ne connaît pas les mécanismes. On lui donne la salle « tout ouvert » : herses retirées, ponts-levis
+  // baissés (de simples plateformes), contrepoids immobiles ; dalles, cibles et coulées ignorées. Le message le dit.
+  const mech = [];
+  const nh = (r.walls || []).filter(w => w.herse).length; if(nh) mech.push(nh + ' herse' + (nh > 1 ? 's' : ''));
+  if(r.walls) r.walls = r.walls.filter(w => !w.herse);
+  let nb = 0, np = 0;
+  for(const p of r.platforms || []){ if(p.bridge) nb++; if(p.pulley) np++; for(const k of ['bridge', 'link', 'pulley', 'drop', 'top']) delete p[k]; }
+  if(nb) mech.push(nb + ' pont' + (nb > 1 ? 's' : '') + '-levis');
+  if(np) mech.push(Math.ceil(np / 2) + ' contrepoids');
+  for(const [k, n] of [['plates', 'dalle'], ['targets', 'cible'], ['pours', 'mâchicoulis']]){ const c = (r[k] || []).length; if(c) mech.push(c + ' ' + n + (c > 1 && n !== 'mâchicoulis' ? 's' : '')); delete r[k]; }
   // pouvoirs au moment de cette salle : ceux du chapitre, des salles d'avant et de celle-ci (comme route2.js en ligne de commande)
   const abil = Object.assign({dj:false, wall:false, dash:false}, ED.powersHere ? ED.powersHere(true) : {});
   const nolone = document.getElementById('cNolone').checked;
@@ -218,7 +281,7 @@ ED.route2 = function(done){
   catch(e){ return done({err:'Worker impossible ici (' + e.message + ')'}); }
   // les grandes salles peuvent demander plusieurs minutes (comme en ligne de commande) : 5 min au plus, et on peut arrêter
   const t = setTimeout(() => { w.terminate(); done({err:'trop long (plus de 5 min), arrêté'}); }, 300000);
-  w.onmessage = e => { clearTimeout(t); w.terminate(); done(Object.assign({abil}, e.data)); };
+  w.onmessage = e => { clearTimeout(t); w.terminate(); done(Object.assign({abil, mech:mech.join(', ')}, e.data)); };
   w.onerror = e => { clearTimeout(t); w.terminate(); done({err:e.message || 'erreur dans le Worker'}); };
   w.postMessage({room:r, abil});
   return {stop(){ clearTimeout(t); w.terminate(); done({err:'arrêté'}); }};

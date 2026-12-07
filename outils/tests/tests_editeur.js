@@ -176,6 +176,76 @@ const CAP = path.join(ROOT, 'perso', 'editeur', 'captures');
   await p.reload();
   await p.waitForFunction(() => window.ED && ED.cat && ED.doc, null, {timeout:15000});
   ok(await p.evaluate(() => ED.doc.room.name === 'Le Grand Arbre (brouillon)' && ED.isDirty()), 'brouillon : la salle modifiée revient après un rechargement');
+
+  // ---- 9. v64 : mécanismes (palette « Mécanismes », liens, validateur, route2, vue et test dans le moteur)
+  await p.evaluate(() => { ED.openDoc(ED.newDoc('s1-3', 'Essai mécanismes', '99-essai-mecanismes', 99), null, null, {savedText:''}); ED.vue.fit(); });
+  await p.waitForTimeout(300);
+  const pal2 = await p.evaluate(() => ED.palette.filter(t => ['pulley', 'herse', 'bridge', 'plate', 'target', 'pour'].includes(t.ic)).map(t => t.label));
+  ok(pal2.length >= 9 && pal2.includes('Contrepoids (paire)') && pal2.includes('Herse + dalle') && pal2.includes('Pont-levis + cible'), 'palette « Mécanismes » : ' + pal2.length + ' modèles (' + pal2.slice(0, 3).join(', ') + '…)');
+  const box2 = await p.locator('#calque').boundingBox();
+  const scr2 = async (wx, wy) => { const [x, y] = await p.evaluate(([a, c]) => ED.vue.toS(a, c), [wx, wy]); return [box2.x + x, box2.y + y]; };
+  const place = async (label, wx, wy) => { await p.evaluate(l => ED.setTpl(ED.palette.find(t => t.label === l)), label); const [x, y] = await scr2(wx, wy); await p.mouse.click(x, y); await p.waitForTimeout(60); };
+  await place('Herse + dalle', 200, 336);
+  await place('Pont-levis + cible', 360, 250);
+  await place('Contrepoids (paire)', 40, 200);
+  await place('Mâchicoulis (coulée de lave)', 470, 60);
+  await place('Dalle-bouton minutée (4 s)', 100, 338);
+  let R = await p.evaluate(() => ED.clone(ED.doc.room));
+  ok(R.plates.length === 2 && R.plates[0].link === 'a' && R.plates[0].y === 340 && R.walls[0].herse === 'a' && R.walls[0].y + R.walls[0].h === 340,
+    'Herse + dalle : la dalle se pose sur le sol (y 340), la herse porte le même lien « a » (' + JSON.stringify(R.plates[0]) + ' / ' + JSON.stringify(R.walls[0]) + ')');
+  ok(R.platforms.some(q => q.bridge === 'left' && q.link === 'b') && R.targets.length === 1 && R.targets[0].link === 'b', 'Pont-levis + cible : un lien nouveau « b » pour la paire');
+  const pul = R.platforms.filter(q => q.pulley);
+  ok(pul.length === 2 && pul[0].pulley === pul[1].pulley && pul[0].drop === 90, 'Contrepoids (paire) : deux plateformes du même nom « ' + (pul[0] || {}).pulley + ' », posées d\'un coup');
+  ok(R.pours.length === 1 && R.pours[0].y + R.pours[0].h === 340, 'Mâchicoulis : la coulée va jusqu\'au sol (y ' + R.pours[0].y + ', h ' + R.pours[0].h + ')');
+  ok(R.plates[1].link === 'b' && R.plates[1].time === 240, 'une dalle seule rejoint le dernier lien de la salle (« ' + R.plates[1].link + ' »)');
+  let al2 = await p.evaluate(() => ED.validate().filter(a => a.lvl === 'error').map(a => a.msg));
+  ok(al2.length === 0, 'validateur : aucune erreur sur les mécanismes bien reliés' + (al2.length ? ' : ' + al2.join(' | ') : ''));
+  const soft = await p.evaluate(() => ED.alerts.filter(a => a.lvl === 'info' && /maçonnerie/.test(a.msg)).length);
+  ok(soft === 1, 'validateur : herse sans maçonnerie au-dessus = remarque douce');
+  const chk = async (fn, re, lvl) => { await p.evaluate(fn); const a = await p.evaluate(() => ED.validate().map(x => x.lvl + ' ' + x.msg)); await p.keyboard.press('Control+z'); return a.some(m => m.startsWith(lvl) && re.test(m)); };
+  await p.locator('#calque').focus();
+  ok(await chk(() => ED.mutate(() => { ED.doc.room.plates.splice(0, 1); }), /Herse.*aucun interrupteur.*« a »/, 'error'), 'validateur : herse dont le lien n\'a plus d\'interrupteur = erreur');
+  ok(await chk(() => ED.mutate(() => { ED.doc.room.walls.splice(0, 1); }), /Dalle-bouton.*n'ouvre rien/, 'warn'), 'validateur : dalle dont le lien n\'ouvre rien = avertissement');
+  ok(await chk(() => ED.mutate(() => { ED.doc.room.platforms.push({x:500, y:150, w:40, pulley:'a'}); }), /exactement 2/, 'error'), 'validateur : contrepoids à 3 plateformes = erreur');
+  ok(await chk(() => ED.mutate(() => { ED.doc.room.pours[0].h = 100; }), /ne touche aucun sol/, 'warn'), 'validateur : coulée qui ne touche aucun sol = avertissement');
+  ok(await p.evaluate(() => ED.doc.room.plates.length === 2 && ED.doc.room.pours[0].h === 280), 'Ctrl+Z après chaque essai : la salle est revenue');
+  // redimensionner une dalle (poignée de droite), allonger une coulée (poignée du bas), déplacer une cible
+  await p.evaluate(() => { ED.setTool('select'); ED.sel = [{l:'plates', i:0}]; ED.selChanged(); });
+  await drag(await scr2(220, 336), await scr2(240, 336));
+  ok(await p.evaluate(() => ED.doc.room.plates[0].w) === 60, 'redimensionner une dalle-bouton : w ' + await p.evaluate(() => ED.doc.room.plates[0].w));
+  await p.evaluate(() => { ED.sel = [{l:'pours', i:0}]; ED.selChanged(); });
+  const pb = await p.evaluate(() => ED.box({l:'pours', i:0}));
+  await drag(await scr2(pb.x + pb.w / 2, pb.y), await scr2(pb.x + pb.w / 2, pb.y + 20));
+  R = await p.evaluate(() => ED.clone(ED.doc.room));
+  ok(R.pours[0].y === 80 && R.pours[0].h === 260, 'poignée du haut d\'un mâchicoulis : le bec descend, la coulée garde son bas (y ' + R.pours[0].y + ', h ' + R.pours[0].h + ')');
+  const tg = R.targets[0];
+  await drag(await scr2(tg.x, tg.y), await scr2(tg.x + 20, tg.y - 30));
+  R = await p.evaluate(() => ED.clone(ED.doc.room));
+  ok(R.targets[0].x === tg.x + 20 && R.targets[0].y === tg.y - 30, 'déplacer une cible à la souris (' + R.targets[0].x + ', ' + R.targets[0].y + ')');
+  const txt = await p.evaluate(() => ED.texte());
+  ok(/"plates": \[\n    \{"x": /.test(txt) && /"pours": \[\n    \{/.test(txt) && txt.indexOf('"coins"') < txt.indexOf('"plates"') || !/"coins"/.test(txt), 'export : une dalle, une cible, une coulée par ligne, comme les autres listes');
+  await p.evaluate(() => { ED.sel = [{l:'walls', i:0}]; ED.selChanged(); });
+  await p.waitForTimeout(400);
+  const vue2 = p.frames().find(fr => /pont=vue/.test(fr.url()));
+  const mv = await vue2.evaluate(() => ({ok:PONT.ok, err:PONT.err, plates:MECH.plates.length, targets:MECH.targets.length, pours:MECH.pours.length, pairs:MECH.pairs.length, herse:platforms.filter(q => q.herse).length}));
+  ok(mv.ok && !mv.err && mv.plates === 2 && mv.targets === 1 && mv.pours === 1 && mv.pairs === 1 && mv.herse === 1, 'la vue (vrai moteur) dessine les mécanismes : ' + JSON.stringify(mv));
+  ok((await p.locator('#insp').innerText()).includes('Ouvert par'), 'inspecteur d\'une herse : « Ouvert par » la dalle de même lien');
+  await p.screenshot({path:path.join(CAP, '5_mecanismes.png')});
+  // route2 : ne plante pas, dit « non simulé »
+  await p.click('#bRoute');
+  await p.waitForFunction(() => ED.routeMsg && !/cherche/.test(ED.routeMsg.msg), null, {timeout:120000});
+  const rm = await p.evaluate(() => ED.routeMsg);
+  ok(/non simulés/.test(rm.msg) && rm.lvl !== 'warn', 'route2 : pas d\'erreur, « mécanismes non simulés » dans le message (' + rm.lvl + ')');
+  // ▶ tester : les mécanismes sont dans le vrai jeu
+  await p.locator('#calque').focus();
+  await p.keyboard.press('F5');
+  let f2 = null; for(let k = 0; k < 50 && !f2; k++){ f2 = p.frames().find(fr => /pont=test/.test(fr.url())); if(!f2) await p.waitForTimeout(100); }
+  await f2.waitForFunction(() => typeof PONT !== 'undefined' && PONT.test && state === 'play', null, {timeout:10000});
+  await p.waitForTimeout(300);
+  const mt = await f2.evaluate(() => ({plates:MECH.plates.length, pairs:MECH.pairs.length, pours:MECH.pours.length, t:MECH.t}));
+  ok(mt.plates === 2 && mt.pairs === 1 && mt.pours === 1 && mt.t > 5, 'F5 : les mécanismes marchent dans le test (' + JSON.stringify(mt) + ')');
+  await p.keyboard.press('Escape');
+  await p.waitForFunction(() => !document.querySelector('#testCadre iframe'));
   ok(errs.length === 0, 'aucune erreur JavaScript' + (errs.length ? ' : ' + errs.join(' | ') : ''));
   await p.evaluate(() => localStorage.removeItem('aventure_editeur_brouillon'));
   await b.close();

@@ -57,6 +57,21 @@ function paletteCats(){
       {label:'Rideau : tête en bas', l:'flips', o:{w:26, h:120, set:-1}, rect:true},
       {label:'Bassin de lave', l:'spikes', o:{w:80, h:40, lava:true}, rect:true},
     ]],
+    // v64 : les mécanismes (05g_mecanismes.js). Les modèles « paire » posent deux éléments d'un coup avec un nom nouveau ;
+    // une dalle ou une cible seule rejoint le dernier lien de la salle, une herse ou un pont seul en prend un nouveau.
+    ['Mécanismes', [
+      {label:'Contrepoids (paire)', ic:'pulley', l:'platforms', multi:'pulley', o:{w:60, drop:90}},
+      {label:'Herse + dalle', ic:'herse', l:'walls', multi:'herse', o:{w:20, h:100}},
+      {label:'Pont-levis + cible', ic:'bridge', l:'platforms', multi:'bridge', o:{w:100}},
+      {label:'Herse seule', ic:'herse', l:'walls', o:{w:20, h:100, herse:'?'}, rect:true, fill:o => { o.herse = ED.freeLink(); }},
+      {label:'Pont-levis seul', ic:'bridge', l:'platforms', o:{w:100, bridge:'left', link:'?'}, rect:true, fill:o => { o.link = ED.freeLink(); }},
+      {label:'Dalle-bouton', ic:'plate', l:'plates', o:{w:40, link:'?'}, fill:o => { o.link = ED.lastLink(); }},
+      {label:'Dalle-bouton minutée (4 s)', ic:'plate', l:'plates', o:{w:40, link:'?', time:240}, fill:o => { o.link = ED.lastLink(); }},
+      {label:'Dalle-bouton au plafond', ic:'plate', l:'plates', o:{w:40, link:'?', ceil:true}, fill:o => { o.link = ED.lastLink(); }},
+      {label:'Cible (à tirer)', ic:'target', l:'targets', o:{link:'?'}, fill:o => { o.link = ED.lastLink(); }},
+      {label:'Cible minutée (5 s)', ic:'target', l:'targets', o:{link:'?', time:300}, fill:o => { o.link = ED.lastLink(); }},
+      {label:'Mâchicoulis (coulée de lave)', ic:'pour', l:'pours', o:{w:26, h:200, period:180, on:70}},
+    ]],
     ['Décor et objets', [
       {label:'Panneau', l:'signs', o:{text:'Texte du panneau'}}, {label:'Panneau au plafond', l:'signs', o:{text:'Texte du panneau', ceil:true}},
       ...(C ? Object.entries(C.npcs).map(([who, n]) => ({label:n.name + ' (' + who + ')', l:'npcs', o:{who}})) : []),
@@ -75,6 +90,41 @@ function icon(it){
   const plat = th ? th.body[0] : '#d6965a', top = th ? th.top : '#7edc5c';
   g.lineWidth = 1;
   const fill = (col, x, y, w, h) => { g.fillStyle = col; g.fillRect(x, y, w, h); };
+  // v64 : mécanismes (même dessin que le moteur, en tout petit)
+  const ring = (x, y, r, col) => { g.fillStyle = col; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); };
+  switch(it.ic){
+    case 'pulley':
+      g.strokeStyle = '#d2a66a'; g.beginPath(); g.moveTo(7, 12); g.lineTo(7, 3); g.lineTo(21, 3); g.lineTo(21, 8); g.stroke();
+      ring(7, 3, 2.4, '#4a4d6a'); ring(21, 3, 2.4, '#4a4d6a');
+      fill(plat, 2, 12, 10, 3); fill(top, 2, 12, 10, 1); fill(plat, 16, 8, 10, 3); fill(top, 16, 8, 10, 1);
+      return c;
+    case 'herse':
+      fill('#6b5a8a', 6, 0, 16, 3);
+      g.strokeStyle = '#7d819e'; g.lineWidth = 1.4; g.beginPath(); for(let x = 9; x < 21; x += 4){ g.moveTo(x, 3); g.lineTo(x, 16); } g.stroke();
+      fill('#3b3e58', 7, 8, 14, 1.5); fill('#3b3e58', 7, 14, 14, 2);
+      if(it.multi){ fill('#a19cc0', 0, 15, 6, 2); fill('#ffd54a', 1, 15, 4, 0.8); }
+      return c;
+    case 'bridge':
+      fill('#4a3a5e', 4, 3, 3, 14);
+      g.save(); g.translate(7, 14); g.rotate(-0.35); fill('#b0743a', 0, 0, 16, 3); g.restore();
+      g.strokeStyle = '#8d91ad'; g.setLineDash([1.5, 1.5]); g.beginPath(); g.moveTo(5.5, 4); g.lineTo(21, 8.5); g.stroke(); g.setLineDash([]);
+      if(it.multi){ ring(25, 5, 3, '#f3e6c8'); ring(25, 5, 2, '#ffd54a'); ring(25, 5, 0.9, '#c0392b'); }
+      return c;
+    case 'plate':
+      fill('#3b3e58', 4, o.ceil ? 2 : 13, 20, 1.5);
+      fill('#a19cc0', 6, o.ceil ? 3.5 : 10, 16, 3); fill('#ffd54a', 8, o.ceil ? 5 : 10.6, 12, 0.9);
+      g.save(); g.translate(14, o.ceil ? 11 : 5); g.rotate(Math.PI / 4); fill('#ffd54a', -1.6, -1.6, 3.2, 3.2); g.restore();
+      if(o.time){ g.strokeStyle = '#f3ead6'; g.beginPath(); g.arc(23, 4, 2.6, -1.57, 3); g.stroke(); }
+      return c;
+    case 'target':
+      ring(14, 9, 6.5, '#3a1f0e'); ring(14, 9, 6, '#f3e6c8'); ring(14, 9, 4.3, '#ffd54a'); ring(14, 9, 2.7, '#f3e6c8'); ring(14, 9, 1.3, '#c0392b');
+      if(o.time){ g.strokeStyle = '#f3ead6'; g.beginPath(); g.arc(23, 4, 2.6, -1.57, 3); g.stroke(); }
+      return c;
+    case 'pour':
+      fill('#5a4a6e', 8, 1, 12, 4); fill('#ffb347', 10, 4, 8, 1);
+      fill('#d9441e', 11, 5, 6, 11); fill('#ffe08a', 13, 5, 2, 11); fill('#3b3e58', 4, 16, 20, 2);
+      return c;
+  }
   switch(it.l){
     case 'platforms':
       if(o.solid){ fill(o.slick ? '#8a93b8' : '#a5663a', o.hang ? 11 : 6, 2, o.hang ? 6 : 16, 14); if(!o.slick && !o.hang) fill(top, 6, 2, 16, 3); }
@@ -282,6 +332,7 @@ ED.inspect = () => {
           el('button', {title:'Dessinée plus tard (Page suiv.)', onclick:() => ED.reorder(1)}, 'Descendre')));
         if(on.length) box.append(el('p', {class:'aide'}, 'Porte ' + on.map(k => 'l\'ennemi #' + k).join(', ') + '.'));
       }
+      mechHelp(ref, o, box);
       if(ref.l === 'boss') box.append(el('p', {class:'aide'}, 'Modes connus du moteur : ' + (ED.cat ? ED.cat.bossModes.join(', ') : '?') + '. Arène : minX, maxX, minY, maxY.'));
     }
     // note de conception (gardée dans le fichier, ignorée par le jeu)
@@ -337,6 +388,30 @@ ED.inspect = () => {
     el('button', {onclick:() => grow(0, 0, 0, -pas)}, '−' + pas + ' en bas')));
   box.append(el('div', {class:'boutons'}, el('button', {onclick:() => ED.vue.fit()}, 'Voir toute la salle (Origine)')));
 };
+// v64 : ce qu'un mécanisme ouvre ou ce qui l'ouvre (même lien), l'autre plateforme d'un contrepoids
+function mechHelp(ref, o, box){
+  const voir = r => el('button', {class:'lienBtn', onclick:() => { ED.sel = [r]; ED.selChanged(); const b = ED.box(r); if(b) ED.vue.centerOn(b.x + b.w / 2, b.y + b.h / 2); }}, ED.nom(r));
+  const link = ED.linkOf(ref);
+  if(link || ['plates', 'targets'].includes(ref.l) || (ref.l === 'walls' && o.herse !== undefined) || (ref.l === 'platforms' && o.bridge)){
+    const L = (link && ED.links()[link]) || {sw:[], rc:[]};
+    const sw = ['plates', 'targets'].includes(ref.l);
+    const others = sw ? L.rc : L.sw;
+    box.append(el('h4', {}, 'Lien' + (link ? ' « ' + link + ' »' : '')));
+    if(!link) box.append(el('p', {class:'aide'}, 'Sans lien : rien ne le relie. Écris un nom (a, b…) dans « link »' + (ref.l === 'walls' ? ' / « herse »' : '') + '.'));
+    else if(!others.length) box.append(el('p', {class:'aide'}, sw ? 'N\'ouvre encore rien : donne le même nom à une herse (« herse ») ou à un pont-levis (« link »).'
+      : 'Aucun interrupteur : pose une dalle-bouton ou une cible avec le lien « ' + link + ' », sinon il reste fermé.'));
+    else box.append(el('div', {class:'boutons'}, el('span', {class:'aide'}, sw ? 'Ouvre : ' : 'Ouvert par : '), ...others.map(voir)));
+    if(sw) box.append(el('p', {class:'aide'}, 'time = images d\'ouverture (60 = 1 s) ; vide = ouvert pour toujours.' + (ref.l === 'plates' ? ' Une dalle tenue garde ouvert.' : '')));
+  }
+  if(ref.l === 'platforms' && o.pulley){
+    const mates = (room().platforms || []).map((p, i) => p.pulley === o.pulley && i !== ref.i ? {l:'platforms', i} : null).filter(Boolean);
+    box.append(el('h4', {}, 'Contrepoids « ' + o.pulley + ' »'));
+    if(mates.length === 1) box.append(el('div', {class:'boutons'}, el('span', {class:'aide'}, 'L\'autre plateforme : '), voir(mates[0])));
+    else box.append(el('p', {class:'aide'}, mates.length ? 'Il y a ' + (mates.length + 1) + ' plateformes « ' + o.pulley + ' » : il en faut exactement deux.' : 'Seule : il faut une deuxième plateforme avec le même nom (« pulley »).'));
+    box.append(el('p', {class:'aide'}, 'drop = course en px (90 par défaut) ; top = hauteur des poulies.'));
+  }
+  if(ref.l === 'pours') box.append(el('p', {class:'aide'}, 'Cycle de ' + (o.period || 180) + ' images : alerte 50 images (le bec rougeoie), coulée ' + (o.on || 70) + ' images. phase décale le cycle (pour faire une vague).'));
+}
 // décale tout le contenu d'une salle (agrandir à gauche / en haut). Les ennemis (from/to relatifs à leur plateforme)
 // ne bougent pas ; les bornes des plateformes mobiles suivent leur axe ; la lave suit la hauteur.
 function shiftRoom(r, dx, dy){
@@ -347,6 +422,7 @@ function shiftRoom(r, dx, dy){
     if(k === 'lava' && v){ if(typeof v.start === 'number') v.start += dy; if(typeof v.min === 'number' && v.min) v.min += dy; continue; }
     if(Array.isArray(v)) for(const o of v){
       pt(o);
+      if(o && typeof o.top === 'number') o.top += dy;   // poulies d'un contrepoids
       if(o && o.move){ const a = o.move.axis === 'y' ? dy : dx; if(typeof o.move.min === 'number') o.move.min += a; if(typeof o.move.max === 'number') o.move.max += a; }
     }
     else if(v && typeof v === 'object'){

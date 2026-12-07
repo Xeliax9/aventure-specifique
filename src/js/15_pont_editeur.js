@@ -56,8 +56,13 @@ function pontRoom(doc, strict){
   r.platforms = r.platforms.filter(p => p && isFinite(p.x) && isFinite(p.y) && isFinite(p.w));
   if(!('door' in r)) r.door = null;
   r.enemies = (r.enemies || []).filter(e => Number.isInteger(e.on) && r.platforms[e.on]);
-  for(const k of ['walls', 'flips', 'springs', 'spikes', 'turrets', 'bats', 'signs', 'powerUps', 'checkpoints', 'npcs', 'coins'])
+  for(const k of ['walls', 'flips', 'springs', 'spikes', 'turrets', 'bats', 'signs', 'powerUps', 'checkpoints', 'npcs', 'coins', 'plates', 'targets', 'pours'])
     if(k in r && !Array.isArray(r[k])) delete r[k];
+  // v64 : mécanismes (05g_mecanismes.js) gardés, sans les éléments à moitié écrits (le validateur de l'éditeur le dit)
+  const pt = o => o && isFinite(o.x) && isFinite(o.y);
+  if(r.plates) r.plates = r.plates.filter(pt);
+  if(r.targets) r.targets = r.targets.filter(pt);
+  if(r.pours) r.pours = r.pours.filter(o => pt(o) && isFinite(o.h));
   if(r.npcs) r.npcs = r.npcs.filter(n => NPCS[n.who]);
   if(r.boss && !r.boss.mode) delete r.boss;
   return r;
