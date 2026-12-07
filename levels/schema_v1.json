@@ -131,6 +131,9 @@
         "flips": {"type": "array", "items": {"$ref": "#/$defs/flip"}},
         "springs": {"type": "array", "items": {"$ref": "#/$defs/point"}, "description": "Ressort : x = gauche, y = sol (20 × 10 au-dessus)."},
         "spikes": {"type": "array", "items": {"$ref": "#/$defs/spike"}},
+        "plates": {"type": "array", "items": {"$ref": "#/$defs/plate"}, "description": "v64 Dalles-boutons (05g_mecanismes.js)."},
+        "targets": {"type": "array", "items": {"$ref": "#/$defs/target"}, "description": "v64 Cibles à tirer (05g_mecanismes.js)."},
+        "pours": {"type": "array", "items": {"$ref": "#/$defs/pour"}, "description": "v64 Mâchicoulis : coulées de lave en rythme (05g_mecanismes.js)."},
         "phase2Spikes": {"type": "array", "items": {"$ref": "#/$defs/spike"}, "description": "Piques qui sortent en phase 2 d'un boss. Lu par le moteur, inutilisé à ce jour."},
         "turrets": {"type": "array", "items": {"$ref": "#/$defs/turret"}},
         "enemies": {"type": "array", "items": {"$ref": "#/$defs/enemy"}},
@@ -177,6 +180,11 @@
         "again": {"const": true, "description": "Avec fall : revient à sa place après s'être posée."},
         "lift": {"const": true, "description": "Avec fall : planche-parachute (descend lentement en portant XELIAX)."},
         "free": {"const": true, "description": "Avec fall : libre dès le début, suit la gravité à chaque orbe."},
+        "pulley": {"type": "string", "minLength": 1, "description": "v64 Contrepoids : deux plateformes avec le même nom, reliées par une corde (le côté chargé descend, l'autre monte ; tête en bas, l'inverse)."},
+        "drop": {"$ref": "#/$defs/num", "description": "Contrepoids : course en px (90 par défaut)."},
+        "top": {"$ref": "#/$defs/num", "description": "Contrepoids : hauteur des poulies (par défaut 40 px au-dessus de la course)."},
+        "bridge": {"enum": ["left", "right"], "description": "v64 Pont-levis : charnière à gauche ou à droite ; relevé tant que son lien (link) est fermé."},
+        "link": {"type": "string", "minLength": 1, "description": "Pont-levis : le lien qui l'abaisse (dalle-bouton ou cible du même nom)."},
         "opt": {"const": true, "description": "Optionnelle : route2 ne la propose pas comme élément à retirer (--gates). Ignoré par le jeu."},
         "note": {"$ref": "#/$defs/note"}
       },
@@ -191,9 +199,43 @@
         "lock": {"const": true, "description": "Cadenas : seul un super tir l'ouvre (avec hp)."},
         "glass": {"const": true, "description": "Vitre : un dash la casse."},
         "slick": {"const": true}, "ice": {"const": true},
+        "herse": {"type": "string", "minLength": 1, "description": "v64 Herse : monte quand ce lien est ouvert (dalle-bouton ou cible du même nom), redescend ensuite, jamais sur XELIAX."},
         "note": {"$ref": "#/$defs/note"}
       },
       "dependentRequired": {"lock": ["hp"]}
+    },
+    "plate": {
+      "type": "object", "required": ["x", "y", "link"], "additionalProperties": false,
+      "description": "v64 Dalle-bouton, posée sur un sol (y = surface) : XELIAX debout dessus ouvre son lien.",
+      "properties": {
+        "x": {"$ref": "#/$defs/num"}, "y": {"$ref": "#/$defs/num"}, "w": {"$ref": "#/$defs/num", "description": "Largeur (40 par défaut)."},
+        "link": {"type": "string", "minLength": 1, "description": "Ouvre les herses et ponts-levis de ce nom."},
+        "time": {"$ref": "#/$defs/int", "minimum": 0, "description": "Images d'ouverture après l'avoir quittée (60 = 1 s) ; 0 ou absent = pour toujours."},
+        "ceil": {"const": true, "description": "Au plafond (on l'enfonce tête en bas)."},
+        "note": {"$ref": "#/$defs/note"}
+      }
+    },
+    "target": {
+      "type": "object", "required": ["x", "y", "link"], "additionalProperties": false,
+      "description": "v64 Cible (x, y = centre, 24 × 24) : un tir ouvre son lien.",
+      "properties": {
+        "x": {"$ref": "#/$defs/num"}, "y": {"$ref": "#/$defs/num"},
+        "link": {"type": "string", "minLength": 1, "description": "Ouvre les herses et ponts-levis de ce nom."},
+        "time": {"$ref": "#/$defs/int", "minimum": 0, "description": "Images d'ouverture (60 = 1 s) ; 0 ou absent = pour toujours."},
+        "note": {"$ref": "#/$defs/note"}
+      }
+    },
+    "pour": {
+      "type": "object", "required": ["x", "y", "h"], "additionalProperties": false,
+      "description": "v64 Mâchicoulis : un bec au plafond (x = gauche, y = dessous du plafond) verse un rideau de lave de h px, en rythme, après 50 images d'alerte (il rougeoie et goutte).",
+      "properties": {
+        "x": {"$ref": "#/$defs/num"}, "y": {"$ref": "#/$defs/num"}, "h": {"$ref": "#/$defs/num", "description": "Longueur de la coulée (jusqu'au sol)."},
+        "w": {"$ref": "#/$defs/num", "description": "Largeur (26 par défaut)."},
+        "period": {"$ref": "#/$defs/int", "minimum": 60, "description": "Durée d'un cycle en images (180 par défaut)."},
+        "on": {"$ref": "#/$defs/int", "minimum": 10, "description": "Images de coulée par cycle (70 par défaut)."},
+        "phase": {"$ref": "#/$defs/int", "description": "Décalage du cycle en images (rangées en vague)."},
+        "note": {"$ref": "#/$defs/note"}
+      }
     },
     "flip": {
       "description": "Sans w/h : orbe rose (x,y = centre, 24 × 24) qui inverse la gravité. Avec w/h : rideau (bande) ; `set` force une direction (1 = normale, -1 = tête en bas) au lieu d'inverser.",

@@ -460,10 +460,12 @@ function drawWorld(){
   // v64 : d'abord les blocs fixes et leurs raccords (blocs qui se touchent fondus en un seul, 08_dessin_monde.js),
   // puis tout ce qui bouge ou change (plateformes mobiles, fragiles, planches…) par-dessus : un raccord ne doit
   // jamais recouvrir une plateforme qui passe devant
+  mechDrawBack();   // v64 : herses et cordes des contrepoids, derrière les blocs (05g_mecanismes.js)
   platJoins();   // côtés soudés : sans lumière ni ombre de bord (08_dessin_monde.js)
   for(const p of platforms) if(platStill(p) && onView(ix(p), iy(p), p.w, p.h, 110)) drawPlatformCut(p);
   drawPlatSeams();
-  for(const p of platforms) if(!platStill(p) && onView(ix(p), iy(p), p.w, p.h, 110)) drawPlatform(p);
+  for(const p of platforms) if(!p.mech && !platStill(p) && onView(ix(p), iy(p), p.w, p.h, 110)) drawPlatform(p);
+  mechDrawFront();   // v64 : ponts-levis, dalles-boutons, cibles
   for(const s of springs) if(onView(s.x, s.y, s.w, s.h, 60)) drawSpring(s);
   for(const s of spikes){
     // piques sur une plateforme mobile : dessinées à la position interpolée de la plateforme (pas de saccade à 120 Hz+)
@@ -483,6 +485,7 @@ function drawWorld(){
   drawBoss();
   for(const s of shots) drawShot(s);
   for(const b of bullets) drawBullet(b);
+  mechDrawPours();   // v64 : mâchicoulis
   drawSrGhost();
   drawPlayer();
   drawChargeRing();   // v63 : l'anneau du super tir qui se remplit (05e_cadenas.js)

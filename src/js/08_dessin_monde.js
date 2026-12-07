@@ -1296,7 +1296,7 @@ function drawPlatform(p){
   const y = iy(p), w = p.w, h = p.h;
   if(p.crumble && p.cT > 0) x += (hash(frame * 7 + (p.x | 0)) - 0.5) * (1 + p.cT / 14);
   if(p.fall && !p.loose && p.fT > 0) x += (hash(frame * 7 + (p.x | 0)) - 0.5) * (1.5 + p.fT / 8);
-  if(p.appear >= 1 && !p.gate && !p.glass && !p.slick && !p.move && !p.crumble && !p.fall && platCached(p, x, y, w, h, th)) return;
+  if(p.appear >= 1 && !p.pulley && !p.gate && !p.glass && !p.slick && !p.move && !p.crumble && !p.fall && platCached(p, x, y, w, h, th)) return;
   ctx.save();
   if(p.appear < 1){
     const s = Math.max(0.01, easeOutBack(p.appear));
@@ -1324,7 +1324,7 @@ function drawPlatform(p){
 // à l'intérieur (décalé), pour effacer les deux contours. Le dessus (herbe, mousse, neige) n'est jamais recouvert.
 const SEAM_IN = 4, SEAM_SHIFT = 12;
 function platStill(p){
-  return !p.gone && !(p.appear < 1) && !p.gate && !p.glass && !p.slick && !p.move && !p.crumble && !p.fall && !p.lift && !p.free && !p.loose;
+  return !p.gone && !(p.appear < 1) && !p.pulley && !p.mech && !p.gate && !p.glass && !p.slick && !p.move && !p.crumble && !p.fall && !p.lift && !p.free && !p.loose;
 }
 const capT = p => p.hang ? 2 : 5, capB = p => p.hang ? 5 : 1;
 // redessine P (décalé de dx, dy) seulement dans le rectangle [x0, x1] × [y0, y1]
@@ -1395,7 +1395,7 @@ function seamSide(A, B){
   //  corps ne se raccordent pas, surtout dans la glace)
 }
 // côtés soudés (p._jn : 1 = gauche, 2 = droite), calculés quand les blocs changent (nouvelle salle, éditeur)
-const platFixed = p => !p.gate && !p.glass && !p.slick && !p.move && !p.crumble && !p.fall && !p.lift && !p.free;
+const platFixed = p => !p.pulley && !p.mech && !p.bridge && !p.herse && !p.gate && !p.glass && !p.slick && !p.move && !p.crumble && !p.fall && !p.lift && !p.free;
 let JOIN_SIG = '';
 function platJoins(){
   // signature des seuls blocs fixes : une plateforme qui bouge ne relance pas le calcul à chaque image

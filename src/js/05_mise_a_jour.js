@@ -244,7 +244,7 @@ function spikeOn(s, p){
 function spikeRiders(){
   for(const s of spikes){
     if(s.lava) continue;
-    const p = platforms.find(q => q.move && spikeOn(s, q));
+    const p = platforms.find(q => (q.move || q.pulley) && spikeOn(s, q));
     if(p){ s.ride = p; s.rdx = s.x - p.x; s.rdy = s.y - p.y; }
   }
 }
@@ -446,6 +446,7 @@ function updateWorld(){
     if(p[a] > p.move.max){ p[a] = p.move.max; p.move.dir = -1; }
     if(a === 'x') p.dx = p[a] - prev; else p.dy = p[a] - prev;
   }
+  mechUpdate();   // v64 : les mécanismes (05g_mecanismes.js)
   rideSpikes();
   for(const s of springs){ if(s.t > 0) s.t--; if(s.anim > 0) s.anim = Math.max(0, s.anim - 0.035); }
   for(const g of solids){ if(g.flash > 0) g.flash--; if(g.shake > 0) g.shake--; }   // v63 : shake = le cadenas qui tremble
@@ -1102,6 +1103,7 @@ function updatePlayer(){
   }
   for(const s of shots){
     s.x += s.vx; s.y += s.vy;
+    if(MECH.targets.length && mechShot(s)) continue;   // v64 : une cible (05g_mecanismes.js)
     // a shot catches the coins it flies through
     for(const c of coins) if(!c.got && overlap(s, {x:c.x - 8, y:c.y - 8, w:16, h:16})){
       c.got = true; score += 10; chCoins++; collected.add(c.id); addBank(1);

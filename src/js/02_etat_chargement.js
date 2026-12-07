@@ -230,6 +230,7 @@ function loadRoom(ci, ri){
     seed:(ci * 1000 + ri * 100 + 60 + k) * 7919, move:null, gate:!!w.hp, hp:w.hp || 0, maxHp:w.hp || 0, flash:0, lock:!!w.lock, tink:0, shake:0, glass:!!w.glass, slick:!!w.slick, ice:!!w.ice}));
   // gravity orbs (a point) and gravity lines (a band); 'set' forces a direction instead of toggling
   flips = (room.flips || []).map(f => f.w ? {...f, armed:true, t:0, line:true} : {...f, cx:f.x, cy:f.y, x:f.x - 12, y:f.y - 12, w:24, h:24, armed:true, t:0, line:false});
+  mechLoad();   // v64 : contrepoids, herses, ponts-levis, dalles, cibles, mâchicoulis (05g_mecanismes.js)
   solids = platforms.filter(p => p.solid);
   enemies = (room.enemies || []).map(e => ({...e, off:e.from, dir:1, w:24, h:18, x:0, y:0, alive:true, t:Math.random()*6}));
   bats = (room.bats || []).map(b => ({...b, x0:b.x, y0:b.y, t:Math.random()*6, w:24, h:16, alive:true, face:1}));
