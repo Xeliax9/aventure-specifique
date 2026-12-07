@@ -1398,8 +1398,9 @@ function seamSide(A, B){
 const platFixed = p => !p.gate && !p.glass && !p.slick && !p.move && !p.crumble && !p.fall && !p.lift && !p.free;
 let JOIN_SIG = '';
 function platJoins(){
+  // signature des seuls blocs fixes : une plateforme qui bouge ne relance pas le calcul à chaque image
   let sig = platforms.length + ':';
-  for(const p of platforms) sig += (p.x | 0) + ',' + (p.y | 0) + ',' + p.w + ',' + p.h + ';';
+  for(const p of platforms) if(platFixed(p)) sig += (p.x | 0) + ',' + (p.y | 0) + ',' + p.w + ',' + p.h + ';';
   if(sig === JOIN_SIG && platforms._jnDone) return;
   JOIN_SIG = sig; platforms._jnDone = true;
   const S = platforms.filter(platFixed);

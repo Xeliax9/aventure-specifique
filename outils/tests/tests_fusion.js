@@ -38,7 +38,8 @@ const { chromium } = require('playwright');
     await frame2(); await frame2();
     const W5 = platforms[5], L6 = platforms[6];
     ok(W5._grid && L6._grid && W5._gy === L6._gy, 'bloc et plateforme soudés : même groupe, même dégradé');
-    ok(L6._cut && L6._cut.length === 1, 'la plateforme est découpée autour du bloc (son rebord ne traverse plus le bloc)');
+    // (v64, salle refaite dans l'éditeur : la plateforme s'arrête au bord du bloc ; avant, elle entrait dedans et était découpée)
+    ok((L6._cut && L6._cut.length === 1) || ((L6._jn & 2) && (W5._jn & 1)), 'plateforme et bloc soudés à leur bord (pas de rebord au milieu)');
     const g = canvas.getContext('2d'), px = (wx, wy) => { const d = g.getImageData(Math.round(M.a * wx + M.e), Math.round(M.d * wy + M.f), 1, 1).data; return d[0] + d[1] + d[2]; };
     const left = px(352, 830), right = px(366, 830), edge = px(360, 830);
     ok(Math.abs(left - right) < 16 && Math.abs(edge - right) < 16, `pas de contour ni de marche au bord du bloc (gauche ${left}, bord ${edge}, droite ${right})`);

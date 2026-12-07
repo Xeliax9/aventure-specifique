@@ -27,7 +27,7 @@
     ],
     "signs": [
       {"x": 200, "y": 340, "text": "Plus de sol : reste en hauteur !"},
-      {"x": 1100, "y": 290, "text": "Saute sur la chauve souris pour aller plus loin!"}
+      {"x": 1100, "y": 290, "text": "Saute sur la chauve-souris pour aller plus loin !"}
     ],
     "powerUps": [
       {"x": 680, "y": -180, "type": "gem", "note": "au bout du chemin caché ; les pièces à y −62 tintent pour dire qu'on est sur la bonne voie"}
