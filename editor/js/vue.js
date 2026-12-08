@@ -60,7 +60,7 @@ function edgeSnap(vals, axis, skip){
 }
 
 // ---------------------------------------------------------------- recherche sous le curseur
-const PRIO = ['start', 'door', 'keySpot', 'coins', 'powerUps', 'enemies', 'bats', 'turrets', 'npcs', 'signs', 'checkpoints', 'flips', 'springs', 'spikes', 'boss', 'walls', 'platforms', 'lava'];
+const PRIO = ['start', 'door', 'keySpot', 'coins', 'powerUps', 'targets', 'plates', 'enemies', 'bats', 'turrets', 'npcs', 'signs', 'checkpoints', 'flips', 'springs', 'spikes', 'pours', 'boss', 'walls', 'platforms', 'lava'];
 V.hit = (wx, wy, pad = 3 / ED.cam.z) => {
   const r = room();
   for(const l of PRIO){
@@ -185,6 +185,7 @@ function draw(){
     for(const ref of ED.all()){ const o = ED.get(ref); if(!o || !(o.ceil || (ref.l === 'flips'))) continue; g.strokeRect(...rectS(ED.box(ref))); }
     g.restore();
   }
+  drawMech(r);
   // index des plateformes (utile pour les liens)
   if(z >= 0.45) (r.platforms || []).forEach((p, i) => {
     const [x, y] = toS(p.x, p.y); g.font = '11px Consolas, monospace'; g.fillStyle = 'rgba(11,7,22,0.75)';
@@ -205,10 +206,66 @@ function draw(){
   if(d && d.kind === 'marquee'){ g.strokeStyle = COL.hov; g.setLineDash([4, 3]); g.strokeRect(...rectS(normRect(d.x0, d.y0, d.x1, d.y1))); g.setLineDash([]); }
   if(d && d.kind === 'draw'){ g.fillStyle = 'rgba(255,213,74,0.18)'; g.strokeStyle = COL.sel; const b = drawRect(d); g.fillRect(...rectS(b)); g.strokeRect(...rectS(b)); label(b.w + ' × ' + b.h, b); }
   if(!d && ED.tool === 'place' && ED.tpl && ED.mouse.in){
-    const b = ghostBox(); if(b){ g.save(); g.globalAlpha = 0.8; g.strokeStyle = COL.sel; g.setLineDash([3, 3]); g.strokeRect(...rectS(b)); g.restore(); }
+    const bs = ghostBoxes(); g.save(); g.globalAlpha = 0.8; g.strokeStyle = COL.sel; g.setLineDash([3, 3]); for(const b of bs) g.strokeRect(...rectS(b)); g.restore();
   }
   if(d && d.kind === 'resize' && ED.sel[0]){ const b = ED.box(ED.sel[0]); if(b) label(b.w + ' × ' + b.h, b); }
   if(d && d.kind === 'move' && ED.sel[0]){ const o = ED.get(ED.sel[0]); if(o && o.x !== undefined) label('x ' + o.x + ' · y ' + o.y, ED.box(ED.sel[0])); }
+}
+// v64 : mécanismes. Un interrupteur est relié par un trait de la couleur de son lien à ce qu'il ouvre (comme les losanges
+// du jeu) ; contrepoids : la corde, les poulies et la course de chaque plateforme ; pont-levis : le tablier baissé (le moteur
+// le dessine relevé, son état de départ) ; mâchicoulis : la colonne de la coulée et l'endroit où elle touche le sol.
+function drawMech(r){
+  const font = '600 11px ' + getComputedStyle(document.body).fontFamily;
+  const center = ref => { const b = ED.box(ref); return toS(b.x + b.w / 2, b.y + b.h / 2); };
+  const tag = (t, x, y, col) => { g.font = font; const tw = g.measureText(t).width + 8; g.fillStyle = '#0b0716'; g.fillRect(x - tw / 2, y - 8, tw, 15); g.fillStyle = col; g.textAlign = 'center'; g.fillText(t, x, y + 3); g.textAlign = 'left'; };
+  const links = ED.links();
+  for(const [k, L] of Object.entries(links)){
+    const col = ED.linkCol(k), hot = [...L.sw, ...L.rc].some(ref => ED.isSel(ref));
+    g.save(); g.strokeStyle = col; g.globalAlpha = hot ? 1 : 0.55; g.lineWidth = hot ? 2 : 1.2; g.setLineDash([6, 4]);
+    for(const a of L.sw) for(const b of L.rc){ const [x0, y0] = center(a), [x1, y1] = center(b); g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); }
+    g.setLineDash([]); g.globalAlpha = 1;
+    for(const ref of [...L.sw, ...L.rc]){ const b = ED.box(ref); const [x, y] = toS(b.x + b.w / 2, b.y); tag(k, x, y - 10, col); }
+    g.restore();
+  }
+  // contrepoids
+  const pul = {};
+  (r.platforms || []).forEach((p, i) => { if(p.pulley) (pul[p.pulley] = pul[p.pulley] || []).push(i); });
+  for(const [k, ids] of Object.entries(pul)){
+    const ps = ids.map(i => r.platforms[i]), sel = ids.some(i => ED.isSel({l:'platforms', i}));
+    const a = ps[0], b = ps[1], drop = (a.drop || (b && b.drop) || 90);
+    g.save(); g.globalAlpha = sel ? 1 : 0.6;
+    if(b){
+      const top = a.top !== undefined ? a.top : b.top !== undefined ? b.top : Math.min(a.y, b.y) - drop - 40;
+      const ax = a.x + a.w / 2, bx = b.x + b.w / 2;
+      g.strokeStyle = '#d2a66a'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(...toS(ax, a.y)); g.lineTo(...toS(ax, top)); g.lineTo(...toS(bx, top)); g.lineTo(...toS(bx, b.y)); g.stroke();
+      for(const x of [ax, bx]){ const [sx, sy] = toS(x, top); g.fillStyle = '#4a4d6a'; g.beginPath(); g.arc(sx, sy, Math.max(3, 9 * ED.cam.z), 0, Math.PI * 2); g.fill(); }
+      // la course : jusqu'où chaque plateforme peut descendre (et l'autre monter)
+      g.strokeStyle = COL.rail; g.setLineDash([3, 3]); g.lineWidth = 1;
+      for(const p of [a, b]){ const h = p.h || ED.S.platformH; g.strokeRect(...rectS({x:p.x, y:p.y - drop, w:p.w, h:drop * 2 + h})); }
+      g.setLineDash([]);
+      tag('contrepoids « ' + k + ' »', ...toS((ax + bx) / 2, top), '#d2a66a');
+    } else { const [x, y] = toS(a.x + a.w / 2, a.y); tag('« ' + k + ' » seule', x, y - 12, COL.err); }
+    g.restore();
+  }
+  // ponts-levis : le tablier baissé, en pointillés
+  (r.platforms || []).forEach((p, i) => {
+    if(!p.bridge) return;
+    const h = p.h || ED.S.platformH, sel = ED.isSel({l:'platforms', i});
+    g.save(); g.globalAlpha = sel ? 1 : 0.7; g.strokeStyle = p.link ? ED.linkCol(p.link) : COL.err; g.setLineDash([4, 3]); g.lineWidth = 1.2;
+    g.strokeRect(...rectS({x:p.x, y:p.y, w:p.w, h}));
+    const hx = p.bridge === 'right' ? p.x + p.w : p.x, [sx, sy] = toS(hx, p.y);
+    g.setLineDash([]); g.fillStyle = g.strokeStyle; g.beginPath(); g.arc(sx, sy, 3.5, 0, Math.PI * 2); g.fill();
+    g.restore();
+  });
+  // mâchicoulis
+  (r.pours || []).forEach((o, i) => {
+    const w = o.w || 26, sel = ED.isSel({l:'pours', i});
+    g.save(); g.globalAlpha = sel ? 0.9 : 0.45; g.strokeStyle = COL.lava; g.setLineDash([2, 3]);
+    g.strokeRect(...rectS({x:o.x + 4, y:o.y, w:w - 8, h:o.h || 0}));
+    g.setLineDash([]); g.lineWidth = 2; const [x0, y0] = toS(o.x - 4, o.y + (o.h || 0)), [x1] = toS(o.x + w + 4, 0);
+    g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y0); g.stroke();
+    g.restore();
+  });
 }
 function label(t, b){
   const [x, y] = toS(b.x, b.y);
@@ -227,13 +284,61 @@ V.redraw = () => { V.dirty = true; };
 
 // ---------------------------------------------------------------- placement
 // où se pose un élément ponctuel sous le curseur : son point d'ancrage (centre, pieds, coin) suit la grille
+// v64 : la surface (dessus d'un sol, ou dessous d'un plafond) la plus proche d'un point, dans les 24 px
+function surfaceNear(x0, x1, y, ceil){
+  const r = room(); let best = null, bd = 25;
+  const look = (b) => { if(b.x >= x1 || b.x + b.w <= x0) return; const s = ceil ? b.y + b.h : b.y, d = Math.abs(s - y); if(d < bd){ bd = d; best = s; } };
+  (r.platforms || []).forEach(p => { if(!p.move && !p.fall && !p.bridge && !p.pulley) look({x:p.x, y:p.y, w:p.w, h:p.h || ED.S.platformH}); });
+  (r.walls || []).forEach(w => { if(!w.herse) look(w); });
+  return best;
+}
+// le premier sol sous un point (pour la coulée d'un mâchicoulis)
+function floorBelow(x0, x1, y){
+  const r = room(); let best = null;
+  const look = b => { if(b.x >= x1 || b.x + b.w <= x0 || b.y < y + 10) return; if(best === null || b.y < best) best = b.y; };
+  (r.platforms || []).forEach(p => { if(!p.move && !p.fall && !p.bridge) look({x:p.x, y:p.y, w:p.w}); });
+  (r.walls || []).forEach(w => { if(!w.herse) look(w); });
+  (r.spikes || []).forEach(s => { if(s.lava) look({x:s.x, y:s.y, w:s.w || 20}); });
+  return best;
+}
 function anchorPos(tpl, wx, wy){
   const S = ED.S, l = tpl.l, o = tpl.o;
+  if(l === 'targets') return {x:V.snap(wx), y:V.snap(wy)};
+  if(l === 'plates'){ const w = o.w || 40, x = V.snap(wx - w / 2), sy = surfaceNear(x, x + w, wy, !!o.ceil); return {x, y:sy !== null && !altFree() ? sy : V.snap(wy)}; }
+  if(l === 'pours'){ const w = o.w || 26, x = V.snap(wx - w / 2), y = V.snap(wy); return {x, y}; }
   const size = {powerUps:S.powerUp, turrets:S.turret, bats:S.bat, start:S.player, door:S.door, boss:{w:o.w || 40, h:o.h || 40}}[l];
   if(l === 'coins' || l === 'keySpot' || (l === 'flips' && !o.w)) return {x:V.snap(wx), y:V.snap(wy)};
   if(['signs', 'checkpoints', 'npcs', 'springs'].includes(l)) return {x:V.snap(wx - 10), y:V.snap(wy)};
   if(size) return {x:V.snap(wx - size.w / 2), y:V.snap(wy - size.h / 2)};
   return {x:V.snap(wx), y:V.snap(wy)};
+}
+function ghostBoxes(){
+  const t = ED.tpl;
+  if(t.multi) return makeMulti(t, ED.mouse.wx, ED.mouse.wy).map(([l, o]) => boxOfTemplate({l}, o)).filter(Boolean);
+  if(t.l === 'pours'){ const o = pourAt(t, ED.mouse.wx, ED.mouse.wy); return [boxOfTemplate(t, o)]; }
+  const b = ghostBox(); return b ? [b] : [];
+}
+// mâchicoulis : la coulée va jusqu'au premier sol sous le bec (sinon la longueur du modèle)
+function pourAt(t, wx, wy){
+  const p = anchorPos(t, wx, wy), w = t.o.w || 26, f = floorBelow(p.x, p.x + w, p.y);
+  return Object.assign(ED.clone(t.o), p, {h:f !== null ? f - p.y : (t.o.h || 200)});
+}
+// les modèles « paire » (palette Mécanismes) : les éléments posés d'un coup, avec un nom nouveau
+function makeMulti(t, wx, wy){
+  const x = V.snap(wx), y0 = V.snap(wy), o = t.o;
+  if(t.multi === 'pulley'){
+    const n = ED.freePulley(), w = o.w || 60;
+    return [['platforms', {x, y:y0, w, pulley:n, drop:o.drop || 90}], ['platforms', {x:x + w + 80, y:y0, w, pulley:n}]];
+  }
+  if(t.multi === 'herse'){
+    const n = ED.freeLink(), s = surfaceNear(x - 20, x + 20, wy, false), y = s !== null && !altFree() ? s : y0;
+    return [['plates', {x:x - 20, y, w:40, link:n}], ['walls', {x:x + 100, y:y - (o.h || 100), w:o.w || 20, h:o.h || 100, herse:n}]];
+  }
+  if(t.multi === 'bridge'){
+    const n = ED.freeLink(), w = o.w || 100;
+    return [['platforms', {x, y:y0, w, bridge:'left', link:n}], ['targets', {x:x + w + 60, y:y0 - 50, link:n}]];
+  }
+  return [];
 }
 function ghostBox(){
   const t = ED.tpl, [wx, wy] = [ED.mouse.wx, ED.mouse.wy];
@@ -278,6 +383,7 @@ function commitDraw(d){
     if(!(t.l === 'platforms' && !('h' in t.o) && b.h === (o.fall ? ED.S.fallH : ED.S.platformH))) o.h = b.h;
   }
   if(o.move){ const v = o.move.axis === 'x' ? o.x : o.y; o.move.min = v; o.move.max = v + (o.move.axis === 'x' ? 120 : 100); }
+  if(t.fill) t.fill(o);
   addItem(t.l, ordered(o, t.o));
 }
 // garde l'ordre des clés du modèle (x, y, w, h d'abord)
@@ -297,6 +403,13 @@ function addItem(l, o){
 }
 function placeAt(wx, wy){
   const t = ED.tpl;
+  if(t.multi){
+    const sel = [];
+    for(const [l, o] of makeMulti(t, wx, wy)){ addItem(l, o); sel.push(ED.sel[0]); }
+    ED.sel = sel;
+    return sel.length > 0;
+  }
+  if(t.l === 'pours'){ addItem('pours', ordered(pourAt(t, wx, wy), t.o)); return true; }
   if(t.l === 'enemies'){
     const i = ED.platformAt(wx, wy, !!t.o.ceil);
     if(i < 0){ ED.toast('Un ennemi se pose sur une plateforme fixe : vise le dessus (ou le dessous, pour « plafond »).', true); return false; }
@@ -311,7 +424,9 @@ function placeAt(wx, wy){
   const p = anchorPos(t, wx, wy);
   if(t.l === 'coins'){ addItem('coins', [p.x, p.y]); return true; }
   if(t.l === 'lava'){ addItem('lava', Object.assign(ED.clone(t.o), {y:p.y})); return true; }
-  addItem(t.l, ordered(Object.assign(ED.clone(t.o), p), t.o));
+  const o = Object.assign(ED.clone(t.o), p);
+  if(t.fill) t.fill(o);
+  addItem(t.l, ordered(o, t.o));
   return true;
 }
 
@@ -332,6 +447,7 @@ function moveTo(ref, orig, dx, dy){
     return;
   }
   o.x = orig.x + dx; o.y = orig.y + dy;
+  if(typeof orig.top === 'number') o.top = orig.top + dy;   // poulies d'un contrepoids
   if(o.move && orig.move){ const d = o.move.axis === 'x' ? dx : dy; o.move.min = orig.move.min + d; o.move.max = orig.move.max + d; }
   if(ref.l === 'boss' && orig.minX !== undefined){ o.minX = orig.minX + dx; o.maxX = orig.maxX + dx; o.minY = orig.minY + dy; o.maxY = orig.maxY + dy; }
 }
@@ -478,6 +594,12 @@ function resizeDrag(d, wx, wy){
   if(id.includes('r')) x1 = Math.max(ex(wx), x0 + min);
   if(id[0] === 't') y0 = Math.min(ey(wy), y1 - min);
   if(id[0] === 'b') y1 = Math.max(ey(wy), y0 + min);
+  if(ref.l === 'pours'){   // la boîte comprend le bec (au-dessus de y) : y et h sont ceux de la coulée
+    o.x = x0; o.w = x1 - x0;
+    if(id[0] === 't') o.y = Math.min(sn(wy + ED.MECA.becH), y1 - min);   // la grille s'applique au bas du bec (y), pas au haut de la boîte
+    o.h = Math.max(min, y1 - o.y);
+    return;
+  }
   if(ref.l === 'spikes'){
     if(O.side){ o.y = y0; o.h = y1 - y0; }
     else { o.x = x0; o.w = x1 - x0; }

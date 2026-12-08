@@ -44,6 +44,32 @@ Les poignées rondes servent à régler : le trajet d'une plateforme mobile (jau
 le vol d'une chauve-souris (violet). Un ennemi glissé sur une autre plateforme s'y accroche ; quand on ajoute,
 supprime ou réordonne des plateformes, les ennemis gardent la bonne plateforme tout seuls.
 
+## Les mécanismes (palette « Mécanismes »)
+
+Ils marchent par **liens** : un interrupteur et ce qu'il ouvre portent le même nom (a, b, c…). Dans l'éditeur, un trait
+pointillé de la couleur du lien les relie, et le nom est écrit au-dessus de chacun (la même couleur que dans le jeu).
+
+- **Herse + dalle** : pose une dalle-bouton sur le sol et, à droite, une herse qui ferme le passage, avec un lien nouveau.
+  Debout sur la dalle, XELIAX fait monter la herse. Mets un bloc juste au-dessus de la herse : elle y rentre en montant.
+- **Pont-levis + cible** : pose un pont-levis (relevé au départ) et une cible à tirer, avec un lien nouveau. Un tir
+  dans la cible baisse le pont. Dans l'éditeur, le tablier baissé est montré en pointillés.
+- **Contrepoids (paire)** : pose deux plateformes pendues à la même corde (même nom dans « pulley »). Celle où l'on se
+  pose descend, l'autre monte, d'au plus « drop » px (90 par défaut). « top » règle la hauteur des poulies.
+- **Mâchicoulis** : un bec au plafond qui verse de la lave en rythme. En le posant, la coulée descend jusqu'au premier sol.
+  « period » = durée d'un cycle, « on » = durée de la coulée (en images, 60 = 1 seconde), « phase » décale le cycle
+  (plusieurs becs avec des phases différentes font une vague). Il prévient toujours (il rougeoie et goutte) avant de verser.
+- **Dalle seule, cible seule** : elle prend le dernier lien de la salle (pour ouvrir la même herse de deux endroits).
+  **Herse seule, pont-levis seul** : ils prennent un lien nouveau ; écris ensuite le même nom sur une dalle ou une cible.
+- « time » (dalle, cible) = combien de temps ça reste ouvert après (en images) ; vide = ouvert pour toujours.
+  Une dalle sur laquelle on reste garde ouvert. Une herse ne se referme jamais sur XELIAX.
+
+L'inspecteur dit, pour chaque mécanisme, ce qu'il ouvre ou ce qui l'ouvre (clic = aller le voir). Le validateur prévient :
+herse ou pont sans interrupteur (erreur), interrupteur qui n'ouvre rien, contrepoids qui n'a pas exactement deux
+plateformes, coulée qui ne touche aucun sol, herse sans maçonnerie au-dessus (simple remarque).
+
+« Faisabilité (route2) » ne simule pas les mécanismes : il regarde la salle « tout ouvert » (herses levées, ponts baissés,
+contrepoids immobiles, sans coulées) et le dit dans son message. Pour eux, tester avec ▶ TESTER LE NIVEAU.
+
 ## 4. Tester
 
 **▶ TESTER LE NIVEAU** (ou F5) lance le vrai jeu sur la salle telle qu'elle est (pas besoin d'enregistrer).

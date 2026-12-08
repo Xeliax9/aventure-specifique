@@ -19,10 +19,17 @@ const PHONE_ANSWERS = [
   {text:'Hô hô hô !', face:'open', laugh:true},
   {text:'Beurk…', face:'hurt', voice:[120, 0.45, 80]},
 ];
-const PET = {x:320, y:262, s:3.3};
-const TRAY = {y:296, w:52, h:56, gap:10};
-// the clickable bits of the room
-const PET_WIN = {x:452, y:54, w:150, h:106};
+// v64 : plan rapproché. XELIAX est derrière le comptoir de la boulangerie, tout près de nous : on le voit de la
+// taille (le comptoir cache ses jambes) ; PET.y = ses pieds (sous l'écran), PET.s = son échelle (3,3 avant).
+const PET = {x:320, y:392, s:9.2};
+const PU = px => px * PET.s / 3.3;    // une distance de l'ancien plan (en pied, échelle 3,3) mise à la nouvelle échelle
+const PET_COUNTER = 282;              // bord arrière du comptoir : il cache le bas de XELIAX
+const PET_FLOOR = 306;                // où retombent le pain, les noyaux, les olives (sur le comptoir)
+const TRAY = {y:288, w:52, h:48, gap:10};
+// the clickable bits of the room (au fond, flous : la fenêtre à gauche, l'étagère à pain à droite, la lampe en haut)
+const PET_WIN = {x:28, y:86, w:150, h:112};
+const PET_SHELF = {x:474, y:150, w:150, h:56};
+const PET_LAMP = {x:258, y:0};
 const PET_LINES = {
   ficelle:['MA FICELLE AUX OLIVES !', 'Je garde le bout pour la fin…', 'Encore ! Encore !', 'Croustillante dehors, moelleuse dedans !', 'J\'ai traversé la Forteresse pour ça !', 'Mamie Farine serait fière de toi.', 'Miam ! Les olives sont bien juteuses.', 'Je pourrais en manger cent !'],
   pain:['Miam, du bon pain !', 'Croustillant à souhait.', 'Ça, c\'est une vraie baguette.', 'Rien de tel qu\'une baguette bien cuite.', 'Crac, crac ! Écoute cette croûte.', 'Il manque juste un peu de beurre.', 'Encore tiède, celui-là !'],
@@ -371,9 +378,14 @@ function updatePhone(){
   }
 }
 
-function petTouch(part){
+function petTouch(part, tx, ty){
   if(pet.leaving) return;
   const h = pet.hero;
+  // v64 : là où on l'a touché (clavier : le ventre) ; il regarde l'endroit, le corps cède un peu de ce côté
+  if(tx === undefined){ const ly = {pat:-31, eye:-25, boop:-21}[part] || -14; tx = PET.x; ty = PET.y + pet.hy + ly * PET.s; }
+  pet.poke = {x:tx, y:ty, t:0, part};
+  pet.lookAt = {x:tx, y:ty, t:36};
+  pet.lean = clamp((tx - PET.x) / (PET.s * 14), -1, 1) * -0.06;
   const hic = pet.ev && pet.ev.type === 'hiccup';
   if(petInteract()) return;
   if(onCall()){ petSay(line('callBusy'), 60); h.wobV += 0.4; return; }
@@ -409,12 +421,12 @@ function petTouch(part){
       h.spin = 0.001; petHop(7); h.wobV += 2; setFace(h, 'open', 90); pet.dance = 70;
       petSay(line('tickleMax'), 110);
       [880, 1040, 1180, 1320, 1180, 1480, 1320, 1760].forEach((f, k) => tone(f, 0.07, 'triangle', 0.045, null, k * 0.06));
-      for(let k = 0; k < 6; k++) petPart({type:'note', x:PET.x + (Math.random() - 0.5) * 90, y:PET.y - 90 - Math.random() * 30, vx:(Math.random() - 0.5) * 1.6, vy:-1.3, g:0, life:55, max:55});
+      for(let k = 0; k < 6; k++) petPart({type:'note', x:tx + (Math.random() - 0.5) * PU(90), y:ty - PU(20) - Math.random() * PU(30), vx:(Math.random() - 0.5) * 1.6, vy:-1.3, g:0, life:55, max:55});
     } else {
       h.wobV += 1.3; setFace(h, 'open', 50); petHop(3);
       petSay(line('tickle'), 90);
       [880, 1040, 1180, 1040, 1320].forEach((f, k) => tone(f, 0.07, 'triangle', 0.04, null, k * 0.07));
-      for(let k = 0; k < 3; k++) petPart({type:'note', x:PET.x + (Math.random() - 0.5) * 60, y:PET.y - 90, vx:(Math.random() - 0.5) * 1.2, vy:-1.2, g:0, life:50, max:50});
+      for(let k = 0; k < 3; k++) petPart({type:'note', x:tx + (Math.random() - 0.5) * PU(60), y:ty - PU(20), vx:(Math.random() - 0.5) * 1.2, vy:-1.2, g:0, life:50, max:50});
     }
   } else if(part === 'pat'){
     pet.patN = again ? pet.patN + 1 : 1;
@@ -424,7 +436,7 @@ function petTouch(part){
     if(many){ pet.lidT = 100; tone(90, 0.9, 'sine', 0.05, 75); }
     petSay(many ? line('patMany') : line('pat'), many ? 130 : 90);
     [660, 880].forEach((f, k) => tone(f, 0.12, 'sine', 0.04, null, k * 0.1));
-    for(let k = 0; k < (many ? 9 : 3); k++) petPart({type:'heart', x:PET.x + (Math.random() - 0.5) * (many ? 90 : 50), y:PET.y - 110 - Math.random() * (many ? 30 : 0), vx:(Math.random() - 0.5) * 0.8, vy:-1, g:-0.01, life:60, max:60, s:0.8 + (many ? Math.random() * 0.5 : 0)});
+    for(let k = 0; k < (many ? 9 : 3); k++) petPart({type:'heart', x:tx + (Math.random() - 0.5) * PU(many ? 90 : 50), y:ty - PU(14) - Math.random() * PU(many ? 30 : 0), vx:(Math.random() - 0.5) * 0.8, vy:-1, g:-0.01, life:60, max:60, s:0.8 + (many ? Math.random() * 0.5 : 0)});
   } else if(part === 'limb'){
     for(const l of [...h.arms, ...h.legs]){ l.amp += 0.9; l.ph += 2; }
     h.wobV += 0.5;
@@ -455,7 +467,7 @@ function petLamp(){
 function petWindow(){
   if(petInteract()) return;
   if(onCall() || (pet.phone && pet.phone.stage === 'incoming')) return;
-  pet.turn = 0; pet.lookAt = {x:PET_WIN.x + 75, y:PET_WIN.y + 50, t:100};
+  pet.turn = 80; pet.lookAt = {x:PET_WIN.x + 75, y:PET_WIN.y + 50, t:100};
   setFace(pet.hero, 'smile', 40);
   petSay(petNight() ? line('windowNight') : line('windowDay'), 110);
   tone(700, 0.08, 'sine', 0.03, 900);
@@ -464,13 +476,13 @@ function petShelf(){
   if(petInteract()) return;
   if(onCall() || (pet.phone && pet.phone.stage === 'incoming')) return;
   const h = pet.hero;
-  pet.turn = 80; pet.lookAt = {x:120, y:120, t:90}; pet.shelfWob = 1;
+  pet.turn = 0; pet.lookAt = {x:PET_SHELF.x + 60, y:PET_SHELF.y + 20, t:90}; pet.shelfWob = 1;
   tone(260, 0.06, 'triangle', 0.04, 200);
   if(pet.shelfGone > 0){ petSay(line('shelfEmpty'), 90); return; }
   if(++pet.shelfN < 3 || pet.flight || pet.eating){ petSay(line('shelf'), 90); return; }
   // third time: the baguette falls off the shelf… and he eats it
   pet.shelfN = 0; pet.shelfGone = 1800;
-  const bp = petPart({type:'food', id:'pain', x:84, y:120, vx:1.7, vy:-1.5, g:0.3, life:200, max:200, rot:-0.08, vr:0.08, bounce:true});
+  const bp = petPart({type:'food', id:'pain', x:PET_SHELF.x + 40, y:PET_SHELF.y + 14, vx:-1.7, vy:-1.5, g:0.3, life:200, max:200, rot:-0.08, vr:0.08, bounce:true});
   tone(200, 0.15, 'triangle', 0.05, 90, 0.5);
   setFace(h, 'o', 50); h.wobV += 0.5;
   petSay('Oh non !', 60);
@@ -501,15 +513,16 @@ function petPointer(x, y){
   const lx = (x - PET.x) / PET.s * (pet.hero.fx >= 0 ? 1 : -1), ly = (y - PET.y - pet.hy) / PET.s;
   const inE = (cx, cy, rx, ry) => ((lx - cx) / rx) ** 2 + ((ly - cy) / ry) ** 2 <= 1.3;
   let part = null;
+  const body = y < PET_COUNTER;   // v64 : le comptoir cache le bas de XELIAX
   if(inE(-3.6, -24.3, 4.2, 5.9) || inE(4, -24.9, 4.1, 6.3)) part = 'eye';
   else if(ly < -26 && ly > -36 && Math.abs(lx) < 15) part = 'pat';
   else if(Math.abs(lx) <= 15 && ly >= -26 && ly < -17.5) part = 'boop';
-  else if(Math.abs(lx) <= 15 && ly >= -17.5 && ly < -11) part = 'belly';
-  else if(Math.abs(lx) < 30 && ly >= -30 && ly <= 1) part = 'limb';
-  if(part){ petTouch(part); return; }
-  if(Math.abs(x - 300) < 24 && y < 58){ petLamp(); return; }
+  else if(body && Math.abs(lx) <= 15 && ly >= -17.5 && ly < -11) part = 'belly';
+  else if(body && Math.abs(lx) > 13 && Math.abs(lx) < 26 && ly >= -17 && ly <= -6) part = 'limb';   // les bras, le long du corps
+  if(part){ petTouch(part, x, y); return; }
+  if(Math.abs(x - PET_LAMP.x) < 28 && y < 70){ petLamp(); return; }
   if(x >= PET_WIN.x - 8 && x <= PET_WIN.x + PET_WIN.w + 8 && y >= PET_WIN.y - 8 && y <= PET_WIN.y + PET_WIN.h + 14){ petWindow(); return; }
-  if(x >= 30 && x <= 208 && y >= 94 && y <= 148){ petShelf(); }
+  if(x >= PET_SHELF.x && x <= PET_SHELF.x + PET_SHELF.w && y >= PET_SHELF.y - 30 && y <= PET_SHELF.y + PET_SHELF.h){ petShelf(); }
 }
 
 function petReact(f){
@@ -527,7 +540,7 @@ function petReact(f){
     pet.dance = 130; setFace(h, 'open', 120);
     petSay(line('ficelle'), 130);
     [784, 988, 1175, 1568, 1175, 1568].forEach((q, k) => tone(q, 0.12, 'triangle', 0.05, null, k * 0.09));
-    for(let k = 0; k < 10; k++) petPart({type:'heart', x:PET.x + (Math.random() - 0.5) * 80, y:PET.y - 90 - Math.random() * 30, vx:(Math.random() - 0.5) * 1.6, vy:-1 - Math.random(), g:-0.01, life:70, max:70, s:0.8 + Math.random() * 0.6});
+    for(let k = 0; k < 10; k++) petPart({type:'heart', x:PET.x + (Math.random() - 0.5) * PU(80), y:PET.y - PU(100) - Math.random() * PU(30), vx:(Math.random() - 0.5) * 1.6, vy:-1 - Math.random(), g:-0.01, life:70, max:70, s:0.8 + Math.random() * 0.6});
   } else if(f.id === 'pain'){
     setFace(h, 'smile', 60); petHop(4);
     petSay(line('pain'), 110);
@@ -536,7 +549,7 @@ function petReact(f){
     setFace(h, 'open', 60); petHop(6); h.spin = 0.001;
     petSay(line('croissant'), 110);
     [784, 1047, 1319].forEach((q, k) => tone(q, 0.1, 'triangle', 0.045, null, k * 0.07));
-    for(let k = 0; k < 6; k++) petPart({type:'star', x:PET.x + (Math.random() - 0.5) * 90, y:PET.y - 70 - Math.random() * 50, vx:0, vy:-0.4, g:0, life:40, max:40, rot:Math.random() * 6, vr:0.1, s:1});
+    for(let k = 0; k < 6; k++) petPart({type:'star', x:PET.x + (Math.random() - 0.5) * PU(90), y:PET.y - PU(80) - Math.random() * PU(40), vx:0, vy:-0.4, g:0, life:40, max:40, rot:Math.random() * 6, vr:0.1, s:1});
   } else if(f.id === 'olive'){
     setFace(h, 'o', 18);
     pet.after.push({t:14, run(){
@@ -558,7 +571,7 @@ function petReact(f){
   } else if(f.id === 'eau'){
     if(pet.spicy > 0){
       pet.spicy = 0; pet.hot2 = false;
-      for(let k = 0; k < 10; k++) petPart({type:'steam', x:PET.x + (Math.random() - 0.5) * 70, y:PET.y - 120, vx:(Math.random() - 0.5) * 0.8, vy:-1.2 - Math.random(), g:-0.01, life:50, max:50, s:1 + Math.random()});
+      for(let k = 0; k < 10; k++) petPart({type:'steam', x:PET.x + (Math.random() - 0.5) * PU(70), y:PET.y - PU(115), vx:(Math.random() - 0.5) * 0.8, vy:-1.2 - Math.random(), g:-0.01, life:50, max:50, s:1 + Math.random()});
       setFace(h, 'smile', 80);
       petSay(line('waterSpicy'), 120);
       quiet = true;
@@ -640,8 +653,8 @@ function startEv(type, text){
   } else if(type === 'sneeze'){
     ev.dur = 150; petSay('Ah… ah…', 80);
   } else if(type === 'fly'){
-    ev.stage = 'buzz'; ev.x = PET_WIN.x + 30; ev.y = PET_WIN.y + 40; ev.vx = -2.5; ev.vy = 0.5;
-    ev.tx = PET.x; ev.ty = PET.y - 120; ev.dur = 460 + Math.random() * 120;
+    ev.stage = 'buzz'; ev.x = PET_WIN.x + 30; ev.y = PET_WIN.y + 40; ev.vx = 2.5; ev.vy = 0.5;
+    ev.tx = PET.x; ev.ty = PET.y - PU(115); ev.dur = 460 + Math.random() * 120;
   } else if(type === 'call'){
     ev.dur = 1e9;
     pet.phone = {stage:'incoming', t:0, call:pickCall(), i:0, next:999};
@@ -650,7 +663,7 @@ function startEv(type, text){
     ev.dur = 250; ev.fail = Math.random() < 0.35;
     petSay(line('juggle'), 100);
   } else if(type === 'bird'){
-    ev.stage = 'in'; ev.x = W + 20; ev.y = 26;
+    ev.stage = 'in'; ev.x = -20; ev.y = 26;
     ev.sx = PET_WIN.x + 40 + Math.random() * 70; ev.sy = PET_WIN.y + PET_WIN.h + 6; ev.dur = 520;
   } else if(type === 'song'){
     ev.dur = SONG_TUNE + 13 * 12 + 4; ev.t = -1;   // les bulles et l'air sont joués dans updatePetEv
@@ -672,7 +685,7 @@ function startEv(type, text){
 // where the juggled olives are
 function jugglePos(t, i){
   const u = t * 0.016 + i / 3, p = u % 1, dir = Math.floor(u) % 2 ? 1 : -1;
-  return {x:PET.x + dir * lerp(-40, 40, p), y:PET.y + pet.hy - 106 - Math.sin(p * Math.PI) * 70};
+  return {x:PET.x + dir * lerp(-PU(40), PU(40), p), y:PET.y + pet.hy - PU(108) - Math.sin(p * Math.PI) * 62};
 }
 function juggleDrop(bonk){
   const ev = pet.ev, h = pet.hero;
@@ -681,13 +694,13 @@ function juggleDrop(bonk){
   for(let i = 0; i < 3; i++){
     const p = jugglePos(ev.t, i);
     const onHead = bonk && i === 0;
-    petPart({type:'food', id:'olive', x:onHead ? PET.x + 4 : p.x, y:onHead ? PET.y - 190 : p.y, vx:onHead ? 0 : (Math.random() - 0.5) * 3, vy:onHead ? 0 : -1, g:0.3, life:130, max:130, rot:0, vr:0.15, bounce:true, head:onHead});
+    petPart({type:'food', id:'olive', x:onHead ? PET.x + PU(4) : p.x, y:onHead ? -30 : p.y, vx:onHead ? 0 : (Math.random() - 0.5) * 3, vy:onHead ? 0 : -1, g:0.3, life:130, max:130, rot:0, vr:0.15, bounce:true, head:onHead});
   }
   if(bonk){
     pet.after.push({t:22, run(){
       setFace(h, 'hurt', 60); h.wobV -= 1.2; pet.shake = 10;
       tone(400, 0.1, 'square', 0.05, 150);
-      for(let k = 0; k < 3; k++) petPart({type:'star', x:PET.x + (Math.random() - 0.5) * 40, y:PET.y - 120, vx:(Math.random() - 0.5) * 2, vy:-1, g:0.02, life:40, max:40, rot:0, vr:0.2, s:0.8});
+      for(let k = 0; k < 3; k++) petPart({type:'star', x:PET.x + (Math.random() - 0.5) * PU(40), y:PET.y - PU(115), vx:(Math.random() - 0.5) * 2, vy:-1, g:0.02, life:40, max:40, rot:0, vr:0.2, s:0.8});
       petSay(line('juggleFail'), 110);
     }});
   } else petSay(line('juggleStop'), 80);
@@ -707,7 +720,8 @@ function birdShoo(){
   petSay(line('birdGone'), 90);
   [2400, 2000, 2600].forEach((q, k) => tone(q, 0.05, 'sine', 0.025, q * 1.3, k * 0.06));
 }
-function petLookAt(x, y){ return {x:clamp((x - PET.x) / 70, -1, 1), y:clamp((y - (PET.y - 80)) / 70, -1, 1)}; }
+// où regarder (yeux : -1 … 1) pour voir le point x, y ; v64 : mesuré depuis ses yeux, à la nouvelle échelle
+function petLookAt(x, y){ return {x:clamp((x - PET.x) / PU(70), -1, 1), y:clamp((y - (PET.y + pet.hy - 24 * PET.s)) / PU(60), -1, 1)}; }
 
 function updatePetEv(){
   const ev = pet.ev, h = pet.hero;
@@ -716,7 +730,7 @@ function updatePetEv(){
   const end = () => { if(pet.ev === ev) pet.ev = null; };
   if(ev.type === 'sleep'){
     if(ev.t > 80 && ev.t % 85 === 0){
-      petPart({type:'z', x:PET.x + 28, y:PET.y + pet.hy - 112, vx:0.45, vy:-0.55, g:0, life:95, max:95, s:0.8 + Math.random() * 0.5});
+      petPart({type:'z', x:PET.x + PU(30), y:PET.y + pet.hy - PU(112), vx:0.45, vy:-0.55, g:0, life:95, max:95, s:0.8 + Math.random() * 0.5});
       tone(105, 0.7, 'triangle', 0.025, 80); setFace(h, 'o', 30);
     }
     if(ev.t >= ev.dur){ end(); pet.darkT = 0; pet.quiet = 0; pet.nextEv = 600 + Math.random() * 300; petSay(line('wakeSelf'), 120); setFace(h, 'open', 40); petHop(4); tone(400, 0.2, 'sine', 0.04, 800); }
@@ -741,11 +755,11 @@ function updatePetEv(){
     if(ev.t === 150){ petSay(line('sneeze'), 110); setFace(h, 'smile', 40); end(); }
   } else if(ev.type === 'fly'){
     if(ev.stage === 'buzz' || ev.stage === 'catch'){
-      if(ev.t % 50 === 1){ ev.tx = PET.x + (Math.random() - 0.5) * 240; ev.ty = PET.y - 60 - Math.random() * 130; }
+      if(ev.t % 50 === 1){ ev.tx = PET.x + (Math.random() - 0.5) * 460; ev.ty = 50 + Math.random() * 190; }
       const jit = ev.stage === 'catch' ? 1.8 : 0.9;
       ev.vx += (ev.tx - ev.x) * 0.004 + (Math.random() - 0.5) * jit; ev.vy += (ev.ty - ev.y) * 0.004 + (Math.random() - 0.5) * jit;
       ev.vx *= 0.93; ev.vy *= 0.93; ev.x += ev.vx; ev.y += ev.vy;
-      ev.x = clamp(ev.x, 20, W - 20); ev.y = clamp(ev.y, 20, PET.y - 10);
+      ev.x = clamp(ev.x, 20, W - 20); ev.y = clamp(ev.y, 20, PET_COUNTER - 10);
       if(ev.t % 14 === 0) tone(180 + Math.random() * 40, 0.08, 'sawtooth', 0.008, 220);
       pet.look = pet.look || petLookAt(ev.x, ev.y);
     }
@@ -779,7 +793,7 @@ function updatePetEv(){
       else {
         end(); petSay(line('juggleOk'), 100); petHop(5); setFace(h, 'open', 60);
         [784, 988, 1175, 1568].forEach((q, k) => tone(q, 0.1, 'triangle', 0.045, null, k * 0.08));
-        for(let k = 0; k < 6; k++) petPart({type:'star', x:PET.x + (Math.random() - 0.5) * 100, y:PET.y - 130 - Math.random() * 40, vx:0, vy:-0.4, g:0, life:45, max:45, rot:Math.random() * 6, vr:0.1, s:1});
+        for(let k = 0; k < 6; k++) petPart({type:'star', x:PET.x + (Math.random() - 0.5) * PU(100), y:PET.y - PU(125) - Math.random() * PU(30), vx:0, vy:-0.4, g:0, life:45, max:45, rot:Math.random() * 6, vr:0.1, s:1});
       }
     }
   } else if(ev.type === 'bird'){
@@ -793,7 +807,7 @@ function updatePetEv(){
       if(ev.t >= ev.dur){ ev.stage = 'out'; ev.t = 0; petSay(line('birdLeave'), 90); }
       pet.look = pet.look || petLookAt(ev.x, ev.y - 8);
     } else if(ev.stage === 'out'){
-      ev.x += 3.2; ev.y -= 1.6 + Math.sin(ev.t * 0.3);
+      ev.x -= 3.2; ev.y -= 1.6 + Math.sin(ev.t * 0.3);
       if(ev.t > 90) end();
     }
   } else if(ev.type === 'song'){
@@ -804,7 +818,7 @@ function updatePetEv(){
       // fredonnement : quelques notes graves, lentes, au hasard
       if(ev.t % 36 === 6){
         tone(pick([262, 294, 330, 349, 392]), 0.22, 'sine', 0.022);
-        if(ev.t % 72 === 6) petPart({type:'note', x:PET.x + 40 + Math.random() * 20, y:PET.y - 100, vx:0.5, vy:-0.8, g:0, life:50, max:50});
+        if(ev.t % 72 === 6) petPart({type:'note', x:PET.x + PU(40) + Math.random() * PU(20), y:PET.y - PU(100), vx:0.5, vy:-0.8, g:0, life:50, max:50});
       }
       pet.lean = Math.sin(ev.t * 0.05) * 0.06;
       if(ev.t >= 370 && ev.t < 605) pet.look = pet.look || {x:Math.sin(ev.t * 0.03) * 0.8, y:-0.45};   // il cherche
@@ -814,7 +828,7 @@ function updatePetEv(){
       if(u % 12 === 1){
         const q = notes[Math.floor(u / 12)];
         if(q) tone(q, 0.11, 'triangle', 0.035);
-        if(q && u % 24 === 1) petPart({type:'note', x:PET.x + 40 + Math.random() * 20, y:PET.y - 100, vx:0.6, vy:-1, g:0, life:50, max:50});
+        if(q && u % 24 === 1) petPart({type:'note', x:PET.x + PU(40) + Math.random() * PU(20), y:PET.y - PU(100), vx:0.6, vy:-1, g:0, life:50, max:50});
       }
       pet.lean = Math.sin(u * 0.1) * 0.12;
     }
@@ -852,7 +866,7 @@ function updatePet(){
     const k = Math.min(1, fl.t / 30), m = petMouth();
     fl.x1 = m.x; fl.y1 = m.y;
     fl.x = lerp(fl.x0, fl.x1, k); fl.y = lerp(fl.y0, fl.y1, k) - Math.sin(k * Math.PI) * 80; fl.rot = k * 5;
-    pet.look = {x:clamp((fl.x - PET.x) / 70, -1, 1), y:clamp((fl.y - (PET.y - 70)) / 70, -1, 1)};
+    pet.look = petLookAt(fl.x, fl.y);
     if(fl.refuse){
       if(fl.t === 16){ pet.turn = 70; setFace(h, 'sad', 80); tone(220, 0.25, 'triangle', 0.05, 130); }
       if(fl.t >= 30){
@@ -895,7 +909,7 @@ function updatePet(){
       if(pet.spicy % 10 === 0) tone(90 + Math.random() * 40, 0.12, 'sawtooth', 0.035, 60);
       if(pet.hot2 && pet.spicy % 30 === 0) pet.shake = 10;
     }
-    if(pet.spicy % 9 === 0) petPart({type:'steam', x:PET.x + (Math.random() - 0.5) * 60, y:PET.y + pet.hy - 105, vx:(Math.random() - 0.5) * 0.6, vy:-1.4, g:-0.01, life:40, max:40, s:0.8 + Math.random() * 0.6});
+    if(pet.spicy % 9 === 0) petPart({type:'steam', x:PET.x + (Math.random() - 0.5) * PU(60), y:PET.y + pet.hy - PU(105), vx:(Math.random() - 0.5) * 0.6, vy:-1.4, g:-0.01, life:40, max:40, s:0.8 + Math.random() * 0.6});
     if(pet.spicy === 130){ petSay(line('spicyBeg'), 130); setFace(h, 'o', 120); }
     if(pet.spicy === 0) pet.hot2 = false;
   }
@@ -907,14 +921,19 @@ function updatePet(){
   }
   if(!pet.ev && !petBusy() && !pet.phone && !pet.leaving && !pet.bubble && pet.crossT <= 0 && pet.spicy <= 0 && pet.idleT > pet.nextEv) petIdleEvent();
   if(!pet.look && pet.lookAt){ pet.look = petLookAt(pet.lookAt.x, pet.lookAt.y); if(--pet.lookAt.t <= 0) pet.lookAt = null; }
+  // v64 : de près, il suit la souris des yeux (et se penche un peu vers elle) ; il s'en lasse après 4 s sans mouvement
+  const mx = menu.mx, my = menu.my;
+  if(mx !== pet.mx || my !== pet.my){ pet.mx = mx; pet.my = my; pet.mouseT = 0; } else pet.mouseT = (pet.mouseT || 0) + 1;
+  const mouseOn = mx !== undefined && pet.mouseT < 240 && !(pet.ev && pet.ev.type === 'sleep');
+  if(pet.poke && ++pet.poke.t > 18) pet.poke = null;
   // hop physics
   pet.hvy += 0.55; pet.hy += pet.hvy;
   if(pet.hy >= 0){ if(pet.hvy > 2) h.wobV += pet.hvy * 0.05; pet.hy = 0; pet.hvy = 0; }
   // particles
   for(const p of pet.parts){
     p.vy += p.g; p.x += p.vx; p.y += p.vy; p.rot += p.vr; p.life--;
-    if(p.head && p.y > PET.y - 118 && p.vy > 0){ p.head = false; p.vy = -3.5; p.vx = 2.2; }     // bonk!
-    if(p.bounce && p.y > PET.y + 4 && p.vy > 0){ p.y = PET.y + 4; p.vy *= -0.45; p.vx *= 0.7; if(Math.abs(p.vy) < 0.8){ p.vy = 0; p.g = 0; p.vr *= 0.5; } }
+    if(p.head && p.y > PET.y + pet.hy - PU(112) && p.vy > 0){ p.head = false; p.vy = -3.5; p.vx = 2.2; }     // bonk!
+    if(p.bounce && p.y > PET_FLOOR && p.vy > 0){ p.y = PET_FLOOR; p.vy *= -0.45; p.vx *= 0.7; if(Math.abs(p.vy) < 0.8){ p.vy = 0; p.g = 0; p.vr *= 0.5; } }
   }
   pet.parts = pet.parts.filter(p => p.life > 0);
   // XELIAX himself
@@ -923,18 +942,20 @@ function updatePet(){
     vx:0, vy:pet.hy < 0 ? pet.hvy : 0, onGround:pet.hy >= 0, facing:pet.turn > 0 ? -1 : 1,
     cheer:pet.dance > 0 || pet.spicy > 130 || (!!ev && (ev.type === 'juggle' || (ev.type === 'fly' && ev.stage === 'catch'))),
     phone:onPhone(),
-    look:pet.look || (onPhone() ? {x:0.5, y:-0.55} : pet.idleT > 200 ? null : {x:0.2, y:0.1}),
+    look:pet.look || (onPhone() ? {x:0.5, y:-0.55} : mouseOn ? petLookAt(mx, my) : pet.idleT > 200 ? null : {x:0.2, y:0.1}),
     hurt:false, akimbo:pet.crossT > 0, think:!!ev && ev.type === 'muse',
     wave:pet.leaving > 0 || (!!ev && (ev.type === 'lonely' || (ev.type === 'bird' && ev.stage === 'sit' && ev.t > 20 && ev.t < 110))),
     sleep:sleeping, stretch:!!ev && ev.type === 'stretch' && ev.t < 75,
   });
   if(Math.abs(pet.lean) > 0.002) h.lean = lerp(h.lean, pet.lean, 0.35);
+  else if(mouseOn && !sleeping) h.lean = lerp(h.lean, clamp((mx - PET.x) / 320, -1, 1) * 0.045, 0.06);
   // eyelids: closed when asleep, half closed when blissful or about to sneeze
   const lidT = sleeping ? (ev.t > 40 ? 1 : 0.4) : pet.lidT > 0 ? 0.8 : (ev && ev.type === 'sneeze' && ev.t < 72) ? Math.min(0.7, ev.t / 60) : 0;
   h.lid = (h.lid || 0) + (lidT - (h.lid || 0)) * (sleeping ? 0.04 : 0.25);
   h.sx = 1 + pet.full * 0.05 + (pet.shake > 0 ? Math.sin(pet.shake * 1.3) * 0.05 : 0);
   h.sy = 1 - pet.full * 0.02;
   if(sleeping) h.sy += Math.sin(frame * 0.05) * 0.03;
+  else if(!REDUCED){ const br = Math.sin(h.t * 0.06); h.sy *= 1 + br * 0.014; h.sx *= 1 - br * 0.008; }   // v64 : de près, on le voit respirer
   if(ev && ev.type === 'stretch' && ev.t < 75){ const k = Math.sin(Math.min(1, ev.t / 40) * Math.PI / 2); h.sy *= 1 + 0.1 * k; h.sx *= 1 - 0.05 * k; }
 }
 
@@ -1016,74 +1037,150 @@ function drawFood(id, x, y, s=1, rot=0){
   ctx.restore();
 }
 
-function drawPetRoom(){
-  // a warm bakery corner
-  const g = ctx.createLinearGradient(0, 0, 0, H);
-  g.addColorStop(0, '#f7e2bb'); g.addColorStop(0.72, '#efc28c'); g.addColorStop(1, '#d99a5e');
-  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-  ctx.fillStyle = 'rgba(255,255,255,0.13)';
-  for(let x = 8; x < W; x += 40) ctx.fillRect(x, 0, 16, PET.y);
-  // window onto the plains
-  const wx = PET_WIN.x, wy = PET_WIN.y, ww = PET_WIN.w, wh = PET_WIN.h, night = petNight();
-  rr(wx - 8, wy - 8, ww + 16, wh + 16, 10); ctx.fillStyle = '#8a5a34'; ctx.fill();
-  ctx.save(); rr(wx, wy, ww, wh, 4); ctx.clip();
-  const sg = ctx.createLinearGradient(0, wy, 0, wy + wh);
-  sg.addColorStop(0, night ? '#0f1a4a' : '#64c4ff'); sg.addColorStop(1, night ? '#3a4f94' : '#d9f2ff');
-  ctx.fillStyle = sg; ctx.fillRect(wx, wy, ww, wh);
+// v64 : le décor du coin, en plan rapproché. Le fond (mur, fenêtre, étagère à pain) est loin derrière XELIAX : il est
+// flou (profondeur de champ) et cuit une seule fois dans le calque 'coin' (refait si la nuit tombe, si la baguette de
+// l'étagère est tombée ou si l'écran change de taille). Pas de halo : la lumière chaude, c'est la couleur du mur.
+function drawPetBackSharp(){
+  const night = petNight();
+  // le mur : papier peint crème à larges bandes, lambris de bois en bas
+  ctx.fillStyle = '#f0d4a4'; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = '#f6e0b8';
+  for(let x = -10; x < W; x += 56) ctx.fillRect(x, 0, 26, 236);
+  ctx.fillStyle = '#c4824a'; ctx.fillRect(0, 236, W, H - 236);
+  ctx.fillStyle = '#d99a5e'; ctx.fillRect(0, 236, W, 8);
+  ctx.fillStyle = '#ad6d3a';
+  for(let x = 30; x < W; x += 92) ctx.fillRect(x, 256, 62, 60);
+  // la fenêtre (à gauche) sur la plaine : le vrai ciel du moment (jour / nuit)
+  const wx = PET_WIN.x, wy = PET_WIN.y, ww = PET_WIN.w, wh = PET_WIN.h;
+  rr(wx - 10, wy - 10, ww + 20, wh + 20, 8); ctx.fillStyle = '#8a5a34'; ctx.fill();
+  ctx.save(); rr(wx, wy, ww, wh, 3); ctx.clip();
+  ctx.fillStyle = night ? '#1b2a66' : '#7fcfff'; ctx.fillRect(wx, wy, ww, wh);
+  ctx.fillStyle = night ? '#2c3f86' : '#b9e6ff'; ctx.fillRect(wx, wy + wh * 0.45, ww, wh * 0.55);
+  ctx.fillStyle = '#fff6c9'; ctx.beginPath(); ctx.arc(wx + 108, wy + 30, 13, 0, TAU); ctx.fill();
   if(night){
-    // stars and a croissant moon (it follows your real clock)
-    ctx.fillStyle = '#ffffff';
-    for(let k = 0; k < 14; k++){
-      ctx.globalAlpha = 0.55 + 0.45 * Math.sin(frame * 0.05 + k * 1.7);
-      ctx.fillRect(wx + 4 + (k * 53) % (ww - 8), wy + 6 + (k * 37) % 58, 1.7, 1.7);
-    }
-    ctx.globalAlpha = 1;
-    ctx.fillStyle = '#fff6c9'; ctx.beginPath(); ctx.arc(wx + 112, wy + 28, 13, 0, TAU); ctx.fill();
-    ctx.fillStyle = '#152159'; ctx.beginPath(); ctx.arc(wx + 118, wy + 23, 11.5, 0, TAU); ctx.fill();
+    ctx.fillStyle = '#1b2a66'; ctx.beginPath(); ctx.arc(wx + 114, wy + 25, 11.5, 0, TAU); ctx.fill();
+    ctx.fillStyle = '#ffffff'; for(let k = 0; k < 12; k++) ctx.fillRect(wx + 6 + (k * 53) % (ww - 12), wy + 6 + (k * 37) % 50, 2, 2);
   } else {
-    ctx.fillStyle = '#fff6c9'; ctx.beginPath(); ctx.arc(wx + 112, wy + 28, 13, 0, TAU); ctx.fill();
-    const cxo = (frame * 0.15) % (ww + 80) - 40;
     ctx.fillStyle = '#ffffff';
-    for(const [dx, dy, r] of [[0, 0, 9], [10, -5, 11], [22, 0, 8]]){ ctx.beginPath(); ctx.arc(wx + cxo + dx, wy + 36 + dy, r, 0, TAU); ctx.fill(); }
+    for(const [dx, dy, r] of [[30, 38, 10], [42, 32, 12], [56, 38, 9]]){ ctx.beginPath(); ctx.arc(wx + dx, wy + dy, r, 0, TAU); ctx.fill(); }
   }
   ctx.fillStyle = night ? '#3c5a6a' : '#b7e6a8'; ctx.beginPath(); ctx.moveTo(wx, wy + wh); for(let x = 0; x <= ww; x += 6) ctx.lineTo(wx + x, wy + 74 + Math.sin(x * 0.05) * 8); ctx.lineTo(wx + ww, wy + wh); ctx.fill();
-  ctx.fillStyle = night ? '#2c4a50' : '#88d07e'; ctx.beginPath(); ctx.moveTo(wx, wy + wh); for(let x = 0; x <= ww; x += 6) ctx.lineTo(wx + x, wy + 90 + Math.sin(x * 0.07 + 2) * 6); ctx.lineTo(wx + ww, wy + wh); ctx.fill();
+  ctx.fillStyle = night ? '#2c4a50' : '#88d07e'; ctx.beginPath(); ctx.moveTo(wx, wy + wh); for(let x = 0; x <= ww; x += 6) ctx.lineTo(wx + x, wy + 92 + Math.sin(x * 0.07 + 2) * 6); ctx.lineTo(wx + ww, wy + wh); ctx.fill();
   ctx.restore();
-  ctx.fillStyle = '#8a5a34'; ctx.fillRect(wx + ww / 2 - 3, wy, 6, wh); ctx.fillRect(wx, wy + wh / 2 - 3, ww, 6);
-  rr(wx - 14, wy + wh + 6, ww + 28, 8, 3); ctx.fillStyle = '#7a4a26'; ctx.fill();
-  // shelf of bread
-  rr(34, 132, 170, 9, 3); ctx.fillStyle = '#8a5a34'; ctx.fill();
-  ctx.fillStyle = '#6a4024'; ctx.fillRect(50, 141, 6, 14); ctx.fillRect(180, 141, 6, 14);
-  const shw = Math.sin(frame * 0.6) * 0.07 * pet.shelfWob;
-  if(pet.shelfGone <= 0) drawBaguette(84, 120, 64, -0.08 + shw, 12);
-  drawBaguette(150, 116, 60, 0.12 - shw, 11);
-  ctx.save(); ctx.translate(118, 122);
-  const bg = ctx.createRadialGradient(-4, -6, 2, 0, 0, 16);
-  bg.addColorStop(0, '#f6cf86'); bg.addColorStop(1, '#a86226');
-  ctx.beginPath(); ctx.ellipse(0, 0, 15, 11, 0, Math.PI, 0); ctx.closePath(); ctx.fillStyle = bg; ctx.fill(); ctx.strokeStyle = '#5a3210'; ctx.lineWidth = 1.2; ctx.stroke();
-  ctx.strokeStyle = '#fbe6b8'; ctx.beginPath(); ctx.moveTo(-6, -6); ctx.lineTo(6, -2); ctx.stroke();
+  ctx.fillStyle = '#8a5a34'; ctx.fillRect(wx + ww / 2 - 4, wy, 8, wh); ctx.fillRect(wx, wy + wh / 2 - 4, ww, 8);
+  rr(wx - 16, wy + wh + 8, ww + 32, 9, 3); ctx.fillStyle = '#74441f'; ctx.fill();
+  // l'étagère à pain (à droite)
+  const sx = PET_SHELF.x, sy = PET_SHELF.y + 36;
+  ctx.fillStyle = '#6a4024'; ctx.fillRect(sx + 14, sy + 8, 7, 18); ctx.fillRect(sx + PET_SHELF.w - 22, sy + 8, 7, 18);
+  rr(sx, sy, PET_SHELF.w, 10, 3); ctx.fillStyle = '#8a5a34'; ctx.fill();
+  if(pet.shelfGone <= 0) drawBaguette(sx + 40, sy - 12, 70, -0.08, 13);
+  drawBaguette(sx + 112, sy - 16, 64, 0.12, 12);
+  ctx.save(); ctx.translate(sx + 76, sy - 1);
+  ctx.beginPath(); ctx.ellipse(0, 0, 17, 13, 0, Math.PI, 0); ctx.closePath(); ctx.fillStyle = '#c57a34'; ctx.fill(); ctx.strokeStyle = '#5a3210'; ctx.lineWidth = 1.2; ctx.stroke();
+  ctx.strokeStyle = '#fbe6b8'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(-7, -7); ctx.lineTo(7, -3); ctx.stroke();
   ctx.restore();
-  // hanging lamp (it can be switched off, and it swings when you do)
-  ctx.save(); ctx.translate(300, 0); ctx.rotate(Math.sin(frame * 0.12) * pet.lampSw * 0.3); ctx.translate(-300, 0);
-  ctx.strokeStyle = '#4a3020'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(300, 0); ctx.lineTo(300, 34); ctx.stroke();
-  if(!pet.dark) softGlow(300, 60, 170, 120, '255,226,160', 0.35);
-  ctx.fillStyle = '#5a3a24'; ctx.beginPath(); ctx.moveTo(284, 46); ctx.lineTo(316, 46); ctx.lineTo(306, 34); ctx.lineTo(294, 34); ctx.closePath(); ctx.fill();
-  ctx.fillStyle = pet.dark ? '#8a7a64' : '#fff2c4'; ctx.beginPath(); ctx.arc(300, 48, 5, 0, Math.PI); ctx.fill();
+  // deux bocaux au-dessus (farine, olives)
+  for(const [x, c, w] of [[sx + 26, '#e8dcc4', 26], [sx + 108, '#7c8a38', 22]]){
+    rr(x, sy - 92, w, 34, 5); ctx.fillStyle = 'rgba(255,255,255,0.45)'; ctx.fill();
+    rr(x + 3, sy - 80, w - 6, 20, 3); ctx.fillStyle = c; ctx.fill();
+    ctx.fillStyle = '#8a5a34'; ctx.fillRect(x - 1, sy - 96, w + 2, 6);
+  }
+  rr(sx, sy - 56, PET_SHELF.w, 8, 3); ctx.fillStyle = '#8a5a34'; ctx.fill();
+}
+// cuit le fond net dans un canvas à part, puis le pose flou dans le calque (une seule fois)
+let PET_BACK = null;
+function drawPetRoom(){
+  const key = petNight() + '|' + (pet.shelfGone > 0) + '|' + SCALE;
+  // lampe éteinte : le même fond, sombre, sauf la fenêtre (cuit aussi, flou compris : pas de bord net autour d'elle)
+  if(pet.darkK < 0.99) petBackLayer('coin', key, false);
+  if(pet.darkK > 0.01){ ctx.save(); ctx.globalAlpha = pet.darkK; petBackLayer('coinNuit', key, true); ctx.restore(); }
+}
+function petBackLayer(name, key, dark){
+  cachedLayer(name, key, () => {
+    const m = ctx.getTransform(), cw = ctx.canvas.width, ch = ctx.canvas.height;
+    if(!PET_BACK) PET_BACK = document.createElement('canvas');
+    if(PET_BACK.width !== cw || PET_BACK.height !== ch){ PET_BACK.width = cw; PET_BACK.height = ch; }
+    const g = PET_BACK.getContext('2d'), keep = ctx;
+    g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cw, ch);
+    ctx = g; ctx.setTransform(m);
+    try{
+      drawPetBackSharp();
+      if(dark){
+        ctx.beginPath(); ctx.rect(0, 0, W, H); ctx.rect(PET_WIN.x, PET_WIN.y, PET_WIN.w, PET_WIN.h);
+        ctx.fillStyle = 'rgba(12,8,32,0.66)'; ctx.fill('evenodd');
+      }
+    } finally { ctx = keep; }
+    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
+    // le bord flou ne doit pas laisser entrer de transparence : on agrandit un peu l'image floutée
+    const b = Math.max(1, 2.6 * m.a);
+    ctx.filter = `blur(${b.toFixed(2)}px)`;
+    ctx.drawImage(PET_BACK, -b * 2, -b * 2, cw + b * 4, ch + b * 4);
+    ctx.filter = 'none';
+    ctx.restore();
+  });
+}
+// la lampe qui pend du plafond, devant le mur (nette : elle est à la hauteur de XELIAX) ; elle se balance quand on l'éteint
+function drawPetLamp(){
+  const lx = PET_LAMP.x;
+  ctx.save(); ctx.translate(lx, 0); ctx.rotate(Math.sin(frame * 0.12) * pet.lampSw * 0.3);
+  ctx.strokeStyle = '#4a3020'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, 40); ctx.stroke();
+  ctx.fillStyle = '#5a3a24'; ctx.beginPath(); ctx.moveTo(-22, 58); ctx.lineTo(22, 58); ctx.lineTo(9, 40); ctx.lineTo(-9, 40); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#7a5234'; ctx.fillRect(-22, 56, 44, 3);
+  ctx.fillStyle = pet.dark ? '#8a7a64' : '#fff2c4'; ctx.beginPath(); ctx.arc(0, 59, 6.5, 0, Math.PI); ctx.fill();
   ctx.restore();
-  // counter
-  const cg = ctx.createLinearGradient(0, PET.y, 0, H);
-  cg.addColorStop(0, '#a8693a'); cg.addColorStop(1, '#7a4724');
-  ctx.fillStyle = cg; ctx.fillRect(0, PET.y + 8, W, H);
-  ctx.fillStyle = '#d39a62'; ctx.fillRect(0, PET.y, W, 9);
-  ctx.fillStyle = 'rgba(255,255,255,0.35)'; ctx.fillRect(0, PET.y, W, 2);
-  ctx.strokeStyle = 'rgba(60,30,12,0.35)'; ctx.lineWidth = 1;
-  for(let x = 60; x < W; x += 120){ ctx.beginPath(); ctx.moveTo(x, PET.y + 10); ctx.lineTo(x, H); ctx.stroke(); }
+}
+// le comptoir, net, devant XELIAX : il cache ses jambes ; les aliments y sont posés
+function drawPetCounter(){
+  const y0 = PET_COUNTER, y1 = 338;
+  ctx.fillStyle = '#c68a52'; ctx.fillRect(0, y0, W, y1 - y0);
+  ctx.fillStyle = '#d9a066'; ctx.fillRect(0, y0, W, 3);                  // l'arête du fond, éclairée
+  ctx.fillStyle = 'rgba(122,70,34,0.35)';
+  for(const y of [y0 + 15, y0 + 33]) ctx.fillRect(0, y, W, 1.5);         // les planches du plateau
+  ctx.fillStyle = '#e6b27a'; ctx.fillRect(0, y1, W, 5);                  // le nez du plateau
+  ctx.fillStyle = '#6e3d1e'; ctx.fillRect(0, y1 + 5, W, H - y1 - 5);     // la face du comptoir (dans l'ombre)
+  ctx.fillStyle = '#5a3018'; for(let x = 40; x < W; x += 140) ctx.fillRect(x, y1 + 5, 2, H - y1 - 5);
+}
+// au premier plan, tout près de nous : une corbeille de croissants et un pot à confiture, flous et sombres
+// (cuits une fois en petits sprites, à la résolution de l'écran)
+const PET_FG = {};
+function petFgSprite(id, w, h, draw){
+  const k = SCALE.toFixed(3);
+  let S = PET_FG[id];
+  if(!S || S.k !== k){
+    const c = document.createElement('canvas'), pad = 14;
+    c.width = Math.ceil((w + pad * 2) * SCALE); c.height = Math.ceil((h + pad * 2) * SCALE);
+    const t = document.createElement('canvas'); t.width = c.width; t.height = c.height;
+    const keep = ctx; ctx = t.getContext('2d'); ctx.setTransform(SCALE, 0, 0, SCALE, pad * SCALE, pad * SCALE);
+    try{ draw(); } finally { ctx = keep; }
+    const g = c.getContext('2d'); g.filter = `blur(${(3.2 * SCALE).toFixed(2)}px)`; g.drawImage(t, 0, 0);
+    S = PET_FG[id] = {c, k, pad};
+  }
+  return S;
+}
+function drawPetFront(){
+  const basket = petFgSprite('corbeille', 120, 70, () => {
+    ctx.fillStyle = '#5a3418'; ctx.beginPath(); ctx.ellipse(60, 52, 60, 20, 0, 0, TAU); ctx.fill();
+    for(const [x, y, r] of [[34, 34, 0.25], [72, 30, -0.2], [52, 22, 0.1]]){ ctx.save(); ctx.translate(x, y); ctx.rotate(r); ctx.scale(1.9, 1.9); ctx.translate(-x, -y); drawFood('croissant', x, y, 1, 0); ctx.restore(); }
+    ctx.fillStyle = '#4a2a12'; ctx.fillRect(0, 50, 120, 20);
+  });
+  const jar = petFgSprite('pot', 56, 84, () => {
+    rr(4, 14, 48, 70, 10); ctx.fillStyle = '#8f2a2a'; ctx.fill();
+    rr(0, 4, 56, 14, 4); ctx.fillStyle = '#e8dcc4'; ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,0.25)'; ctx.fillRect(12, 26, 6, 40);
+  });
+  ctx.save(); ctx.globalAlpha = 1;
+  // plus sombres que le reste (dans l'ombre, hors de la lumière de la lampe)
+  ctx.filter = 'none';
+  ctx.drawImage(basket.c, -60 - basket.pad, 300 - basket.pad, basket.c.width / SCALE, basket.c.height / SCALE);
+  ctx.drawImage(jar.c, 600 - jar.pad, 286 - jar.pad, jar.c.width / SCALE, jar.c.height / SCALE);
+  ctx.restore();
 }
 
 function drawPetParts(){
   for(const p of pet.parts){
     const a = clamp(p.life / p.max, 0, 1);
     ctx.save(); ctx.globalAlpha = Math.min(1, a * 2);
+    ctx.translate(p.x, p.y); ctx.scale(1.6, 1.6); ctx.translate(-p.x, -p.y);   // v64 : de près, tout est plus grand
     if(p.type === 'heart') heartIcon(p.x, p.y, 11 * p.s, '#ff5d8f', '#7a1236');
     else if(p.type === 'crumb'){ ctx.translate(p.x, p.y); ctx.rotate(p.rot); ctx.fillStyle = p.color; ctx.fillRect(-1.6, -1.6, 3.2, 3.2); }
     else if(p.type === 'steam'){ ctx.globalAlpha = a * 0.5; ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(p.x, p.y, (4 + (1 - a) * 8) * p.s, 0, TAU); ctx.fill(); }
@@ -1126,7 +1223,7 @@ function drawFly(ev){
 function drawBird(ev){
   const sitting = ev.stage === 'sit';
   ctx.save(); ctx.translate(ev.x, ev.y); ctx.scale(1.35, 1.35);
-  if(ev.stage === 'out') ctx.scale(-1, 1);          // flies off to the right
+  if(ev.stage !== 'out') ctx.scale(-1, 1);          // v64 : arrive de la gauche, regarde XELIAX, repart à gauche
   if(sitting){
     ctx.strokeStyle = '#d98a2b'; ctx.lineWidth = 1.2;
     ctx.beginPath(); ctx.moveTo(-1.5, -4); ctx.lineTo(-2.2, 0); ctx.moveTo(1.5, -4); ctx.lineTo(2.2, 0); ctx.stroke();
@@ -1146,58 +1243,101 @@ function drawBird(ev){
   ctx.restore();
 }
 
+// v64 : là où on vient de le toucher : trois petits traits qui partent du point (comme dans une bande dessinée)
+function drawPetPoke(){
+  const P = pet.poke;
+  if(!P) return;
+  const k = P.t / 18, r0 = 8 + k * 10, r1 = r0 + 9 - k * 5;
+  ctx.save(); ctx.globalAlpha = 1 - k; ctx.lineCap = 'round';
+  const col = P.part === 'pat' ? '#ff5d8f' : P.part === 'eye' ? '#ffffff' : '#fff4e0';
+  for(const [lw, c] of [[4.5, '#5a2a10'], [2.4, col]]){
+    ctx.strokeStyle = c; ctx.lineWidth = lw; ctx.beginPath();
+    for(const a of [-2.3, -1.57, -0.84]){ ctx.moveTo(P.x + Math.cos(a) * r0, P.y + Math.sin(a) * r0); ctx.lineTo(P.x + Math.cos(a) * r1, P.y + Math.sin(a) * r1); }
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
 function drawPet(){
   ctx.setTransform(SCALE, 0, 0, SCALE, 0, 0);
   drawPetRoom();
   const h = pet.hero, ev = pet.ev;
   if(ev && ev.type === 'bird') drawBird(ev);
-  // shadow on the counter
-  const sh = 1 - clamp(-pet.hy / 80, 0, 0.6);
-  ctx.fillStyle = 'rgba(70,30,10,0.25)'; ctx.beginPath(); ctx.ellipse(PET.x, PET.y + 2, 44 * sh * (1 + pet.full * 0.05), 7 * sh, 0, 0, TAU); ctx.fill();
+  // lampe éteinte : XELIAX, le comptoir et les aliments sont dessinés à part puis assombris (eux seuls : la fenêtre du
+  // fond reste claire et XELIAX se découpe devant elle)
+  if(pet.darkK > 0.01){
+    const cw = canvas.width, ch = canvas.height, m = ctx.getTransform();
+    if(!PET_MID) PET_MID = document.createElement('canvas');
+    if(PET_MID.width !== cw || PET_MID.height !== ch){ PET_MID.width = cw; PET_MID.height = ch; }
+    const g = PET_MID.getContext('2d'), keep = ctx;
+    g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cw, ch);
+    ctx = g; ctx.setTransform(m);
+    try{
+      drawPetMid(h);
+      ctx.globalCompositeOperation = 'source-atop';
+      ctx.fillStyle = `rgba(12,8,32,${(0.6 * pet.darkK).toFixed(3)})`; ctx.fillRect(0, 0, W, H);
+      ctx.globalCompositeOperation = 'source-over';
+    } finally { ctx = keep; }
+    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(PET_MID, 0, 0); ctx.restore();
+  } else drawPetMid(h);
+  drawPetTop();
+}
+let PET_MID = null;
+// XELIAX, son ombre, le comptoir, les aliments, le premier plan
+function drawPetMid(h){
+  drawPetLamp();
   const spicyK = clamp(pet.spicy / 120, 0, 1), greenK = clamp(pet.green / 80, 0, 1) * 0.7;
   const tint = spicyK > 0 ? mixHex(HERO.body, '#d4243a', spicyK) : greenK > 0 ? mixHex(HERO.body, '#5aa83a', greenK) : null;
-  const jx = pet.spicy > 130 ? (Math.random() - 0.5) * 3 : 0;
+  const jx = pet.spicy > 130 ? (Math.random() - 0.5) * 5 : 0;
   drawHero(h, PET.x + jx, PET.y + pet.hy, PET.s, {recolor:tint, phone:onPhone()});
+  drawPetCounter();
+  // l'ombre de contact : là où son corps touche le comptoir (plus petite et plus pâle quand il saute)
+  const up = clamp(-pet.hy / 40, 0, 1);
+  ctx.save(); ctx.globalAlpha = 0.3 * (1 - up * 0.7);
+  ctx.fillStyle = '#4a2410'; ctx.beginPath(); ctx.ellipse(PET.x + 8, PET_COUNTER + 5, HB.a * PET.s * (h.sx || 1) * (0.92 - up * 0.25), 5.5 - up * 2, 0, 0, TAU); ctx.fill();
+  ctx.restore();
   // the curly cord from the handset to the phone on the tray
   if(onPhone()){
     const tx = trayX(FOODS.length - 1) + TRAY.w / 2, ty = TRAY.y + 14;
     const sx = PET.x + 24 * PET.s * (h.fx >= 0 ? 1 : -1), sy = PET.y + pet.hy - 30 * PET.s;
-    ctx.strokeStyle = '#b8222c'; ctx.lineWidth = 1.6; ctx.beginPath();
-    for(let k = 0; k <= 40; k++){
-      const u = k / 40, x = lerp(sx, tx, u), y = lerp(sy, ty, u) + Math.sin(u * Math.PI) * 30;
-      ctx.lineTo(x + Math.cos(u * 60) * 3, y + Math.sin(u * 60) * 3);
+    ctx.strokeStyle = '#b8222c'; ctx.lineWidth = 2.2; ctx.beginPath();
+    for(let k = 0; k <= 50; k++){
+      const u = k / 50, x = lerp(sx, tx, u), y = lerp(sy, ty, u) + Math.sin(u * Math.PI) * 40;
+      ctx.lineTo(x + Math.cos(u * 70) * 4, y + Math.sin(u * 70) * 4);
     }
     ctx.stroke();
   }
-  // lights off: everything but the window goes dark
-  if(pet.darkK > 0.01){
-    ctx.save(); ctx.globalAlpha = pet.darkK;
-    ctx.beginPath(); ctx.rect(0, 0, W, H); ctx.rect(PET_WIN.x - 8, PET_WIN.y - 8, PET_WIN.w + 16, PET_WIN.h + 16);
-    ctx.fillStyle = 'rgba(12,8,32,0.62)'; ctx.fill('evenodd');
-    ctx.restore();
-  }
+  drawPetTray();
+  drawPetFront();
+}
+// par-dessus : ce qu'on vient de toucher, les particules, ce qui vole, la bulle, l'interface
+function drawPetTop(){
+  const h = pet.hero, ev = pet.ev;
+  drawPetPoke();
   drawPetParts();
-  if(ev && ev.type === 'juggle') for(let i = 0; i < 3; i++){ const p = jugglePos(ev.t, i); drawFood('olive', p.x, p.y, 0.8, ev.t * 0.2 + i); }
+  if(ev && ev.type === 'juggle') for(let i = 0; i < 3; i++){ const p = jugglePos(ev.t, i); drawFood('olive', p.x, p.y, 1.5, ev.t * 0.2 + i); }
   if(ev && ev.type === 'fly') drawFly(ev);
-  // flying food
-  if(pet.flight) drawFood(pet.flight.f.id, pet.flight.x, pet.flight.y, 1.1, pet.flight.rot);
-  // speech bubble
+  // flying food : il grandit en approchant de la bouche (de près, la bouche de XELIAX est grande)
+  if(pet.flight){ const fl = pet.flight; drawFood(fl.f.id, fl.x, fl.y, lerp(1.1, 1.7, Math.min(1, fl.t / 30)), fl.rot); }
+  // speech bubble : à droite de sa tête, la queue vers lui
   if(pet.bubble){
     const b = pet.bubble, el = b.max - b.t;
     const s = easeOutBack(clamp(el / 10, 0, 1)), a = clamp(b.t / 12, 0, 1);
     ctx.font = `600 13px ${FU}`;
-    const lines = wrapLines(b.text, 190);
+    const lines = wrapLines(b.text, 150);
     const tw = Math.max(...lines.map(l => ctx.measureText(l).width)) + 28, th = lines.length * 17 + 16;
-    const bx = PET.x + 62, by = 122 - th / 2 + pet.hy * 0.5;
+    const bx = Math.min(W - 10 - tw, PET.x + 132), by = 56 + pet.hy * 0.3;
     ctx.save(); ctx.globalAlpha = a;
     ctx.translate(bx, by + th); ctx.scale(s, s); ctx.translate(-bx, -(by + th));
-    bdBox(bx, by, tw, th, bx - 6, by + th + 16, {r:8, lw:1.6, tailW:8, shadow:'rgba(90,42,16,0.45)'});   // v64 : coins 8, ombre dure
+    bdBox(bx, by, tw, th, bx - 12, by + th + 18, {r:8, lw:1.6, tailW:9, shadow:'rgba(90,42,16,0.45)'});
     lines.forEach((ln, i) => txt(ln, bx + 14, by + 22 + i * 17, 13, '#1d1442', 600, 'left'));
     ctx.restore();
   }
   // title and belly meter
-  heading('Le coin de XELIAX', 22, 36, 21, '#5a2a10', 'left', false);
-  txt('Ventre', 22, 58, 12, '#7a4a26', 600, 'left');
+  // lampe éteinte : le titre passe en clair (sinon brun sur un mur sombre)
+  const dk = pet.darkK;
+  heading('Le coin de XELIAX', 22, 36, 21, dk > 0.01 ? mixHex('#5a2a10', PAL.creme, dk) : '#5a2a10', 'left', false);
+  txt('Ventre', 22, 58, 12, dk > 0.01 ? mixHex('#7a4a26', PAL.texte2, dk) : '#7a4a26', 600, 'left');
   for(let i = 0; i < 5; i++){
     const full = pet.full >= i + 1 ? 1 : pet.full > i ? 0.6 : 0.25;
     ctx.save(); ctx.globalAlpha = full;
@@ -1219,37 +1359,7 @@ function drawPet(){
   const coinTxt = '{i:coin} ' + save.bank, cpw = Math.max(64, txtIcW(coinTxt, 13, 700) + 26), cpx = bxx - 8 - cpw;   // v64 : la pièce du jeu, pas un emoji
   cartouche(cpx, 12, cpw, 28, {fill:'#5a2a10', shadow:'rgba(58,26,8,0.55)', d:3});
   txtIc(coinTxt, cpx + cpw / 2, 30.5, 13, '#ffe58a', 700);
-  // the food tray
-  for(let i = 0; i < FOODS.length; i++){
-    const x = trayX(i), sel = i === pet.sel;
-    const lift = sel ? -3 : 0;
-    if(sel){ rr(x + 3, TRAY.y + lift + 3, TRAY.w, TRAY.h, 8); ctx.fillStyle = 'rgba(90,42,16,0.35)'; ctx.fill(); }   // v64 : ombre dure de l'aliment choisi
-    rr(x, TRAY.y + lift, TRAY.w, TRAY.h, 8);
-    ctx.fillStyle = sel ? '#fff7e6' : 'rgba(255,244,224,0.88)'; ctx.fill();
-    ctx.strokeStyle = sel ? '#5a2a10' : 'rgba(90,42,16,0.45)'; ctx.lineWidth = sel ? 2 : 1.2; ctx.stroke();
-    const locked = !foodOpen(FOODS[i]);
-    if(locked) ctx.globalAlpha = 0.35;
-    drawFood(FOODS[i].id, x + TRAY.w / 2, TRAY.y + 22 + lift, 1, 0);
-    ctx.globalAlpha = 1;
-    if(locked){
-      // a little padlock and the price
-      ctx.fillStyle = '#5a2a10'; rr(x + TRAY.w / 2 - 7, TRAY.y + 20 + lift, 14, 11, 2); ctx.fill();
-      ctx.strokeStyle = '#5a2a10'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x + TRAY.w / 2, TRAY.y + 20 + lift, 4.5, Math.PI, 0); ctx.stroke();
-      txtIc(FOODS[i].price + ' {i:coin}', x + TRAY.w / 2, TRAY.y + 48 + lift, 10.5, '#b07a00', 700);
-    } else {
-      ctx.font = `600 10.5px ${FU}`;
-      const nw = ctx.measureText(FOODS[i].name).width, fs = nw > TRAY.w - 8 ? 10.5 * (TRAY.w - 8) / nw : 10.5;
-      txt(FOODS[i].name, x + TRAY.w / 2, TRAY.y + 48 + lift, fs, '#5a2a10', 600);
-    }
-    if(FOODS[i].phone && pet.phone && pet.phone.stage === 'incoming' && pet.phone.t % 45 < 26){
-      const cx = x + TRAY.w / 2, cy = TRAY.y + 22 + lift;
-      ctx.strokeStyle = '#e5352f'; ctx.lineWidth = 1.6; ctx.lineCap = 'round';
-      for(let k = 0; k < 2; k++){
-        ctx.beginPath(); ctx.arc(cx, cy, 15 + k * 5, -0.55, 0.55); ctx.stroke();
-        ctx.beginPath(); ctx.arc(cx, cy, 15 + k * 5, Math.PI - 0.55, Math.PI + 0.55); ctx.stroke();
-      }
-    }
-  }
+  // l'aide : écrite sur la face du comptoir, sous les aliments
   const ph = pet.phone;
   let hint = null;
   if(ph && ph.stage === 'incoming') hint = 'Le téléphone sonne : clique dessus pour qu\'il décroche.';
@@ -1257,14 +1367,39 @@ function drawPet(){
   else if(ev && ev.type === 'sleep' && ev.t > 240) hint = 'Chut… il dort. Clique sur lui pour le réveiller.';
   else if(ev && ev.type === 'fly' && ev.stage === 'buzz' && ev.t > 60) hint = 'Clique sur la mouche.';
   else if(pet.hint > 0) hint = PAD.on ? `◀ ▶ et ${padName('a')} pour donner un aliment, ${padName('y')} pour chatouiller XELIAX` : 'Clique sur un aliment, le téléphone ou XELIAX (◀ ▶ et Espace pour choisir, E pour chatouiller)';
-  if(hint){
-    hint = frTypo(hint);
-    ctx.font = `600 11px ${FU}`;
-    const hw = ctx.measureText(hint).width + 22;
-    ctx.save();   // v64 : l'aide ne pulse plus ; coins 5, ombre dure
-    cartouche(W / 2 - hw / 2, 274, hw, 18, {r:5, d:2, fill:'#fff4e0', shadow:'rgba(90,42,16,0.4)'});
-    txt(hint, W / 2, 287, 11, '#5a2a10', 600);
-    ctx.restore();
+  if(hint) txt(frTypo(hint), W / 2, 354.5, 10.5, '#f3dcb4', 600);
+}
+// les aliments, posés sur le comptoir (des petites cartes, avec leur ombre dure sur le plateau)
+function drawPetTray(){
+  for(let i = 0; i < FOODS.length; i++){
+    const x = trayX(i), sel = i === pet.sel;
+    const lift = sel ? -4 : 0;
+    rr(x + 2, TRAY.y + 4, TRAY.w, TRAY.h, 8); ctx.fillStyle = sel ? 'rgba(74,36,16,0.55)' : 'rgba(74,36,16,0.32)'; ctx.fill();
+    rr(x, TRAY.y + lift, TRAY.w, TRAY.h, 8);
+    ctx.fillStyle = sel ? '#fff7e6' : '#f6e6c8'; ctx.fill();
+    ctx.strokeStyle = sel ? '#5a2a10' : 'rgba(90,42,16,0.55)'; ctx.lineWidth = sel ? 2 : 1.2; ctx.stroke();
+    const locked = !foodOpen(FOODS[i]);
+    if(locked) ctx.globalAlpha = 0.35;
+    drawFood(FOODS[i].id, x + TRAY.w / 2, TRAY.y + 20 + lift, 1, 0);
+    ctx.globalAlpha = 1;
+    if(locked){
+      // a little padlock and the price
+      ctx.fillStyle = '#5a2a10'; rr(x + TRAY.w / 2 - 7, TRAY.y + 18 + lift, 14, 11, 2); ctx.fill();
+      ctx.strokeStyle = '#5a2a10'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x + TRAY.w / 2, TRAY.y + 18 + lift, 4.5, Math.PI, 0); ctx.stroke();
+      txtIc(FOODS[i].price + ' {i:coin}', x + TRAY.w / 2, TRAY.y + 42 + lift, 10.5, '#b07a00', 700);
+    } else {
+      ctx.font = `600 10.5px ${FU}`;
+      const nw = ctx.measureText(FOODS[i].name).width, fs = nw > TRAY.w - 8 ? 10.5 * (TRAY.w - 8) / nw : 10.5;
+      txt(FOODS[i].name, x + TRAY.w / 2, TRAY.y + 42 + lift, fs, '#5a2a10', 600);
+    }
+    if(FOODS[i].phone && pet.phone && pet.phone.stage === 'incoming' && pet.phone.t % 45 < 26){
+      const cx = x + TRAY.w / 2, cy = TRAY.y + 20 + lift;
+      ctx.strokeStyle = '#e5352f'; ctx.lineWidth = 1.6; ctx.lineCap = 'round';
+      for(let k = 0; k < 2; k++){
+        ctx.beginPath(); ctx.arc(cx, cy, 15 + k * 5, -0.55, 0.55); ctx.stroke();
+        ctx.beginPath(); ctx.arc(cx, cy, 15 + k * 5, Math.PI - 0.55, Math.PI + 0.55); ctx.stroke();
+      }
+    }
   }
 }
 // mix two #rrggbb colours

@@ -25,15 +25,16 @@ ED.S = {player:{w:22, h:28}, enemy:{w:24, h:18}, bat:{w:24, h:16}, turret:{w:24,
 ED.W = 640; ED.H = 360;
 
 // listes d'éléments de la salle, dans l'ordre où le moteur les dessine (le dernier est au-dessus)
-ED.LISTES = ['platforms', 'walls', 'springs', 'spikes', 'flips', 'checkpoints', 'signs', 'npcs', 'coins', 'powerUps', 'turrets', 'enemies', 'bats'];
+ED.LISTES = ['platforms', 'walls', 'springs', 'spikes', 'pours', 'flips', 'checkpoints', 'signs', 'npcs', 'coins', 'powerUps', 'plates', 'targets', 'turrets', 'enemies', 'bats'];
 ED.UNIQUES = ['door', 'keySpot', 'boss', 'start', 'lava'];
 // définition du schéma pour chaque liste (inspecteur)
 ED.DEF = {platforms:'platform', walls:'wall', springs:'point', spikes:'spike', flips:'flip', checkpoints:'checkpoint', signs:'sign',
-  npcs:'npc', powerUps:'powerUp', turrets:'turret', enemies:'enemy', bats:'bat', start:'point', keySpot:'point', boss:'boss'};
+  npcs:'npc', powerUps:'powerUp', turrets:'turret', enemies:'enemy', bats:'bat', start:'point', keySpot:'point', boss:'boss',
+  plates:'plate', targets:'target', pours:'pour'};
 // ordre des clés d'une salle (celui de l'ancien build, repris par les fichiers convertis) : une clé nouvelle se range à sa place
 ED.ORDRE = ['notes', 'name', 'label', 'width', 'height', 'sky', 'deco', 'tint', 'armed', 'shootUp', 'finale', 'gold', 'lava', 'barrierY', 'startG',
   'needsKey', 'keyAt', 'keySpot', 'start', 'platforms', 'walls', 'flips', 'springs', 'spikes', 'turrets', 'enemies', 'bats', 'signs',
-  'powerUps', 'checkpoints', 'npcs', 'coins', 'boss', 'phase2Spikes', 'needsBoss', 'door'];
+  'powerUps', 'checkpoints', 'npcs', 'coins', 'plates', 'targets', 'pours', 'boss', 'phase2Spikes', 'needsBoss', 'door'];
 
 const room = () => ED.doc.room;
 const RW = () => room().width || ED.W, RH = () => room().height || ED.H;
@@ -45,7 +46,7 @@ const J = v => JSON.stringify(v);
 const compact = v => Array.isArray(v) ? '[' + v.map(compact).join(', ') + ']'
   : v && typeof v === 'object' ? '{' + Object.entries(v).map(([k, x]) => J(k) + ': ' + compact(x)).join(', ') + '}' : J(v);
 const LISTS_FMT = new Set(['platforms', 'walls', 'flips', 'springs', 'spikes', 'phase2Spikes', 'turrets', 'enemies', 'bats', 'signs',
-  'powerUps', 'checkpoints', 'npcs', 'notes', 'rooms', 'chapters']);
+  'powerUps', 'checkpoints', 'npcs', 'plates', 'targets', 'pours', 'notes', 'rooms', 'chapters']);
 function block(o, ind){
   const pad = ' '.repeat(ind);
   const lines = Object.entries(o).map(([k, v]) => {
@@ -121,6 +122,10 @@ ED.box = ref => {
     case 'keySpot': return {x:o.x - 17, y:o.y - 8, w:34, h:16};
     case 'boss': return {x:o.x, y:o.y, w:o.w || 40, h:o.h || 40};
     case 'lava': return {x:0, y:o.start - 4, w:RW(), h:8};
+    // v64 : mécanismes
+    case 'plates': return {x:o.x, y:o.ceil ? o.y : o.y - ED.MECA.plateH, w:o.w || 40, h:ED.MECA.plateH};
+    case 'targets': return {x:o.x - 12, y:o.y - 12, w:24, h:24};
+    case 'pours': return {x:o.x, y:o.y - ED.MECA.becH, w:o.w || 26, h:(o.h || 0) + ED.MECA.becH};   // le bec (au-dessus de y) + la coulée
   }
   return null;
 };
@@ -131,6 +136,8 @@ ED.resizable = ref => {
   if(ref.l === 'platforms' || ref.l === 'walls' || ref.l === 'boss') return 'wh';
   if(ref.l === 'flips' && o.w) return 'wh';
   if(ref.l === 'spikes') return o.side ? 'h' : 'w';
+  if(ref.l === 'plates') return 'w';
+  if(ref.l === 'pours') return 'wh';
   return null;
 };
 
@@ -140,9 +147,12 @@ ED.nom = ref => {
   if(!o) return '?';
   const n = ref.i !== undefined ? ' #' + ref.i : '';
   switch(ref.l){
-    case 'platforms': return (o.move ? 'Plateforme mobile' : o.fall ? (o.lift ? 'Parachute' : o.free ? 'Planche libre' : o.again ? 'Planche qui revient' : 'Planche qui tombe')
+    case 'platforms':
+      if(o.pulley) return 'Contrepoids « ' + o.pulley + ' »' + n;
+      if(o.bridge) return 'Pont-levis' + (o.link ? ' « ' + o.link + ' »' : '') + n;
+      return (o.move ? 'Plateforme mobile' : o.fall ? (o.lift ? 'Parachute' : o.free ? 'Planche libre' : o.again ? 'Planche qui revient' : 'Planche qui tombe')
       : o.p2crumble ? 'Fragile en phase 2' : o.crumble ? 'Plateforme fragile' : o.solid ? (o.slick ? 'Bloc glissant' : 'Bloc plein') : o.ice ? 'Plateforme de glace' : 'Plateforme') + n;
-    case 'walls': return (o.glass ? 'Vitre' : o.lock ? 'Cadenas' : o.hp ? 'Porte en bois' : 'Mur') + n;
+    case 'walls': return o.herse ? 'Herse « ' + o.herse + ' »' + n : (o.glass ? 'Vitre' : o.lock ? 'Cadenas' : o.hp ? 'Porte en bois' : 'Mur') + n;
     case 'spikes': return (o.lava ? 'Bassin de lave' : o.side ? 'Piques de côté' : o.down ? 'Piques au plafond' : 'Piques') + n;
     case 'springs': return 'Ressort' + n;
     case 'flips': return (o.w ? (o.set === 1 ? 'Rideau (gravité normale)' : o.set === -1 ? 'Rideau (tête en bas)' : 'Rideau (inverse)') : 'Orbe rose') + n;
@@ -159,8 +169,46 @@ ED.nom = ref => {
     case 'keySpot': return 'Ficelle (fin)';
     case 'boss': return 'Boss : ' + (o.name || o.mode);
     case 'lava': return 'Lave montante';
+    case 'plates': return 'Dalle-bouton' + (o.link ? ' « ' + o.link + ' »' : '') + (o.ceil ? ' (plafond)' : '') + n;
+    case 'targets': return 'Cible' + (o.link ? ' « ' + o.link + ' »' : '') + n;
+    case 'pours': return 'Mâchicoulis' + n;
   }
   return ref.l + n;
+};
+
+// ---------------------------------------------------------------- mécanismes v64 (05g_mecanismes.js)
+// hauteur de la boîte d'une dalle (épaisseur dessinée 7 px + son cadre), hauteur du bec d'un mâchicoulis (au-dessus de y)
+ED.MECA = {plateH:8, becH:14};
+// les liens d'une salle : interrupteurs (dalles, cibles) et ce qu'ils ouvrent (herses, ponts-levis)
+ED.links = () => {
+  const r = room(), out = {};
+  const at = k => out[k] || (out[k] = {sw:[], rc:[]});
+  (r.plates || []).forEach((o, i) => { if(o.link) at(o.link).sw.push({l:'plates', i}); });
+  (r.targets || []).forEach((o, i) => { if(o.link) at(o.link).sw.push({l:'targets', i}); });
+  (r.walls || []).forEach((o, i) => { if(o.herse) at(o.herse).rc.push({l:'walls', i}); });
+  (r.platforms || []).forEach((o, i) => { if(o.bridge && o.link) at(o.link).rc.push({l:'platforms', i}); });
+  return out;
+};
+ED.linkOf = ref => { const o = ED.get(ref); return !o ? null : ref.l === 'walls' ? o.herse || null : (ref.l === 'platforms' && !o.bridge) ? null : o.link || null; };
+// un nom de lien (ou de contrepoids) pas encore pris : a, b, c… puis a2, b2…
+ED.freeName = used => {
+  const L = 'abcdefghijklmnopqrstuvwxyz';
+  for(let k = 1; ; k++) for(const c of L){ const n = k > 1 ? c + k : c; if(!used.has(n)) return n; }
+};
+ED.freeLink = () => ED.freeName(new Set(Object.keys(ED.links())));
+ED.freePulley = () => ED.freeName(new Set((room().platforms || []).map(p => p.pulley).filter(Boolean)));
+// le dernier lien posé (pour une dalle ou une cible seule : elle rejoint le mécanisme le plus récent)
+ED.lastLink = () => { const k = Object.keys(ED.links()); return k.length ? k[k.length - 1] : 'a'; };
+// couleurs des liens, comme dans le moteur (MECH_COLS, dans l'ordre d'apparition : herses, ponts, dalles, cibles)
+ED.MECH_COLS = ['#ffd54a', '#7df9ff', '#ff8ae6', '#9dff5a', '#ffa34a'];
+ED.linkCol = link => {
+  const r = room(), seen = [];
+  const add = l => { if(l && !seen.includes(l)) seen.push(l); };
+  (r.walls || []).forEach(w => add(w.herse));
+  (r.platforms || []).forEach(p => { if(p.bridge) add(p.link); });
+  (r.plates || []).forEach(o => add(o.link)); (r.targets || []).forEach(o => add(o.link));
+  const i = seen.indexOf(link);
+  return ED.MECH_COLS[(i < 0 ? 0 : i) % ED.MECH_COLS.length];
 };
 
 // ---------------------------------------------------------------- historique (Ctrl+Z / Ctrl+Y)
@@ -230,7 +278,7 @@ ED.platformAt = (x, y, ceil) => {
   const r = room();
   let best = -1, bd = 1e9;
   r.platforms.forEach((p, i) => {
-    if(p.move || p.fall || p.crumble || p.p2crumble) return;
+    if(p.move || p.fall || p.crumble || p.p2crumble || p.bridge) return;
     const h = p.h || ED.S.platformH;
     if(x < p.x - 4 || x > p.x + p.w + 4) return;
     const d = ceil ? Math.abs(y - (p.y + h)) : Math.abs(y - p.y);
