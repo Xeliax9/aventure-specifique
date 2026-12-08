@@ -24,6 +24,9 @@ La pie
   En combat, elle garde ses couleurs de phase (rose, puis rouge), son armure de babioles et son œil en spirale quand
   elle est étourdie.
 
+Couleur de XELIAX
+- Les flèches ▲ et ▼ (ou la croix de la manette) passent d'une rangée de couleurs à l'autre, en plus de ◀ et ▶.
+
 Coulisses
 - Numéro de version : 0.10.xx à partir de cette version (avant : 0.9.NN).
 - Test : tests_mecanismes.js joue chaque mécanisme dans le vrai moteur.

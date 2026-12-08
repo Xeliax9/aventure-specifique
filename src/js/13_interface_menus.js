@@ -550,9 +550,15 @@ function buySkin(s){
   showToast(`${s.name} achetée. XELIAX adore sa nouvelle couleur.`, 130); SFX.key(); confetti(196, 200, 30);
   return true;
 }
-function lookPick(d){
+// v0.10 : ▲ / ▼ changent de rangée dans la grille de 5 couleurs (même colonne ; en haut, on repart d'en bas, et inversement)
+function lookPick(d, row){
   const n = SKINS.length;
-  menu.sel.look = (menu.sel.look + d + n) % n;
+  if(row){
+    const c = menu.sel.look % 5, rows = Math.ceil(n / 5);
+    let r = Math.floor(menu.sel.look / 5);
+    do { r = (r + d + rows) % rows; } while(r * 5 + c >= n);
+    menu.sel.look = r * 5 + c;
+  } else menu.sel.look = (menu.sel.look + d + n) % n;
   const s = SKINS[menu.sel.look];
   if(skinOpen(s) && s.id !== skinOf().id){ setSetting('skin', s.id); titleHero.hop = 1; titleHero.wobV += 0.5; }
   SFX.menu();
@@ -695,7 +701,7 @@ function menuKey(k, rep = false){
     return;
   }
   if(p === 'credits'){ if(ok || up) menu.credFast = true; return; }
-  if(p === 'look'){ if(left || right) lookPick(left ? -1 : 1); else if(ok && !rep){ const s = SKINS[menu.sel.look]; if(!(s && buySkin(s))) goBack(); } return; }
+  if(p === 'look'){ if(left || right) lookPick(left ? -1 : 1); else if(up || down) lookPick(up ? -1 : 1, true); else if(ok && !rep){ const s = SKINS[menu.sel.look]; if(!(s && buySkin(s))) goBack(); } return; }
   if(p === 'controls'){
     const n = keyRows().length + 1, s = clamp(menu.sel.controls || 0, 0, n - 1);
     if(up){ menu.sel.controls = (s - 1 + n) % n; SFX.menu(); }
@@ -1315,7 +1321,7 @@ function drawLook(act){
   const hint = focOpen ? (foc.id === cur.id ? 'Choisie' : '') : skinHint(foc);
   if(hint) txt(hint, 438, 314, 11, focOpen ? PAL.texte2 : PAL.jaune, 500);
   txtIc(`{i:coin} ${nb(Math.round(UIA.bank === null ? save.bank : UIA.bank), 'pièce')}      {i:gem} ${nb(Math.round(UIA.gems === null ? gemCount() : UIA.gems), 'gemme')}`, 438, 74, 12, PAL.mie, 700);   // v63 : les compteurs défilent
-  promptLine([{key:'◀'}, {key:'▶'}, {text:'changer de couleur'}, {gap:10}, {key:'Échap'}, {text:'retour'}], 338, PAL.texte2);
+  promptLine([{key:'◀'}, {key:'▶'}, {key:'▲'}, {key:'▼'}, {text:'changer de couleur'}, {gap:10}, {key:'Échap'}, {text:'retour'}], 338, PAL.texte2);
 }
 // page Commandes : chaque action a une touche lettre qu'on peut changer (+ des touches fixes)
 const KEY_ROWS = [
