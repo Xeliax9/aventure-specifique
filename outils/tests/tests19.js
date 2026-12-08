@@ -118,7 +118,7 @@ const { chromium } = require('playwright');
   await T(() => { menu.sel.look = 5; }); await key('ArrowRight');
   ok(await T(() => menu.sel.look === 6 && SET.skin === 'menthe'), 'the gold colour stays locked without the golden ficelle');
   await T(() => render(1));
-  const lockX = await T(() => 330 + (7 % 5) * 54), lockY = await T(() => 104 + 64);
+  const lockX = await T(() => lookSlot(7).x), lockY = await T(() => lookSlot(7).y - 18);
   await click(lockX, lockY);
   ok(await T(() => toast.t > 0 && /saison 2/.test(toast.text) && !/Étoiles|Cosmos|bonus/.test(toast.text)), 'clicking the crystal colour explains how to get it, without spoiling the bonus');
   await T(() => { lookClick(0); });
@@ -126,7 +126,7 @@ const { chromium } = require('playwright');
   // v62 : une couleur pas encore obtenue est toujours dessinée verrouillée (grisée + cadenas), même achetable ;
   // après l'achat (ou le déblocage aux gemmes) elle est en clair
   const lockedDraw = id => T(`(() => {
-    const j = SKINS.findIndex(s => s.id === '${id}'), sx = 330 + (j % 5) * 54, sy = 104 + Math.floor(j / 5) * 64, locks = [], heroes = [];
+    const j = SKINS.findIndex(s => s.id === '${id}'), sx = lookSlot(j).lx, sy = lookSlot(j).ly, locks = [], heroes = [];
     const pl = padlock, dh = drawHero;
     padlock = (x, y, sc, c) => { locks.push([x, y]); return pl(x, y, sc, c); };
     drawHero = (h, x, y, sc, o) => { heroes.push(o || {}); return dh(h, x, y, sc, o); };

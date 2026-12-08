@@ -770,13 +770,17 @@ const legendRays = () => legendTex('rays', 250, 250, g => {
   for(let i = 0; i < 14; i++){ const a = i / 14 * TAU, b = a + TAU / 14 * 0.42; g.moveTo(125, 125); g.lineTo(125 + Math.cos(a) * 125, 125 + Math.sin(a) * 125); g.lineTo(125 + Math.cos(b) * 125, 125 + Math.sin(b) * 125); g.closePath(); }
   g.fill();
 });
-function legendShowcase(px, py){
+function legendShowcase(px, py){ legendRaysAt(px, py); legendTag(px, 84); }
+// v0.10 : les rayons et l'étiquette séparés (la cabine d'essayage pose ses rideaux entre les deux, l'étiquette pend à sa tringle)
+function legendRaysAt(px, py){
   const T = shineT(), cy = py - 70;
   ctx.save();
   ctx.translate(px, cy); if(!REDUCED) ctx.rotate(T * 0.003);
   ctx.globalAlpha *= 0.25; ctx.drawImage(legendRays(), -110, -110, 220, 220);
   ctx.restore();
-  const lx = px - 58, ly = 84, lw = 116, lh = 22;
+}
+function legendTag(px, ly){
+  const lx = px - 58, lw = 116, lh = 22;
   hardShadow(lx, ly, lw, lh, 4, 3, PAL.croute);
   rr(lx, ly, lw, lh, 4); ctx.fillStyle = PAL.jaune; ctx.fill();
   txtIc('{i:spark} COULEUR RARE {i:spark}', px, ly + 15.5, 11.5, PAL.encre, 800);   // v64 : libellé sobre, étoiles dessinées
