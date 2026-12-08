@@ -17,6 +17,16 @@ Nouveaux mécanismes
 - Une dalle ou une cible et ce qu'elle ouvre portent la même couleur (un petit losange) : on voit tout de suite ce qui va
   avec quoi.
 
+Le Nid de la Pie devient le grand final (saison 2, monde 4) : tout ce qu'on a appris revient, mélangé
+- L'Orage, refaite : un ressort et une dalle pour ouvrir une herse ; une cible à tirer en sautant pour abaisser un
+  pont-levis au-dessus de la lave ; la Grande Balance : tête en bas, ton poids soulève le plateau et te monte jusqu'au
+  surplomb ; une dalle au plafond, une herse et une vitre à casser au dash ; un cadenas, des coulées de lave qui
+  tombent en vague, et le pont de planches. La gemme est au-dessus de la Balance.
+- Le Grand Arbre, refait : on fait le tour de l'arbre. Une trappe écrase le hérisson, on tire sur la cible en plein
+  saut de mur pour abaisser un pont-levis tout là-haut, le balancier coule sous tes pieds, une grille s'ouvre tête en
+  bas, puis le ressort, la branche mouillée, la tourelle, la plateforme qui bouge, la porte en bois et le dernier orbe
+  jusqu'au nid.
+
 La Tour et La Forteresse (saison 1, chapitres 3 et 4) refaites avec les nouveaux mécanismes
 - 3-1 Le Pied de la Tour : on découvre le contrepoids (pose-toi sur un plateau, l'autre monte), puis un second sous les
   tirs d'une tourelle : on descend au bon moment pour laisser passer le tir.
@@ -57,6 +67,10 @@ La pie
 
 Couleur de XELIAX
 - Les flèches ▲ et ▼ (ou la croix de la manette) passent d'une rangée de couleurs à l'autre, en plus de ◀ et ▶.
+
+Manette
+- Quand on joue à la manette, les flèches dessinées (page Commandes, aides en bas des menus) deviennent un petit
+  joystick penché dans la bonne direction.
 
 Coulisses
 - Numéro de version : 0.10.xx à partir de cette version (avant : 0.9.NN).

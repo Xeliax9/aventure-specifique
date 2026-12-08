@@ -1333,7 +1333,7 @@ const KEY_ROWS = [
 // v63 : les boutons de la manette d'une ligne : celui choisi par le joueur (SET.padKeys), puis un bouton d'appoint
 // encore libre (LB pour tirer, RB pour le dash, Start pour la pause) ; ◀ ▶ = stick gauche ou croix, fixes
 function padRowCaps(r){
-  if(!(r.id in PAD_DEF)) return r.fixed;
+  if(!(r.id in PAD_DEF)) return r.fixed.map(k => CAP_PAD[k] && STICK_DIR[CAP_PAD[k].slice(1)] ? CAP_PAD[k] : k);   // v0.10 : ◀ ▶ = le joystick
   const used = Object.values(SET.padKeys), main = padBtn(r.id);
   return [main, ...PAD_CODE.filter(c => c !== main && PAD_SPARE[c] === r.id && !used.includes(PAD_BTN[c])).slice(0, 1)].map(c => '@' + c);
 }

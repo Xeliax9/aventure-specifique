@@ -47,7 +47,9 @@ const padName = c => PAD_NAMES[PAD.kind][c] || c;
 // couleur de chaque bouton de façade (Xbox : lettre blanche sur fond coloré ; PlayStation : symbole coloré sur fond sombre)
 const PAD_FACE = {a:['#3fae49', '#7fa8ff'], b:['#e0393e', '#ff6b7a'], x:['#2f7de1', '#e69ad6'], y:['#e8a800', '#43d6a8']};
 // touche dessinée du clavier -> bouton de la manette (quand on joue à la manette)
-const CAP_PAD = {'Espace':'@a', 'Entrée':'@a', 'Échap':'@b', 'Q':'@b', 'P':'@start'};
+const CAP_PAD = {'Espace':'@a', 'Entrée':'@a', 'Échap':'@b', 'Q':'@b', 'P':'@start',
+  '◀':'@stickL', '▶':'@stickR', '▲':'@stickU', '▼':'@stickD'};   // v0.10 : les flèches deviennent le joystick penché
+const STICK_DIR = {stickL:[-1, 0], stickR:[1, 0], stickU:[0, -1], stickD:[0, 1]};
 function capKey(label){
   if(!PAD.on || !CAP_PAD[label]) return label;
   if(label === 'P') return padCap('pause');
@@ -61,7 +63,7 @@ function capW(label){
   ctx.font = `700 11px ${FU}`;
   if(label[0] !== '@') return Math.max(19, ctx.measureText(label).width + 13);
   const c = label.slice(1);
-  if(PAD_FACE[c]) return 19;
+  if(PAD_FACE[c] || STICK_DIR[c]) return 19;
   ctx.font = `700 9.5px ${FU}`;
   return Math.max(24, ctx.measureText(padName(c)).width + 14);
 }
@@ -69,7 +71,21 @@ function capW(label){
 function drawPadCap(label, x, y){
   const c = label.slice(1), w = capW(label), cy = y - 4.5;
   ctx.save();
-  if(PAD_FACE[c]){
+  if(STICK_DIR[c]){
+    // v0.10 : le joystick, vu de dessus : un socle sombre, le champignon crème penché dans la direction
+    const [dx, dy] = STICK_DIR[c], cx = x + 9.5;
+    ctx.fillStyle = KEY_OMBRE; ctx.beginPath(); ctx.arc(cx, cy + 2.5, 9.5, 0, TAU); ctx.fill();
+    ctx.fillStyle = PAL.prune; ctx.beginPath(); ctx.arc(cx, cy, 9.5, 0, TAU); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,0.3)'; ctx.lineWidth = 1; ctx.stroke();
+    // le champignon crème, poussé vers la direction, avec son ombre ; dessus, une flèche couleur encre
+    const sx = cx + dx * 2.2, sy = cy + dy * 2.2, px = -dy, py = dx;
+    ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.beginPath(); ctx.arc(sx - dx * 1.4, sy + 1.4 - dy * 1.4, 6.6, 0, TAU); ctx.fill();
+    ctx.fillStyle = PAL.creme; ctx.beginPath(); ctx.arc(sx, sy, 6.6, 0, TAU); ctx.fill();
+    ctx.strokeStyle = KEY_OMBRE; ctx.lineWidth = 1; ctx.stroke();
+    ctx.fillStyle = PAL.encre; ctx.beginPath();
+    ctx.moveTo(sx + dx * 3.6, sy + dy * 3.6); ctx.lineTo(sx - dx * 2 + px * 3.2, sy - dy * 2 + py * 3.2); ctx.lineTo(sx - dx * 2 - px * 3.2, sy - dy * 2 - py * 3.2);
+    ctx.closePath(); ctx.fill();
+  } else if(PAD_FACE[c]){
     const cx = x + 9.5, ps = PAD.kind === 'ps', col = PAD_FACE[c][ps ? 1 : 0];
     // v64 (passe 2, A4) : ombre dure pleine, comme les touches du clavier (keycap) ; couleurs des vraies manettes gardées
     ctx.fillStyle = KEY_OMBRE; ctx.beginPath(); ctx.arc(cx, cy + 2.5, 9.5, 0, TAU); ctx.fill();
