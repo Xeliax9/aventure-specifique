@@ -69,7 +69,7 @@ Couleur de XELIAX
 - Les flèches ▲ et ▼ (ou la croix de la manette) passent d'une rangée de couleurs à l'autre, en plus de ◀ et ▶.
 
 Manette
-- Quand on joue à la manette, les flèches dessinées (page Commandes, aides en bas des menus) deviennent un petit
+- Quand on joue à la manette, les flèches dessinées (page Commandes, aides en bas des menus) deviennent une petite
   croix de manette, la branche de la direction enfoncée.
 
 Coulisses
