@@ -17,6 +17,8 @@ const PARCOURS = require('./donnees/nid_final_parcours.js');
 function robot([cmds, maxF]){
   const P = player, cx = () => P.x + P.w / 2;
   const log = []; let pc = 0, t = 0, dir = 0, deaths = 0, hits = 0;
+  // hasard rejouable (tourelles) : la même partie à chaque lancement
+  let seed = 12345; Math.random = () => ((seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x80000000);
   input.jumpHeld = false; input.shootHeld = false; input.up = input.down = false;
   for(let f = 0; f < maxF && pc < cmds.length; f++){
     const c = cmds[pc]; let next = false;

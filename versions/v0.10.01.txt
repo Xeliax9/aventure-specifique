@@ -8,6 +8,7 @@ Nouveaux mécanismes
 - Contrepoids : deux plateformes pendues à une corde qui passe sur deux poulies. Celle où XELIAX se pose descend, l'autre
   monte ; sans poids, elles reviennent à l'équilibre. Un ennemi posé dessus pèse aussi. Tête en bas, XELIAX pousse vers
   le haut : le contrepoids part dans l'autre sens. Les piques posées sur un plateau le suivent.
+  Plus facile qu'au début : le plateau où l'on se pose descend moins vite, on a le temps de sauter sur l'autre.
 - Dalle-bouton et herse : se poser sur la dalle fait monter la herse ; un minuteur (anneau qui se vide, tic-tac qui
   accélère) dit quand elle va retomber. Elle ne se referme jamais sur XELIAX.
 - Cible et pont-levis : un tir sur la cible abaisse le pont-levis au-dessus du vide ou de la lave. Il ne se relève

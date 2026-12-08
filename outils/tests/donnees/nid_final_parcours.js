@@ -72,7 +72,7 @@ module.exports = [
         ['until', '!platforms[16].gone', 0, 400],
         ['walk', 200], ['jump'], ['hold', 1, 20], ['land', 1], ['walk', 470], ['jump'], ['go', 508], ['dir', 0], ['until', 'player.vy < -12'], ['hold', 1, 20], ['land', 0],
         ['wait', 5], ['face', 1], ['shoot'], ['wait', 18], ['shoot'], ['wait', 10],
-        ['until', 'platforms[17].y > 250 && platforms[17].move.dir > 0', 0, 400], ['walk', 548], ['jump'], ['hold', 1, 6], ['apex', 0], ['dj'], ['hold', 1, 4], ['land', 0],
+        ['until', 'platforms[17].y > 250 && platforms[17].y < 251.5 && platforms[17].move.dir > 0', 0, 400], ['walk', 548], ['jump'], ['hold', 1, 6], ['apex', 0], ['dj'], ['hold', 1, 4], ['land', 0],
         ['jump'], ['hold', -1, 10], ['apex', -1], ['dj'], ['hold', -1, 6], ['land', 0], ['until', 'platforms[17].y < 235', 0, 400],
         ['jump'], ['hold', 1, 25], ['land', 1], ['walk', 575]]},
       {nom:'La corniche du nid : porte en bois, dernier orbe, la porte', cp:true, killAt:0.3, expect:'exitT > 0', cmds:[
