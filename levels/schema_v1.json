@@ -284,10 +284,10 @@
     },
     "bat": {
       "type": "object", "required": ["x", "y", "ax", "ay", "speed"], "additionalProperties": false,
-      "description": "Chauve-souris 24 × 16 : x = x0 + sin(t)·ax, y = y0 + sin(2t)·ay (un huit), t += speed par image.",
+      "description": "Chauve-souris 24 × 16 : x = x0 + sin(t)·ax, y = y0 + sin(2t)·ay (un huit), t += speed par image. back : écrasée, elle revient au bout de back images (v64).",
       "properties": {
         "x": {"$ref": "#/$defs/num"}, "y": {"$ref": "#/$defs/num"}, "ax": {"$ref": "#/$defs/num"}, "ay": {"$ref": "#/$defs/num"},
-        "speed": {"$ref": "#/$defs/num", "exclusiveMinimum": 0}, "note": {"$ref": "#/$defs/note"}
+        "speed": {"$ref": "#/$defs/num", "exclusiveMinimum": 0}, "back": {"$ref": "#/$defs/int", "minimum": 1}, "note": {"$ref": "#/$defs/note"}
       }
     },
     "sign": {

@@ -4,6 +4,9 @@
   "id": "s1-3-2",
   "chapter": "s1-3",
   "room": {
+    "notes": [
+      "v64 : la plateforme qui montait toute seule (doublon) est remplacée par un monte-charge : un contrepoids dont les poulies pendent sous l'étage du haut (longues cordes dans la tour).\n  Pose-toi sur le plateau de gauche : il descend jusqu'au sol, celui de droite monte ; saute dessus puis, vite (il redescend sous ton poids), sur l'étage de la tourelle.\n  Au repos, l'étage de la tourelle est hors de portée (190 px depuis le plateau de droite, 170 px mais 150 px plus à gauche depuis celui de gauche)."
+    ],
     "name": "L'Escalier",
     "height": 1180,
     "start": {"x": 60, "y": 1100},
@@ -13,29 +16,30 @@
       {"x": 340, "y": 980, "w": 90},
       {"x": 480, "y": 880, "w": 90},
       {"x": 0, "y": 800, "w": 400, "h": 24, "solid": true},
-      {"x": 130, "y": 600, "w": 70, "move": {"axis": "y", "min": 540, "max": 770, "speed": 1}},
+      {"x": 20, "y": 690, "w": 70, "pulley": "m", "drop": 100, "top": 318, "note": "monte-charge : posé dessus, il descend jusqu'au sol (y 790)"},
+      {"x": 110, "y": 710, "w": 70, "pulley": "m", "note": "…et celui-ci monte à y 610 : de là, un double saut vers l'étage de la tourelle"},
       {"x": 240, "y": 520, "w": 400, "h": 24, "solid": true},
       {"x": 0, "y": 280, "w": 440, "h": 24, "solid": true},
       {"x": 40, "y": 195, "w": 70, "crumble": true},
       {"x": 0, "y": 110, "w": 200}
     ],
     "springs": [
-      {"x": 575, "y": 520}
+      {"x": 520, "y": 520}
     ],
     "spikes": [
       {"x": 240, "y": 800, "w": 60}
     ],
     "turrets": [
-      {"x": 240, "y": 496, "dir": "right", "rate": 150}
+      {"x": 612, "y": 496, "dir": "left", "rate": 150, "note": "au bout de l'étage, elle tire vers l'arrivée du monte-charge : on saute ses tirs en allant au ressort"}
     ],
     "enemies": [
-      {"on": 7, "from": 90, "to": 300, "speed": 1.1}
+      {"on": 8, "from": 90, "to": 300, "speed": 1.1}
     ],
     "signs": [],
     "checkpoints": [
       {"x": 360, "y": 800}
     ],
-    "coins": [[245, 1030], [385, 950], [525, 850], [320, 770], [165, 700], [165, 620], [300, 490], [430, 490], [590, 400], [330, 250], [200, 250], [75, 165], [120, 80]],
+    "coins": [[245, 1030], [385, 950], [525, 850], [320, 770], [55, 660], [165, 600], [300, 470], [430, 490], [530, 400], [330, 250], [200, 250], [75, 165], [120, 80]],
     "door": {"x": 40, "y": 70}
   }
 }
