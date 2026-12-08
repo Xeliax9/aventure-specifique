@@ -216,7 +216,7 @@ const { chromium } = require('playwright');
     input.left = input.right = input.jumpHeld = false;
     return res;
   });
-  ok(rnd.length === 2, 'random play in the 2 star rooms: ' + rnd.join(', '));
+  ok(rnd.length === 3, 'random play in the 3 star rooms: ' + rnd.join(', '));
   // speedrun mode: one hit and you're out (no hearts), back at once; R restarts; splits, record and ghost
   await T(() => { newRun(4); fade = 0; fadeDir = 0; loadRoom(4, 0); setState('play'); player.invuln = 0; hurt(0); });
   ok(await T(() => state === 'play' && player.dead && lives === 99), 'speedrun: one hit = back to the flag, no game over, no hearts');
@@ -242,7 +242,7 @@ const { chromium } = require('playwright');
   await T(() => { newRun(4); fade = 0; fadeDir = 0; loadRoom(4, CHAPTERS[4].rooms.length - 1); setState('play'); bannerT = 0; for(let i = 0; i < 10; i++) step(); });
   ok(await T(() => key && key.kind === 'ficelle' && key.gold === 'gold'), 'the golden ficelle waits at the top of the last room');
   // le chrono s'arrête à l'instant où XELIAX attrape la ficelle, même s'il bouge ou appuie pendant la fête
-  ok(await T(() => CHAPTERS[4].parTime === 70000), 'the time to beat in « Les Étoiles » is 1:10');
+  ok(await T(() => CHAPTERS[4].parTime === 90000), 'the time to beat in « Les Étoiles » is 1:30 (v64 : 3 rooms)');
   ok(await T(() => {
     timerRunning = true; player.x = key.x; player.y = key.y - player.h + key.h; player.vx = player.vy = 0;
     let n = 0; while(!finaleT && n++ < 30){ step(); }
@@ -319,8 +319,9 @@ const { chromium } = require('playwright');
     localStorage.setItem('platformer_save_v2', JSON.stringify(s)); })()`);
   await oldSave({crystalFicelle:true});
   await p.reload(); await p.waitForTimeout(400); await T(() => { window.requestAnimationFrame = () => 0; });
-  ok(await T(() => save.cosmosGone && save.bestCh.length === 9 && save.bestCh[4] === 41380 && save.bestCh[8] === 8000 && save.gems.length === 9 && save.gems[5] === true), 'old save: the Cosmos record is dropped, every other chapter keeps its own record and gem');
-  ok(await T(() => !save.speed[9] && save.speed[4].t === 41380 && !save.seen[9] && !save.resume[9] && !save.allCoins[9] && save.allCoins[0]), 'old save: Cosmos medal, ghost and resume are gone, « Les Étoiles » keeps its own');
+  // v64 : « Les Étoiles » a une 3e salle : son vieux record (2 salles) est oublié lui aussi (save.etoiles3, 01) ; les autres chapitres gardent le leur
+  ok(await T(() => save.cosmosGone && save.etoiles3 && save.bestCh.length === 9 && save.bestCh[4] === null && save.bestCh[3] === 4000 && save.bestCh[8] === 8000 && save.gems.length === 9 && save.gems[5] === true), 'old save: the Cosmos record is dropped (and the 2-room « Les Étoiles » record, v64), every other chapter keeps its own record and gem');
+  ok(await T(() => !save.speed[9] && !save.speed[4] && !save.seen[9] && !save.resume[9] && !save.allCoins[9] && save.allCoins[0]), 'old save: Cosmos medal, ghost and resume are gone (« Les Étoiles » too since v64 : 3 rooms now)');
   ok(await T(() => skinOpen(SKINS.find(s => s.id === 'cristal')) && skinOpen(SKINS.find(s => s.id === 'or'))), 'old save with the crystal ficelle: Cristal kept (and Or with it)');
   ok(await T(() => JSON.parse(localStorage.getItem('platformer_save_v2')).bestCh.length === 9 || (persist(), JSON.parse(localStorage.getItem('platformer_save_v2')).bestCh.length === 9)), 'the cleaned save is written back');
   await oldSave({goldFicelle:true});

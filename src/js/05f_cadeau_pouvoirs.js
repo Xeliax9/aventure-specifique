@@ -37,6 +37,9 @@ function giftAllPowers(){ for(const p of GIFT_POWERS) giftSetPower(p.type); }
 // appelé à la fin de loadRoom
 function giftRoom(){
   gift.waiting = false; gift.got = [false, false, false, false];
+  // v64 : salle `allPowers` (« La Partition des Étoiles », après le Grand Sommet) : tous les pouvoirs, sans cinématique
+  // (déjà rendus dans la salle d'avant ; utile quand on y entre directement : test admin, éditeur)
+  if(room && room.allPowers) giftAllPowers();
   if(!room || !room.giftAll) return;
   if(state !== 'play'){ giftAllPowers(); return; }   // pause > recommencer la salle : sans cinématique, le chrono continue
   // le temps intermédiaire de la salle d'avant est déjà pris (srSplit, au début de loadRoom) : le chrono s'arrête ici

@@ -453,6 +453,7 @@ function spikesOnView(s){
 }
 function drawWorld(){
   PL_M = ctx.getTransform(); plFrame();   // v63 (perf) : budget de cuisson de l'image (08_dessin_monde.js)
+  drawConstellation();   // v64 : la trajectoire idéale dessinée en étoiles (salle `constellation`, 08_dessin_monde.js)
   for(const p of platforms) if(p.move && (p.move.axis === 'x' ? onView(p.move.min, p.y, p.move.max - p.move.min + p.w, p.h, 20) : onView(p.x, p.move.min, p.w, p.move.max - p.move.min + p.h, 20))) drawRail(p);
   for(const s of signs) drawSign(s);
   for(const c of checkpoints) drawCheckpoint(c);
