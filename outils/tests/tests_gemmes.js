@@ -30,24 +30,33 @@ const { chromium } = require('playwright');
     };
     for(const early of [0, 6]){
       const tag = early ? ' (double saut 6 images trop tôt)' : ' (double saut au sommet)';
-      // Chapitre 4, salle 2 « Les Cachots » : du drapeau, double saut dans la fente du plafond jusqu'à la pierre
-      // fragile, 1 tir dans la porte en bois, le couloir, puis double saut dans la cheminée.
-      enter(3, 1, 1030, 196);
-      centre(1030); bigJump(early);
-      ok(P().onGround && P().y + P().h <= 81, `4-2${tag} : posé sur la pierre fragile de la fente (pieds y ${(P().y + P().h).toFixed(0)})`);
-      run(4, () => { input.right = true; }); stop();   // se tourner vers la porte (4 images de réaction)
-      run(1, () => { input.shootPressed = true; }); run(6);
-      const gate = platforms.find(q => q.gate);
-      ok(gate && gate.gone, `4-2${tag} : porte en bois détruite d'un tir`);
-      run(40, () => { input.right = true; }); stop();
-      centre(1210);
-      ok(P().onGround && P().y + P().h <= 81, `4-2${tag} : dans le couloir caché, sous la cheminée`);
+      // Chapitre 4, salle 2 « Les Cachots » (v64) : la fente du plafond, bien visible : ressort, double saut jusqu'à la
+      // pierre fragile dans la fente (y 90), puis saut + double saut jusqu'à la gemme.
+      enter(3, 1, 1650, 311); turrets.forEach(t => t.alive = false);   // la tourelle du sol n'est pas le sujet ici
+      centre(1688); run(1, () => { input.jumpPressed = true; input.jumpHeld = true; });
+      run(6, () => { input.right = true; }); stop(); input.jumpHeld = false;
+      run(60, () => { if(P().vy < -12) return true; });       // le ressort lance XELIAX
+      run(40, () => { if(P().vy * gdir >= -0.55 * early) return true; });
+      run(1, () => { input.jumpPressed = true; input.jumpHeld = true; });
+      run(60, i => { const c = P().x + P().w / 2; input.left = c > 1711; input.right = c < 1709; return i > 2 && P().onGround; }); stop();
+      ok(P().onGround && P().y + P().h <= 91, `4-2${tag} : posé sur la pierre fragile de la fente (pieds y ${(P().y + P().h).toFixed(0)})`);
       bigJump(early);
-      ok(chGem, `4-2${tag} : gemme attrapée en haut de la cheminée`);
-      // Chapitre 3, salle 4 « Le Chemin de Ronde » : double saut tout droit depuis la 3e pierre fragile
-      enter(2, 3, 679, 121);
-      bigJump(early);
-      ok(chGem, `3-4${tag} : gemme attrapée au-dessus de la 3e pierre`);
+      ok(chGem, `4-2${tag} : gemme attrapée en haut de la fente`);
+      // Chapitre 3, salle 4 « Le Chemin de Ronde » (v64) : la chauve-souris qui ne bouge qu'en hauteur ; on la prend au
+      // plus haut de sa course (saut + double saut, par au-dessus), le rebond + double saut mènent à la gemme.
+      enter(2, 3, 1460, 171);
+      centre(1460);
+      run(400, () => { const bt = bats[0]; if(bt.y > 145 && Math.cos(bt.t * 2) < 0) return true; });
+      run(1, () => { input.jumpPressed = true; input.jumpHeld = true; });
+      run(30, () => { if(P().vy * gdir >= -0.55 * early) return true; });
+      run(1, () => { input.jumpPressed = true; });
+      run(60, () => { const bt = bats[0]; if(!bt.alive) return true; const d = bt.x + bt.w / 2 - (P().x + P().w / 2), above = P().y + P().h < bt.y - 2;
+        input.right = above ? d > 3 : d < 0 && d > -40; input.left = above ? d < -3 : d >= 0 && d < 40; }); stop();
+      ok(!bats[0].alive, `3-4${tag} : chauve-souris écrasée au plus haut`);
+      run(30, () => { if(P().vy * gdir >= -0.55 * early) return true; });
+      run(1, () => { input.jumpPressed = true; });
+      run(40, i => i > 2 && P().onGround); input.jumpHeld = false;
+      ok(chGem, `3-4${tag} : gemme attrapée par le rebond sur la chauve-souris`);
     }
     return o;
   });

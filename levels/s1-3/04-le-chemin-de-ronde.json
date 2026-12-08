@@ -4,41 +4,51 @@
   "id": "s1-3-4",
   "chapter": "s1-3",
   "room": {
+    "notes": [
+      "v64 : combinaison des mécanismes de la tour, autrement que dans Les Remparts : on DESCEND dans le rempart pour remonter.\n  1. le chemin de ronde est coupé par une herse ; sa dalle est tout en bas, au fond du puits (la descente est sans danger) ;\n  2. pour remonter à temps : le monte-charge du puits ; un garde fait le tour du plateau de gauche (son poids le fait pencher) : on l'écrase, on se pose, le plateau de droite monte ; vite dessus, puis sur le chemin de ronde, et on court à la herse ;\n  3. la gemme : une chauve-souris qui ne monte et descend qu'à la verticale (colonne de pièces) ; on la prend au plus haut de sa course pour rebondir jusqu'à la gemme ; ratée, elle revient (back) ;\n  4. la sortie : une plateforme qui va et vient sous les tirs de la tourelle (acquis du chapitre 1)."
+    ],
     "name": "Le Chemin de Ronde",
-    "width": 2100,
-    "start": {"x": 30, "y": 300},
+    "width": 2200,
+    "height": 540,
+    "start": {"x": 30, "y": 160},
     "platforms": [
-      {"x": 0, "y": 340, "w": 320, "h": 20},
-      {"x": 400, "y": 270, "w": 60, "crumble": true},
-      {"x": 530, "y": 210, "w": 60, "crumble": true},
-      {"x": 660, "y": 150, "w": 60, "crumble": true},
-      {"x": 790, "y": 200, "w": 220, "h": 180, "solid": true},
-      {"x": 1090, "y": 260, "w": 70, "move": {"axis": "x", "min": 1060, "max": 1240, "speed": 1.2}},
-      {"x": 1320, "y": 200, "w": 200, "h": 180, "solid": true},
-      {"x": 1590, "y": 250, "w": 60, "crumble": true},
-      {"x": 1690, "y": 230, "w": 60, "crumble": true},
-      {"x": 1790, "y": 220, "w": 310, "h": 160, "solid": true}
+      {"x": 0, "y": 200, "w": 520, "h": 340, "solid": true, "note": "chemin de ronde, côté départ"},
+      {"x": 520, "y": 520, "w": 460, "h": 20, "note": "fond du puits"},
+      {"x": 640, "y": 400, "w": 70, "pulley": "e", "drop": 100, "top": 118, "note": "monte-charge, plateau du garde"},
+      {"x": 800, "y": 400, "w": 70, "pulley": "e", "note": "monté (y 300), le chemin de ronde est à un double saut ; au repos (y 400), hors de portée (200 px)"},
+      {"x": 980, "y": 200, "w": 720, "h": 340, "solid": true, "note": "chemin de ronde, après le puits : herse, puis la chauve-souris de la gemme"},
+      {"x": 1730, "y": 226, "w": 70, "move": {"axis": "x", "min": 1720, "max": 1820, "speed": 1.2}},
+      {"x": 1900, "y": 200, "w": 300, "h": 340, "solid": true}
+    ],
+    "walls": [
+      {"x": 600, "y": 96, "w": 310, "h": 14, "note": "potence du monte-charge (hors de portée d'un saut depuis les plateaux)"},
+      {"x": 1100, "y": -200, "w": 60, "h": 320, "note": "tour de la herse"},
+      {"x": 1120, "y": 120, "w": 20, "h": 80, "herse": "h"}
     ],
     "spikes": [
-      {"x": 1400, "y": 200, "w": 50}
+      {"x": 880, "y": 520, "w": 100, "note": "au pied du rempart de droite : il faut le monte-charge"}
+    ],
+    "plates": [
+      {"x": 556, "y": 520, "w": 40, "link": "h", "time": 420, "note": "au fond du puits : 7 s pour remonter et passer la herse"}
     ],
     "turrets": [
-      {"x": 2076, "y": 196, "dir": "left", "rate": 130}
+      {"x": 2160, "y": 176, "dir": "left", "rate": 120, "hp": 3}
     ],
     "enemies": [
-      {"on": 4, "from": 40, "to": 180, "speed": 1.2}
+      {"on": 2, "from": 0, "to": 70, "speed": 0.5, "note": "le garde du monte-charge : il pèse 0,5 (le plateau penche à y 450)"}
     ],
     "bats": [
-      {"x": 1150, "y": 170, "ax": 50, "ay": 25, "speed": 0.035}
+      {"x": 1500, "y": 110, "ax": 0, "ay": 40, "speed": 0.03, "back": 240, "note": "ascenseur vers la gemme : ne bouge qu'en hauteur (y 70 à 150) ; écrasée au plus haut, le rebond + double saut mène à la gemme"}
     ],
     "signs": [],
     "powerUps": [
-      {"x": 680, "y": -50, "type": "gem", "note": "au-dessus de l'écran : double saut tout droit depuis la 3e pierre ; la pièce à y 30 est le seul indice (abaissée de 18 px : avant, il ne restait que 9 px de marge)"}
+      {"x": 1500, "y": -70, "type": "gem", "note": "v64 : au-dessus de la chauve-souris ; la colonne de pièces montre le chemin ; sans la chauve-souris, un double saut s'arrête 30 px trop bas"}
     ],
     "checkpoints": [
-      {"x": 1336, "y": 200}
+      {"x": 530, "y": 520},
+      {"x": 1190, "y": 200}
     ],
-    "coins": [[150, 312], [430, 240], [560, 180], [690, 120], [690, 30], [850, 170], [950, 170], [1125, 220], [1240, 200], [1370, 170], [1425, 150], [1620, 220], [1720, 200], [1860, 190], [1940, 190]],
-    "door": {"x": 1980, "y": 180}
+    "coins": [[150, 170], [330, 170], [470, 170], [560, 380], [660, 470], [675, 360], [835, 270], [935, 230], [1030, 170], [1300, 170], [1512, 150], [1512, 90], [1512, 30], [1512, -20], [1765, 190]],
+    "door": {"x": 2080, "y": 160}
   }
 }

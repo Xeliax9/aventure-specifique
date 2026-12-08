@@ -375,6 +375,14 @@ function updateWalkers(){
 }
 function updateBats(){
   for(const b of bats){
+    // v64 : une chauve-souris `back` (images) revient là où elle volait après avoir été écrasée : une
+    // chauve-souris-ascenseur ratée (3-4, la gemme) se retente sans perdre de cœur ; jamais sur XELIAX
+    if(!b.alive && b.back){
+      b.downT = (b.downT || 0) + 1;
+      if(b.downT >= b.back && !overlap(player, {x:b.x - 20, y:b.y - 20, w:b.w + 40, h:b.h + 40})){
+        b.alive = true; b.downT = 0; sparkle(b.x + b.w / 2, b.y + b.h / 2, 8, '#d9b8ff');
+      }
+    }
     if(!b.alive) continue;
     b.t += b.speed;
     b.x = b.x0 + Math.sin(b.t) * b.ax;
