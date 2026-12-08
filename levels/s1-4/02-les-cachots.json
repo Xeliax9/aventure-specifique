@@ -5,53 +5,56 @@
   "chapter": "s1-4",
   "room": {
     "notes": [
-      "walls : v60 : le plafond est percé d'une fente (x 1000-1060) ; derrière une porte en bois, un couloir mène à une cheminée qui monte hors de l'écran"
+      "v64 : les mâchicoulis (05g_mecanismes.js) : le plafond des cachots verse de la lave en rythme, toujours prévenue (le bec rougeoie et goutte 50 images avant) :\n  1. découverte : un seul, au-dessus d'un sol sûr ;\n  2. variation : une rangée de quatre, décalés en vague (30 images de l'un à l'autre) : on avance d'un abri à l'autre derrière la vague ;\n  3. combinaison : la lave du sol ; une plateforme qui va et vient passe sous un mâchicoulis ; au bout, une cible sur la tour, à hauteur d'un tir depuis la plateforme : elle ouvre la herse de la porte basse (3 s) ;\n  4. la gemme : une fente dans le plafond, bien visible : ressort au pied, pierre fragile dans la fente, colonne de pièces jusqu'à la gemme."
     ],
     "name": "Les Cachots",
     "width": 1920,
     "start": {"x": 30, "y": 300},
     "platforms": [
-      {"x": 0, "y": 340, "w": 220, "h": 20},
-      {"x": 1700, "y": 340, "w": 220, "h": 20},
-      {"x": 350, "y": 285, "w": 60, "crumble": true},
-      {"x": 540, "y": 230, "w": 70},
-      {"x": 740, "y": 280, "w": 60, "move": {"axis": "x", "min": 740, "max": 820, "speed": 1.2}},
-      {"x": 1010, "y": 225, "w": 70},
-      {"x": 1210, "y": 285, "w": 60, "crumble": true},
-      {"x": 1400, "y": 240, "w": 60, "move": {"axis": "y", "min": 210, "max": 290, "speed": 1}},
-      {"x": 1000, "y": 80, "w": 60, "crumble": true, "note": "v60 : gemme secrète — pierre fragile dans la fente du plafond, au-dessus de la plateforme du drapeau"}
+      {"x": 0, "y": 340, "w": 960, "h": 20, "note": "sol sûr sous les premiers mâchicoulis"},
+      {"x": 1560, "y": 340, "w": 360, "h": 20},
+      {"x": 980, "y": 290, "w": 70, "move": {"axis": "x", "min": 980, "max": 1470, "speed": 1.6}, "note": "passe sous le mâchicoulis de la lave ; tout au bout, juste devant la porte basse"},
+      {"x": 1680, "y": 90, "w": 60, "crumble": true, "note": "dans la fente : le ressort + double saut y mène, puis un double saut jusqu'à la gemme"}
     ],
     "walls": [
-      {"x": 240, "y": -200, "w": 760, "h": 290, "note": "plafond, à gauche de la fente"},
-      {"x": 1000, "y": -200, "w": 60, "h": 210, "note": "haut de la fente (y 10)"},
-      {"x": 1060, "y": 20, "w": 24, "h": 60, "hp": 1, "note": "porte en bois : 1 tir depuis la pierre fragile (avec 2 tirs, la pierre tombait avant qu'on ait le temps d'entrer)"},
-      {"x": 1060, "y": 80, "w": 180, "h": 10, "note": "sol du couloir caché"},
-      {"x": 1060, "y": -200, "w": 120, "h": 220, "note": "toit du couloir (y 20)"},
-      {"x": 1180, "y": -200, "w": 60, "h": 50, "note": "haut de la cheminée (y −150)"},
-      {"x": 1240, "y": -200, "w": 440, "h": 290, "note": "plafond, à droite"}
+      {"x": 300, "y": -200, "w": 1260, "h": 290, "note": "plafond des cachots (y 90), d'où pendent les mâchicoulis"},
+      {"x": 1560, "y": -200, "w": 80, "h": 490, "note": "tour de la porte basse (passage de 50 px sous elle) ; sa cible est sur sa face"},
+      {"x": 1580, "y": 290, "w": 20, "h": 50, "herse": "p"},
+      {"x": 1640, "y": -200, "w": 30, "h": 290},
+      {"x": 1750, "y": -200, "w": 170, "h": 290},
+      {"x": 1670, "y": -200, "w": 80, "h": 50, "note": "le haut de la fente (y −150)"}
+    ],
+    "springs": [
+      {"x": 1700, "y": 340, "note": "sous la fente : la montée vers la gemme se voit"}
     ],
     "spikes": [
-      {"x": 220, "y": 345, "w": 1480, "lava": true},
-      {"x": 520, "y": 90, "w": 160, "down": true},
-      {"x": 1180, "y": 90, "w": 150, "down": true}
+      {"x": 960, "y": 345, "w": 600, "lava": true}
+    ],
+    "pours": [
+      {"x": 430, "y": 90, "h": 250, "period": 150, "on": 50, "phase": 0, "note": "découverte : un seul, au-dessus du sol sûr"},
+      {"x": 640, "y": 90, "h": 250, "period": 180, "on": 50, "phase": 0, "note": "la vague : 4 becs, 90 px entre eux (un abri de 64 px), chacun 30 images après le précédent"},
+      {"x": 730, "y": 90, "h": 250, "period": 180, "on": 50, "phase": -30},
+      {"x": 820, "y": 90, "h": 250, "period": 180, "on": 50, "phase": -60},
+      {"x": 910, "y": 90, "h": 250, "period": 180, "on": 50, "phase": -90},
+      {"x": 1210, "y": 90, "h": 255, "period": 200, "on": 60, "phase": 0, "note": "au-dessus du trajet de la plateforme"}
+    ],
+    "targets": [
+      {"x": 1552, "y": 274, "link": "p", "time": 180, "note": "à hauteur d'un tir depuis la plateforme (debout sur le sol : trop bas) ; tirée de trop loin, la herse est refermée avant l'arrivée"}
     ],
     "turrets": [
-      {"x": 1820, "y": 316, "dir": "left", "rate": 85, "hp": 2}
-    ],
-    "bats": [
-      {"x": 690, "y": 175, "ax": 70, "ay": 22, "speed": 0.035},
-      {"x": 1310, "y": 175, "ax": 70, "ay": 22, "speed": 0.04}
+      {"x": 1860, "y": 316, "dir": "left", "rate": 85, "hp": 2}
     ],
     "powerUps": [
-      {"x": 1200, "y": -110, "type": "gem", "note": "en haut de la cheminée (hors écran) : double saut depuis le sol du couloir (abaissée de 26 px : l'ancienne place demandait un double saut parfait au pixel près)"}
+      {"x": 1700, "y": -90, "type": "gem", "note": "v64 : en haut de la fente du plafond : ressort, double saut jusqu'à la pierre fragile (y 90), double saut jusqu'à la gemme ; la colonne de pièces montre le chemin"}
     ],
     "checkpoints": [
-      {"x": 1025, "y": 225}
+      {"x": 580, "y": 340},
+      {"x": 1650, "y": 340}
     ],
     "npcs": [
       {"who": "levain", "x": 132, "y": 340}
     ],
-    "coins": [[100, 312], [290, 270], [380, 255], [460, 220], [575, 200], [680, 230], [790, 250], [920, 230], [1045, 195], [1150, 240], [1240, 255], [1330, 240], [1430, 200], [1560, 260], [1640, 300], [1780, 312], [1130, 60], [1210, 50], [1210, -20], [1210, -60]],
-    "door": {"x": 1760, "y": 300}
+    "coins": [[100, 312], [250, 312], [430, 312], [530, 312], [685, 312], [775, 312], [865, 312], [960, 270], [1050, 250], [1140, 250], [1230, 250], [1320, 250], [1410, 250], [1520, 250], [1640, 312], [1710, 250], [1710, 170], [1710, 60], [1710, 0], [1710, -40]],
+    "door": {"x": 1790, "y": 300}
   }
 }

@@ -19,6 +19,8 @@ const ROUTES = require('./donnees/parcours_tour_forteresse.js');
     if(only && R.room !== only) continue;
     const res = await p.evaluate(([R, verbose]) => {
       const [c, r] = R.room.split('-').map(Number), ci = c - 1, ri = r - 1;
+      // hasard rejouable (tourelles, chauves-souris) : la même partie à chaque lancement
+      let seed = R.seed || 12345; Math.random = () => ((seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x80000000);
       save.demoSeen = {slime:1, swoop:1, arena:1, ascent:1, gecko:1, yeti:1, magpie:1};
       startChapter(ci, false); hasDJ = true; canShoot = ci >= 3; hasDash = false; hasWall = false;
       loadRoom(ci, ri); setState('play'); if(cine) finishCine();
@@ -71,12 +73,13 @@ const ROUTES = require('./donnees/parcours_tour_forteresse.js');
         else if(k === 'dj'){ if(c[1] !== undefined) dir = c[1]; if(player.vy * gdir >= -0.55 * (c[2] || 0)){ input.jumpPressed = true; input.jumpHeld = true; next = true; } }
         else if(k === 'release'){ input.jumpHeld = false; next = true; }
         else if(k === 'steer'){ const d = c[1] - cx(); dir = Math.abs(d) > 2 ? Math.sign(d) : 0; if(!player.onGround) air = true; if(t++ > 1 && player.onGround && air) next = true; if(t > 400){ log.push('steer: jamais posé'); break; } }
+        else if(k === 'steerP'){ const q = platforms[c[1]], d = q.x + q.w / 2 - cx(); dir = Math.abs(d) > 2 ? Math.sign(d) : 0; if(!player.onGround) air = true; if(t++ > 1 && player.onGround && air) next = true; if(t > 400){ log.push('steerP: jamais posé'); break; } }
         else if(k === 'land'){ dir = c[1]; if(t++ > 1 && player.onGround) next = true; if(t > 300){ log.push('land: jamais posé'); break; } }
         else if(k === 'until'){ if(c[2] !== undefined) dir = c[2]; if(ev(c[1])) next = true; else if(++t > (c[3] || 900)){ log.push('until jamais vrai : ' + c[1]); break; } }
         else if(k === 'shoot'){ input.shootPressed = true; if(c[1]) player.facing = c[1]; next = true; }
         else if(k === 'charge'){ input.shootHeld = ++t < c[1]; if(c[2]) player.facing = c[2]; if(t >= c[1]){ input.shootHeld = false; next = true; } }
         else if(k === 'face'){ player.facing = c[1]; next = true; }
-        else if(k === 'js'){ ev(c[1]); next = true; }
+        else if(k === 'js'){ (0, eval)('(function(){' + c[1] + '})')(); next = true; }
         else if(k === 'info'){ log.push('info ' + c[1] + ' = ' + JSON.stringify(ev(c[1]))); next = true; }
         else if(k === 'die'){ killPlayer(); next = true; }
         else if(k === 'expect'){ const v = ev(c[1]); log.push((v ? 'ok   ' : 'RATÉ ') + (c[2] || c[1])); if(!v) break; next = true; }
@@ -85,7 +88,7 @@ const ROUTES = require('./donnees/parcours_tour_forteresse.js');
         if(next){ if(verbose) log.push(`${pc} ${JSON.stringify(c)} > ${player.x | 0},${player.y | 0} f${f}`); pc++; t = 0; air = false; }
         const was = player.dead, lv = lives;
         step();
-        if(lives < lv && !(c[0] === 'die')){ hits++; log.push(`AÏE f${f} cmd ${pc} ${JSON.stringify(cmds[Math.min(pc, cmds.length - 1)])} à ${player.x | 0},${player.y | 0}`); if(!R.allowHits) break; }
+        if(lives < lv && !(c[0] === 'die') && !(c[0] === 'until' && /player\.dead/.test(c[1]))){ hits++; log.push(`AÏE f${f} cmd ${pc} ${JSON.stringify(cmds[Math.min(pc, cmds.length - 1)])} à ${player.x | 0},${player.y | 0}`); if(!R.allowHits) break; }
         if(player.dead && !was) deaths++;
         if(exitT > 0) break;
       }
