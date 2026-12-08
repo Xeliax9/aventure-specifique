@@ -20,6 +20,7 @@ function robot([cmds, maxF]){
   input.jumpHeld = false; input.shootHeld = false; input.up = input.down = false;
   for(let f = 0; f < maxF && pc < cmds.length; f++){
     const c = cmds[pc]; let next = false;
+    if(c[0] !== 'dash' && pc > 0 && cmds[pc - 1][0] === 'dash' && t === 0) input.up = input.down = false;
     input.jumpPressed = false; input.dashPressed = false; input.shootPressed = false;
     const k = c[0];
     if(k === 'walk'){ const d = c[1] - cx(); if(Math.abs(d) < 3 && P.onGround){ dir = 0; next = true; } else dir = Math.abs(d) < 3 ? 0 : Math.sign(d); }
@@ -41,7 +42,7 @@ function robot([cmds, maxF]){
     else if(k === 'kill'){ killPlayer(); next = true; }
     else { log.push('commande inconnue ' + k); break; }
     input.left = dir < 0; input.right = dir > 0;
-    if(next){ pc++; t = 0; if(k !== 'dir' && k !== 'updown') input.up = input.down = false; }
+    if(next){ if(window.ROBOT_DEBUG) log.push(f + ' ' + k + ' @' + (P.x | 0) + ',' + (P.y | 0) + ' sol ' + P.onGround + ' t ' + (MECH.pairs[0] ? MECH.pairs[0].t.toFixed(0) : '') + ' L ' + JSON.stringify(MECH.links) + ' cam ' + (camY | 0) + ' sh ' + shots.length + ' cd ' + player.shotCD + ' br ' + platforms.filter(q => q.bridge).map(q => q.bk.toFixed(2)).join()); pc++; t = 0; if(k !== 'dir' && k !== 'updown' && k !== 'dash') input.up = input.down = false; }
     const lv = lives, was = P.dead; step();
     if(lives < lv && !P.dead) hits++;
     if(P.dead && !was){ deaths++; log.push('MORT image ' + f + ' commande ' + pc + ' (' + JSON.stringify(cmds[Math.min(pc, cmds.length - 1)]) + ') à ' + (P.x | 0) + ',' + (P.y | 0) + ' g' + gdir); break; }
@@ -57,7 +58,7 @@ function robot([cmds, maxF]){
   const errs = []; p.on('pageerror', e => errs.push(e.message));
   await p.goto(require('url').pathToFileURL(process.env.GAME || path.join(ROOT, 'dist/aventure.html')).href + '?skipIntro=1');
   await p.waitForTimeout(500);
-  await p.evaluate(() => { window.requestAnimationFrame = () => 0; save.demoSeen = {slime:1, swoop:1, arena:1, ascent:1, gecko:1, yeti:1, magpie:1}; });
+  await p.evaluate(d => { window.ROBOT_DEBUG = d; window.requestAnimationFrame = () => 0; save.demoSeen = {slime:1, swoop:1, arena:1, ascent:1, gecko:1, yeti:1, magpie:1}; }, !!process.env.ROBOT_DEBUG);
   const out = []; const ok = (c, m) => { out.push((c ? 'PASS ' : 'FAIL ') + m); console.log((c ? 'PASS ' : 'FAIL ') + m); };
   const enter = (ri, cp) => p.evaluate(([ri, cp]) => {
     const ci = CHAPTERS.findIndex(c => c.season === 2 && c.num === 4);
@@ -92,7 +93,7 @@ function robot([cmds, maxF]){
       if(!fine){ ok(false, `${salle.nom}, tronçon ${k + 1} : préparation impossible`); continue; }
       const half = seg.cmds.slice(0, Math.max(1, Math.floor(seg.cmds.length * (seg.killAt || 0.6))));
       await run(half, 1500);
-      await run([['kill'], ['wait', 60]]);
+      await run([['kill'], ['wait', 150]]);
       const back = await p.evaluate(() => [checkpoint.x, checkpoint.y, checkpoint.g, player.dead]);
       const r = await run(seg.cmds, seg.max || 4000);
       const want = await p.evaluate(e => !!eval(e), seg.expect);
