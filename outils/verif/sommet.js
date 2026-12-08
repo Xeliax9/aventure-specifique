@@ -21,7 +21,7 @@ if(a.err){ console.log(a.err); process.exit(1); }
 const cost = R2.goalCost(room, a);
 const reachedP = new Set([...a.dist.keys()].map(i => a.R[i]).filter(r => r.kind === 'stand').map(r => r.p.id));
 const unreached = room.platforms.map((p, i) => i).filter(i => !reachedP.has(i));
-console.log(`Le Grand Sommet  étapes jusqu'à la ficelle : ${cost === Infinity ? 'INATTEIGNABLE' : cost}  jamais posé sur : [${unreached.join(',')}]  (${a.R.length} nœuds, ${a.sims} simulations, ${((Date.now() - t0) / 1000).toFixed(1)} s)`);
+console.log(`Le Grand Sommet  étapes jusqu'à la porte du sommet : ${cost === Infinity ? 'INATTEIGNABLE' : cost}  jamais posé sur : [${unreached.join(',')}]  (${a.R.length} nœuds, ${a.sims} simulations, ${((Date.now() - t0) / 1000).toFixed(1)} s)`);
 // le chemin le plus court (en nombre d'étapes)
 if(cost < Infinity){
   let best = null;

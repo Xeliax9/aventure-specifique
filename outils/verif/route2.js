@@ -28,6 +28,7 @@ function buildGeo(room, abil, removed = new Set()){
   (room.walls || []).forEach((w, k) => {
     if(removed.has('w' + k)) return;
     if(w.hp) return;                       // wooden gates get shot down
+    if(w.herse) return;                    // v64 : herses comptées ouvertes (dalle-bouton / cible), comme les ponts-levis (plateformes ordinaires ici)
     plats.push({id:'w' + k, x:w.x, y:w.y, w:w.w, h:w.h, solid:true, glass:!!w.glass, slick:!!w.slick, ice:!!w.ice});
   });
   const hz = [];

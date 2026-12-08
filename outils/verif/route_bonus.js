@@ -11,6 +11,8 @@ const c = CH[ci];
 const arg = process.argv.slice(2).find(a => !a.startsWith('--'));
 const ri = (arg ? +arg : 1) - 1, room = c.rooms[ri];
 const abil = Object.assign({dj:false, wall:false, dash:false}, c.grants || {});
+// v64 : à partir de la salle `giftAll` (Le Grand Sommet), XELIAX a tous les pouvoirs (la salle 3 `allPowers` aussi)
+if(c.rooms.slice(0, ri + 1).some(r => r.giftAll || r.allPowers)) Object.assign(abil, {dj:true, wall:true, dash:true});
 const t0 = Date.now();
 const a = R2.analyse(room, abil, new Set());
 if(a.err){ console.log('ERREUR', a.err); process.exit(1); }

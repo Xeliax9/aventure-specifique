@@ -5,7 +5,7 @@
   "chapter": "bonus-etoiles",
   "room": {
     "notes": [
-      "v63 : refaite : une tour de 8 étages séparés par des dalles percées d'un trou, chaque étage demande un pouvoir.\ngiftAll : à l'entrée, XELIAX récupère tous les pouvoirs (double saut, tir et super tir, murs, dash et dash en biais).\n  1. double saut (plateforme mobile, plateforme fragile)        5. cadenas doré (super tir), chauve-souris, plateformes fragiles\n  2. ennemi à abattre, puis cheminée (sauts de mur)              6. orbe rose : on tombe vers le haut, un rideau rose ramène sur la corniche\n  3. couloir au plafond piquant : dash au-dessus du trou,       7. ennemi qui marche, ascenseur, plateforme fragile\n     dash dans la vitre, puis montée en biais (▲ + dash)        8. sol piquant, plateformes fragiles, rocher, sommet et ficelle dorée\n  4. porte en bois (2 tirs), double saut, plateforme fragile\nLes dalles bouchent les raccourcis ; les gros blocs à côté des portes sont glissants (on ne les escalade pas).",
+      "v63 : refaite : une tour de 8 étages séparés par des dalles percées d'un trou, chaque étage demande un pouvoir.\ngiftAll : à l'entrée, XELIAX récupère tous les pouvoirs (double saut, tir et super tir, murs, dash et dash en biais).\n  1. double saut (plateforme mobile, plateforme fragile)        5. cadenas doré (super tir), chauve-souris, plateformes fragiles\n  2. ennemi à abattre, puis cheminée (sauts de mur)              6. orbe rose : on tombe vers le haut, un rideau rose ramène sur la corniche\n  3. couloir au plafond piquant : dash au-dessus du trou,       7. ennemi qui marche, ascenseur, plateforme fragile\n     dash dans la vitre, puis montée en biais (▲ + dash)        8. sol piquant, plateformes fragiles, rocher, sommet et sa porte\n  4. porte en bois (2 tirs), double saut, plateforme fragile\nLes dalles bouchent les raccourcis ; les gros blocs à côté des portes sont glissants (on ne les escalade pas).",
       "giftAll : tous les pouvoirs rendus en entrant (05f_cadeau_pouvoirs.js)",
       "flips : orbe : on tombe vers le haut, jusque sous la dalle 6. Rideau (de la dalle 6 à la corniche) : il remet la tête en haut,\non retombe sur la corniche. Un rideau et pas une 2e orbe : on ne peut pas le sauter (pas de passage tête en bas vers le trou)",
       "enemies : étages 2 et 7",
@@ -14,10 +14,7 @@
     "name": "Le Grand Sommet",
     "giftAll": true,
     "height": 3280,
-    "finale": true,
-    "gold": "gold",
     "lava": {"start": 3400, "speed": 1.15, "min": 190, "delay": 150},
-    "keySpot": {"x": 400, "y": 134},
     "start": {"x": 520, "y": 3220},
     "platforms": [
       {"x": 0, "y": 3260, "w": 640, "h": 20, "solid": true, "note": "sol"},
@@ -50,7 +47,7 @@
       {"x": 410, "y": 410, "w": 44, "crumble": true, "note": "étage 8 : le sommet"},
       {"x": 500, "y": 370, "w": 44, "crumble": true},
       {"x": 580, "y": 280, "w": 60, "h": 200, "solid": true, "note": "rocher"},
-      {"x": 300, "y": 150, "w": 200, "h": 20, "solid": true, "note": "sommet : la ficelle dorée"}
+      {"x": 300, "y": 150, "w": 200, "h": 20, "solid": true, "note": "sommet : la porte vers « La Partition des Étoiles » (v64 : la ficelle dorée y est passée)"}
     ],
     "walls": [
       {"x": 165, "y": 2370, "w": 16, "h": 70, "glass": true, "note": "vitre au bout du couloir : dash !"},
@@ -83,6 +80,6 @@
       {"x": 520, "y": 880}
     ],
     "coins": [[475, 3070], [250, 3005], [60, 2965], [60, 2850], [200, 2830], [580, 2780], [580, 2650], [580, 2520], [440, 2425], [292, 2425], [210, 2425], [110, 2330], [45, 2200], [200, 2070], [425, 1935], [582, 1790], [520, 1670], [420, 1680], [192, 1550], [45, 1430], [45, 1340], [250, 1295], [300, 1100], [400, 925], [600, 990], [330, 850], [65, 700], [255, 590], [432, 385], [522, 345], [610, 250], [340, 120]],
-    "door": null
+    "door": {"x": 387, "y": 110}
   }
 }
