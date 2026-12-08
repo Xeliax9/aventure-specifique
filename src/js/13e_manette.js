@@ -48,7 +48,7 @@ const padName = c => PAD_NAMES[PAD.kind][c] || c;
 const PAD_FACE = {a:['#3fae49', '#7fa8ff'], b:['#e0393e', '#ff6b7a'], x:['#2f7de1', '#e69ad6'], y:['#e8a800', '#43d6a8']};
 // touche dessinée du clavier -> bouton de la manette (quand on joue à la manette)
 const CAP_PAD = {'Espace':'@a', 'Entrée':'@a', 'Échap':'@b', 'Q':'@b', 'P':'@start',
-  '◀':'@stickL', '▶':'@stickR', '▲':'@stickU', '▼':'@stickD'};   // v0.10 : les flèches deviennent le joystick penché
+  '◀':'@stickL', '▶':'@stickR', '▲':'@stickU', '▼':'@stickD'};   // v0.10 : les flèches deviennent la croix de la manette
 const STICK_DIR = {stickL:[-1, 0], stickR:[1, 0], stickU:[0, -1], stickD:[0, 1]};
 function capKey(label){
   if(!PAD.on || !CAP_PAD[label]) return label;
@@ -72,19 +72,25 @@ function drawPadCap(label, x, y){
   const c = label.slice(1), w = capW(label), cy = y - 4.5;
   ctx.save();
   if(STICK_DIR[c]){
-    // v0.10 : le joystick, vu de dessus : un socle sombre, le champignon crème penché dans la direction
-    const [dx, dy] = STICK_DIR[c], cx = x + 9.5;
-    ctx.fillStyle = KEY_OMBRE; ctx.beginPath(); ctx.arc(cx, cy + 2.5, 9.5, 0, TAU); ctx.fill();
-    ctx.fillStyle = PAL.prune; ctx.beginPath(); ctx.arc(cx, cy, 9.5, 0, TAU); ctx.fill();
-    ctx.strokeStyle = 'rgba(255,255,255,0.3)'; ctx.lineWidth = 1; ctx.stroke();
-    // le champignon crème, poussé vers la direction, avec son ombre ; dessus, une flèche couleur encre
-    const sx = cx + dx * 2.2, sy = cy + dy * 2.2, px = -dy, py = dx;
-    ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.beginPath(); ctx.arc(sx - dx * 1.4, sy + 1.4 - dy * 1.4, 6.6, 0, TAU); ctx.fill();
-    ctx.fillStyle = PAL.creme; ctx.beginPath(); ctx.arc(sx, sy, 6.6, 0, TAU); ctx.fill();
-    ctx.strokeStyle = KEY_OMBRE; ctx.lineWidth = 1; ctx.stroke();
-    ctx.fillStyle = PAL.encre; ctx.beginPath();
-    ctx.moveTo(sx + dx * 3.6, sy + dy * 3.6); ctx.lineTo(sx - dx * 2 + px * 3.2, sy - dy * 2 + py * 3.2); ctx.lineTo(sx - dx * 2 - px * 3.2, sy - dy * 2 - py * 3.2);
-    ctx.closePath(); ctx.fill();
+    // v0.10 : la croix directionnelle de la manette ; la branche de la direction est enfoncée (crème, flèche encre)
+    const [dx, dy] = STICK_DIR[c], cx = x + 9.5, a = 3.6, L = 9.2;   // a = demi-largeur d'une branche, L = longueur
+    const cross = oy => { ctx.beginPath();
+      ctx.moveTo(cx - a, cy + oy - L); ctx.lineTo(cx + a, cy + oy - L); ctx.lineTo(cx + a, cy + oy - a); ctx.lineTo(cx + L, cy + oy - a);
+      ctx.lineTo(cx + L, cy + oy + a); ctx.lineTo(cx + a, cy + oy + a); ctx.lineTo(cx + a, cy + oy + L); ctx.lineTo(cx - a, cy + oy + L);
+      ctx.lineTo(cx - a, cy + oy + a); ctx.lineTo(cx - L, cy + oy + a); ctx.lineTo(cx - L, cy + oy - a); ctx.lineTo(cx - a, cy + oy - a); ctx.closePath(); };
+    ctx.lineJoin = 'round';
+    cross(2.5); ctx.fillStyle = KEY_OMBRE; ctx.fill();
+    cross(0); ctx.fillStyle = PAL.prune; ctx.fill(); ctx.strokeStyle = 'rgba(255,255,255,0.35)'; ctx.lineWidth = 1; ctx.stroke();
+    // la branche poussée
+    const bx = dx ? cx + dx * (a + (L - a) / 2) : cx, by = dy ? cy + dy * (a + (L - a) / 2) : cy;
+    const bw = dx ? L - a + 0.6 : 2 * a - 1, bh = dy ? L - a + 0.6 : 2 * a - 1;
+    ctx.fillStyle = PAL.creme; ctx.fillRect(bx - bw / 2, by - bh / 2, bw, bh);
+    // petites flèches gravées : sombre sur la branche poussée, discrètes sur les autres
+    for(const [ex, ey] of [[-1, 0], [1, 0], [0, -1], [0, 1]]){
+      const on = ex === dx && ey === dy, tx = cx + ex * 6.6, ty = cy + ey * 6.6, px = -ey, py = ex;
+      ctx.fillStyle = on ? PAL.encre : 'rgba(255,255,255,0.28)'; ctx.beginPath();
+      ctx.moveTo(tx + ex * 1.8, ty + ey * 1.8); ctx.lineTo(tx - ex * 1.2 + px * 2, ty - ey * 1.2 + py * 2); ctx.lineTo(tx - ex * 1.2 - px * 2, ty - ey * 1.2 - py * 2); ctx.closePath(); ctx.fill();
+    }
   } else if(PAD_FACE[c]){
     const cx = x + 9.5, ps = PAD.kind === 'ps', col = PAD_FACE[c][ps ? 1 : 0];
     // v64 (passe 2, A4) : ombre dure pleine, comme les touches du clavier (keycap) ; couleurs des vraies manettes gardées

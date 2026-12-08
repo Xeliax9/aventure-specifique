@@ -70,7 +70,7 @@ Couleur de XELIAX
 
 Manette
 - Quand on joue à la manette, les flèches dessinées (page Commandes, aides en bas des menus) deviennent un petit
-  joystick penché dans la bonne direction.
+  croix de manette, la branche de la direction enfoncée.
 
 Coulisses
 - Numéro de version : 0.10.xx à partir de cette version (avant : 0.9.NN).
