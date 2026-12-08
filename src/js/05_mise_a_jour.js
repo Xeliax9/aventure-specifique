@@ -121,7 +121,7 @@ function updateFireworks(t){
   if(t < until && t % (t < 60 ? 12 : 20) === 1){
     fireworks.push({x:camX + 50 + Math.random() * (W - 100), y:camY + H + 10, vy:-6.6 - Math.random() * 1.8,
                     col:FW_COLORS[Math.floor(Math.random() * FW_COLORS.length)], fuse:38 + Math.random() * 22});
-    tone(320 + Math.random() * 200, 0.18, 'triangle', 0.015, 900);
+    SFX.fusee();
   }
   for(const f of fireworks){
     f.y += f.vy; f.vy += 0.09; f.fuse--;
@@ -131,7 +131,7 @@ function updateFireworks(t){
       burst(f.x, f.y, 34, f.col, 4.2, 55, 0.04, 3, 'star');
       burst(f.x, f.y, 14, '#ffffff', 2, 30, 0.02, 2, 'dot');
       ring(f.x, f.y, f.col, 6, 70, 22);
-      tone(150 + Math.random() * 60, 0.25, 'sawtooth', 0.025, 60); addShake(1.2);
+      SFX.petard(); addShake(1.2);
     }
   }
   fireworks = fireworks.filter(f => !f.dead);
@@ -321,7 +321,7 @@ function updatePlank(p){
   if(!p.loose){
     if(p.fT > 0){
       if(frame % 5 === 0) crumbs(p.x + Math.random() * p.w, gdir > 0 ? p.y + p.h : p.y, 1, '#9a6234');
-      if(++p.fT > (p.lift ? LIFT_SHAKE : PLANK_SHAKE)){ p.loose = true; p.fvy = 0; tone(p.lift ? 260 : 140, 0.12, p.lift ? 'triangle' : 'sawtooth', 0.03, p.lift ? 200 : 90); }
+      if(++p.fT > (p.lift ? LIFT_SHAKE : PLANK_SHAKE)){ p.loose = true; p.fvy = 0; SFX.planche(p.lift); }
     }
     return;
   }
@@ -985,7 +985,7 @@ function updatePlayer(){
       if(dir === side && player.vy * G > 0){
         player.sliding = true; player.dashReady = true;
         if(frame % 5 === 0) particles.push({x:player.x + (side > 0 ? player.w : 0), y:player.y + player.h * (G > 0 ? 0.3 : 0.7), vx:-side * 0.4, vy:-G * 0.3, life:18, max:18, color:'#ffffff', grav:0, size:2, type:'puff', drag:0.94});
-        if(frame % 14 === 0) tone(170 + Math.random() * 40, 0.05, 'triangle', 0.012);
+        if(frame % 14 === 0) SFX.glisse();
       }
     } else if(player.wallT > 0) player.wallT--;
   } else if(player.wallT > 0) player.wallT--;
@@ -1084,7 +1084,7 @@ function updatePlayer(){
   // charged shot: keep the shoot key down, let go when XELIAX glows
   if(canShoot && input.shootHeld && !cine && finaleT === 0){
     player.charge = (player.charge || 0) + 1;
-    if(player.charge === CHARGE_FULL){ tone(880, 0.12, 'triangle', 0.04, 1320); sparkle(player.x + player.w / 2, player.y + player.h / 2, 10, '#ffd54a'); }
+    if(player.charge === CHARGE_FULL){ SFX.charge(); sparkle(player.x + player.w / 2, player.y + player.h / 2, 10, '#ffd54a'); }
     if(player.charge > 12 && frame % 4 === 0){
       const a = Math.random() * TAU, r = 22;
       particles.push({x:player.x + player.w / 2 + Math.cos(a) * r, y:player.y + player.h / 2 + Math.sin(a) * r, vx:-Math.cos(a) * 1.4, vy:-Math.sin(a) * 1.4, life:14, max:14,
@@ -1092,7 +1092,7 @@ function updatePlayer(){
     }
   } else {
     if((player.charge || 0) >= CHARGE_FULL && canShoot && state === 'play'){
-      anim.shootT = 14; addShake(3); SFX.shoot(); tone(220, 0.2, 'sawtooth', 0.04, 90);
+      anim.shootT = 14; addShake(3); SFX.superTir();
       if(room.shootUp) shots.push({x:player.x + player.w / 2 - 7, y:player.y - 20, w:14, h:22, vx:0, vy:-10, big:true, hits:new Set()});
       else {
         shots.push({x:player.facing > 0 ? player.x + player.w : player.x - 22, y:G > 0 ? player.y + 8 : player.y + player.h - 20, w:22, h:12, vx:player.facing * 9, vy:0, big:true, hits:new Set()});
