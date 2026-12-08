@@ -416,7 +416,8 @@ function chapterClear(){
       if(clearInfo.runBest) save[rk] = elapsed;
     }
     if(s2){ clearInfo.bonusNew = !save.s2Done; save.s2Done = true; }
-    setState('win');
+    // v0.10 : fin de la saison 1 : l'annonce de la saison 2 (12d_annonce_saison2.js), puis l'écran des résultats
+    if(!s2 && !DEMO) startAnnonce(); else setState('win');
   } else {
     score += 250;
     setState('chapter');

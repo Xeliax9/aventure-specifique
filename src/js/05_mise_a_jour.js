@@ -45,6 +45,7 @@ function step(){
   if(state === 'pet'){ updatePet(); clearPresses(); return; }
   if(state === 'ending'){ updateEnding(); clearPresses(); return; }
   if(state === 'opening'){ updateOpening(); clearPresses(); return; }
+  if(state === 'annonce'){ updateAnnonce(); clearPresses(); return; }   // v0.10 : annonce de la saison 2 (12d)
   if(state === 'talk'){ stepTalk(); stepHero(); clearPresses(); return; }
   if(state === 'chapter' && clearInfo && clearInfo.teaser) updateTeaser();
   else if(state === 'chapter' && stateT === STAMP_T && clearInfo && !REDUCED) SFX.stomp();   // v62 : le tampon se pose

@@ -298,6 +298,7 @@ function render(alpha){
   syncDeck();
   if(state === 'pet'){ drawPet(); drawIris(); return; }
   if(state === 'ending'){ drawEnding(); drawEndSkip(); drawIris(); return; }
+  if(state === 'annonce'){ drawAnnonce(); drawIris(); return; }   // v0.10 : annonce de la saison 2 (12d)
   if(state === 'opening'){ drawOpening(); if(OP.skippable && OP.t >= 30 && OP.t < OP_LEN) drawSkipHint(); drawIris(); return; }
   ctx.setTransform(SCALE, 0, 0, SCALE, 0, 0);
   if(state === 'intro'){ drawIntro(); return; }   // v63 : crédits et écran titre (13h_demarrage.js)
@@ -404,6 +405,7 @@ window.addEventListener('keydown', e => {
   if(k === 'a' && state === 'chapter' && feedbackBtn){ if(!e.repeat) openFeedback(); return; }   // fin de la démo : donner son avis
   if([' ','arrowup','arrowdown','arrowleft','arrowright'].includes(k)) e.preventDefault();
   initAudio();
+  if(state === 'annonce'){ if(!e.repeat) annonceKey(k); return; }   // v0.10 : annonce de la saison 2 (12d)
   if(state === 'intro'){ if(!e.repeat && introKey(k)) e.preventDefault(); return; }   // v63 : passer les crédits, entrer
   if(state === 'pet'){
     if(e.repeat) return;
@@ -466,6 +468,7 @@ canvas.addEventListener('pointerdown', ev => {
   canvas.focus({preventScroll:true});
   const [x, y] = canvasPoint(ev);
   if(state === 'intro'){ introPress(); return; }
+  if(state === 'annonce'){ annoncePointer(x, y); return; }
   if(state === 'pet'){ if(fadeDir === 0) petPointer(x, y); return; }
   if(state === 'ending' || state === 'opening'){ input.jumpPressed = true; return; }
   if(state === 'title'){ try{ canvas.setPointerCapture(ev.pointerId); }catch(e){} menuPointerDown(x, y); return; }
@@ -632,6 +635,7 @@ function start(data){
   menu.scroll = appPos(appIndex(menuSel));
   // v63 : crédits puis écran titre (13h_demarrage.js), sauf avec ?skipIntro=1 : alors l'accueil tout de suite
   if(!restoreFrom(data || {})){ loadRoom(menuSel, 0); if(!introStart()) setState('title'); }
+  if(annonceParam() && !DEMO) startAnnonce(true);   // v0.10 : ?ending=1 = voir l'annonce de la saison 2 (essais)
   rafLoop();
 }
 try{ if(window.claude && window.claude.hot && window.claude.hot.snapshot) window.claude.hot.snapshot(hotData); }catch(e){}

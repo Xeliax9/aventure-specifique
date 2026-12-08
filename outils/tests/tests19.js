@@ -268,6 +268,8 @@ const { chromium } = require('playwright');
     newRun(3); fade = 0; fadeDir = 0; loadRoom(3, CHAPTERS[3].rooms.length - 1); setState('play');
     chIndex = 3; chapter = CHAPTERS[3]; runFromStart = true; chapterClear();
   });
+  ok(await T(() => state === 'annonce'), 'finishing season 1: the season 2 announcement first');
+  await T(() => { ANN.t = ANN_END; ANN.sel = 1; endAnnonce(); for(let i = 0; i < 60; i++) step(); });
   ok(await T(() => state === 'win' && !clearInfo.bonusNew && !bonusVisible()), 'finishing season 1: no word about a bonus any more');
   await T(() => { for(let i = 0; i < 90; i++) step(); render(1); });
   await T(() => { toast.t = 0; confirmAction(); for(let i = 0; i < 10; i++) step(); render(1); });

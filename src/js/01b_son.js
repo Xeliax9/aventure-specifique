@@ -651,6 +651,7 @@ function musWant(){
     case 'chapter': case 'win': case 'ending': return 'results';
     case 'over': case 'pet': return null;   // « perdu » : silence ; coin de XELIAX : il chante lui-même
     case 'opening': return 'hills';
+    case 'annonce': return ANN.t >= ANN_END ? 'results' : null;   // v0.10 : la scène a ses propres sons, la musique douce au tableau final
   }
   if(!room || !chapter) return 'menu';
   if(finaleT > 0 || (steal && chIndex === STORY_END)) return null;   // fin de la saison 1 : la scène a ses propres bruits

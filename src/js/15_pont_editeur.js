@@ -177,7 +177,7 @@ const pontSetState = setState;
 setState = function(s){
   if(PONT.mode === 'test' && PONT.test){
     if(s === 'over'){ setTimeout(() => { if(!PONT.test.done) pontTestStart(PONT.test); }, 0); return pontSetState('play'); }   // perdu : on recommence le test
-    if(s === 'chapter' || s === 'win' || s === 'ending'){ pontExit('fin'); return; }
+    if(s === 'chapter' || s === 'win' || s === 'ending' || s === 'annonce'){ pontExit('fin'); return; }
   }
   return pontSetState(s);
 };

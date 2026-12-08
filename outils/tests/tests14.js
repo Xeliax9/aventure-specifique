@@ -189,7 +189,8 @@ const { chromium } = require('playwright');
       pauseRestart(); pauseRestartRoom(); backToMenu(); openPauseKeys(); run(40);
       ok(state === 'pause' && fadeDir === 0 && finaleT === ft && rIndex === 3, 'finale pause: restart / menu / keys do nothing');
       togglePause(); ok(state === 'play', 'finale pause: resume'); }
-    run(STEAL_END - 30 - finaleT); pressJump(); step(); ok(state === 'play', 'Space does nothing before the end of the scene'); run(60); ok(state === 'play' && finaleT >= finaleEnd() && steal && steal.got, 'the magpie steals the ficelle, then the finale waits for Space'); pressJump(); step(); ok(state === 'win', 'win screen');
+    run(STEAL_END - 30 - finaleT); pressJump(); step(); ok(state === 'play', 'Space does nothing before the end of the scene'); run(60); ok(state === 'play' && finaleT >= finaleEnd() && steal && steal.got, 'the magpie steals the ficelle, then the finale waits for Space'); pressJump(); step(); ok(state === 'annonce', 'end of season 1: the season 2 announcement');
+    run(ANN_SKIP + 2); pressJump(); step(); ok(state === 'annonce' && ANN.t >= ANN_END && ANN.t < ANN_END + 3, 'announcement: Space skips to the final picture'); run(40); pressJump(); for(let i = 0; i < 60; i++) step(); ok(state === 'win', 'announcement: Continue, then the win screen');
     render(1);
     // game over rules (v55 : dans une salle de boss, tout le combat recommence, à la phase 1, cœurs pleins)
     // v61 : quitter un chapitre en cours (pause → menu) puis le relancer : on revient dans la salle quittée

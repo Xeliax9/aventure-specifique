@@ -74,6 +74,16 @@ La pie
   En combat, elle garde ses couleurs de phase (rose, puis rouge), son armure de babioles et son œil en spirale quand
   elle est étourdie.
 
+Annonce de la saison 2
+- Après la fin de la saison 1 (la pie vole la ficelle, « À suivre… »), une nouvelle cinématique d'une dizaine de
+  secondes : « SAISON 1 — TERMINÉE » et les médaillons des 4 chapitres qui s'allument ; puis la caméra monte, l'horizon
+  s'ouvre, la constellation de la pie s'éveille, la pie passe et les mondes de la saison 2 sortent de l'ombre ;
+  enfin « L'aventure continue… », « SAISON 2 » et la date, « 26 DÉCEMBRE », soulignée par la ficelle aux olives.
+- On peut la passer après 2 secondes (Espace, Entrée, Échap ou clic). À la fin : « Rejouer l'animation » ou
+  « Continuer » (l'écran des résultats). Avec les animations réduites, on voit directement l'image finale.
+- Pour la revoir sans refaire la saison 1 : ajouter ?ending=1 à l'adresse du jeu (ou taper annonceS2() dans la
+  console, F12). Elle ne change pas la sauvegarde. Jamais dans la démo.
+
 Couleur de XELIAX
 - Les flèches ▲ et ▼ (ou la croix de la manette) passent d'une rangée de couleurs à l'autre, en plus de ◀ et ▶.
 
