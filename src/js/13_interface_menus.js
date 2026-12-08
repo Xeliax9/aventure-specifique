@@ -429,7 +429,7 @@ function homeLine(){
 function selectApp(i, quiet){
   if(i === menuSel) return;
   menuSel = i; loadRoom(i, 0); menu.bgFlash = 1;
-  if(quiet) tone(1100, 0.025, 'triangle', 0.02); else SFX.menu();
+  if(quiet) SFX.tick(); else SFX.menu();
 }
 function menuMove(d){
   const k = appIndex(menuSel), n = clamp(k + d, 0, MAIN_CH.length - 1);

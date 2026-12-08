@@ -76,6 +76,18 @@ const VERS = fs.readdirSync(path.join(ROOT, 'versions')).map(f => {
 }).filter(Boolean).sort((a, b) => a.n[0] - b.n[0] || a.n[1] - b.n[1] || a.n[2] - b.n[2]);
 const VERSION_TXT = VERS.length ? VERS[VERS.length - 1].s : 'v0.9.0';
 js = js.replace("/*@VERSION*/''", () => `'${VERSION_TXT}'`);   // affiché en bas à gauche des menus (1.0.0 = jeu complet : remise à zéro unique de la sauvegarde)
+// v64 : bruitages (src/sons/*.mp3, faits par outils/sons/preparer.js ; licences dans src/sons/LICENCES.md) intégrés en base64
+// à la place de /*@SONS*/null (01b_son.js) ; décodés une fois au premier geste du joueur. Sans fichier : les anciens sons du code.
+const SONS_DIR = path.join(SRC, 'sons');
+const sons = fs.existsSync(SONS_DIR) ? fs.readdirSync(SONS_DIR).filter(f => /\.mp3$/i.test(f)).sort() : [];
+let sonsKo = 0;
+if(sons.length){
+  const obj = {};
+  for(const f of sons){ const b = fs.readFileSync(path.join(SONS_DIR, f)); obj[f.replace(/\.mp3$/i, '')] = b.toString('base64'); sonsKo += b.length / 1024; }
+  const before = js;
+  js = js.replace('/*@SONS*/null', () => JSON.stringify(obj));
+  if(js === before) throw new Error('marque /*@SONS*/null introuvable dans 01b_son.js');
+}
 const css = fs.readFileSync(path.join(SRC, 'style.css'), 'utf8');
 const page = fs.readFileSync(path.join(SRC, 'page.html'), 'utf8');
 // polices intégrées (base64) : le titre et le texte du jeu gardent leur police hors ligne ; licences dans src/polices/OFL-*.txt
@@ -87,4 +99,4 @@ const fonts = [['Young Serif', 400, 'young-serif-400'], ['Barlow Semi Condensed'
 const html = page.replace('/*@POLICES*/', () => fonts).replace('/*@CSS*/', () => css).replace('/*@JS*/', () => js);
 fs.mkdirSync(path.dirname(out), {recursive:true});
 fs.writeFileSync(out, html);
-console.log('ok :', path.relative(process.cwd(), out), (html.length / 1024).toFixed(0) + ' Ko' + (EDITEUR ? ' (moteur de l’éditeur : editor/editor.html)' : ''), '| saison 2 :', chapters.map(c => `${c.obj.num}:${c.obj.rooms.length}`).join(' '));
+console.log('ok :', path.relative(process.cwd(), out), (html.length / 1024).toFixed(0) + ' Ko' + (EDITEUR ? ' (moteur de l’éditeur : editor/editor.html)' : ''), '| saison 2 :', chapters.map(c => `${c.obj.num}:${c.obj.rooms.length}`).join(' '), `| sons : ${sons.length} (${sonsKo.toFixed(0)} Ko)`);

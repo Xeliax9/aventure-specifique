@@ -1,6 +1,6 @@
 // =====================================================================
-//  SON : tout est fabriqué par le code (Web Audio), aucun fichier son :
-//  le jeu reste un seul fichier HTML, jouable hors ligne.
+//  SON : la musique est fabriquée par le code (Web Audio) ; les bruitages sont de vrais sons libres de droits
+//  (v64, src/sons/*.mp3), intégrés en base64 par le build : le jeu reste un seul fichier HTML, jouable hors ligne.
 //
 //  Mixage :  effets  -> compresseur doux ─┐
 //            musique -> compresseur -> filtre (pause) -> volume ─┼─> volume général -> limiteur -> haut-parleurs
@@ -62,6 +62,7 @@ function buildAudio(){
   AU.noise = ac.createBuffer(1, n, ac.sampleRate);
   const d = AU.noise.getChannelData(0); for(let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
   AU.lastM = -1; AU.lastMV = -1; AU.lastF = -1;
+  sndLoad();   // v64 : les vrais bruitages (intégrés au fichier) sont décodés maintenant, une fois
 }
 // onglet caché : on met le son en veille (la musique reprend où elle en était)
 // v63 (perf) : allers-retours d'onglet rapides : un resume() arrivé pendant un suspend() pas encore fini était perdu et
@@ -159,7 +160,9 @@ function tone(f, d, type = 'square', v = 0.05, f2 = null, delay = 0){
   if(!sOn()) return;
   sv(type, f, f2, sT(delay), d, v * 1.1);
 }
-const SFX = {
+// v64 : ces bruitages fabriqués par le code ne servent plus que de REPLI (son absent ou impossible à décoder) :
+// les vrais sons (src/sons/*.mp3, libres de droits, voir src/sons/LICENCES.md) sont joués par smp() plus bas.
+const SFX_SYN = {
   jump(){ if(!sOn()) return; const t = sT(), p = pv(0.06);
     sv('triangle', 330 * p, 720 * p, t, 0.14, 0.08); sv('sine', 660 * p, 1440 * p, t, 0.08, 0.022);
     sn(t, 0.09, 0.03, 'bandpass', 1200 * p, 3200 * p, 1.2); },
@@ -253,6 +256,107 @@ const SFX = {
     sn(t, 0.18, 0.06, 'highpass', 5000, 3000, 0.7); sv('square', 2200, 900, t, 0.09, 0.022, {lp:6000});
     for(let k = 0; k < 4; k++) sv('sine', 3000 + Math.random() * 3000, null, t + 0.02 + k * 0.03, 0.08 + Math.random() * 0.1, 0.014);   // les éclats
     sv('triangle', 1400, 300, t + 0.03, 0.2, 0.03); },
+  // v64 : anciens petits tone() du jeu, devenus des bruitages nommés (même son qu'avant en repli)
+  glisse(){ sv('triangle', 170 + Math.random() * 40, null, sT(), 0.05, 0.013); },                 // glissade le long d'un mur
+  charge(){ sv('triangle', 880, 1320, sT(), 0.12, 0.044); },                                       // super tir prêt
+  superTir(){ SFX_SYN.shoot(); sv('sawtooth', 220, 90, sT(), 0.2, 0.044); },                       // super tir lâché
+  planche(lift){ sv(lift ? 'triangle' : 'sawtooth', lift ? 260 : 140, lift ? 200 : 90, sT(), 0.12, 0.033); },   // une planche lâche
+  tick(){ sv('triangle', 1100, null, sT(), 0.025, 0.022); },                                       // survol discret dans les menus
+  fusee(){ sv('triangle', 320 + Math.random() * 200, 900, sT(), 0.18, 0.017); },                    // feu d'artifice : la fusée monte
+  petard(){ sv('sawtooth', 150 + Math.random() * 60, 60, sT(), 0.25, 0.028); },                     // feu d'artifice : il éclate
+  // mécanismes (05g_mecanismes.js)
+  dalle(){ sv('square', 320, 160, sT(), 0.08, 0.033); },                                           // dalle-bouton enfoncée
+  declic(){ SFX_SYN.door(); },                                                                     // un mécanisme se déclenche
+  tic(fast){ sv('square', fast ? 1250 : 980, null, sT(), 0.04, 0.015); },                           // tic-tac du minuteur
+  ticFin(){ sv('triangle', 420, 200, sT(), 0.18, 0.033); },                                         // fin du minuteur
+  herseMonte(){ sv('sawtooth', 220, 330, sT(), 0.25, 0.022); },
+  herseBloque(){ sv('square', 150, null, sT(), 0.06, 0.017); },                                     // la herse bute sur XELIAX
+  herseTombe(){ SFX_SYN.thud(); },
+  pontLeve(){ sv('sawtooth', 260, 150, sT(), 0.3, 0.022); },
+  pontPose(){ SFX_SYN.thud(); },
+  poulie(){ sv('triangle', 190 + Math.random() * 40, 140, sT(), 0.12, 0.02); },                     // contrepoids : la poulie grince
+  cible(){ SFX_SYN.ting(); },                                                                      // cible touchée
+  grondement(){ sv('sawtooth', 80, 55, sT(), 0.5, 0.033); },                                       // mâchicoulis : grondement
+  coulee(){ sv('sawtooth', 160, 90, sT(), 0.35, 0.033); },                                         // mâchicoulis : la lave coule
+};
+
+// ---------------------------------------------------------------------
+//  v64 : VRAIS SONS (libres de droits, CC0 : src/sons/LICENCES.md)
+//  Le build (outils/build.js) intègre src/sons/*.mp3 en base64 à la place de SONS_B64 ; au premier geste du joueur
+//  (initAudio → buildAudio), chacun est décodé une fois en AudioBuffer. Jouer = une AudioBufferSourceNode, avec une
+//  petite variation de hauteur et de volume (le même bruit ne se répète jamais à l'identique), dans le même mixage que
+//  le reste (effets → compresseur → volume général ; « Effets sonores » coupé = rien). Un son absent ou qui ne se
+//  décode pas : l'ancien son fabriqué par le code (SFX_SYN) le remplace.
+//  Fabriquer / remplacer un son : outils/sons/preparer.js (recettes dans outils/sons/choix.json).
+// ---------------------------------------------------------------------
+const SONS_B64 = /*@SONS*/null;
+// volume de chaque son dans le jeu. Les fichiers sont tous égalisés au même niveau (RMS max sur 20 ms = -12 dBFS) ;
+// ces volumes ont été calés sur le niveau mesuré des anciens sons du code (rendus hors ligne), puis un peu retouchés
+// (alertes et sons longs mécaniques plus présents). Monter un nombre = son plus fort (0,1 ≈ -32 dB, 0,2 ≈ -26 dB).
+const SON_VOL = {
+  jump:0.16, flip:0.15, walljump:0.12, dash:0.09, land:0.16, glisse:0.04, coin:0.12, key:0.14, power:0.16, checkpoint:0.13,
+  heart:0.1, ting:0.1, win:0.22, over:0.16, ouverture:0.18, stomp:0.26, hurt:0.25, shoot:0.09, superTir:0.14, charge:0.09,
+  turret:0.05, bossShot:0.11, bossHit:0.32, bossFlee:0.17, warn:0.12, thud:0.32, crack:0.28, crumble:0.08, glass:0.11,
+  splat:0.14, spring:0.2, gravity:0.15, door:0.18, bloop:0.18, menu:0.08, tick:0.03, dalle:0.09, declic:0.16, tic:0.04,
+  ticFin:0.08, herseMonte:0.08, herseBloque:0.05, herseTombe:0.3, pontLeve:0.08, pontPose:0.26, poulie:0.06, cible:0.12,
+  grondement:0.14, coulee:0.08, planche:0.07, fusee:0.04, petard:0.08,
+};
+// variantes : un même son joué plus aigu ou plus grave selon la situation ; pv:0 = jamais désaccordé (petits airs)
+const SON_VAR = {
+  dashDiag:up => ['dash', {rate:up ? 1.18 : 0.86}],
+  gravity:g => ['gravity', {rate:g < 0 ? 1.12 : 0.84}],
+  heart:i => ['heart', {rate:Math.pow(1.122, i || 0), pv:0}],
+  tic:fast => ['tic', {rate:fast ? 1.25 : 1}],
+  planche:lift => ['planche', {rate:lift ? 1.35 : 1}],
+  win:() => ['win', {pv:0}], over:() => ['over', {pv:0}], power:() => ['power', {pv:0}], ouverture:() => ['ouverture', {pv:0}],
+  key:() => ['key', {pv:0.01}], checkpoint:() => ['checkpoint', {pv:0.01}], coin:() => ['coin', {pv:0.025}],
+};
+const SND = {buf:{}, off:{}, bad:{}, wait:0, started:false};
+// décode chaque son une fois (appelé par buildAudio, donc après le premier geste du joueur)
+function sndLoad(){
+  if(SND.started || !SONS_B64 || !ac) return;
+  SND.started = true;
+  for(const k in SONS_B64){
+    let bytes;
+    try{ const s = atob(SONS_B64[k]); bytes = new Uint8Array(s.length); for(let i = 0; i < s.length; i++) bytes[i] = s.charCodeAt(i); }
+    catch(e){ SND.bad[k] = 1; continue; }
+    SND.wait++;
+    let fini = false;
+    const ok = b => {
+      if(fini) return; fini = true; SND.wait--;
+      if(!b || !b.length){ SND.bad[k] = 1; return; }
+      // un MP3 peut commencer par quelques millisecondes de blanc (retard du codeur) : on démarre au premier vrai son
+      const d = b.getChannelData(0); let pk = 0;
+      for(let i = 0; i < d.length; i++) pk = Math.max(pk, Math.abs(d[i]));
+      let i = 0; while(i < d.length && Math.abs(d[i]) < pk * 0.02) i++;
+      SND.off[k] = Math.max(0, i / b.sampleRate - 0.002);
+      SND.buf[k] = b;
+    };
+    const ko = () => { if(fini) return; fini = true; SND.wait--; SND.bad[k] = 1; };
+    try{ const p = ac.decodeAudioData(bytes.buffer, ok, ko); if(p && p.catch) p.catch(ko); }catch(e){ ko(); }
+  }
+}
+// joue un son ; renvoie false s'il n'est pas (encore) là, pour que l'appelant prenne le repli
+function smp(k, o){
+  const b = SND.buf[k];
+  if(!b) return false;
+  o = o || {};
+  const t = sT(o.delay || 0), s = ac.createBufferSource(), g = ac.createGain();
+  s.buffer = b;
+  s.playbackRate.value = (o.rate || 1) * pv(o.pv == null ? 0.04 : o.pv);
+  g.gain.value = (SON_VOL[k] || 0.3) * (o.vol || 1) * (1 + (Math.random() * 2 - 1) * 0.06);
+  s.connect(g); g.connect(AU.sfx);
+  s.onended = () => { try{ g.disconnect(); }catch(e){} };
+  s.start(t, SND.off[k] || 0);
+  return true;
+}
+// SFX.nom(…) : le vrai son s'il est là, sinon l'ancien son fabriqué par le code
+const SFX = {};
+for(const k in SFX_SYN) SFX[k] = function(a){
+  if(!sOn()) return;
+  const v = SON_VAR[k] ? SON_VAR[k](a) : [k, null];
+  if(smp(v[0], v[1])) return;
+  SFX_SYN[k](a);
 };
 
 // ---------------------------------------------------------------------

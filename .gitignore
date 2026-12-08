@@ -11,3 +11,6 @@ Capture*.png
 perso/
 capture pour correction/
 outils/tmp/
+
+# sons libres : paquets téléchargés (outils/sons/telecharger.js), seuls les fichiers retenus vont dans src/sons/
+outils/sons/telecharges/

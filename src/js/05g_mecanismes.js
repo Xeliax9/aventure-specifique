@@ -57,7 +57,7 @@ function mechTrigger(link, time, x, y){
   if(time){ if(L.t !== Infinity){ L.t = Math.max(L.t, time); L.max = time; } }
   else { L.t = Infinity; L.max = 0; }
   if(first){
-    SFX.door();
+    SFX.declic();
     // un éclat de la couleur du lien sur chaque mécanisme ouvert : on voit ce que l'interrupteur a fait
     for(const p of platforms) if((p.herse === link || (p.bridge && p.link === link)) && onScreenRect(p.x, p.y - p.h, p.w, p.h * 2))
       sparkle(p.x + p.w / 2, p.herse ? p.y + p.h - 10 : p.y, 10, mechCol(link));
@@ -85,7 +85,7 @@ function mechUpdate(){
   for(const pl of M.plates){
     const feet = G > 0 ? player.y + player.h : player.y;
     const on = !player.dead && player.onGround && player.x + player.w > pl.x + 2 && player.x < pl.x + pl.w - 2 && Math.abs(feet - pl.y) < 3 && (!!pl.ceil === G < 0);
-    if(on && !pl.on){ tone(320, 0.08, 'square', 0.03, 160); dust(pl.x + pl.w / 2, pl.y, 4, G); }
+    if(on && !pl.on){ SFX.dalle(); dust(pl.x + pl.w / 2, pl.y, 4, G); }
     pl.on = on;
     pl.down = on ? Math.min(1, pl.down + 0.3) : Math.max(0, pl.down - 0.08);
     if(on) mechTrigger(pl.link, pl.time, pl.x + pl.w / 2, pl.y);
@@ -96,17 +96,17 @@ function mechUpdate(){
     if(!(L.t > 0) || L.t === Infinity) continue;
     L.t--;
     const fast = L.t < 90;
-    if(L.t > 0 && L.t % (fast ? 12 : 30) === 0) tone(fast ? 1250 : 980, 0.04, 'square', 0.014);
-    if(L.t === 0) tone(420, 0.18, 'triangle', 0.03, 200);
+    if(L.t > 0 && L.t % (fast ? 12 : 30) === 0) SFX.tic(fast);
+    if(L.t === 0) SFX.ticFin();
   }
   // herses : elles montent (vite) quand leur lien est ouvert, redescendent (lentement) sinon, sans jamais écraser XELIAX
   for(const p of platforms){
     if(!p.herse) continue;
     const want = linkOn(p.herse) ? 1 : 0, prev = p.y;
     const k = clamp(p.hk + (want > p.hk ? 0.07 : want < p.hk ? -0.03 : 0), 0, 1), ny = p.oy - k * p.h;
-    if(ny > p.y && !player.dead && overlap(player, {x:p.x, y:ny, w:p.w, h:p.h})){ p.dy = 0; if(frame % 20 === 0) tone(150, 0.06, 'square', 0.015); continue; }
-    if(k > p.hk && p.hk === 0) tone(220, 0.25, 'sawtooth', 0.02, 330);
-    if(k === 0 && p.hk > 0){ SFX.thud(); dust(p.x + p.w / 2, p.oy + p.h, 6); addShake(1.5); }
+    if(ny > p.y && !player.dead && overlap(player, {x:p.x, y:ny, w:p.w, h:p.h})){ p.dy = 0; if(frame % 20 === 0) SFX.herseBloque(); continue; }
+    if(k > p.hk && p.hk === 0) SFX.herseMonte();
+    if(k === 0 && p.hk > 0){ SFX.herseTombe(); dust(p.x + p.w / 2, p.oy + p.h, 6); addShake(1.5); }
     p.hk = k; p.y = ny; p.dy = p.y - prev;
   }
   // ponts-levis : ils s'abaissent quand leur lien est ouvert ; ils ne se relèvent pas sous XELIAX
@@ -118,8 +118,8 @@ function mechUpdate(){
     else if(!onIt) p.bk = Math.max(0, p.bk - 0.03);
     const wasGone = p.gone;
     p.gone = p.bk < 1;
-    if(wasGone && !p.gone){ SFX.thud(); dust(p.x + p.w / 2, p.y, 6); addShake(2); }
-    if(was === 1 && p.bk < 1) tone(260, 0.3, 'sawtooth', 0.02, 150);
+    if(wasGone && !p.gone){ SFX.pontPose(); dust(p.x + p.w / 2, p.y, 6); addShake(2); }
+    if(was === 1 && p.bk < 1) SFX.pontLeve();
   }
   // contrepoids : le côté le plus lourd descend (tête en bas, XELIAX pousse vers le haut)
   for(const P of M.pairs){
@@ -130,15 +130,15 @@ function mechUpdate(){
     P.t += clamp(want - P.t, -sp, sp);
     P.a.y = P.a.oy + P.t; P.b.y = P.b.oy - P.t;
     P.a.dy = P.t - prev; P.b.dy = prev - P.t;
-    if(Math.abs(P.t - prev) > 0.3){ if(P.snd++ % 16 === 0 && onScreenRect(P.a.x, P.top, P.b.x - P.a.x + P.b.w, 200)) tone(190 + Math.random() * 40, 0.12, 'triangle', 0.018, 140); }
+    if(Math.abs(P.t - prev) > 0.3){ if(P.snd++ % 16 === 0 && onScreenRect(P.a.x, P.top, P.b.x - P.a.x + P.b.w, 200)) SFX.poulie(); }
     else P.snd = 0;
   }
   // mâchicoulis : gouttes d'alerte, puis la coulée qui tue au contact
   for(const o of M.pours){
     const c = pourC(o), near = onScreenRect(o.x - 20, o.y - 20, o.w + 40, o.h + 40);
-    if(near && c === 0) tone(80, 0.5, 'sawtooth', 0.03, 55);
+    if(near && c === 0) SFX.grondement();
     if(near && c < MECH_WARN && c % 9 === 0) particles.push({x:o.x + 5 + Math.random() * (o.w - 10), y:o.y + 2, vx:0, vy:1, life:22, max:22, color:'#ff9a3c', grav:0.25, size:2.6, type:'dot'});
-    if(near && c === MECH_WARN) tone(160, 0.35, 'sawtooth', 0.03, 90);
+    if(near && c === MECH_WARN) SFX.coulee();
     const s = pourSpan(o);
     if(!s) continue;
     if(near && s[1] >= o.y + o.h - 1 && frame % 3 === 0) particles.push({x:o.x + Math.random() * o.w, y:o.y + o.h - 2, vx:(Math.random() - 0.5) * 3, vy:-1.5 - Math.random() * 2, life:20, max:20, color:Math.random() < 0.5 ? '#ffb347' : '#ffe08a', grav:0.18, size:2.6, type:'dot'});
@@ -153,7 +153,7 @@ function mechShot(s){
     if(!overlap(s, {x:t.x - 12, y:t.y - 12, w:24, h:24})) continue;
     s.dead = true; t.hit = 14;
     burst(t.x, t.y, 8, mechCol(t.link), 2.2, 18, 0.05, 2.6, 'star');
-    SFX.ting(); addShake(1);
+    SFX.cible(); addShake(1);
     mechTrigger(t.link, t.time, t.x, t.y);
     return true;
   }
