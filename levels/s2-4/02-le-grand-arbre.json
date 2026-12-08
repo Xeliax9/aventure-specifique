@@ -5,63 +5,81 @@
   "chapter": "s2-4",
   "room": {
     "notes": [
-      "spikes : v62 : plus de piques au plafond près de la porte : un moment calme avant la pie",
-      "enemies : v63 : +1 (le mur de droite est coupé en deux, index 1 et 2)"
+      "v64 : le grand final, 2e salle : on fait le tour du Grand Arbre, des racines jusqu'au nid. Quatre étages :\n  1. Les Racines (2060-1500) : un hérisson garde le tunnel sous les racines ; on l'écrase avec la planche-trappe ;\n     puis la cheminée (saut de mur) : la cible est SUR la paroi : on la tire en plein saut de mur ;\n  2. Le Pont et le Balancier (1500-1080) : la cible a abaissé le pont-levis, tout en haut à gauche : saut + double saut +\n     dash en diagonale avant la fin du minuteur ; plateau A (il s'enfonce, B remonte), double saut sur B qui coule\n     aussitôt : vite, la branche du dessus ;\n  3. Sous la Canopée (1080-480) : l'orbe : tête en bas sous la grande branche ; dalle au plafond -> la herse rose monte ;\n     on tombe vers le haut jusqu'à la branche suivante ; un rideau rend la gravité ;\n  4. La Cime (770-40) : ressort, branche mouillée (glace), dalle fragile, plateforme qui monte et descend, tourelle,\n     porte en bois ; la corniche du nid (on respire), puis le dernier orbe et la porte au plafond.",
+      "platforms : les faces intérieures du tronc sont couvertes d'écorce mouillée (glissante, voir walls), sauf dans la\ncheminée : pas d'escalade d'un seul mur. Une chauve-souris (facultative) sert d'ascenseur vers les pièces du haut à gauche."
     ],
     "name": "Le Grand Arbre",
     "width": 800,
-    "height": 1440,
-    "start": {"x": 60, "y": 1360},
+    "height": 2100,
+    "start": {"x": 60, "y": 2020},
     "platforms": [
-      {"x": 0, "y": 520, "w": 40, "h": 920, "solid": true, "note": "mur de gauche (bas) : la cheminée"},
-      {"x": 760, "y": 960, "w": 40, "h": 480, "solid": true, "note": "mur de droite (bas) : la cheminée avec la colonne"},
-      {"x": 760, "y": 0, "w": 40, "h": 960, "solid": true, "slick": true, "note": "v63 : haut du mur de droite glissant : sinon, en le remontant seul, on sautait une partie de la salle"},
-      {"x": 40, "y": 1400, "w": 720, "h": 40, "solid": true},
-      {"x": 656, "y": 1000, "w": 24, "h": 320, "solid": true, "hang": true, "note": "v62 : cheminée de 80 px avec le mur de droite"},
-      {"x": 360, "y": 1000, "w": 220, "h": 24, "solid": true},
-      {"x": 200, "y": 900, "w": 80, "crumble": true},
-      {"x": 60, "y": 800, "w": 80, "crumble": true},
-      {"x": 120, "y": 520, "w": 24, "h": 240, "solid": true, "hang": true, "note": "v62 : cheminée de 80 px avec le mur de gauche"},
-      {"x": 260, "y": 520, "w": 300, "h": 24, "solid": true},
-      {"x": 400, "y": 240, "w": 360, "h": 24, "solid": true},
-      {"x": 40, "y": 0, "w": 720, "h": 40, "solid": true},
-      {"x": 0, "y": 0, "w": 40, "h": 520, "solid": true, "slick": true, "note": "v63 : haut du mur de gauche glissant (on ne s'y accroche pas) : sinon, en remontant ce seul mur (saut de mur + dash en diagonale), on montait au plafond sans l'orbe"}
+      {"x": 0, "y": 2060, "w": 800, "h": 40, "solid": true},
+      {"x": 0, "y": -240, "w": 40, "h": 2300, "solid": true, "note": "tronc, côté gauche"},
+      {"x": 760, "y": -240, "w": 40, "h": 2300, "solid": true, "note": "tronc, côté droit"},
+      {"x": 240, "y": 1980, "w": 150, "h": 40, "solid": true, "note": "racine (plafond du tunnel)"},
+      {"x": 450, "y": 1980, "w": 206, "h": 40, "solid": true, "note": "racine (plafond du tunnel)"},
+      {"x": 390, "y": 1980, "w": 60, "fall": true, "again": true, "note": "la trappe : une planche qui tombe dans le tunnel et écrase le hérisson"},
+      {"x": 656, "y": 1524, "w": 24, "h": 496, "solid": true, "note": "paroi de la cheminée (80 px avec le tronc), la cible y est accrochée"},
+      {"x": 380, "y": 1500, "w": 300, "h": 24, "solid": true, "note": "le palier au-dessus de la cheminée"},
+      {"x": 50, "y": 1320, "w": 140, "bridge": "left", "link": "p", "note": "pont-levis contre le tronc : seule marche vers le balancier"},
+      {"x": 230, "y": 1280, "w": 90, "pulley": "q", "drop": 80, "top": 1150, "note": "balancier, plateau A"},
+      {"x": 430, "y": 1280, "w": 90, "pulley": "q", "note": "balancier, plateau B : il coule dès qu'on s'y pose"},
+      {"x": 580, "y": 1020, "w": 140, "h": 18, "note": "branche au-dessus du balancier : 260 px au-dessus de B au repos, 180 au-dessus de B remonté (double saut + dash en diagonale)"},
+      {"x": 280, "y": 770, "w": 480, "h": 30, "solid": true, "note": "grande branche : on marche dessous tête en bas, puis dessus (la cime)"},
+      {"x": 50, "y": 480, "w": 420, "h": 30, "solid": true, "note": "branche haute : dessous tête en bas ; dessus, le coin de la chauve-souris"},
+      {"x": 50, "y": 640, "w": 170, "h": 18, "note": "branche où l'on retombe après le rideau"},
+      {"x": 490, "y": 590, "w": 170, "h": 18, "ice": true, "note": "branche mouillée : on glisse"},
+      {"x": 560, "y": 450, "w": 70, "crumble": true},
+      {"x": 420, "y": 340, "w": 80, "move": {"axis": "y", "min": 230, "max": 360, "speed": 0.9}},
+      {"x": 520, "y": 170, "w": 240, "h": 24, "solid": true, "note": "la corniche du nid"},
+      {"x": 40, "y": 0, "w": 720, "h": 40, "solid": true}
     ],
     "walls": [
-      {"x": 300, "y": 1280, "w": 30, "h": 120, "glass": true}
+      {"x": 298, "y": 800, "w": 24, "h": 30, "herse": "k", "note": "petite grille entre la grande branche et la racine qui pend : elle rentre dans la branche en s'ouvrant"},
+      {"x": 290, "y": 830, "w": 40, "h": 290, "slick": true, "note": "racine qui pend sous la grille (écorce mouillée) : on ne passe pas dessous, même tête en bas avec double saut et dash"},
+      {"x": 40, "y": -240, "w": 10, "h": 2300, "slick": true, "note": "écorce mouillée"},
+      {"x": 750, "y": -240, "w": 10, "h": 1740, "slick": true, "note": "écorce mouillée (la cheminée, plus bas, reste accrochable)"},
+      {"x": 620, "y": 40, "w": 24, "h": 130, "hp": 3, "note": "porte en bois de la corniche (jusqu'au plafond : trois tirs)"}
+    ],
+    "plates": [
+      {"x": 600, "y": 800, "w": 44, "link": "k", "ceil": true}
+    ],
+    "targets": [
+      {"x": 692, "y": 1780, "link": "p", "time": 420}
     ],
     "flips": [
-      {"x": 600, "y": 440}
+      {"x": 650, "y": 930},
+      {"x": 90, "y": 510, "w": 16, "h": 120, "set": 1},
+      {"x": 690, "y": 140}
     ],
-    "spikes": [
-      {"x": 480, "y": 1400, "w": 80},
-      {"x": 520, "y": 264, "w": 60, "down": true}
+    "springs": [
+      {"x": 500, "y": 770}
     ],
+    "spikes": [],
     "turrets": [
-      {"x": 736, "y": 830, "dir": "left", "rate": 120, "hp": 2}
+      {"x": 736, "y": 560, "dir": "left", "rate": 120, "hp": 2}
     ],
     "enemies": [
-      {"on": 5, "from": 20, "to": 200, "speed": 1.2},
-      {"on": 9, "from": 40, "to": 260, "speed": 1.2},
-      {"on": 10, "from": 40, "to": 300, "speed": 1.3, "ceil": true}
+      {"on": 0, "from": 270, "to": 600, "speed": 1.3, "spiky": true}
     ],
     "bats": [
-      {"x": 500, "y": 1200, "ax": 80, "ay": 40, "speed": 0.04},
-      {"x": 420, "y": 700, "ax": 100, "ay": 40, "speed": 0.04},
-      {"x": 260, "y": 330, "ax": 100, "ay": 40, "speed": 0.045}
+      {"x": 260, "y": 330, "ax": 0, "ay": 60, "speed": 0.03}
     ],
     "signs": [
-      {"x": 420, "y": 1000, "text": "Les branches fragiles cassent : grimpe vite !"},
-      {"x": 330, "y": 40, "text": "Le nid est derrière la porte : respire un bon coup.", "ceil": true}
+      {"x": 150, "y": 2060, "text": "Le nid est tout en haut. Fais le tour de l'arbre !"},
+      {"x": 310, "y": 1980, "text": "Un hérisson ? Une planche."},
+      {"x": 670, "y": 40, "text": "Le nid est derrière la porte : respire un bon coup.", "ceil": true}
     ],
     "powerUps": [
-      {"x": 470, "y": 966, "type": "life"}
+      {"x": 470, "y": 1466, "type": "life"}
     ],
     "checkpoints": [
-      {"x": 400, "y": 1000},
-      {"x": 300, "y": 520}
+      {"x": 720, "y": 2060},
+      {"x": 640, "y": 800, "ceil": true},
+      {"x": 120, "y": 640},
+      {"x": 560, "y": 170}
     ],
-    "coins": [[200, 1370], [420, 1370], [720, 1300], [720, 1180], [720, 1060], [560, 970], [240, 870], [100, 770], [80, 680], [80, 590], [210, 490], [400, 490], [520, 490], [600, 380], [650, 290], [450, 290], [360, 200], [300, 60], [230, 60], [160, 60]],
-    "door": {"x": 70, "y": 40, "ceil": true}
+    "coins": [[120, 2030], [300, 1950], [420, 1950], [520, 2030], [720, 1990], [720, 1880], [720, 1780], [720, 1680], [720, 1580], [560, 1470], [380, 1440], [260, 1380], [140, 1290], [275, 1240], [475, 1150], [560, 1060], [650, 970], [650, 880], [500, 830], [400, 830], [260, 700], [200, 540], [140, 540], [120, 660], [380, 740], [440, 640], [580, 540], [675, 420], [535, 300], [620, 140], [700, 80], [260, 420], [260, 220], [260, 120], [160, 120]],
+    "door": {"x": 724, "y": 40, "ceil": true}
   }
 }

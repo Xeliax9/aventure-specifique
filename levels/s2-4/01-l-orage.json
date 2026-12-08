@@ -5,70 +5,100 @@
   "chapter": "s2-4",
   "room": {
     "notes": [
-      "platforms : v62 : un examen de fin dans l'ordre des mondes : vitre (dash), cheminée (murs), couloir tête en bas (orbes),\ngrand trou (dash + double saut), fosse sous un rocher (planches qui font un pont)",
-      "flips : 3e orbe : en trop, pour descendre vers la gemme (et remonter)",
-      "bats : v63 : la 1re chauve-souris ne remplit plus la cheminée (56 px de large, inévitable en montant) : elle patrouille\nau-dessus du bloc, à la sortie de la cheminée (marcher dessous passe, sauter la frôle) ; elle ne gêne ni le haut\nde la cheminée ni le saut vers l'orbe",
-      "powerUps : gemme au-dessus du vide, entre la corniche cachée et le mur du bloc ; pièces (1330, 300) et (1330, 350) = indices"
+      "v64 : le grand final, 1re salle : la plaine sous l'orage, jusqu'au pied du Grand Arbre. La pie a fortifié l'approche avec les\nengins qu'elle a volés (herses, pont-levis, poulies, mâchicoulis). Cinq temps, chacun mêle un ancien pouvoir et un mécanisme :\n  1. Le Seuil (0-860) : ressort -> corniche -> dalle-bouton (minutée) -> on redescend passer la herse jaune ;\n  2. Le Rempart (860-1640) : douves de lave, cible en sautant -> pont-levis minuté -> double saut dessus -> sommet (tourelle) ;\n  3. La Grande Balance (1640-2400) : le moment de la salle : le plateau A s'enfonce sous XELIAX et le plateau B remonte ;\n     dalles fragiles, puis l'orbe SOUS le plateau B : tête en bas, XELIAX tombe vers le haut, se pose sous B et son poids\n     SOULÈVE le plateau (ascenseur à l'envers) jusqu'au surplomb ;\n  4. Le Surplomb (2400-3000) : tête en bas : dalle au plafond -> la herse cyan s'ouvre un instant -> dash dans la vitre\n     juste derrière ; un marcheur au plafond ; un rideau rend la gravité ;\n  5. Les Mâchicoulis (2900-3900) : cadenas (super tir), trois coulées en vague (suivre la vague), puis le pont de planches\n     sous le rocher (souvenir de la saison 2) et la porte.",
+      "powerUps : gemme au-dessus de la Grande Balance : depuis le bout du rempart, saut + double saut + dash en diagonale vers\nle haut ; la colonne de pièces montre la montée (pas de chemin à l'aveugle) ; manquée = on tombe sur le plateau A.",
+      "platforms : la face gauche du rempart et du surplomb est glissante (pas d'escalade d'un seul mur) ; le rocher au-dessus\ndes planches empêche de sauter la fosse (on ne la franchit qu'avec les planches)."
     ],
     "name": "L'Orage",
-    "width": 2900,
-    "height": 480,
-    "start": {"x": 40, "y": 400},
+    "width": 3900,
+    "height": 560,
+    "start": {"x": 40, "y": 460},
     "platforms": [
-      {"x": 0, "y": 440, "w": 900, "h": 40, "solid": true},
-      {"x": 820, "y": 60, "w": 24, "h": 330, "solid": true, "hang": true},
-      {"x": 900, "y": 200, "w": 300, "h": 280, "solid": true},
-      {"x": 1200, "y": -200, "w": 620, "h": 240, "solid": true, "slick": true, "note": "v63 : glissant : on ne grimpe plus sa face gauche (saut de mur + dash) pour passer par-dessus le couloir tête en bas"},
-      {"x": 1760, "y": 300, "w": 200, "h": 180, "solid": true},
-      {"x": 2240, "y": 300, "w": 160, "h": 180, "solid": true},
-      {"x": 2400, "y": 400, "w": 500, "h": 80, "solid": true},
-      {"x": 1280, "y": 420, "w": 100, "h": 60, "solid": true, "note": "gemme : corniche cachée au fond du gouffre, sous le couloir tête en bas (hors du champ de la caméra) ; trop loin du bloc suivant pour servir de raccourci"},
-      {"x": 2440, "y": -200, "w": 240, "h": 480, "solid": true, "slick": true, "note": "rocher au-dessus de la fosse : on ne peut pas sauter par-dessus (v63 : glissant, on ne l'escalade pas non plus)"},
-      {"x": 2404, "y": 330, "w": 138, "fall": true},
-      {"x": 2544, "y": 330, "w": 138, "fall": true}
+      {"x": 0, "y": 500, "w": 1000, "h": 60, "solid": true},
+      {"x": 420, "y": 330, "w": 140, "h": 24, "solid": true, "note": "corniche de la dalle jaune (on y monte par le ressort ou le double saut)"},
+      {"x": 700, "y": -240, "w": 60, "h": 620, "solid": true, "slick": true, "note": "pilier de la herse jaune (glissant : on ne l'escalade pas)"},
+      {"x": 1240, "y": 240, "w": 400, "h": 320, "solid": true, "note": "le rempart (face gauche couverte de pierre polie, voir walls) ; 260 px au-dessus des douves : seul le pont-levis y mène"},
+      {"x": 1078, "y": 330, "w": 150, "bridge": "right", "link": "b", "note": "pont-levis contre le rempart (charnière à droite), abaissé par la cible"},
+      {"x": 1690, "y": 300, "w": 100, "pulley": "g", "drop": 110, "top": 40, "note": "la Grande Balance, plateau A (on s'y pose : il s'enfonce, B remonte)"},
+      {"x": 2276, "y": 300, "w": 110, "pulley": "g", "note": "plateau B, collé au surplomb : tête en bas sous lui, XELIAX le soulève jusqu'au niveau du surplomb (y 204)"},
+      {"x": 1880, "y": 400, "w": 70, "crumble": true},
+      {"x": 2120, "y": 440, "w": 80, "crumble": true},
+      {"x": 2400, "y": -240, "w": 600, "h": 444, "solid": true, "note": "le surplomb : dessous à y 204, on y marche tête en bas (faces gauche et droite en pierre polie, voir walls)"},
+      {"x": 2900, "y": 500, "w": 700, "h": 60, "solid": true},
+      {"x": 3100, "y": -240, "w": 500, "h": 640, "solid": true, "note": "la galerie des mâchicoulis (plafond à y 400)"},
+      {"x": 3600, "y": -240, "w": 200, "h": 690, "solid": true, "note": "rocher au-dessus de la fosse : on ne saute pas, on passe sur les planches"},
+      {"x": 3600, "y": 540, "w": 200, "h": 20, "solid": true},
+      {"x": 3800, "y": 500, "w": 100, "h": 60, "solid": true},
+      {"x": 3602, "y": 500, "w": 98, "fall": true},
+      {"x": 3702, "y": 500, "w": 98, "fall": true}
     ],
     "walls": [
-      {"x": 420, "y": 150, "w": 30, "h": 290, "glass": true, "note": "vitre trop haute pour être sautée : dash ! (v63 : 290 px de haut, sinon saut + double saut + dash en diagonale passaient par-dessus)"}
+      {"x": 706, "y": 380, "w": 48, "h": 120, "herse": "a"},
+      {"x": 2640, "y": 204, "w": 30, "h": 300, "herse": "c"},
+      {"x": 2676, "y": 204, "w": 26, "h": 300, "glass": true, "note": "vitre juste derrière la herse cyan : dash dès qu'elle s'ouvre"},
+      {"x": 3106, "y": 400, "w": 30, "h": 100, "hp": 2, "lock": true, "note": "cadenas : seul un super tir l'ouvre"},
+      {"x": 2388, "y": 240, "w": 40, "h": 320, "slick": true, "note": "la lèvre du surplomb : on ne passe dessous que par la fente du haut (y 204-240), quand le plateau B est monté"},
+      {"x": 1228, "y": 242, "w": 12, "h": 318, "slick": true, "note": "pierre polie sur la face du rempart : pas de saut de mur au-dessus des douves"},
+      {"x": 2388, "y": -240, "w": 12, "h": 444, "slick": true, "note": "pierre polie : face gauche du surplomb"},
+      {"x": 3000, "y": -240, "w": 12, "h": 444, "slick": true, "note": "pierre polie : face droite du surplomb (avec la galerie, elle ferait une cheminée par-dessus les mâchicoulis)"},
+      {"x": 3088, "y": -240, "w": 12, "h": 640, "slick": true, "note": "pierre polie : face gauche de la galerie"}
+    ],
+    "plates": [
+      {"x": 480, "y": 330, "w": 44, "link": "a", "time": 140},
+      {"x": 2470, "y": 204, "w": 44, "link": "c", "time": 60, "ceil": true}
+    ],
+    "targets": [
+      {"x": 1216, "y": 420, "link": "b", "time": 300}
+    ],
+    "pours": [
+      {"x": 3230, "y": 400, "h": 100, "period": 150, "on": 55, "phase": 0},
+      {"x": 3340, "y": 400, "h": 100, "period": 150, "on": 55, "phase": 130},
+      {"x": 3450, "y": 400, "h": 100, "period": 150, "on": 55, "phase": 110}
     ],
     "flips": [
-      {"x": 1250, "y": 110},
-      {"x": 1790, "y": 134},
-      {"x": 1340, "y": 228}
+      {"x": 2316, "y": 462, "note": "l'orbe sous le plateau B : tête en bas, on tombe vers le haut et on se pose dessous"},
+      {"x": 2960, "y": 204, "w": 16, "h": 296, "set": 1, "note": "rideau : la gravité revient avant le bout du surplomb"}
+    ],
+    "springs": [
+      {"x": 350, "y": 500}
     ],
     "spikes": [
-      {"x": 640, "y": 440, "w": 60},
-      {"x": 1420, "y": 40, "w": 60, "down": true},
-      {"x": 2400, "y": 400, "w": 280}
+      {"x": 1000, "y": 505, "w": 240, "lava": true},
+      {"x": 1640, "y": 505, "w": 1260, "lava": true},
+      {"x": 3600, "y": 540, "w": 200}
+    ],
+    "turrets": [
+      {"x": 1600, "y": 216, "dir": "left", "rate": 120, "hp": 2}
     ],
     "enemies": [
-      {"on": 0, "from": 520, "to": 620, "speed": 1.2},
-      {"on": 2, "from": 60, "to": 260, "speed": 1.3},
-      {"on": 3, "from": 60, "to": 200, "speed": 1.2, "ceil": true},
-      {"on": 3, "from": 300, "to": 460, "speed": 1.3, "ceil": true},
-      {"on": 4, "from": 20, "to": 170, "speed": 1.3},
-      {"on": 6, "from": 310, "to": 400, "speed": 1.1}
+      {"on": 9, "from": 330, "to": 540, "speed": 1, "ceil": true}
     ],
     "bats": [
-      {"x": 1040, "y": 100, "ax": 50, "ay": 18, "speed": 0.04},
-      {"x": 1450, "y": 250, "ax": 120, "ay": 30, "speed": 0.04},
-      {"x": 2050, "y": 200, "ax": 60, "ay": 40, "speed": 0.045}
+      {"x": 1150, "y": 150, "ax": 80, "ay": 18, "speed": 0.035}
     ],
     "signs": [
-      {"x": 300, "y": 440, "text": "Dernier monde : tous tes pouvoirs vont servir."},
-      {"x": 2350, "y": 300, "text": "Souviens-toi des planches : elles font un pont."}
+      {"x": 260, "y": 500, "text": "Dernier monde : tous tes pouvoirs vont servir."},
+      {"x": 600, "y": 500, "text": "Une dalle ouvre ce qui porte sa couleur."},
+      {"x": 940, "y": 500, "text": "Vise la cible : le pont s'abaisse."},
+      {"x": 1480, "y": 240, "text": "Tête en bas, ton poids soulève le plateau."},
+      {"x": 3020, "y": 500, "text": "Les mâchicoulis versent en vague : suis-la."},
+      {"x": 3570, "y": 500, "text": "Souviens-toi des planches : elles font un pont."}
     ],
     "powerUps": [
-      {"x": 1050, "y": 166, "type": "life"},
-      {"x": 1238, "y": 384, "type": "gem"}
+      {"x": 1450, "y": 214, "type": "life"},
+      {"x": 1716, "y": 26, "type": "gem"}
     ],
     "checkpoints": [
-      {"x": 960, "y": 200},
-      {"x": 2280, "y": 300}
+      {"x": 880, "y": 500},
+      {"x": 1300, "y": 240},
+      {"x": 2440, "y": 204, "ceil": true},
+      {"x": 3010, "y": 500},
+      {"x": 3560, "y": 500}
     ],
     "npcs": [
-      {"who": "levain2", "x": 180, "y": 440}
+      {"who": "levain2", "x": 160, "y": 500}
     ],
-    "coins": [[120, 410], [300, 410], [380, 410], [500, 410], [700, 380], [870, 380], [870, 300], [870, 220], [960, 170], [1120, 170], [1250, 160], [1330, 300], [1330, 350], [1300, 80], [1380, 80], [1520, 80], [1660, 80], [1740, 80], [1790, 200], [1860, 270], [2010, 230], [2100, 200], [2190, 230], [2320, 270], [2470, 300], [2610, 300], [2740, 370], [2800, 370]],
-    "door": {"x": 2840, "y": 360}
+    "coins": [[100, 470], [300, 470], [362, 420], [362, 360], [400, 300], [450, 300], [560, 300], [620, 400], [660, 470], [790, 470], [960, 420], [1040, 380], [1090, 300], [1160, 300], [1230, 210], [1380, 210], [1530, 210], [1660, 170], [1680, 120], [1700, 70], [1740, 270], [1830, 330], [1915, 370], [1990, 360], [2075, 390], [2160, 420], [2335, 380], [2335, 300], [2335, 230], [2460, 220], [2560, 220], [2740, 220], [2840, 220], [2930, 260], [2950, 360], [3060, 470], [3180, 470], [3290, 470], [3400, 470], [3510, 470], [3650, 480], [3750, 480], [3850, 470]],
+    "door": {"x": 3850, "y": 460}
   }
 }
