@@ -86,6 +86,10 @@ Annonce de la saison 2
 
 Couleur de XELIAX
 - Les flèches ▲ et ▼ (ou la croix de la manette) passent d'une rangée de couleurs à l'autre, en plus de ◀ et ▶.
+- La page est refaite en petite mercerie : chaque couleur est une bobine de fil rangée sur une étagère en bois, son nom
+  sur une étiquette en papier ; les couleurs à acheter ont une étiquette de prix nouée par une ficelle. XELIAX essaie sa
+  couleur dans une cabine d'essayage aux rideaux de velours. La bobine choisie sort de l'étagère, une aiguille est
+  piquée dans celle qu'il porte, et une fiche en papier dit le nom de la couleur, ce qu'elle a de spécial et comment l'avoir.
 
 Manette
 - Quand on joue à la manette, les flèches dessinées (page Commandes, aides en bas des menus) deviennent une petite
