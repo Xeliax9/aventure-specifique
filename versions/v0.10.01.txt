@@ -17,6 +17,37 @@ Nouveaux mécanismes
 - Une dalle ou une cible et ce qu'elle ouvre portent la même couleur (un petit losange) : on voit tout de suite ce qui va
   avec quoi.
 
+La Tour et La Forteresse (saison 1, chapitres 3 et 4) refaites avec les nouveaux mécanismes
+- 3-1 Le Pied de la Tour : on découvre le contrepoids (pose-toi sur un plateau, l'autre monte), puis un second sous les
+  tirs d'une tourelle : on descend au bon moment pour laisser passer le tir.
+- 3-2 L'Escalier : la plateforme qui montait toute seule devient un monte-charge à longues cordes.
+- 3-3 Les Remparts : dalles et herses ; une course contre le minuteur sur des pierres fragiles, puis un rempart à deux
+  étages : en haut vite mais sous la tourelle, en bas à l'abri mais plus lent.
+- 3-4 Le Chemin de Ronde : on descend au fond d'un puits pour ouvrir la herse du haut, on écrase le garde du
+  monte-charge et on remonte à temps ; la gemme se gagne en rebondissant sur une chauve-souris (qui revient si on la rate).
+- 4-1 Les Portes : des cibles abaissent des ponts-levis au-dessus de la lave ; la seconde ne se touche qu'en sautant.
+- 4-2 Les Cachots : des mâchicoulis versent de la lave en rythme (toujours prévenus), d'abord un seul puis une vague ;
+  on tire sur une cible depuis une plateforme pour ouvrir une porte basse ; la gemme est au bout d'une fente bien
+  visible dans le plafond.
+
+Bruitages
+- Les bruitages ont été entièrement refaits : au lieu de petits « bips » fabriqués par l'ordinateur, le jeu utilise de
+  vrais sons enregistrés, libres de droits (domaine public, CC0 : Kenney, rubberduck, qubodup et d'autres auteurs
+  d'OpenGameArt ; la liste est dans src/sons/LICENCES.md). Saut, dash, pièces, coups, boss, portes, menus… tout sonne
+  plus doux et plus naturel (bois, tissu, bulles, petites mélodies pincées), avec une petite variation à chaque fois.
+- Les mécanismes ont leurs vrais sons : dalle, tic-tac du minuteur, chaîne de la herse, pont-levis qui grince, poulie,
+  cible, grondement puis coulée du mâchicoulis. Les musiques et les voix ne changent pas.
+
+Le coin de XELIAX (Nourrir XELIAX)
+- On le voit de tout près, derrière le comptoir de la boulangerie ; le fond est flou, les aliments sont posés sur le
+  comptoir. Il suit la souris des yeux, respire, regarde l'endroit où on le touche ; lampe éteinte, il se découpe devant
+  la fenêtre. Plus léger à dessiner sur grand écran.
+
+Éditeur de niveaux
+- Il connaît les mécanismes : palette « Mécanismes » (contrepoids, herse + dalle, pont-levis + cible, mâchicoulis), un
+  trait de couleur relie chaque interrupteur à ce qu'il ouvre, et le validateur prévient des oublis (herse sans
+  interrupteur, contrepoids qui n'a pas deux plateformes, coulée qui ne touche aucun sol…).
+
 La pie
 - La pie est maintenant la même partout : le boss de la saison 2, les menus, la révélation de la saison 2, l'écran
   titre et l'indice de la suite montrent la pie de la fin de la saison 1 (longue queue irisée, épaules blanches, ailes
