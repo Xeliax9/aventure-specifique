@@ -17,6 +17,13 @@ Nouveaux mécanismes
 - Une dalle ou une cible et ce qu'elle ouvre portent la même couleur (un petit losange) : on voit tout de suite ce qui va
   avec quoi.
 
+La pie
+- La pie est maintenant la même partout : le boss de la saison 2, les menus, la révélation de la saison 2, l'écran
+  titre et l'indice de la suite montrent la pie de la fin de la saison 1 (longue queue irisée, épaules blanches, ailes
+  qui battent vraiment). Avant, ces écrans montraient encore l'ancienne pie à l'aile bleue et à la queue courte.
+  En combat, elle garde ses couleurs de phase (rose, puis rouge), son armure de babioles et son œil en spirale quand
+  elle est étourdie.
+
 Coulisses
 - Numéro de version : 0.10.xx à partir de cette version (avant : 0.9.NN).
 - Test : tests_mecanismes.js joue chaque mécanisme dans le vrai moteur.

@@ -667,24 +667,15 @@ function drawMagpie(b){
   if(b.state === 'dazed'){ ang = b.ceil ? -0.5 : 0.5; ctx.scale(0.85, 1.12); }   // squashed against the side
   ctx.scale(face, 1);
   ctx.rotate(ang);
-  const flap = b.perch ? -0.12 + Math.sin(frame * 0.07) * 0.05 : stuck ? Math.sin(frame * 0.8) * 0.9 : dive ? -0.9 : Math.sin(frame * 0.3) * 0.8;
+  const flap = stuck ? Math.sin(frame * 0.8) * 0.9 : Math.sin(frame * 0.3) * 0.8;
   if(b.perch){   // posée (révélation de la saison 2) : ailes repliées, deux petites pattes
     ctx.strokeStyle = '#ffb03d'; ctx.lineWidth = 2; ctx.lineCap = 'round';
     for(const lx of [-3, 5]){ ctx.beginPath(); ctx.moveTo(lx, 10); ctx.lineTo(lx, 17); ctx.moveTo(lx - 2.5, 17); ctx.lineTo(lx + 3, 17); ctx.stroke(); }
   }
-  // tail
-  ctx.fillStyle = black; ctx.strokeStyle = '#000000'; ctx.lineWidth = 1.2;
-  ctx.beginPath(); ctx.moveTo(-14, 0); ctx.lineTo(-42, -6 + Math.sin(frame * 0.1) * 2); ctx.lineTo(-44, 0); ctx.lineTo(-42, 6); ctx.closePath(); ctx.fill(); ctx.stroke();
-  ctx.strokeStyle = rgba(p2 ? '#ff6aa0' : '#3fe0c0', 0.75); ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(-18, 0); ctx.lineTo(-40, -2); ctx.stroke();
-  // back wing — v63 : elle bat dans le même sens que l'aile de devant (avant, les deux ailes s'ouvraient en ciseaux
-  // et se croisaient), un peu plus haut, plus petite et plus sombre : on voit bien qu'elle est derrière le corps
-  const blueBack = hit ? '#e6e6f0' : p3 ? '#9a1418' : p2 ? '#7e1f49' : '#1f3d9a';
-  ctx.save(); ctx.translate(-1, -8); ctx.rotate(flap * 0.8 - 0.55);
-  ctx.fillStyle = blueBack; ctx.beginPath(); ctx.ellipse(-9, -3, 14, 6, -0.25, 0, TAU); ctx.fill(); ctx.strokeStyle = '#0a0820'; ctx.lineWidth = 1.2; ctx.stroke();
-  ctx.restore();
-  // body
-  ctx.fillStyle = black; ctx.beginPath(); ctx.ellipse(0, 0, 18, 13, 0, 0, TAU); ctx.fill(); ctx.strokeStyle = '#000000'; ctx.lineWidth = 1.5; ctx.stroke();
-  ctx.fillStyle = hit ? '#ffffff' : '#f4f2ff'; ctx.beginPath(); ctx.ellipse(2, 5, 11, 7, 0, 0, TAU); ctx.fill();
+  // v0.10 : une seule pie dans tout le jeu (boss, menus, révélation, écran titre, fin de la saison 1) : celle de drawPie
+  // (05c_fin_saison1.js), longue queue irisée, épaules blanches ; ici aux couleurs de la phase, blanche quand elle est touchée
+  drawPie(0, 0, 1, 1, {fl:b.perch || dive ? undefined : flap, wing:b.perch || dive ? 'tuck' : 'flap', hit, tint:p3 ? 'p3' : p2 ? 'p2' : '',
+    eye:stuck ? 'spiral' : p2 ? 'red' : '', ficelle:!b.lost});
   if(p2){
     // phase 2: an armour of stolen trinkets (stomping only goes ting, a dash breaks through)
     const cols = ['#ffd54a', '#7df9ff', '#ff6aa0', '#c8ff6a', '#ffd54a'];
@@ -698,22 +689,6 @@ function drawMagpie(b){
     }
     if(Math.floor(frame / 6 + b.t) % 9 === 0){ ctx.fillStyle = '#ffffff'; star(Math.cos(-1.7) * 17, Math.sin(-1.7) * 12.5 - 4, 2.6, frame * 0.2); }
   }
-  // front wing
-  ctx.save(); ctx.translate(0, -2); ctx.rotate(flap * 0.8);
-  ctx.fillStyle = blue; ctx.beginPath(); ctx.ellipse(-8, -2, 15, 7, -0.25, 0, TAU); ctx.fill(); ctx.strokeStyle = '#0a0820'; ctx.lineWidth = 1.2; ctx.stroke();
-  ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.ellipse(-2, -2, 5, 3, -0.25, 0, TAU); ctx.fill();
-  ctx.restore();
-  // head and the stolen ficelle in her beak
-  ctx.fillStyle = black; ctx.beginPath(); ctx.arc(16, -7, 9, 0, TAU); ctx.fill(); ctx.strokeStyle = '#000000'; ctx.lineWidth = 1.4; ctx.stroke();
-  ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(19, -9, 3.3, 0, TAU); ctx.fill();
-  if(stuck){ ctx.strokeStyle = '#14082a'; ctx.lineWidth = 1; ctx.beginPath(); for(let k = 0; k < 12; k++){ const a = k * 0.7 + frame * 0.25, r = k * 0.25; ctx.lineTo(19 + Math.cos(a) * r, -9 + Math.sin(a) * r); } ctx.stroke(); }
-  else { ctx.fillStyle = p2 ? '#ff2d5a' : '#14082a'; ctx.beginPath(); ctx.arc(20, -9, 1.6, 0, TAU); ctx.fill(); }
-  ctx.strokeStyle = '#000000'; ctx.lineWidth = 2; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(14, -15); ctx.lineTo(22, -13); ctx.stroke();
-  // v63 : la ficelle est tenue par un bout, au bout du bec, et pend un peu vers l'avant (avant, elle était centrée sur
-  // le bec : elle traversait la tête et passait sous l'œil). Le bec est dessiné par-dessus : il la pince.
-  if(!b.lost) drawFicelle(30 + Math.cos(0.45) * 12, -5 + Math.sin(0.45) * 12, 24, 0.45, false, 4.6);
-  ctx.fillStyle = '#4a4a5a'; ctx.beginPath(); ctx.moveTo(23, -8.5); ctx.lineTo(34, -5.5); ctx.lineTo(23, -3); ctx.closePath(); ctx.fill();
-  ctx.strokeStyle = '#2a2a36'; ctx.lineWidth = 0.8; ctx.beginPath(); ctx.moveTo(24, -5.6); ctx.lineTo(33, -5.5); ctx.stroke();
   if(b.carry){
     // v63 : le pouvoir volé, dans une bulle serrée dans ses pattes, sous le ventre (avant : une bulle posée sur la
     // ficelle, devant le bec, qui ne tournait pas avec elle)

@@ -171,8 +171,11 @@ function drawFinFeather(f){
 // la pie, en détail : noire à reflets bleu-vert, ventre et épaules blancs, longue queue irisée, ailes qui battent
 //   o.wing : 'flap' (battements, angle o.flap), 'tuck' (collées, en piqué), 'flare' (grandes ouvertes pour freiner)
 //   o.beak 0-1 (bec ouvert), o.legs 0-1 (pattes sorties), o.tilt (tête penchée), o.wink, o.ficelle
+//   v0.10 : c'est LA pie du jeu (boss de la saison 2, menus, révélation, écran titre : drawMagpie l'utilise) :
+//   o.fl = battement direct (-1 … 1), o.hit = toute blanche (touchée), o.tint = 'p2' (rose) / 'p3' (rouge) sur les ailes,
+//   o.eye = 'spiral' (étourdie) / 'red' (pupille rouge, en colère)
 function drawPie(x, y, face, sc, o){
-  const fl = o.wing === 'tuck' ? -0.15 : o.wing === 'flare' ? -1.35 : Math.sin(o.flap || 0);   // -1 ailes en haut, +1 en bas
+  const fl = o.fl !== undefined ? o.fl : o.wing === 'tuck' ? -0.15 : o.wing === 'flare' ? -1.35 : Math.sin(o.flap || 0);   // -1 ailes en haut, +1 en bas
   ctx.save(); ctx.translate(x, y); ctx.scale(face * sc, sc); ctx.rotate(o.ang || 0);
   ctx.lineJoin = 'round'; ctx.lineCap = 'round';
   // longue queue étagée, irisée vert-bleu
@@ -181,14 +184,14 @@ function drawPie(x, y, face, sc, o){
     ctx.save(); ctx.translate(-13, 2); ctx.rotate(0.12 + sw + (i - 1) * 0.09);
     const L = 44 - i * 6;
     const g = ctx.createLinearGradient(0, 0, -L, 0);
-    g.addColorStop(0, '#16112a'); g.addColorStop(0.45, '#1d5a66'); g.addColorStop(0.8, '#3a3aa8'); g.addColorStop(1, '#5b2f8a');
+    g.addColorStop(0, '#16112a'); g.addColorStop(0.45, o.tint === 'p2' ? '#66204a' : o.tint === 'p3' ? '#6a1418' : '#1d5a66'); g.addColorStop(0.8, '#3a3aa8'); g.addColorStop(1, '#5b2f8a');
     ctx.beginPath(); ctx.moveTo(0, -3.5); ctx.quadraticCurveTo(-L * 0.6, -4.5, -L, -2.2); ctx.quadraticCurveTo(-L - 3, 0, -L, 2.2); ctx.quadraticCurveTo(-L * 0.6, 4.5, 0, 3.5); ctx.closePath();
-    ctx.fillStyle = g; ctx.fill(); ctx.strokeStyle = '#07040f'; ctx.lineWidth = 1; ctx.stroke();
+    ctx.fillStyle = o.hit ? '#ffffff' : g; ctx.fill(); ctx.strokeStyle = '#07040f'; ctx.lineWidth = 1; ctx.stroke();
     ctx.strokeStyle = 'rgba(120,255,220,0.45)'; ctx.lineWidth = 0.8; ctx.beginPath(); ctx.moveTo(-3, -0.6); ctx.lineTo(-L + 4, -0.6); ctx.stroke();
     ctx.restore();
   }
   // aile du fond (plus sombre)
-  pieWing(-1, -5, fl, true);
+  pieWing(-1, -5, fl, true, o);
   // pattes : sorties pour attraper, repliées en vol
   if(o.legs > 0.05){
     ctx.strokeStyle = '#2a2a36'; ctx.lineWidth = 1.8;
@@ -203,7 +206,7 @@ function drawPie(x, y, face, sc, o){
   // corps : dos noir à reflets, flanc et ventre blancs
   const gb = ctx.createRadialGradient(4, -6, 2, 0, 0, 20);
   gb.addColorStop(0, '#2c2a52'); gb.addColorStop(1, '#100c20');
-  ctx.beginPath(); ctx.ellipse(0, 0, 18, 12, -0.05, 0, TAU); ctx.fillStyle = gb; ctx.fill();
+  ctx.beginPath(); ctx.ellipse(0, 0, 18, 12, -0.05, 0, TAU); ctx.fillStyle = o.hit ? '#ffffff' : gb; ctx.fill();
   ctx.strokeStyle = '#05030a'; ctx.lineWidth = 1.4; ctx.stroke();
   ctx.save(); ctx.beginPath(); ctx.ellipse(0, 0, 18, 12, -0.05, 0, TAU); ctx.clip();
   ctx.fillStyle = '#f4f2ff'; ctx.beginPath(); ctx.ellipse(1, 7, 13, 7.5, -0.1, 0, TAU); ctx.fill();
@@ -211,18 +214,23 @@ function drawPie(x, y, face, sc, o){
   ctx.fillStyle = 'rgba(80,220,200,0.18)'; ctx.beginPath(); ctx.ellipse(-4, -8, 12, 3, -0.1, 0, TAU); ctx.fill();
   ctx.restore();
   // aile de devant
-  pieWing(1, -3, fl, false);
+  pieWing(1, -3, fl, false, o);
   // tête (penchée quand elle nargue)
   ctx.save(); ctx.translate(15, -6); ctx.rotate(o.tilt || 0);
   ctx.beginPath(); ctx.arc(2, -3, 9.5, 0, TAU);
   const gh = ctx.createRadialGradient(4, -7, 1, 2, -3, 11); gh.addColorStop(0, '#34306a'); gh.addColorStop(1, '#100c20');
-  ctx.fillStyle = gh; ctx.fill(); ctx.strokeStyle = '#05030a'; ctx.lineWidth = 1.4; ctx.stroke();
+  ctx.fillStyle = o.hit ? '#ffffff' : gh; ctx.fill(); ctx.strokeStyle = '#05030a'; ctx.lineWidth = 1.4; ctx.stroke();
   ctx.strokeStyle = 'rgba(110,240,220,0.5)'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(2, -3, 7, -2.6, -1.4); ctx.stroke();
   // œil : blanc, pupille, reflet ; sourcil narquois ; clin d'œil
   if(o.wink){ ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.arc(5, -4, 3, 0.2 * Math.PI, 0.8 * Math.PI); ctx.stroke(); }
-  else {
+  else if(o.eye === 'spiral'){
     ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(5, -4.5, 3.6, 0, TAU); ctx.fill();
-    ctx.fillStyle = '#14082a'; ctx.beginPath(); ctx.arc(6.2, -4.3, 1.9, 0, TAU); ctx.fill();
+    ctx.strokeStyle = '#14082a'; ctx.lineWidth = 0.9; ctx.beginPath();
+    for(let k = 0; k < 12; k++){ const a = k * 0.7 + frame * 0.25, r = k * 0.25; ctx.lineTo(5 + Math.cos(a) * r, -4.5 + Math.sin(a) * r); }
+    ctx.stroke();
+  } else {
+    ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(5, -4.5, 3.6, 0, TAU); ctx.fill();
+    ctx.fillStyle = o.eye === 'red' ? '#ff2d5a' : '#14082a'; ctx.beginPath(); ctx.arc(6.2, -4.3, 1.9, 0, TAU); ctx.fill();
     ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(5.6, -5.1, 0.7, 0, TAU); ctx.fill();
   }
   ctx.strokeStyle = '#000000'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(0.5, -10); ctx.lineTo(9, -7.5); ctx.stroke();
@@ -243,7 +251,8 @@ function drawPie(x, y, face, sc, o){
   ctx.restore();
 }
 // une aile : couvertures bleu nuit, rémiges blanches à bout noir (la tache blanche de la pie en vol)
-function pieWing(ox, oy, fl, back){
+function pieWing(ox, oy, fl, back, o){
+  o = o || {};
   ctx.save(); ctx.translate(ox, oy);
   ctx.rotate(-fl * 0.95 - 0.15);
   ctx.scale(1, 0.55 + 0.45 * Math.abs(fl));               // vue de profil : l'aile s'aplatit au milieu du battement
@@ -252,15 +261,16 @@ function pieWing(ox, oy, fl, back){
     const a = -2.55 + i * 0.16, L = 26 - i * 2.2;
     ctx.save(); ctx.rotate(a);
     ctx.beginPath(); ctx.ellipse(L * 0.55, 0, L * 0.55, 3.4, 0, 0, TAU);
-    ctx.fillStyle = back ? '#56527a' : '#f4f2ff'; ctx.fill();
+    ctx.fillStyle = o.hit ? '#ffffff' : back ? '#56527a' : '#f4f2ff'; ctx.fill();
     ctx.strokeStyle = '#0a0820'; ctx.lineWidth = 0.9; ctx.stroke();
     ctx.beginPath(); ctx.ellipse(L * 0.9, 0, L * 0.18, 2.6, 0, 0, TAU); ctx.fillStyle = '#100c20'; ctx.fill();
     ctx.restore();
   }
   ctx.beginPath(); ctx.moveTo(2, 2); ctx.quadraticCurveTo(-8, -10, -20, -10); ctx.quadraticCurveTo(-10, -2, -2, 4); ctx.closePath();
   const g = ctx.createLinearGradient(0, 0, -20, -10);
-  g.addColorStop(0, back ? '#151230' : '#1d2a6a'); g.addColorStop(1, back ? '#1f2a50' : '#2f5ad8');
-  ctx.fillStyle = g; ctx.fill(); ctx.strokeStyle = '#0a0820'; ctx.lineWidth = 1.1; ctx.stroke();
+  const tc = o.tint === 'p2' ? ['#4a1030', '#b8306a', '#2a0c1e', '#7e1f49'] : o.tint === 'p3' ? ['#4a0a0e', '#e0242a', '#2a0608', '#9a1418'] : ['#1d2a6a', '#2f5ad8', '#151230', '#1f2a50'];
+  g.addColorStop(0, back ? tc[2] : tc[0]); g.addColorStop(1, back ? tc[3] : tc[1]);
+  ctx.fillStyle = o.hit ? '#ffffff' : g; ctx.fill(); ctx.strokeStyle = '#0a0820'; ctx.lineWidth = 1.1; ctx.stroke();
   if(!back){ ctx.strokeStyle = 'rgba(63,224,192,0.7)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(-1, 0); ctx.quadraticCurveTo(-9, -7, -17, -8.5); ctx.stroke(); }
   if(dark){ ctx.fillStyle = 'rgba(8,4,20,' + dark * 0.5 + ')'; ctx.beginPath(); ctx.moveTo(2, 2); ctx.quadraticCurveTo(-8, -10, -20, -10); ctx.quadraticCurveTo(-10, -2, -2, 4); ctx.fill(); }
   ctx.restore();
