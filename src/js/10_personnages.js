@@ -228,7 +228,7 @@ function drawNpcPrompt(n){
   cartouche(-tw / 2, -14, tw, 24, {d:3, edge:D.accent, lw:1.5});
   ctx.beginPath(); ctx.moveTo(-5, 9.2); ctx.lineTo(0, 15); ctx.lineTo(5, 9.2); ctx.closePath(); ctx.fillStyle = D.accent; ctx.fill();
   keycap(keyLabel, -tw / 2 + 8, 3);
-  txt(label, -tw / 2 + 8 + kw + 6, 2.5, 11, '#ffffff', 600, 'left');
+  txt(label, -tw / 2 + 8 + kw + 6, 2.5, 11, PAL.creme, 600, 'left');
   ctx.restore();
 }
 
@@ -265,7 +265,7 @@ function drawTalk(){
   rr(pcx - pf, pcy - pf, pf * 2, pf * 2, 6); ctx.strokeStyle = D.accent; ctx.lineWidth = 2; ctx.stroke();
   // name and the recipe step this person teaches
   const tx = bx + 112;
-  heading(D.name, tx, by + 29, 18, '#ffffff', 'left', false);
+  heading(D.name, tx, by + 29, 18, PAL.creme, 'left', false);
   ctx.font = `400 18px ${FD}`;
   const nameW = ctx.measureText(D.name).width;
   const chip = D.step == null ? `Saison 2 : ${D.title}` : `Recette, étape ${D.step + 1} sur 4 : ${D.title}`;
@@ -304,7 +304,7 @@ function drawReady(c){
   const n = Math.min(8, lives), filled = heartFill === null ? n : Math.min(heartFill, n);
   ctx.save(); ctx.globalAlpha = a;
   titleCard({cx:W / 2, cy:172, title:'Prêt ?', size:34, minW:180, scale:REDUCED ? 1 : Math.max(0.01, tIn),
-    sub:filled >= n ? 'Cœurs pleins' : 'Tes cœurs se remplissent…', subCol:filled >= n ? '#ffb3c2' : CART.soft});
+    sub:filled >= n ? 'Cœurs pleins' : 'Tes cœurs se remplissent…', subCol:filled >= n ? CART.boss : CART.soft});
   ctx.restore();
 }
 
@@ -343,7 +343,7 @@ function drawCine(){
         : boss.mode === 'magpie' ? 'Armure de babioles : un dash la sonne, puis tire.'
         : boss.mode === 'swoop' ? 'Attention : les plateformes des côtés deviennent fragiles'
         : room.phase2Spikes ? 'Attention : des pics vont sortir du sol' : '';
-      titleCard({cx:W / 2, cy, size:28, rise, kicker:c.kind === 'phase3' ? 'Phase 3 — dernière phase' : 'Phase 2', kickerCol:CART.boss,
+      titleCard({cx:W / 2, cy, size:28, rise, kicker:c.kind === 'phase3' ? 'Phase 3, la dernière' : 'Phase 2', kickerCol:CART.boss,
         title:c.kind === 'phase3' ? `${boss.name} est hors d’elle !` : `${boss.name} est ${boss.fem ? 'furieuse' : 'furieux'} !`,
         sub:tip, subCol:CART.crumb, minW:260});
     }

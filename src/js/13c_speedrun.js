@@ -75,7 +75,7 @@ function drawSrGhost(){
 }
 // ---- drawing: the big timer, the last split, the medal you're on track for (screen)
 function drawSrHud(){
-  if(!isSpeedrun() || state !== 'play') return;
+  if(!isSpeedrun() || (state !== 'play' && state !== 'pause' && state !== 'over')) return;   // v0.10 : le chrono reste aussi derrière la pause
   const t = elapsed - chStartTime, best = srData();
   const medal = srMedal(chIndex, t);
   ctx.save();
@@ -85,16 +85,21 @@ function drawSrHud(){
   if(srun.pop && srun.popT > 0){
     const p = srun.pop, a = Math.min(1, srun.popT / 20);
     ctx.globalAlpha = a;
-    const s = p.d == null ? 'Drapeau ' + srun.splits.length + ' · ' + fmt(p.t) : (p.d <= 0 ? '−' : '+') + (Math.abs(p.d) / 1000).toFixed(2) + ' s';
+    const s = p.d == null ? 'Drapeau ' + srun.splits.length + ' : ' + fmt(p.t) : (p.d <= 0 ? '−' : '+') + (Math.abs(p.d) / 1000).toFixed(2) + ' s';
     const col = p.d == null ? PAL.creme : p.d <= 0 ? PAL.oliveClair : PAL.tomateClair;   // v64 (passe 2, A8) : couleurs de PAL
-    outlined(s, W / 2, 76, 16, col, CART.ink, 4, FU, 700, 'center');
+    ctx.font = `700 16px ${FU}`; const pw = ctx.measureText(s).width + 26;
+    cartouche(W / 2 - pw / 2, 58, pw, 26, HUD_PLAQUE); txt(s, W / 2, 76.5, 16, col, 700);   // v0.10 : dans une plaquette, plus de contour épais
     ctx.globalAlpha = 1;
   }
-  // v64 (passe 2, A8) : la touche R dessinée, comme partout dans le jeu
-  ctx.font = `600 11px ${FU}`;
-  const rw = ctx.measureText('recommencer').width;
-  outlined('recommencer', W - 12, H - 10, 11, PAL.texte2, CART.ink, 3, FU, 600, 'right');
-  keycap('R', W - 12 - rw - 6 - capW('R'), H - 9);
+  // v0.10 : la touche (R, ou le bouton de la manette) dans une plaquette ; pas pendant une cinématique (« passer » est là)
+  if(state === 'play' && !cine){
+    const cap = PAD.on ? '@select' : 'R', kw = capW(cap);
+    ctx.font = `600 12px ${FU}`;
+    const rw = ctx.measureText('recommencer').width, bw = kw + rw + 22, bx = W - 11 - bw;
+    cartouche(bx, H - 35, bw, 26, HUD_PLAQUE);
+    keycap(cap, bx + 8, H - 17.5);
+    txt('recommencer', bx + 8 + kw + 6, H - 18, 12, PAL.creme, 600, 'left');
+  }
   ctx.restore();
 }
 // l'étiquette du chrono (écran, en haut au milieu) : carton kraft, coin coupé, œillet ; le chronomètre à gauche
@@ -116,7 +121,7 @@ function srTicket(t, best, medal){
   const ts = fmt(t);
   monoText(ts, x + 84 + ts.length * 5, y + 22, 10);
   // dessous : le temps à battre (et le record)
-  let line = (par ? 'à battre ' + fmt(par) : '') + (best ? (par ? ' · ' : '') + 'record ' + fmt(best.t) : par ? '' : 'pas encore de record');
+  let line = (par ? 'à battre ' + fmt(par) : '') + (best ? (par ? ', ' : '') + 'record ' + fmt(best.t) : par ? '' : 'pas encore de record');
   ctx.font = `600 9.5px ${FU}`;
   if(par && ctx.measureText(line).width > 128) line = 'à battre ' + fmt(par);   // trop long : le temps à battre d'abord
   txt(line, x + 84, y + 35, 9.5, SR_KRAFT_TXT, 600, 'center');

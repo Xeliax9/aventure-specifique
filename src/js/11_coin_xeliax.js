@@ -1362,10 +1362,10 @@ function drawPetTop(){
   // l'aide : écrite sur la face du comptoir, sous les aliments
   const ph = pet.phone;
   let hint = null;
-  if(ph && ph.stage === 'incoming') hint = 'Le téléphone sonne : clique dessus pour qu\'il décroche.';
+  if(ph && ph.stage === 'incoming') hint = PAD.on ? `Le téléphone sonne : choisis-le avec ◀ ▶, puis ${padName('a')} pour décrocher.` : 'Le téléphone sonne : clique dessus pour qu\'il décroche.';
   else if(ph && ph.stage === 'listen' && ph.t > 40) hint = 'Pose ta question dans ta tête, puis appuie encore sur le téléphone';
-  else if(ev && ev.type === 'sleep' && ev.t > 240) hint = 'Chut… il dort. Clique sur lui pour le réveiller.';
-  else if(ev && ev.type === 'fly' && ev.stage === 'buzz' && ev.t > 60) hint = 'Clique sur la mouche.';
+  else if(ev && ev.type === 'sleep' && ev.t > 240) hint = PAD.on ? `Chut… il dort. ${padName('y')} pour le réveiller.` : 'Chut… il dort. Clique sur lui pour le réveiller.';
+  else if(ev && ev.type === 'fly' && ev.stage === 'buzz' && ev.t > 60 && !PAD.on) hint = 'Clique sur la mouche.';
   else if(pet.hint > 0) hint = PAD.on ? `◀ ▶ et ${padName('a')} pour donner un aliment, ${padName('y')} pour chatouiller XELIAX` : 'Clique sur un aliment, le téléphone ou XELIAX (◀ ▶ et Espace pour choisir, E pour chatouiller)';
   if(hint) txt(frTypo(hint), W / 2, 354.5, 10.5, '#f3dcb4', 600);
 }

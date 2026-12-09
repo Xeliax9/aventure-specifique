@@ -137,15 +137,18 @@ function updateFireworks(t){
   }
   fireworks = fireworks.filter(f => !f.dead);
 }
-// screen overlay: the big VICTOIRE !, the snatch (flash + QUOI ?!), and the « À suivre » title card
+// screen overlay: the « Victoire ! » stamp, the snatch (flash + QUOI ?!), and the « À suivre » title card
 function drawFinaleOverlay(cx, cy){
   if(finaleT <= 0 || !room || room.ending2) return;
   const t = finaleT;
   if(t > 8 && t < 200){
     const a = clamp((t - 8) / 10, 0, 1) * clamp((200 - t) / 16, 0, 1), s = 1 + 0.7 * Math.max(0, 1 - (t - 8) / 12);
-    ctx.save(); ctx.globalAlpha = a; ctx.translate(W / 2, 150); ctx.scale(s, s); ctx.rotate(Math.sin(t * 0.05) * 0.03);
-    outlined('VICTOIRE !', 0, 0, 46, '#ffe066', '#4a1a6a', 7);
-    txt(steal ? 'Le Seigneur Pourpre est vaincu !' : 'Une ficelle de plus !', 0, 30, 14, '#ffffff', 700);
+    // v0.10 (passe 3, M3) : le même tampon que « Combat ! », et la phrase dans une plaquette (lisible sur le ciel clair)
+    ctx.save(); ctx.globalAlpha = a; ctx.translate(W / 2, 140); if(!REDUCED) ctx.scale(s, s);
+    stamp('Victoire !', 0, 0, 40);
+    const line = steal ? 'Le Seigneur Pourpre est vaincu !' : 'Une ficelle de plus !';
+    ctx.font = `600 14px ${FU}`; const lw = ctx.measureText(line).width + 28;
+    cartouche(-lw / 2, 40, lw, 26, HUD_PLAQUE); txt(line, 0, 58, 14, PAL.creme, 600);
     ctx.restore();
   }
   if(!steal) return;
@@ -170,16 +173,15 @@ function drawFinaleOverlay(cx, cy){
 function finaleEnd(){ return room && room.ending2 ? 80 : steal ? STEAL_END : 150; }   // STEAL_END : voir 05c_fin_saison1.js
 function drawFinalePrompt(){
   if(state !== 'play' || finaleT < finaleEnd() || fadeDir !== 0) return;
-  const a = Math.min(1, (finaleT - finaleEnd() + 1) / 14) * (REDUCED ? 1 : 0.88 + 0.12 * Math.sin(frame * 0.12));
+  const a = Math.min(1, (finaleT - finaleEnd() + 1) / 14);   // v0.10 : fixe une fois apparue (plus de pulsation)
   ctx.save(); ctx.globalAlpha = a;
   // au-dessus de la bande noire de cinématique du bas (22 px), pour ne plus être coupée
-  // v63 : la pastille épouse la ligne (avant : trop large, et la touche collée en haut) ; centrée sur la touche
+  // v0.10 (passe 3, F1) : la plaquette prune du HUD, centrée sur la touche (elle a la largeur de la ligne)
   const items = [{key:'Espace'}, {text:'continuer'}];
-  ctx.font = `700 11px ${FU}`; const kw = Math.max(19, ctx.measureText(items[0].key).width + 13);
+  const kw = capW(capKey('Espace'));
   ctx.font = `500 12.5px ${FU}`; const bw = kw + 6 + ctx.measureText(items[1].text).width + 32, ly = H - 44;
-  rr(W / 2 - bw / 2, ly - 18.5, bw, 28, 14); ctx.fillStyle = 'rgba(13,8,32,0.86)'; ctx.fill();
-  ctx.strokeStyle = 'rgba(255,224,102,' + (REDUCED ? 0.6 : 0.45 + 0.35 * Math.sin(frame * 0.12)) + ')'; ctx.lineWidth = 1.5; ctx.stroke();
-  promptLine(items, ly);
+  cartouche(W / 2 - bw / 2, ly - 18.5, bw, 28, HUD_PLAQUE);
+  promptLine(items, ly, PAL.creme);
   ctx.restore();
 }
 
