@@ -165,7 +165,7 @@ function drawHUD(){
   const bump = 1 + Math.sin(hud.coinBump * Math.PI) * 0.35;
   hud.coinX = x + 13; hud.coinY = top + hh / 2;
   ctx.save(); ctx.translate(hud.coinX, hud.coinY); ctx.scale(bump, bump);
-  coinIcon(0, 0, 6.5, Math.cos(frame * 0.05));
+  coinBand(0, 0, false, 0.84); coinIcon(0, 0, 7, Math.cos(frame * 0.05)); coinBand(0, 0.3, true, 0.84);
   ctx.restore();
   ctx.save(); ctx.translate(x + 24, top + 16.5); ctx.scale(1 + hud.coinBump * 0.12, 1 + hud.coinBump * 0.12);
   txt(coinText, 0, 0, 12.5, PAL.creme, 700, 'left');
@@ -255,7 +255,8 @@ function drawFlyers(){
     const mx = (f.sx + tx) / 2, my = Math.min(f.sy, ty) - 60;
     const x = (1 - t) * (1 - t) * f.sx + 2 * (1 - t) * t * mx + t * t * tx;
     const y = (1 - t) * (1 - t) * f.sy + 2 * (1 - t) * t * my + t * t * ty;
-    coinIcon(x, y, 6 * (1 - 0.35 * t), Math.cos(frame * 0.3));
+    const k = 0.86 * (1 - 0.35 * t);
+    coinBand(x, y, false, k); coinIcon(x, y, 8.4 * k, Math.cos(frame * 0.3)); coinBand(x, y, true, k);
   }
 }
 
