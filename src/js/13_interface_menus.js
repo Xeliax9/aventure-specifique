@@ -576,7 +576,7 @@ const CREDITS = [
   {k:'logo', h:96}, {k:'small', t:'Créé par', h:22}, {k:'name', h:70},
   {k:'role', r:'Idée, héros et histoire', w:'xeliax9', h:52}, {k:'role', r:'Chef testeur', w:'xeliax9', h:70},
   {k:'hero', h:132}, {k:'friends', h:128},
-  {k:'role', r:'Les méchants', w:'Le Roi Gluant, Le Gardien, Le Seigneur Pourpre', h:50}, {k:'line', t:'Le Gecko Géant, Le Yéti des Glaces', h:26},
+  {k:'villains', h:164}, {k:'villains2', h:132},
   {k:'magpie', h:116}, {k:'treasure', h:96}, {k:'end', h:130},
 ];
 const CRED_TOTAL = CREDITS.reduce((a, c) => a + c.h, 0);
@@ -1586,6 +1586,27 @@ function drawControls(act){
   txt(foot, W / 2, y + h + 20, 11.5, waiting ? PAL.mie : PAL.texte2, 500);
   if(!waiting) promptLine([{key:'▲'}, {key:'▼'}, {key:'◀'}, {key:'▶'}, {text:'choisir'}, {gap:8}, {key:'Espace'}, {text:col ? 'changer le bouton' : 'changer la touche'}, {gap:8}, {key:'Échap'}, {text:'retour'}], 338, PAL.texte2);
 }
+// les boss des crédits : on appelle les vraies fonctions de dessin avec un faux boss au repos (phase 1, sans flash) ;
+// le joueur est déplacé le temps du dessin (les yeux regardent droit devant) et fxTick coupé (aucune particule)
+function drawCreditBoss(mode, x, y, sc, hidden){
+  const w = {slime:64, swoop:56, arena:40, gecko:40, yeti:52}[mode], h = {slime:48, swoop:40, arena:40, gecko:40, yeti:54}[mode];
+  ctx.save(); ctx.translate(x, y); ctx.scale(hidden ? 1 : sc, hidden ? 1 : sc);
+  if(hidden){
+    // saison 2 pas encore révélée : une ombre et un point d'interrogation
+    ctx.fillStyle = 'rgba(8,4,24,0.75)'; ctx.beginPath(); ctx.ellipse(0, -28, 30, 34, 0, 0, TAU); ctx.fill();
+    ctx.restore(); txt('?', x, y - 20, 24, PAL.texte3, 600); return;
+  }
+  const b = {mode, w, h, x:-w / 2, y:-h, alive:true, appear:1, phase:1, hp:9, maxHp:9, enrage:0, inv:0, hitT:0, shieldT:0, t:frame, face:1, squash:0, onGround:true, state:'hover', side:-1, rdir:1,
+    shots:0, shL:0, shR:0, stT:0, fireT:99, vx:0, vy:0, warn:[], noShadow:true};
+  if(mode === 'slime') b.squash = 0.06 * Math.sin(frame * 0.05);
+  else if(mode === 'swoop' || mode === 'arena'){ b.y = -h * 1.5 + Math.sin(frame * 0.05 + (mode === 'arena' ? 1.5 : 0)) * 4; }
+  else if(mode === 'gecko'){ b.state = 'drop'; b.y = -h * 0.7; }
+  else if(mode === 'yeti') b.state = 'idle';
+  const px = player.x, py = player.y, ft = fxTick;
+  player.x = x + 400; player.y = y - 10; fxTick = false;
+  try { if(mode === 'slime') drawSlime(b); else if(mode === 'swoop') drawSwoop(b); else if(mode === 'arena') drawEyeBoss(b); else if(mode === 'gecko') drawGecko(b); else drawYeti(b); }
+  finally { player.x = px; player.y = py; fxTick = ft; ctx.restore(); }
+}
 function drawCreditItem(c, cy, act){
   if(c.k === 'logo'){
     heading('L\'aventure', W / 2, cy - 22, 20, '#f3ead6');
@@ -1611,6 +1632,20 @@ function drawCreditItem(c, cy, act){
       const x = W / 2 + (j - 1.5) * 96;
       drawNpc(n, x, cy + 22, 1.7, false, j < 2 ? 1 : -1);
       txt(names[j], x, cy + 44, 12.5, '#ffffff', 600);
+    });
+  } else if(c.k === 'villains'){
+    txt('Les méchants', W / 2, cy - 74, 12, PAL.texte2, 500);
+    [['slime', 'Le Roi Gluant', 1.25], ['swoop', 'Le Gardien', 1.05], ['arena', 'Le Seigneur Pourpre', 1.15]].forEach(([m, n, sc], j) => {
+      const x = W / 2 + (j - 1) * 200;
+      drawCreditBoss(m, x, cy + 32, sc, false);
+      txt(n, x, cy + 62, 14, '#ffffff', 600);
+    });
+  } else if(c.k === 'villains2'){
+    const shown = s2Visible();
+    [['gecko', 'Le Gecko Géant', 1.45], ['yeti', 'Le Yéti des Glaces', 1.0]].forEach(([m, n, sc], j) => {
+      const x = W / 2 + (j ? 110 : -110);
+      drawCreditBoss(m, x, cy + (m === 'gecko' ? 10 : 22), sc, !shown);
+      txt(shown ? n : '???', x, cy + 46, 14, shown ? '#ffffff' : PAL.texte3, 600);
     });
   } else if(c.k === 'magpie'){
     ctx.save(); ctx.translate(W / 2, cy - 14 + Math.sin(frame * 0.06) * 4); ctx.scale(1.2, 1.2);
