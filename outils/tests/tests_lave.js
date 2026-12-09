@@ -22,9 +22,9 @@ const { chromium } = require('playwright');
     player.x = 700; player.y = 345 - player.h - 3; player.vy = -0.2; player.onGround = false; player.standingOn = null;
     step();
     ok(lives === 5 && !player.dead, 'juste au-dessus de la lave, en saut : vivant');
-    // 3) qui tombe dedans meurt
+    // 3) qui tombe dedans meurt (entre la derni�re pile et la rive : rien au-dessus de la lave)
     fresh();
-    player.x = 700; player.y = 250; player.vy = 0; player.onGround = false; player.standingOn = null;
+    player.x = 1110; player.y = 250; player.vy = 0; player.onGround = false; player.standingOn = null;
     let died = false; for(let i = 0; i < 90 && !died; i++){ step(); if(player.dead || lives < 5) died = true; }
     ok(died && player.y + player.h < 345 + 30, `tomber dans la lave tue, dès la surface (pieds y ${(player.y + player.h).toFixed(0)})`);
     // 4) même en chute rapide on ne traverse pas
