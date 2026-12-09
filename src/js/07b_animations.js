@@ -1,0 +1,228 @@
+// =====================================================================
+//  ANIMATIONS ET EFFETS de XELIAX et des ennemis ordinaires (v0.10)
+//  Rien que du dessin : ni physique, ni boîte de collision, ni durée de jeu. `player` et les ennemis sont lus, jamais
+//  déplacés ; tout passe par `anim` (pose de XELIAX) et par les particules (plafonnées par PART_MAX).
+// =====================================================================
+
+// ---------------------------------------------------------------- la poussière, aux couleurs du sol
+// c : les deux teintes du nuage, b : les petits débris (brins d'herbe, éclats, paille…) des gros appuis
+const SOLS = {
+  hills:{c:['#f4e4c2', '#e2c795'], b:['#5fbf46', '#3f9f3a']},   cave:{c:['#a9c3cb', '#7f9fab'], b:['#63e6c4', '#706e9b']},
+  tower:{c:['#f3d9c4', '#d9b49c'], b:['#c48a6a', '#8f5f52']},   fortress:{c:['#cdbfc6', '#a3929d'], b:['#8a7683', '#5f4d5a']},
+  ascent:{c:['#d8b7a8', '#a88478'], b:['#ff8a3c', '#5f4d5a']},  night:{c:['#c9c3ee', '#9c94cf'], b:['#8f86d8', '#ffffff']},
+  sky:{c:['#ffffff', '#dcebff'], b:['#ffffff', '#cfe2ff']},     canyon:{c:['#f2c79a', '#d99a68'], b:['#c9744a', '#8f4a30']},
+  ice:{c:['#ffffff', '#d8efff'], b:['#ffffff', '#a9dcff']},     nest:{c:['#f0dcae', '#d2b47a'], b:['#e3c069', '#b98f3e']},
+};
+const solOf = () => SOLS[decoOf()] || SOLS.hills;
+// un petit nuage rond, dessiné DERRIÈRE XELIAX (drawDustBack) : il ne cache jamais ses pattes
+function solPuff(x, y, vx, vy, size, life){
+  particles.push({x, y, vx, vy, life, max:life, color:solOf().c[Math.random() < 0.6 ? 0 : 1], grav:0, size, type:'sol', drag:0.9});
+}
+function solBits(x, y, n, g){
+  const b = solOf().b;
+  for(let i = 0; i < n; i++) particles.push({x:x + (Math.random() - 0.5) * 16, y:y - g * 2, vx:(Math.random() - 0.5) * 2.6, vy:-g * (1.2 + Math.random() * 1.6),
+    life:24 + Math.random() * 8, max:32, color:b[i % b.length], grav:0.16 * g, size:1.6 + Math.random() * 1.3, type:'crumb', rot:Math.random() * TAU, vr:(Math.random() - 0.5) * 0.5});
+}
+function drawDustBack(){
+  let on = false;
+  for(const p of particles){
+    if(p.type !== 'sol') continue;
+    const x = ix(p), y = iy(p);
+    if(x < viewX - 20 || x > viewX + W + 20 || y < viewY - 20 || y > viewY + H + 20) continue;
+    const a = p.life / p.max, u = 1 - a;
+    ctx.globalAlpha = Math.min(0.85, a * 1.7); ctx.fillStyle = p.color; on = true;
+    ctx.beginPath(); ctx.arc(x, y, p.size * (u < 0.25 ? 0.6 + u * 2.4 : 1.2 * Math.sqrt(a / 0.75)), 0, TAU); ctx.fill();   // gonfle vite, puis se résorbe
+  }
+  if(on) ctx.globalAlpha = 1;
+}
+const heroFeet = () => gdir > 0 ? player.y + player.h : player.y;
+// l'atterrissage : deux gerbes rasantes qui s'écartent, d'autant plus larges que la chute était haute
+function heroLand(impact){
+  const x = player.x + player.w / 2, y = heroFeet(), n = impact > 9 ? 4 : impact > 6 ? 3 : 2;
+  for(const s of [-1, 1]) for(let i = 0; i < n; i++)
+    solPuff(x + s * (5 + i * 2.5), y - gdir * 1.5, s * (0.9 + i * 0.45) * (0.7 + impact / 20), -gdir * (0.1 + Math.random() * 0.4), 2 + Math.random() * 1.4 + impact * 0.08, 18 + i * 2);
+  if(impact > 8) solBits(x, y, 4, gdir);
+}
+// la course : un petit nuage à chaque foulée ; dérapage quand il change de sens
+let heroStepN = 0;
+function heroRun(dir){
+  if(!player.onGround) return;
+  const v = player.vx, s = Math.sign(v), x = player.x + player.w / 2, y = heroFeet(), n = Math.floor(anim.legPhase / Math.PI);
+  if(dir && dir === -s && Math.abs(v) > 1.4){
+    if(frame % 2 === 0) solPuff(x + s * 9, y - gdir * 1.5, s * (0.8 + Math.random()), -gdir * Math.random() * 0.6, 2.4 + Math.random() * 1.2, 18);
+  } else if(n !== heroStepN && Math.abs(v) > 1) solPuff(x - s * 7, y - gdir * 1.5, -v * 0.16, -gdir * (0.15 + Math.random() * 0.35), 1.7 + Math.random() * 1.1, 17);
+  heroStepN = n;
+}
+
+// ---------------------------------------------------------------- la pose de XELIAX
+// Étirement et écrasement à ressort : `player.sx / sy` donnent le choc (saut, atterrissage, rebond…), le ressort le
+// rend avec un petit dépassement ; pendant un dash, une chute ou une charge, il tient une forme.
+function heroSquash(a, p){
+  if(REDUCED || a.qx === undefined){ a.qx = a.sx = p.sx; a.qy = a.sy = p.sy; a.qvx = a.qvy = 0; a.psx = p.sx; a.psy = p.sy; return; }
+  if(Math.abs(p.sx - a.psx) > 0.09 || Math.abs(p.sy - a.psy) > 0.09){ a.qx = p.sx; a.qy = p.sy; a.qvx = a.qvy = 0; }
+  a.psx = p.sx; a.psy = p.sy;
+  let tx = 1, ty = 1;
+  if(p.dashT > 0){ tx = 1.22; ty = 0.84; }
+  else if(p.sliding){ tx = 0.93; ty = 1.06; }
+  else if(!p.onGround){ const f = clamp((p.vy * gdir - 3) * 0.018, 0, 0.12); ty += f; tx -= f * 0.7; }
+  else if(canShoot && p.charge > 10){ const k = Math.min(1, p.charge / CHARGE_FULL); tx += 0.07 * k; ty -= 0.09 * k; }
+  a.qvx = (a.qvx + (tx - a.qx) * 0.2) * 0.68; a.qvy = (a.qvy + (ty - a.qy) * 0.2) * 0.68;
+  a.qx += a.qvx; a.qy += a.qvy; a.sx = a.qx; a.sy = a.qy;
+}
+// ce que regarde XELIAX à l'arrêt : le boss, sinon l'ennemi le plus proche (cherché 6 fois par seconde)
+let heroEye = null;
+function heroWatch(){
+  if(frame % 10 === 0){
+    heroEye = boss && boss.alive ? boss : null;
+    if(!heroEye){
+      let best = 150 * 150;
+      for(const l of [enemies, bats, turrets]) for(const e of l){
+        if(!e.alive) continue;
+        const dx = e.x - player.x, dy = e.y - player.y, d = dx * dx + dy * dy;
+        if(d < best){ best = d; heroEye = e; }
+      }
+    }
+  }
+  if(!heroEye || !heroEye.alive) return null;
+  const dx = heroEye.x + heroEye.w / 2 - player.x - player.w / 2, dy = (heroEye.y + heroEye.h / 2 - player.y - player.h / 2) * gdir, d = Math.hypot(dx, dy) || 1;
+  return {x:dx / d * 0.85 * player.facing, y:dy / d * 0.7};
+}
+// une attente entre 4 s et 30 s : toutes les 5 s, un petit geste (il s'étire, tape du pied, regarde derrière lui, bâille)
+const FIDGET_FROM = 240, FIDGET_EVERY = 300, FIDGETS = [['stretch', 70], ['tap', 100], ['back', 80], ['yawn', 75]];
+function heroFidget(){
+  if(REDUCED || idle.phase !== '' || idle.t < FIDGET_FROM) return '';
+  const u = (idle.t - FIDGET_FROM) % FIDGET_EVERY, f = FIDGETS[Math.floor((idle.t - FIDGET_FROM) / FIDGET_EVERY) % FIDGETS.length];
+  return u < f[1] ? f[0] : '';
+}
+function heroPose(s){
+  const fid = heroFidget();
+  s.charge = canShoot && player.charge > 10 ? Math.min(1, player.charge / CHARGE_FULL) : 0;
+  s.dashA = player.dashT > 0 && player.dashDY ? player.dashDir * player.dashDY * gdir : 0;
+  if(anim.joyT > 0){ anim.joyT--; s.joy = true; }
+  if(fid === 'stretch') s.stretch = true;
+  else if(fid === 'tap') s.tap = true;
+  else if(fid === 'back') s.look = {x:-0.95, y:0};
+  else if(fid === 'yawn'){ if(anim.faceT <= 0) setFace(anim, 'o', 12); }
+  else if(s.onGround && Math.abs(s.vx) < 0.2 && !s.hurt && !s.think && !s.ko){ const l = heroWatch(); if(l) s.look = l; }
+  const lid = fid === 'yawn' ? 0.6 : fid === 'stretch' ? 0.5 : 0;
+  if(lid || anim.lid > 0.005) anim.lid = (anim.lid || 0) + (lid - (anim.lid || 0)) * 0.14; else anim.lid = 0;
+  return s;
+}
+
+// ---------------------------------------------------------------- la traînée du dash
+// Un ruban effilé (large contre XELIAX, en pointe derrière) et deux traits de vitesse, au lieu d'une file de ronds.
+function dashBlade(L, r, y){
+  ctx.beginPath(); ctx.moveTo(-L, y); ctx.quadraticCurveTo(-L * 0.35, y - r, 0, y - r); ctx.lineTo(0, y + r); ctx.quadraticCurveTo(-L * 0.35, y + r, -L, y); ctx.fill();
+}
+function drawDashTrail(){
+  const G = player.ghosts, n = G.length;
+  if(!n) return;
+  const last = G[n - 1];
+  let i = n - 1;
+  while(i > 0 && G[i - 1].a === last.a && Math.abs(G[i].x - G[i - 1].x) + Math.abs(G[i].y - G[i - 1].y) < 40) i--;
+  const first = G[i], cx = player.w / 2, oy = last.g < 0 ? 19 : player.h - 19;
+  const x0 = first.x + cx, y0 = first.y + oy, dashing = player.dashT > 0;
+  const x1 = (dashing ? ix(player) : last.x) + cx, y1 = (dashing ? iy(player) : last.y) + oy;
+  const L = Math.hypot(x1 - x0, y1 - y0);
+  if(L < 6) return;
+  const ux = (x1 - x0) / L, uy = (y1 - y0) / L, k = last.t / 16;   // k : 1 pendant le dash, puis s'éteint
+  ctx.save(); ctx.transform(ux, uy, -uy, ux, x1, y1);               // le bout large est à l'origine, la pointe en -L
+  ctx.fillStyle = POWER_COLORS.dash;
+  ctx.globalAlpha = 0.5 * k; dashBlade(L, 8.5 * (0.35 + 0.65 * k), 0); dashBlade(L * 0.55, 1.5 * k, -11); dashBlade(L * 0.7, 1.5 * k, 10);
+  ctx.fillStyle = '#ffffff'; ctx.globalAlpha = 0.6 * k; dashBlade(L * 0.7, 4 * k, 0);
+  ctx.restore();
+}
+
+// ---------------------------------------------------------------- impacts, ramassages
+// un tir qui s'écrase : un éclat net au point de contact, des étincelles qui repartent en arrière
+function shotHit(s, back = true){
+  const v = s.vx || s.vy, d = Math.sign(v) || 1, x = s.vx ? (d > 0 ? s.x + s.w : s.x) : s.x + s.w / 2, y = s.vx ? s.y + s.h / 2 : (d > 0 ? s.y + s.h : s.y);
+  const big = !!s.big, col = big ? '#ffd54a' : '#9a7dff';
+  particles.push({x, y, vx:0, vy:0, life:9, max:9, color:'#ffffff', grav:0, size:big ? 15 : 9, type:'star', rot:Math.random() * TAU, vr:0.1, drag:1});
+  ring(x, y, col, 3, big ? 26 : 14, 12);
+  if(back) for(let i = 0; i < (big ? 9 : 5); i++){
+    const a = (Math.random() - 0.5) * 2, f = 1.4 + Math.random() * (big ? 3 : 2), b = -d * Math.cos(a) * f, t = Math.sin(a) * f;
+    particles.push({x, y, vx:s.vx ? b : t, vy:s.vx ? t : b, life:16, max:16, color:i & 1 ? col : '#ffffff', grav:0.06, size:2.6, type:'star', rot:a, vr:0.2, drag:0.93});
+  }
+}
+// une pièce : un petit éclat rond et quatre étincelles en croix
+function coinFx(x, y){
+  ring(x, y, '#ffe066', 5, 17, 13);
+  for(let i = 0; i < 4; i++){
+    const a = Math.PI / 4 + i * Math.PI / 2;
+    particles.push({x:x + Math.cos(a) * 5, y:y + Math.sin(a) * 5, vx:Math.cos(a) * 1.9, vy:Math.sin(a) * 1.9, life:20, max:20, color:i & 1 ? '#ffffff' : '#ffe066', grav:0, size:3.2, type:'star', rot:0, vr:0.12, drag:0.9});
+  }
+}
+// pouvoir, gemme, cœur ou clé : l'objet monte au-dessus de la tête de XELIAX, qui lève les bras
+const TROPHY_T = 46;
+function trophy(kind, obj){
+  anim.joyT = 34;
+  particles.push({type:'trophy', kind, obj:{...obj}, x:player.x + player.w / 2, y:player.y, vx:0, vy:0, grav:0, life:TROPHY_T, max:TROPHY_T, color:'#ffffff', size:1});
+}
+function drawTrophy(p){
+  const t = p.max - p.life, up = REDUCED ? 1 : easeOutCubic(clamp(t / 16, 0, 1)), s = Math.min(REDUCED ? 1 : 0.5 + 0.7 * easeOutBack(clamp(t / 14, 0, 1)), p.life / 8);
+  if(s <= 0.02 || player.dead) return;
+  const x = ix(player) + player.w / 2, y = gdir > 0 ? iy(player) - 4 - 22 * up : iy(player) + player.h + 4 + 22 * up, o = p.obj;
+  ctx.save(); ctx.globalAlpha = 1; ctx.translate(x, y); ctx.scale(s, s);
+  if(p.kind === 'key'){ o.x = -9; o.y = -9; drawKey(o); } else { o.x = -10; o.y = -10; drawPowerUp(o); }
+  ctx.restore();
+}
+
+// ---------------------------------------------------------------- les ennemis battus ne disparaissent plus d'un coup
+// flat : écrasé (galette qui rebondit, puis s'efface) ; sinon il s'envole en tournant, les yeux en croix, et retombe
+function corpseFx(e, flat){
+  const bat = e.ax !== undefined, d = Math.sign(e.x + e.w / 2 - player.x - player.w / 2) || 1, c = {...e, ko:true, px:undefined, py:undefined};
+  if(flat && !bat) particles.push({type:'corpse', e:c, flat:true, x:e.x + e.w / 2, y:e.ceil ? e.y : e.y + e.h, vx:0, vy:0, grav:0, life:26, max:26, color:'', size:1, rot:0});
+  else particles.push({type:'corpse', e:c, bat, x:e.x + e.w / 2, y:e.y + e.h / 2, vx:flat ? d * 0.5 : d * 2.2, vy:flat ? 1.5 : -3.4, grav:0.32, life:44, max:44, color:'', size:1, rot:0, vr:REDUCED ? 0 : d * (flat ? 0.12 : 0.2), drag:0.99});
+}
+function drawCorpse(p, x, y){
+  const e = p.e, t = p.max - p.life;
+  ctx.save(); ctx.translate(x, y);
+  e.x = -e.w / 2;
+  if(p.flat){
+    const k = REDUCED ? 0 : Math.exp(-t * 0.22) * Math.cos(t * 0.75);       // la galette rebondit en s'amortissant
+    ctx.globalAlpha = Math.min(1, p.life / 7);
+    if(e.ceil) ctx.scale(1, -1);
+    ctx.scale(1.4 + 0.22 * k, 0.4 - 0.2 * k); e.y = -e.h; drawEnemyBody(e);
+  } else {
+    ctx.globalAlpha = Math.min(1, p.life / 10); ctx.rotate(p.rot);
+    e.y = -e.h / 2; if(p.bat) drawBat(e); else { if(e.ceil) ctx.scale(1, -1); drawEnemyBody(e); }
+  }
+  ctx.restore();
+}
+// deux yeux en croix
+function koEyes(x, y, gap, r, col){
+  ctx.strokeStyle = col; ctx.lineWidth = 1.5; ctx.lineCap = 'round'; ctx.beginPath();
+  for(const s of [-1, 1]){ const ex = x + s * gap; ctx.moveTo(ex - r, y - r); ctx.lineTo(ex + r, y + r); ctx.moveTo(ex + r, y - r); ctx.lineTo(ex - r, y + r); }
+  ctx.stroke();
+}
+// une tourelle détruite : ses plaques de métal volent, un nuage de fumée
+function turretFx(t){
+  const x = t.x + 12, y = t.y + 13, th = theme().turret;
+  particles.push({x, y, vx:0, vy:0, life:11, max:11, color:'#ffffff', grav:0, size:20, type:'star', rot:0.4, vr:0.08, drag:1});
+  ring(x, y, '#ffb27a', 8, 36, 16);
+  for(let i = 0; i < 9; i++){
+    const a = -Math.PI * (0.1 + 0.8 * i / 8), f = 2.2 + Math.random() * 2.4;
+    particles.push({x:x + Math.cos(a) * 6, y:y + Math.sin(a) * 5, vx:Math.cos(a) * f, vy:Math.sin(a) * f, life:42, max:42, color:i % 3 === 2 ? '#2b2d45' : th[i % 3 ? 1 : 0], grav:0.24, size:3.5 + Math.random() * 4, type:'crumb', rot:a, vr:(Math.random() - 0.5) * 0.6, drag:0.99});
+  }
+  burst(x, y, 7, '#ffffff', 1.8, 30, -0.02, 5, 'puff');
+}
+// le cadenas d'une porte qui s'ouvre tombe, quelques maillons sautent
+function doorUnlockFx(d){
+  const x = d.x + d.w / 2, y = d.ceil ? d.y + d.h - 22 : d.y + 22;
+  particles.push({type:'cadenas', x, y, vx:0.7, vy:-2.2, grav:0.26, life:44, max:44, color:'#ffcc33', size:1, rot:0, vr:0.13, drag:0.99});
+  for(let i = 0; i < 6; i++) particles.push({x:x + (i - 2.5) * 4, y:y + (i & 1 ? 4 : -3), vx:(i - 2.5) * 0.6, vy:-1.2 - Math.random(), life:30, max:30, color:'#b4b8d0', grav:0.2, size:2.6, type:'crumb', rot:i, vr:0.3});
+  sparkle(x, y, 6, '#ffe066');
+}
+function doorLock(lx, ly){
+  ctx.strokeStyle = '#8a6a00'; ctx.lineWidth = 2.2;
+  ctx.beginPath(); ctx.arc(lx, ly - 2, 4.2, Math.PI, 0); ctx.stroke();
+  rr(lx - 6.5, ly - 2, 13, 10, 2.5); ctx.fillStyle = '#ffcc33'; ctx.fill(); ctx.strokeStyle = '#6a4600'; ctx.lineWidth = 1.2; ctx.stroke();
+  ctx.fillStyle = '#6a4600'; ctx.beginPath(); ctx.arc(lx, ly + 2, 1.4, 0, TAU); ctx.fill(); ctx.fillRect(lx - 0.6, ly + 2, 1.2, 3.5);
+}
+// les particules dessinées ici (appelé par drawParticles) ; 'sol' est déjà passée, derrière XELIAX
+function drawAnimParticle(p, x, y, a){
+  if(p.type === 'corpse') drawCorpse(p, x, y);
+  else if(p.type === 'trophy') drawTrophy(p);
+  else { ctx.save(); ctx.globalAlpha = Math.min(1, a * 3); ctx.translate(x, y); ctx.rotate(p.rot); doorLock(0, -2); ctx.restore(); }   // 'cadenas'
+}

@@ -353,7 +353,7 @@ function updatePlank(p){
   if(Math.abs(p.dy) > 2){
     for(const e of [...enemies, ...bats]){
       if(!e.alive || (e.on !== undefined && platforms[e.on] === p) || !overlap(p, e)) continue;
-      e.alive = false; score += 25; killFx(e); SFX.thud();
+      e.alive = false; score += 25; killFx(e, true); SFX.thud();
       showToast('Écrasé par la planche !', 70);
     }
   }
@@ -978,7 +978,7 @@ function updatePlayer(){
     const k = Math.min(impact / 12, 1);
     player.sx = 1 + 0.35*k; player.sy = 1 - 0.3*k;
     anim.wobV += Math.min(impact, 12) * 0.05;
-    if(impact > 4) dust(player.x + player.w/2, G > 0 ? player.y + player.h : player.y, 6, G);
+    if(impact > 4) heroLand(impact);   // 07b_animations.js
     if(impact > 6) SFX.land();
   }
   player.coyote = player.onGround ? COYOTE : Math.max(0, player.coyote - 1);
@@ -993,7 +993,7 @@ function updatePlayer(){
       player.wallSide = side; player.wallT = WALL_COY;
       if(dir === side && player.vy * G > 0){
         player.sliding = true; player.dashReady = true;
-        if(frame % 5 === 0) particles.push({x:player.x + (side > 0 ? player.w : 0), y:player.y + player.h * (G > 0 ? 0.3 : 0.7), vx:-side * 0.4, vy:-G * 0.3, life:18, max:18, color:'#ffffff', grav:0, size:2, type:'puff', drag:0.94});
+        if(frame % 5 === 0) particles.push({x:player.x + (side > 0 ? player.w : 0), y:player.y + player.h * (G > 0 ? 0.3 : 0.7), vx:-side * 0.4, vy:-G * 0.3, life:18, max:18, color:solOf().c[0], grav:0, size:2.2, type:'puff', drag:0.94});
         if(frame % 14 === 0) SFX.glisse();
       }
     } else if(player.wallT > 0) player.wallT--;
@@ -1001,7 +1001,7 @@ function updatePlayer(){
 
   player.sx += (1 - player.sx) * 0.2;
   player.sy += (1 - player.sy) * 0.2;
-  if(player.onGround && Math.abs(player.vx) > 0.5 && frame % 9 === 0) dust(player.x + player.w/2 - Math.sign(player.vx) * 5, G > 0 ? player.y + player.h : player.y, Math.abs(player.vx) > 2.5 ? 2 : 1, G, -player.vx * 0.22);   // v62 : soulevée vers l'arrière
+  heroRun(dir);   // v0.10 : la poussière suit les foulées et les dérapages (07b_animations.js)
   if(player.invuln > 0) player.invuln--;
   if(player.hurtT > 0) player.hurtT--;
   if(player.shotCD > 0) player.shotCD--;
@@ -1116,11 +1116,11 @@ function updatePlayer(){
     // a shot catches the coins it flies through
     for(const c of coins) if(!c.got && overlap(s, {x:c.x - 8, y:c.y - 8, w:16, h:16})){
       c.got = true; score += 10; chCoins++; collected.add(c.id); addBank(1);
-      sparkle(c.x, c.y, 5, '#ffe066'); popup(c.x, c.y - 8, '+10', '#ffe066'); flyCoin(c.x, c.y); SFX.coin();
+      coinFx(c.x, c.y); popup(c.x, c.y - 8, '+10', '#ffe066'); flyCoin(c.x, c.y); SFX.coin();
     }
     const hitWall = solids.find(w => !w.gone && overlap(s, w));
     if(hitWall){
-      s.dead = true; burst(s.x + s.w / 2, s.y + s.h / 2, 5, '#d9d0ff', 1.6, 14, 0, 2.2, 'star');
+      s.dead = true; shotHit(s);
       if(hitWall.gate) hitGate(hitWall, s);
       else if(hitWall.glass){ hitWall.flash = 6; SFX.ting(); }
     }
@@ -1143,7 +1143,7 @@ function updatePlayer(){
       player.dashReady = true;
       anim.wobV -= 0.3; setFace(anim, 'open', 20);
       score += 25;
-      killFx(e);
+      killFx(e, onTop);
       addShake(3);
       SFX.stomp();
     } else hurt(e.x + e.w/2);
@@ -1173,25 +1173,24 @@ function updatePlayer(){
     for(const e of stompable){
       if(e.alive && !s.dead && overlap(s, e)){
         if(e.spiky){
-          s.dead = true; burst(s.x, s.y, 6, '#ffffff', 2, 15, 0.05, 2.5, 'star'); SFX.ting();
+          s.dead = true; shotHit(s); SFX.ting();
           if(toast.t <= 0) showToast('Ses piques arrêtent les tirs… une planche ?', 90);
           continue;
         }
         e.alive = false; score += 25; addBank(1);
         if(s.big) s.hits.add(e); else s.dead = true;
         popup(e.x + e.w / 2, e.y - 6, '+1 {i:coin}', '#ffe066');
-        killFx(e); shotFx(e); SFX.stomp();
+        killFx(e); shotHit(s, false); SFX.stomp();
       }
     }
     for(const t of turrets){
       if(t.alive && !s.dead && overlap(s, t)){
         s.dead = true; t.hp -= s.big ? 3 : 1; t.flash = 8;
-        burst(s.x, s.y, 6, '#ffd54a', 2, 15, 0.05, 2.5, 'star');
+        shotHit(s);
         if(t.hp <= 0){
           t.alive = false; score += 50; addBank(3);
           popup(t.x + 12, t.y, '+3 {i:coin}', '#ffd54a');
-          burst(t.x + 12, t.y + 12, 18, '#ffb27a', 4, 35, 0.15, 3);
-          burst(t.x + 12, t.y + 12, 10, '#ffffff', 2, 30, -0.02, 5, 'puff');
+          turretFx(t);
           addShake(5); SFX.stomp();
         }
       }
@@ -1308,7 +1307,7 @@ function updatePlayer(){
     if(c.got) continue;
     if(overlap(player, {x:c.x - 8, y:c.y - 8, w:16, h:16})){
       c.got = true; score += 10; chCoins++; collected.add(c.id); addBank(1);
-      sparkle(c.x, c.y, 5, '#ffe066');
+      coinFx(c.x, c.y);
       popup(c.x, c.y - 8, '+10', '#ffe066');
       flyCoin(c.x, c.y);
       SFX.coin();
@@ -1321,7 +1320,7 @@ function updatePlayer(){
     p.got = true; collected.add(p.id);
     SFX.power();
     ring(p.x + 10, p.y + 10, POWER_COLORS[p.type], 6, 40, 24);
-    sparkle(p.x + 10, p.y + 10, 16, POWER_COLORS[p.type]);
+    sparkle(p.x + 10, p.y + 10, 10, POWER_COLORS[p.type]); trophy('power', p);
     setFace(anim, 'open', 45);
     if(p.type === 'doubleJump'){ hasDJ = true; showToast(chapter.season === 2 ? 'Double saut récupéré !' : 'Double saut débloqué !', 130); }
     if(p.type === 'life'){ lives++; showToast('+1 vie', 90); }
@@ -1336,7 +1335,7 @@ function updatePlayer(){
   if(key && !key.got && key.kind === 'ficelle' && overlap(player, key)){ startFinale(); return; }
   if(key && !key.got && overlap(player, key)){
     key.got = true; hasKey = true; score += 50;
-    sparkle(key.x + 9, key.y + 9, 16, '#ffe066');
+    sparkle(key.x + 9, key.y + 9, 10, '#ffe066'); trophy('key', key);
     ring(key.x + 9, key.y + 9, '#ffe066', 6, 36, 22);
     setFace(anim, 'open', 45);
     SFX.key();

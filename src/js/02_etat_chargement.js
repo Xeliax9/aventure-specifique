@@ -59,12 +59,13 @@ function makeCharAnim(){
     shootT:0, appear:1, exit:0, hop:0, pvx:0, pvy:0,
   };
 }
-const anim = makeCharAnim(), titleHero = makeCharAnim(), uiHero = makeCharAnim();
+const anim = Object.assign(makeCharAnim(), {hero:true}), titleHero = makeCharAnim(), uiHero = makeCharAnim();
 
 function setFace(a, f, t){ a.face = f; a.faceT = t; }
 function blendLimb(l, t){
-  l.a += (t.a - l.a) * 0.22;
-  l.c += (t.c - l.c) * 0.2;
+  const q = t.q || 1;   // v0.10 : q = pose prise plus vite (tir, dash, atterrissage)
+  l.a += (t.a - l.a) * Math.min(1, 0.22 * q);
+  l.c += (t.c - l.c) * Math.min(1, 0.2 * q);
   l.amp += (t.amp - l.amp) * 0.15;
   l.ph += t.spd;
 }
@@ -72,11 +73,21 @@ function blendLimb(l, t){
 function stepCharAnim(a, s){
   a.t++;
   const facing = s.facing || 1;
+  if(s.vx === undefined) s.vx = 0;
+  if(s.vy === undefined) s.vy = 0;   // v0.10 : sans vitesse verticale, les pupilles devenaient NaN (démonstration des boss)
   a.fx += (facing - a.fx) * 0.32;
   const running = s.onGround && Math.abs(s.vx) > 0.4;
-  const leanT = s.dash ? clamp(s.vx * 0.04, -0.32, 0.32) : s.onGround ? clamp(s.vx * 0.04, -0.15, 0.15) : clamp(s.vx * 0.025, -0.1, 0.1);
-  a.lean += ((REDUCED ? leanT * 0.5 : leanT) - a.lean) * 0.2;
-  if(running) a.legPhase += Math.abs(s.vx) * 0.17;
+  // v0.10 : penché par l'élan (en avant au départ, en arrière quand il freine), dans l'axe d'un dash en diagonale, secoué par un coup
+  const leanT = s.hurt ? clamp(s.vx * 0.09, -0.4, 0.4) : s.dashA ? s.dashA * 0.6 : s.dash ? clamp(s.vx * 0.04, -0.32, 0.32)
+    : s.onGround ? clamp(s.vx * 0.04, -0.15, 0.15) + clamp((s.vx - a.pvx) * 0.55, -0.3, 0.3) : clamp(s.vx * 0.025, -0.1, 0.1);
+  a.lean += ((REDUCED ? leanT * 0.5 : leanT) - a.lean) * (s.dash || s.hurt ? 0.45 : 0.2);
+  if(running){
+    const n0 = Math.floor(a.legPhase / Math.PI);
+    a.legPhase += Math.abs(s.vx) * 0.17;
+    if(Math.floor(a.legPhase / Math.PI) !== n0 && !REDUCED) a.wobV += 0.028 * Math.min(1, Math.abs(s.vx) / RUN);   // le corps encaisse chaque foulée
+  }
+  if(s.onGround && a.air && a.pvy > 5) a.landT = 9;   // pattes écartées à la réception d'une vraie chute
+  a.air = !s.onGround; if(a.landT > 0) a.landT--;
   a.bob += ((running ? Math.abs(Math.sin(a.legPhase)) * 1.6 : 0) - a.bob) * 0.4;
   a.breath = Math.sin(a.t * 0.06);
   a.wobV += -a.wob * 0.22; a.wobV *= 0.84; a.wob += a.wobV;
@@ -146,16 +157,25 @@ function stepCharAnim(a, s){
   } else if(s.onGround){
     if(running){
       const k = Math.min(1, Math.abs(s.vx) / RUN);
-      A0 = {a:-0.45 + Math.sin(lp) * 0.45 * k, c:-0.5, amp:0.22, spd:0.25};
-      A1 = {a:0.35 - Math.sin(lp) * 0.45 * k, c:0.6, amp:0.22, spd:0.25};
-      L0 = {a:Math.sin(lp) * 0.8 * k, c:0.45 + Math.max(0, Math.cos(lp)) * 0.7, amp:0.12, spd:0.2};
-      L1 = {a:-Math.sin(lp) * 0.8 * k, c:0.45 + Math.max(0, -Math.cos(lp)) * 0.7, amp:0.12, spd:0.2};
+      A0 = {a:-0.35 + Math.sin(lp) * 0.6 * k, c:-0.5, amp:0.22, spd:0.25};
+      A1 = {a:0.12 - Math.sin(lp) * 0.5 * k, c:0.5, amp:0.22, spd:0.25};
+      L0 = {a:Math.sin(lp) * 1.15 * k, c:0.3 - Math.max(0, Math.cos(lp)) * 1.3 * k, amp:0.08, spd:0.2, q:1.9};   // v0.10 : vraies foulées, le genou plie vers l'arrière
+      L1 = {a:-Math.sin(lp) * 1.15 * k, c:0.3 - Math.max(0, -Math.cos(lp)) * 1.3 * k, amp:0.08, spd:0.2, q:1.9};
     } else {
       A0 = {a:0.5, c:-1.7, amp:0.22, spd:0.06};
       A1 = {a:-0.2, c:0.9, amp:0.32, spd:0.07};
       L0 = {a:-0.18, c:0.5, amp:0.3, spd:0.045};    // wavy S-shaped legs, like the drawing
       L1 = {a:0.14, c:-0.55, amp:0.3, spd:0.05};
     }
+  } else if(a.hero && s.vy > -2.2 && s.vy < 2.2){
+    // v0.10 : au sommet du saut, il se ramasse un instant, les pattes repliées
+    A0 = {a:-0.35, c:0.5, amp:0.4, spd:0.3}; A1 = {a:-0.45, c:0.5, amp:0.4, spd:0.3};
+    L0 = {a:-0.75, c:1.9, amp:0.1, spd:0.2}; L1 = {a:0.55, c:-1.7, amp:0.1, spd:0.2};
+  } else if(a.hero && s.vy > 6){
+    // ... et en pleine chute, tout remonte : bras en l'air, pattes écartées prêtes à toucher le sol
+    const fl = Math.sin(t * 0.6) * 0.22;
+    A0 = {a:-1.35 + fl, c:0.3, amp:0.4, spd:0.5}; A1 = {a:-1.25 - fl, c:0.3, amp:0.4, spd:0.5};
+    L0 = {a:-0.55, c:0.5, amp:0.25, spd:0.4}; L1 = {a:0.55, c:-0.5, amp:0.25, spd:0.4};
   } else if(s.vy < 0){
     A0 = {a:-1.05, c:0.7, amp:0.35, spd:0.3}; A1 = {a:-1.15, c:0.7, amp:0.35, spd:0.3};
     L0 = {a:-0.45, c:1.0, amp:0.2, spd:0.25}; L1 = {a:-0.3, c:0.9, amp:0.2, spd:0.25};
@@ -164,7 +184,10 @@ function stepCharAnim(a, s){
     A0 = {a:-0.85 + fl, c:0.4, amp:0.55, spd:0.45}; A1 = {a:-0.95 - fl, c:0.4, amp:0.55, spd:0.45};
     L0 = {a:-0.2, c:0.4, amp:0.35, spd:0.3}; L1 = {a:0.05, c:0.3, amp:0.35, spd:0.3};
   }
-  if(s.hurt){ A0 = {a:-0.3, c:0, amp:0.8, spd:0.6}; A1 = {a:-0.3, c:0, amp:0.8, spd:0.6}; }
+  if(a.landT > 0 && s.onGround && !running){ A0 = {a:0.55, c:-0.9, amp:0.1, spd:0.1, q:2}; A1 = {a:0.45, c:-0.7, amp:0.1, spd:0.1, q:2}; L0 = {a:-0.75, c:1.3, amp:0.02, spd:0.1, q:2}; L1 = {a:0.75, c:-1.3, amp:0.02, spd:0.1, q:2}; }
+  if(s.hurt){ A0 = {a:-0.5, c:0, amp:0.8, spd:0.6, q:2}; A1 = {a:-0.5, c:0, amp:0.8, spd:0.6, q:2}; if(!s.onGround){ L0 = {a:-0.9, c:0.4, amp:0.4, spd:0.5, q:2}; L1 = {a:0.8, c:-0.4, amp:0.4, spd:0.5, q:2}; } }
+  if(s.joy){ A0 = {a:-1.3 + Math.sin(t * 0.4) * 0.2, c:0.4, amp:0.2, spd:0.3, q:1.8}; A1 = {a:-1.3 - Math.sin(t * 0.4) * 0.2, c:0.4, amp:0.2, spd:0.3, q:1.8}; }
+  if(s.tap){ A0 = {a:0.9, c:-2.4, amp:0.03, spd:0.04}; L1 = {a:0.55 - Math.max(0, Math.sin(t * 0.42)) * 0.5, c:-0.35, amp:0.02, spd:0.04, q:2.5}; }   // il tape du pied
   if(s.sleep){
     A0 = {a:1.15, c:0.3, amp:0.05, spd:0.02}; A1 = {a:1.1, c:-0.3, amp:0.05, spd:0.02};
     L0 = {a:-0.25, c:0.6, amp:0.06, spd:0.02}; L1 = {a:0.2, c:-0.6, amp:0.06, spd:0.02};
@@ -179,8 +202,8 @@ function stepCharAnim(a, s){
   }
   if(s.dash){
     // streamlined: tentacles swept back
-    A0 = {a:0.15, c:0.1, amp:0.12, spd:0.5}; A1 = {a:2.75, c:-0.1, amp:0.12, spd:0.5};
-    L0 = {a:1.05, c:0.2, amp:0.15, spd:0.5}; L1 = {a:1.25, c:0.1, amp:0.15, spd:0.5};
+    A0 = {a:-0.1, c:0.15, amp:0.16, spd:0.5, q:2.4}; A1 = {a:0.05, c:-0.15, amp:0.04, spd:0.5, q:2.4};   // v0.10 : l'arme pointée devant, le reste à la traîne
+    L0 = {a:-1.25, c:-0.1, amp:0.15, spd:0.5, q:2.4}; L1 = {a:-1.05, c:-0.2, amp:0.15, spd:0.5, q:2.4};
   }
   if(s.phone) A1 = {a:-1.3, c:1.85, amp:0.03, spd:0.06};
   if(s.eat > 0) A1 = {a:-0.15 + 0.3 * s.eat, c:0.25 + 0.9 * s.eat, amp:0.03, spd:0.05};   // fin de la saison 1 : la ficelle tenue devant la bouche
@@ -188,19 +211,21 @@ function stepCharAnim(a, s){
     A0 = {a:0.2, c:0.5, amp:0.25, spd:0.08}; A1 = {a:0.4, c:-0.5, amp:0.25, spd:0.09};
     L0 = {a:-0.5, c:1.2, amp:0.55, spd:0.22}; L1 = {a:0.5, c:-1.2, amp:0.55, spd:0.25};
   }
-  if(s.shooting) A1 = s.up ? {a:-Math.PI / 2 + 0.05, c:0, amp:0.04, spd:0.1} : {a:-0.05, c:0, amp:0.04, spd:0.1};
+  // v0.10 : le bras est en place dès que le tir part (avant, il pointait encore le sol), puis le recul le soulève
+  if(s.charge){ const tr = REDUCED ? 0 : Math.sin(t * 1.9) * 0.07 * s.charge; A1 = {a:(s.up ? -Math.PI / 2 : -0.02) + tr, c:0, amp:0.02, spd:0.1}; }
+  if(s.shooting){ const kick = REDUCED ? 0 : Math.sin(Math.PI * clamp((12 - a.shootT) / 9, 0, 1)) * 0.5; A1 = s.up ? {a:-Math.PI / 2 + 0.05, c:0, amp:0.04, spd:0.1, q:4.5} : {a:-0.04 - kick, c:-kick * 0.3, amp:0.03, spd:0.1, q:4.5}; }
   if(s.wave) A1 = {a:-1.3 + Math.sin(t * 0.28) * 0.5, c:0.5, amp:0.2, spd:0.15};
   blendLimb(a.arms[0], A0); blendLimb(a.arms[1], A1);
   blendLimb(a.legs[0], L0); blendLimb(a.legs[1], L1);
 }
 
 function stepHero(){
-  stepCharAnim(anim, {
+  stepCharAnim(anim, heroPose({   // heroPose, heroSquash : 07b_animations.js
     vx:player.vx, vy:player.vy * gdir, onGround:player.onGround, facing:player.facing,
     hurt:player.hurtT > 0, shooting:anim.shootT > 0, up:!!(room && room.shootUp),
     think:idle.phase === 'think', ko:idle.phase === 'ko', wall:player.sliding, dash:player.dashT > 0,
-  });
-  anim.sx = player.sx; anim.sy = player.sy;
+  }));
+  heroSquash(anim, player);
   anim.gv = (anim.gv === undefined ? 1 : anim.gv) + (gdir - (anim.gv === undefined ? 1 : anim.gv)) * 0.28;
 }
 
@@ -265,7 +290,7 @@ function loadRoom(ci, ri){
   gdir = room.startG || 1;
   checkpoint = {x:room.start.x, y:room.start.y, g:gdir};
   particles = []; popups = [];
-  exitT = 0; exitKind = null; anim.exit = 0; finaleT = 0; steal = null; anim.lid = 0;
+  exitT = 0; exitKind = null; anim.exit = 0; anim.joyT = 0; finaleT = 0; steal = null; anim.lid = 0;
   djOrb = null;   // v54 : la bulle du double saut d'une cinématique interrompue (pause → menu) ne reste pas dessinée ailleurs
   hud.bossShown = hud.bossTrail = 1;
   makeAmbient();

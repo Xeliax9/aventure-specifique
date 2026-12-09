@@ -8,11 +8,9 @@ function burst(x, y, n, color, spd=3, life=30, grav=0.15, size=3, type='dot'){
   }
 }
 // v62 : g = sens de la gravité (-1 : la poussière part du plafond vers le bas), kx = petite poussée sur le côté
+// v0.10 : de la couleur du sol, et derrière XELIAX (solPuff, 07b_animations.js)
 function dust(x, y, n=6, g=1, kx=0){
-  for(let i = 0; i < n; i++){
-    particles.push({x:x + (Math.random() - .5)*14, y:y - g, vx:(Math.random() - .5)*1.6 + kx, vy:-g*Math.random()*0.9,
-      life:22 + Math.random()*8, max:30, color:'#ffffff', grav:-0.01*g, size:2.2 + Math.random()*2.4, type:'puff', drag:0.94});
-  }
+  for(let i = 0; i < n; i++) solPuff(x + (Math.random() - .5)*14, y - g, (Math.random() - .5)*2 + kx, -g*Math.random()*0.9, 2 + Math.random()*1.9, 18 + Math.random()*8);
 }
 function sparkle(x, y, n, color){
   for(let i = 0; i < n; i++){
@@ -31,7 +29,10 @@ function confetti(x, y, n){
     particles.push({x, y, vx:Math.cos(a)*s, vy:Math.sin(a)*s, life:80 + Math.random()*40, max:120, color:cols[i % cols.length], grav:0.12, size:3, type:'confetti', rot:Math.random()*TAU, vr:(Math.random() - .5)*0.5, drag:0.97});
   }
 }
-function popup(x, y, text, color='#ffffff'){ popups.push({x, y, text, color, t:0}); }
+function popup(x, y, text, color='#ffffff'){
+  for(const p of popups) if(p.t < 6 && Math.abs(p.x - x) < 16 && Math.abs(p.y - y) < 11) y = p.y - 13;   // v0.10 : deux textes au même endroit (« +1 » et « +25 ») s'empilent au lieu de se couvrir
+  popups.push({x, y, text, color, t:0});
+}
 function flyCoin(wx, wy){ flyers.push({sx:wx - viewX, sy:wy - viewY, t:0, done:false}); }
 
 function heroPop(){
@@ -42,6 +43,7 @@ function heroPop(){
   }
   for(const s of [-1, 1]) particles.push({type:'eye', x:cx + s*3, y:cy - 6, vx:s*(1.5 + Math.random()), vy:-5 - Math.random()*2, life:90, max:90, grav:0.25, size:4.2, rot:0, vr:s*0.2, drag:0.99, color:'#ffffff'});
   ring(cx, cy, HERO.light, 4, 34, 22);
+  particles.push({x:cx, y:cy, vx:0, vy:0, life:10, max:10, color:'#ffffff', grav:0, size:24, type:'star', rot:0.3, vr:0.06, drag:1});   // v0.10 : l'éclat du choc
   SFX.splat();
 }
 

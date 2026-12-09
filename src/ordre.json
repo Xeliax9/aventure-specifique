@@ -15,6 +15,7 @@
   "js/05g_mecanismes.js",
   "js/06_boss_saison2.js",
   "js/07_dessin_heros.js",
+  "js/07b_animations.js",
   "js/08_dessin_monde.js",
   "js/09_dessin_boss.js",
   "js/10_personnages.js",

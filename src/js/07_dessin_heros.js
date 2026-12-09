@@ -214,8 +214,16 @@ function drawEyes(a, by){
     let open = 1;
     const bp = a.blinkP - i * 0.15;
     if(a.blinkP > 0 && bp > 0 && bp < 1) open = 1 - Math.sin(Math.PI * bp) * 0.92;
-    if(a.curFace === 'hurt') open = Math.min(open, 0.35);
     if(a.lid > 0.01) open = Math.min(open, 1 - a.lid * 0.93);
+    if(a.curFace === 'hurt'){
+      // v0.10 : les yeux serrés de douleur, « > < » (avant : deux fentes noires)
+      ctx.beginPath(); ctx.ellipse(e.x, e.y + 0.4, e.rx, e.ry * 0.78, 0, 0, TAU); ctx.fillStyle = HERO.eye; ctx.fill();
+      ctx.strokeStyle = HERO.line; ctx.lineWidth = 1; ctx.stroke();
+      const d = i ? -1 : 1;
+      ctx.beginPath(); ctx.moveTo(e.x - d * 1.9, e.y - 2.2); ctx.lineTo(e.x + d * 1.7, e.y + 0.4); ctx.lineTo(e.x - d * 1.9, e.y + 3);
+      ctx.lineWidth = 1.6; ctx.lineCap = ctx.lineJoin = 'round'; ctx.stroke();
+      continue;
+    }
     if(a.wink && i === 1){
       // a wink: one happy closed eye
       ctx.beginPath(); ctx.ellipse(e.x, e.y, e.rx, e.ry, 0, 0, TAU); ctx.fillStyle = heroFill; ctx.fill();
@@ -264,12 +272,13 @@ function drawEyes(a, by){
 function drawBlaster(tip, a){
   ctx.save();
   ctx.translate(tip.x, tip.y); ctx.rotate(tip.ang);
+  if(a.shootT > 5 && !REDUCED) ctx.translate(-(a.shootT - 5) * 0.4, 0);   // v0.10 : le recul
   rr(-1.5, -2.4, 7, 4.8, 1.8); ctx.fillStyle = '#ff8a3d'; ctx.fill();
   ctx.strokeStyle = '#5a2008'; ctx.lineWidth = 1; ctx.stroke();
   ctx.fillStyle = '#5a2008'; ctx.fillRect(4.5, -1.2, 2.2, 2.4);
   if(a.shootT > 7){
     ctx.fillStyle = 'rgba(255,240,170,0.9)';
-    star(9, 0, 4 + (a.shootT - 7) * 0.8, frame * 0.3);
+    star(10, 0, 5 + (a.shootT - 7) * 1.1, frame * 0.3);
   }
   ctx.restore();
 }
@@ -278,13 +287,16 @@ function drawHero(a, x, y, sc=1, o={}){
   ctx.save();
   ctx.translate(x, y);
   ctx.scale(sc, sc);
-  ctx.globalAlpha = o.alpha === undefined ? 1 : o.alpha;
+  // v0.10 : il entre dans la porte et s'éloigne dans la lumière (avant : il rétrécissait en tournant, jusqu'à un point)
+  const gone = a.exit || 0;
+  ctx.globalAlpha = (o.alpha === undefined ? 1 : o.alpha) * (gone ? 1 - clamp((gone - 0.55) / 0.45, 0, 1) : 1);
   const ap = a.appear < 1 ? Math.max(0.01, easeOutBack(a.appear)) : 1;
-  const ex = 1 - easeInCubic(a.exit || 0);
+  const ex = 1 - 0.45 * easeInOutCubic(gone);
+  if(gone) ctx.translate(0, -7 * gone - (REDUCED ? 0 : Math.abs(Math.sin(gone * 9)) * 3));
   const s = Math.max(0.01, ap * ex);
   ctx.scale(s, s);
   ctx.scale(a.sx || 1, a.sy || 1);
-  ctx.rotate(a.lean + (a.exit || 0) * 0.7);
+  ctx.rotate(a.lean);
   const by = HB.cy - a.bob + a.breath * 0.35;
   if(a.spin > 0){
     ctx.translate(0, by);
@@ -296,7 +308,7 @@ function drawHero(a, x, y, sc=1, o={}){
     if(o.rest) ctx.translate(0, -by - Math.hypot(HB.a * Math.sin(o.rot), HB.b * Math.cos(o.rot)) * 0.92);
     ctx.translate(0, by); ctx.rotate(o.rot); ctx.translate(0, -by);
   }
-  const fx = Math.abs(a.fx) < 0.2 ? 0.2 * (a.fx >= 0 ? 1 : -1) : a.fx;
+  const fx = Math.abs(a.fx) < 0.55 ? 0.55 * (a.fx >= 0 ? 1 : -1) : a.fx;   // v0.10 : 0,55 au moins (à 0,2, il devenait une feuille de papier en se retournant)
   ctx.scale(fx, 1);
   // o.skin : dessiner XELIAX dans une autre couleur (aperçu de la boutique), sans changer la sienne
   const sk = o.skin || HERO.skin || {}, keep = o.skin ? [HERO.body, HERO.deep, HERO.light] : null;
@@ -830,29 +842,22 @@ function drawHandset(tip){
 }
 
 function drawPlayer(){
+  drawDustBack();   // la poussière du sol, derrière lui (07b_animations.js)
   if(player.dead || state === 'title') return;
   const x = ix(player) + player.w/2, y = iy(player) + player.h;
   drawAirShadow(x);
   drawHeroTrail(x, iy(player) + player.h / 2 + 2);
-  // dash afterimages
-  for(const gh of player.ghosts){
-    const a = gh.t / 16;
-    ctx.save();
-    const gcy = gh.y + player.h / 2;
-    if(gh.g < 0){ ctx.translate(0, gcy); ctx.scale(1, -1); ctx.translate(0, -gcy); }
-    ctx.globalAlpha = 0.32 * a;
-    ctx.fillStyle = POWER_COLORS.dash;
-    // traînée orientée comme le dash (en diagonale, l'ombre penche ; tête en bas, le dessin est retourné)
-    const rot = gh.a ? (gh.g < 0 ? -gh.a : gh.a) : 0;
-    ctx.beginPath(); ctx.ellipse(gh.x + player.w / 2, gh.y + player.h - 19, 14 * (0.7 + a * 0.3), 8 * (0.7 + a * 0.3), rot, 0, TAU); ctx.fill();
-    ctx.restore();
-  }
+  drawDashTrail();   // 07b_animations.js
   ctx.save();
   const gv = anim.gv === undefined ? 1 : anim.gv;
   if(gv < 0.999){
-    // upside down: mirror XELIAX around his middle (he flips over when gravity changes)
+    // tête en bas : XELIAX fait une culbute autour de son milieu quand la gravité change (avant : il s'aplatissait comme une
+    // feuille). Demi-tour complet + miroir = exactement l'image renversée ; le miroir bascule au milieu, quand il est de côté.
     const mid = iy(player) + player.h / 2;
-    ctx.translate(0, mid); ctx.scale(1, Math.abs(gv) < 0.12 ? 0.12 * Math.sign(gv || 1) : gv); ctx.translate(0, -mid);
+    ctx.translate(x, mid);
+    if(REDUCED) ctx.scale(1, gv < 0 ? -1 : 1);
+    else { ctx.rotate((1 - gv) / 2 * Math.PI * player.facing); ctx.scale(Math.sign(gv || 1) * Math.max(0.6, Math.abs(gv)), 1); }
+    ctx.translate(-x, -mid);
   }
   lavaGlow.length = 0; lavaGlowRec = true;   // les flammes de Lave notent où elles sont (pour drawSkinGlowOver)
   drawPlayerBody(x, y);
