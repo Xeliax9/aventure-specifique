@@ -777,6 +777,7 @@ const PART_MAX = 600;
 function makeAmbient(){
   ambient = [];
   const deco = decoOf();
+  if(S2_BG[deco]){ s2MakeAmbient(deco); return; }   // v0.10 : 08d_decors_s2.js
   const n = deco === 'cave' ? 26 : deco === 'hills' ? 12 : deco === 'night' ? 22 : (deco === 'fortress' || deco === 'ascent') ? 34
           : deco === 'sky' ? 18 : deco === 'canyon' ? 16 : deco === 'ice' ? 46 : deco === 'nest' ? 40 : 0;
   for(let i = 0; i < n; i++) ambient.push({x:Math.random()*W, y:Math.random()*H, ph:Math.random()*6, s:0.5 + Math.random(), z:0.3 + Math.random()*0.7});
@@ -784,6 +785,7 @@ function makeAmbient(){
 function updateAmbient(){
   if(!room) return;
   const deco = decoOf();
+  if(S2_BG[deco]){ s2StepAmbient(deco); return; }   // v0.10 : 08d_decors_s2.js
   for(const p of ambient){
     p.ph += 0.03;
     if(deco === 'hills'){ p.x += 0.35 * p.z + Math.sin(p.ph) * 0.3; p.y += 0.3 * p.z; }
