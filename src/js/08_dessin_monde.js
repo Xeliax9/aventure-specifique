@@ -2387,3 +2387,28 @@ function drawShot(s){
   ctx.fillStyle = '#ffffff'; rr(x, y, s.w, s.h, 2.5); ctx.fill();
 }
 
+
+// v64 : la constellation d'une salle (`constellation:[[[x, y], …], …]`, « La Partition des Étoiles ») : des traits fins
+// entre de petites étoiles à quatre branches, derrière tout le reste. Elle dessine la trajectoire idéale (chaque étoile
+// = un geste : saut, rebond, dash, orbe…) ; sobre : pas de halo, une seule couleur, un scintillement lent.
+function drawConstellation(){
+  const C = room && room.constellation;
+  if(!C) return;
+  ctx.save();
+  ctx.lineWidth = 1.2; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  ctx.strokeStyle = 'rgba(255,236,170,0.2)';
+  for(const line of C){
+    ctx.beginPath();
+    for(let i = 0; i < line.length; i++){ const [x, y] = line[i]; if(i) ctx.lineTo(x, y); else ctx.moveTo(x, y); }
+    ctx.stroke();
+  }
+  let k = 0;
+  for(const line of C) for(const [x, y] of line){
+    k++;
+    if(!onView(x - 6, y - 6, 12, 12, 10)) continue;
+    const tw = REDUCED ? 0.75 : 0.6 + 0.3 * Math.sin(frame * 0.035 + k * 1.7);
+    ctx.fillStyle = `rgba(255,236,170,${tw.toFixed(3)})`;
+    star4(x, y, k % 3 ? 3 : 4.2);
+  }
+  ctx.restore();
+}

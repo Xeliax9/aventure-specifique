@@ -17,6 +17,7 @@
 // =====================================================================
 
 const MECH_WARN = 50, MECH_COLS = ['#ffd54a', '#7df9ff', '#ff8ae6', '#9dff5a', '#ffa34a'];
+const PULLEY_SINK = 1.0;  // px/image : descente d'un plateau chargé (1,7 avant v0.10 : jugé trop dur)
 let MECH = {links:{}, t:0, plates:[], targets:[], pours:[], pairs:[], cols:{}};
 
 // couleur d'un lien : dans l'ordre d'apparition dans la salle (a = jaune, b = cyan…)
@@ -126,7 +127,8 @@ function mechUpdate(){
     const wt = q => (player.standingOn === q && !player.dead ? G : 0)
       + enemies.reduce((s, e) => s + (e.alive && platforms[e.on] === q ? (e.ceil ? -0.5 : 0.5) : 0), 0);
     const want = clamp(wt(P.a) - wt(P.b), -1, 1) * P.drop, prev = P.t;
-    const sp = Math.abs(want) < 0.01 ? 0.8 : 1.7;
+    // v0.10 (trop dur, dit l'utilisateur) : un plateau chargé descend plus lentement : le temps de sauter
+    const sp = Math.abs(want) < 0.01 ? 0.8 : PULLEY_SINK;
     P.t += clamp(want - P.t, -sp, sp);
     P.a.y = P.a.oy + P.t; P.b.y = P.b.oy - P.t;
     P.a.dy = P.t - prev; P.b.dy = prev - P.t;

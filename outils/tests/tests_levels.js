@@ -51,7 +51,7 @@ ok(!errs.length, 'fichiers de chapitres et de salles cohérents (version, id uni
 // ---- 2. le vrai LevelLoader
 let G = null;
 try { G = N.charger(); } catch(e){ ok(false, 'LevelLoader.chapters : ' + e.message); }
-ok(G && G.CHAPTERS.length === 9 && G.CHAPTERS.reduce((s, c) => s + c.rooms.length, 0) === 37, 'le LevelLoader du jeu reconstruit 9 chapitres, 37 salles');
+ok(G && G.CHAPTERS.length === 9 && G.CHAPTERS.reduce((s, c) => s + c.rooms.length, 0) === 38, 'le LevelLoader du jeu reconstruit 9 chapitres, 38 salles (v64 : + La Partition des Étoiles)');
 const hasNote = v => Array.isArray(v) ? v.some(hasNote) : v && typeof v === 'object' ? Object.keys(v).some(k => k === 'note' || k === 'notes' || hasNote(v[k])) : false;
 ok(G && !hasNote(G.CHAPTERS), 'aucune `note` / `notes` ne reste dans CHAPTERS');
 
@@ -78,7 +78,7 @@ if(G) G.CHAPTERS.forEach((c, ci) => c.rooms.forEach((r, ri) => {
   try { if(JSON.stringify(LL.fromJSON(docs.get(path.join(N.ROOT, G.fichiers[ci][ri])))) !== JSON.stringify(r)) diff.push(G.fichiers[ci][ri]); }
   catch(e){ diff.push(G.fichiers[ci][ri] + ' : ' + e.message); }
 }));
-ok(!diff.length, 'fromJSON accepte les 37 salles du jeu et donne le même objet que le chargement normal' + (diff.length ? '\n     ' + diff.join('\n     ') : ''));
+ok(!diff.length, 'fromJSON accepte les 38 salles du jeu et donne le même objet que le chargement normal' + (diff.length ? '\n     ' + diff.join('\n     ') : ''));
 const refuse = (what, obj) => { let e = null; try { LL.fromJSON(obj); } catch(x){ e = x; } ok(e, 'fromJSON refuse : ' + what + (e ? ' (« ' + e.message + ' »)' : '')); };
 const casse = f => { const o = JSON.parse(JSON.stringify(ex)); f(o); return o; };
 refuse('un texte qui n\'est pas du JSON', '{"version":1, "room":{');

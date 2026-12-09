@@ -101,6 +101,14 @@ if(!save.cosmosGone){
   save.cosmosGone = true;
 }
 while(save.bestCh.length < CHAPTERS.length) save.bestCh.push(null);
+// v64 : le bonus « Les Étoiles » a une 3e salle (« La Partition des Étoiles », la nouvelle finale). Les records d'avant
+// (2 salles : temps, temps intermédiaires, fantôme, médaille) ne se comparent plus : on les oublie une fois.
+// La ficelle dorée déjà gagnée et ses couleurs (Or, Cristal) restent.
+if(!save.etoiles3){
+  const b = CHAPTERS.findIndex(c => c.bonus && c.name === 'Les Étoiles');
+  if(b >= 0){ if(save.speed && typeof save.speed === 'object') delete save.speed[b]; save.bestCh[b] = null; }
+  save.etoiles3 = true;
+}
 while(save.gems.length < CHAPTERS.length) save.gems.push(false);
 if(!save.seen || typeof save.seen !== 'object') save.seen = {};
 if(!save.allCoins || typeof save.allCoins !== 'object') save.allCoins = {};   // v54 : chapitres finis avec toutes leurs pièces (2e étoile)

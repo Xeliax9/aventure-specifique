@@ -8,6 +8,7 @@ Nouveaux mécanismes
 - Contrepoids : deux plateformes pendues à une corde qui passe sur deux poulies. Celle où XELIAX se pose descend, l'autre
   monte ; sans poids, elles reviennent à l'équilibre. Un ennemi posé dessus pèse aussi. Tête en bas, XELIAX pousse vers
   le haut : le contrepoids part dans l'autre sens. Les piques posées sur un plateau le suivent.
+  Plus facile qu'au début : le plateau où l'on se pose descend moins vite, on a le temps de sauter sur l'autre.
 - Dalle-bouton et herse : se poser sur la dalle fait monter la herse ; un minuteur (anneau qui se vide, tic-tac qui
   accélère) dit quand elle va retomber. Elle ne se referme jamais sur XELIAX.
 - Cible et pont-levis : un tir sur la cible abaisse le pont-levis au-dessus du vide ou de la lave. Il ne se relève
@@ -26,6 +27,14 @@ Le Nid de la Pie devient le grand final (saison 2, monde 4) : tout ce qu'on a ap
   saut de mur pour abaisser un pont-levis tout là-haut, le balancier coule sous tes pieds, une grille s'ouvre tête en
   bas, puis le ressort, la branche mouillée, la tourelle, la plateforme qui bouge, la porte en bois et le dernier orbe
   jusqu'au nid.
+
+Bonus « Les Étoiles » : une nouvelle salle finale, « La Partition des Étoiles »
+- Une course où tout s'enchaîne comme une partition : saut précis, rebond contre un petit mur, dash dans une vitre,
+  dalle qui se casse, dash entre les piques, orbes violets et dashs d'une orbe à l'autre, tir dans une cible qui abaisse
+  un pont-levis, ressort et chauve-souris, dalle qui ouvre une herse, super tir dans un cadenas, et la ficelle dorée
+  tout en haut. Les étoiles du décor dessinent le chemin idéal.
+- Le Grand Sommet se termine maintenant par une porte, et le temps à battre passe à 1 min 30. Les anciens records du
+  bonus (à 2 salles) sont remis à zéro ; la ficelle dorée déjà gagnée et les couleurs Or et Cristal restent.
 
 La Tour et La Forteresse (saison 1, chapitres 3 et 4) refaites avec les nouveaux mécanismes
 - 3-1 Le Pied de la Tour : on découvre le contrepoids (pose-toi sur un plateau, l'autre monte), puis un second sous les
@@ -65,12 +74,26 @@ La pie
   En combat, elle garde ses couleurs de phase (rose, puis rouge), son armure de babioles et son œil en spirale quand
   elle est étourdie.
 
+Annonce de la saison 2
+- Après la fin de la saison 1 (la pie vole la ficelle, « À suivre… »), une nouvelle cinématique d'une dizaine de
+  secondes : « SAISON 1 — TERMINÉE » et les médaillons des 4 chapitres qui s'allument ; puis la caméra monte, l'horizon
+  s'ouvre, la constellation de la pie s'éveille, la pie passe et les mondes de la saison 2 sortent de l'ombre ;
+  enfin « L'aventure continue… », « SAISON 2 » et la date, « 26 DÉCEMBRE », soulignée par la ficelle aux olives.
+- On peut la passer après 2 secondes (Espace, Entrée, Échap ou clic). À la fin : « Rejouer l'animation » ou
+  « Continuer » (l'écran des résultats). Avec les animations réduites, on voit directement l'image finale.
+- Pour la revoir sans refaire la saison 1 : ajouter ?ending=1 à l'adresse du jeu (ou taper annonceS2() dans la
+  console, F12). Elle ne change pas la sauvegarde. Jamais dans la démo.
+
 Couleur de XELIAX
 - Les flèches ▲ et ▼ (ou la croix de la manette) passent d'une rangée de couleurs à l'autre, en plus de ◀ et ▶.
+- La page est refaite en petite mercerie : chaque couleur est une bobine de fil rangée sur une étagère en bois, son nom
+  sur une étiquette en papier ; les couleurs à acheter ont une étiquette de prix nouée par une ficelle. XELIAX essaie sa
+  couleur dans une cabine d'essayage aux rideaux de velours. La bobine choisie sort de l'étagère, une aiguille est
+  piquée dans celle qu'il porte, et une fiche en papier dit le nom de la couleur, ce qu'elle a de spécial et comment l'avoir.
 
 Manette
-- Quand on joue à la manette, les flèches dessinées (page Commandes, aides en bas des menus) deviennent un petit
-  joystick penché dans la bonne direction.
+- Quand on joue à la manette, les flèches dessinées (page Commandes, aides en bas des menus) deviennent une petite
+  croix de manette, la branche de la direction enfoncée.
 
 Coulisses
 - Numéro de version : 0.10.xx à partir de cette version (avant : 0.9.NN).

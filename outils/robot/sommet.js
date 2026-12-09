@@ -1,6 +1,7 @@
 // Robot qui monte « Le Grand Sommet » (bonus Les Étoiles, salle 2) dans le vrai moteur, comme un bon joueur :
 // il tire sur la tourelle, la porte, la chauve-souris et l'ennemi, casse le cadenas au super tir, grimpe la cheminée,
-// dashe au-dessus du trou et dans la vitre, monte en biais, prend l'orbe rose... jusqu'à la ficelle dorée.
+// dashe au-dessus du trou et dans la vitre, monte en biais, prend l'orbe rose... jusqu'à la porte du sommet
+// (v64 : la ficelle dorée est passée dans la salle 3, « La Partition des Étoiles », voir outils/robot/combo.js).
 // Il mesure le temps de la salle et l'avance qu'il garde sur la lave (en px et en secondes).
 // usage : node outils/robot/sommet.js [--lent N]   (--lent N : attend N images de plus à chaque étape, pour voir
 //         si un joueur moins rapide tient encore devant la lave)
@@ -169,7 +170,7 @@ async function run(page, opts = {}){
       if(f % 5 === 0) traj.push([f, Math.round(P.y + P.h)]);
       if(room.lava){ const m = lavaY - (P.y + P.h); if(m < minMargin){ minMargin = m; minAt = `étape ${pc} (${c[0]}) image ${f}`; } }
       if(P.dead && !was){ deaths++; log.push(`MORT image ${f} étape ${pc} (${c[0]}) à ${P.x | 0},${P.y | 0} ; tourelles ${turrets.map(q => q.alive ? q.hp : 0)} ; portes ${solids.filter(s => s.gate).map(s => s.hp)} ; ennemis ${enemies.filter(e => e.alive).length} ; chauves-souris ${bats.filter(b => b.alive).length} ; tirs ennemis ${bullets.length}`); break; }
-      if(finaleT > 0 || (key && key.got)){ done = true; log.push('FICELLE image ' + f); }
+      if(exitT > 0 || finaleT > 0 || (key && key.got)){ done = true; log.push('PORTE image ' + f); }
     }
     input.left = input.right = false; input.jumpHeld = false; input.shootHeld = false;
     return {ok:done && !deaths, frames:f, minMargin:Math.round(minMargin), minAt, log, pc, at:[P.x | 0, P.y | 0], lava:Math.round(lavaY),
@@ -191,7 +192,7 @@ if(require.main === module){
     const j = process.argv.indexOf('--trace');   // --trace N : position image par image pendant l'étape N
     const r = await run(p, {lent:i > 0 ? +process.argv[i + 1] : 0, trace:j > 0 ? +process.argv[j + 1] : undefined});
     r.log.forEach(l => console.log('  ' + l));
-    console.log(`${r.ok ? 'FICELLE ATTEINTE' : 'ÉCHEC'} en ${r.frames} images (${(r.frames / 60).toFixed(1)} s) ; avance minimale sur la lave : ${r.minMargin} px (${(r.minMargin / 60 / r.speed).toFixed(1)} s à ${r.speed} px/image), ${r.minAt}`);
+    console.log(`${r.ok ? 'PORTE ATTEINTE' : 'ÉCHEC'} en ${r.frames} images (${(r.frames / 60).toFixed(1)} s) ; avance minimale sur la lave : ${r.minMargin} px (${(r.minMargin / 60 / r.speed).toFixed(1)} s à ${r.speed} px/image), ${r.minAt}`);
     if(!r.ok) console.log('arrêt à l\'étape', r.pc, 'position', r.at, 'lave', r.lava);
     // avec la même montée, l'avance minimale qu'aurait le robot pour d'autres vitesses de lave
     const L = await p.evaluate(() => CHAPTERS.flatMap(c => c.rooms).find(q => q.name === 'Le Grand Sommet').lava);

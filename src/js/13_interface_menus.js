@@ -1274,54 +1274,205 @@ function drawListPage(p, act){
 const greyHex = (hex, k) => { const [r, g, b] = hexRGB(hex), l = 0.3 * r + 0.59 * g + 0.11 * b, m = v => Math.round((v + (l - v) * 0.8) * k); return `rgb(${m(r)},${m(g)},${m(b)})`; };
 const skinShadow = s => s._shadow || (s._shadow = Object.assign({}, s, {body:'#3a3552', deep:'#16121f', light:'#5a5470', _shadowOf:s.id}));
 const skinGrey = s => s._grey || (s._grey = {light:greyHex(s.light, 0.75), body:greyHex(s.body, 0.75), deep:greyHex(s.deep, 0.75)});
+// v0.10.01 : la page « Couleur de XELIAX » refaite en mercerie de grenier. Chaque couleur est une bobine de fil posée
+// sur une étagère en bois (5 par planche, 3 planches : ◀ ▶ ▲ ▼ comme avant), avec son étiquette en papier épinglée au
+// bord de la planche ; une couleur à acheter a une étiquette de prix nouée par une ficelle. XELIAX essaie la couleur
+// dans une cabine d'essayage (rideaux de velours, tringle). La bobine choisie sort un peu de l'étagère, son étiquette
+// passe au jaune ; une aiguille est piquée dans celle qu'il porte. Petites irrégularités fixes (hash) : rien n'est aligné
+// au cordeau. Étagère, cabine et bobines sont cuites une fois (cachedSkin) ; seuls les textes sont écrits à chaque image.
+const LOOK = {x0:350, dx:56, y0:130, dy:56, cols:5, sx:318, sw:288, top:72};
+// la place d'une bobine : x = son milieu, y = le dessus de la planche ; lx, ly = le cadenas ; a = sa petite inclinaison
+function lookSlot(j){
+  const c = j % LOOK.cols, r = Math.floor(j / LOOK.cols), x = LOOK.x0 + c * LOOK.dx + Math.round((hash(j * 17 + 5) - 0.5) * 5), y = LOOK.y0 + r * LOOK.dy;
+  return {x, y, lx:x, ly:y - 18, a:(hash(j * 31 + 2) - 0.5) * 0.09};
+}
+function drawLookShelf(){
+  const {sx, sw, top} = LOOK, bot = LOOK.y0 + 2 * LOOK.dy + 18;
+  cachedSkin('lookEtagere', `${sw}|${bot}`, sx, top, sw, bot - top, 8, () => {
+    // le fond du meuble : des lattes verticales, un peu plus sombres que le bois des panneaux
+    hardShadow(sx, top, sw, bot - top, 5, 4);
+    rr(sx, top, sw, bot - top, 5); ctx.fillStyle = PAL.boisFonce; ctx.fill();
+    ctx.save(); ctx.clip();
+    for(let lx = sx + 22, k = 0; lx < sx + sw; lx += 24 + hash(k * 3) * 6, k++){ ctx.fillStyle = PAL.fente; ctx.fillRect(lx, top, 1.5, bot - top); ctx.fillStyle = 'rgba(255,214,160,0.04)'; ctx.fillRect(lx + 1.5, top, 1, bot - top); }
+    ctx.restore();
+    // le fronton (les compteurs y sont écrits), puis les trois planches : dessus clair, chant plus foncé
+    rr(sx - 4, top, sw + 8, 20, 4); ctx.fillStyle = PAL.boisClair; ctx.fill(); ctx.strokeStyle = PAL.boisFonce; ctx.lineWidth = 2; ctx.stroke();
+    ctx.fillStyle = 'rgba(255,214,160,0.08)'; ctx.fillRect(sx, top + 3, sw, 1);
+    for(let r = 0; r < 3; r++){
+      const py = LOOK.y0 + r * LOOK.dy;
+      ctx.fillStyle = PAL.ombre; ctx.fillRect(sx - 2, py + 14, sw + 4, 3);
+      ctx.fillStyle = PAL.boisClair; ctx.fillRect(sx - 2, py - 1, sw + 4, 3);
+      ctx.fillStyle = PAL.bois; ctx.fillRect(sx - 2, py + 2, sw + 4, 12);
+      ctx.fillStyle = 'rgba(255,214,160,0.07)'; ctx.fillRect(sx - 2, py + 2, sw + 4, 1);
+      ctx.strokeStyle = PAL.boisFonce; ctx.lineWidth = 1; ctx.strokeRect(sx - 2, py + 2, sw + 4, 12);
+      for(let k = 0; k < 2; k++){ ctx.fillStyle = PAL.fente; ctx.beginPath(); ctx.arc(sx + 5 + k * (sw - 10), py + 8, 1.1, 0, TAU); ctx.fill(); }   // deux clous
+    }
+    // les montants
+    for(const mx of [sx - 4, sx + sw - 4]){ ctx.fillStyle = PAL.bois; ctx.fillRect(mx, top + 18, 8, bot - top - 18); ctx.strokeStyle = PAL.boisFonce; ctx.lineWidth = 1.5; ctx.strokeRect(mx, top + 18, 8, bot - top - 18); }
+  });
+}
+// une bobine (origine = le milieu du bas) : deux joues en bois, le fil enroulé de la couleur, un bout de fil qui pend
+function bobbinDraw(c, legend, ghost){
+  const joue = legend ? PAL.mieClair : '#c99a62', bord = legend ? PAL.croute : '#7a4c22';
+  ctx.fillStyle = PAL.ombre; ctx.beginPath(); ctx.ellipse(1.5, 0.5, 16, 2.6, 0, 0, TAU); ctx.fill();
+  ctx.save(); if(ghost) ctx.globalAlpha *= 0.78;
+  ctx.fillStyle = c.body; ctx.fillRect(-12, -29, 24, 25);
+  ctx.fillStyle = c.light; ctx.globalAlpha *= 0.55; ctx.fillRect(-9, -29, 4, 25); ctx.globalAlpha /= 0.55;
+  ctx.fillStyle = c.deep; ctx.globalAlpha *= 0.5; ctx.fillRect(6, -29, 6, 25); ctx.globalAlpha /= 0.5;
+  ctx.strokeStyle = c.deep; ctx.lineWidth = 0.8; ctx.globalAlpha *= 0.4;
+  for(let k = 0; k < 9; k++){ const ly = -27.5 + k * 2.7; ctx.beginPath(); ctx.moveTo(-12, ly + 0.9); ctx.lineTo(12, ly); ctx.stroke(); }
+  ctx.restore();
+  // le bout de fil
+  ctx.strokeStyle = c.light; ctx.lineWidth = 1.3; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(11, -22); ctx.bezierCurveTo(17, -18, 13, -12, 16, -6); ctx.stroke();
+  for(const jy of [-34, -5]){ rr(-15, jy, 30, 5, 1.8); ctx.fillStyle = joue; ctx.fill(); ctx.strokeStyle = bord; ctx.lineWidth = 1.2; ctx.stroke(); }
+  ctx.fillStyle = 'rgba(255,240,210,0.35)'; ctx.fillRect(-13, -33, 22, 1);
+}
+// l'aiguille piquée dans la bobine portée
+function bobbinNeedle(){
+  ctx.save(); ctx.rotate(-0.55);
+  ctx.strokeStyle = '#3d3a48'; ctx.lineWidth = 2.4; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(-2, -16); ctx.lineTo(-2, -42); ctx.stroke();
+  ctx.strokeStyle = '#e6e2ee'; ctx.lineWidth = 1.3; ctx.beginPath(); ctx.moveTo(-2, -16); ctx.lineTo(-2, -42); ctx.stroke();
+  ctx.fillStyle = '#3d3a48'; ctx.fillRect(-2.4, -40, 0.8, 3);   // le chas
+  ctx.restore();
+}
+// l'étiquette sous la bobine : papier épinglé au chant de la planche (nom) ou étiquette de prix nouée par une ficelle
+function lookLabel(s, j, q, open, f){
+  const priced = !open && (s.price || s.gems), text = priced ? (s.price ? s.price + ' {i:coin}' : s.gems + ' {i:gem}') : s.name;
+  const w = Math.ceil(txtIcW(text, 9.5, 700)) + (priced ? 15 : 10), y = q.y + 3;
+  ctx.save(); ctx.translate(q.x, y); ctx.rotate((hash(j * 7 + 11) - 0.5) * 0.12);
+  const paper = f ? PAL.jaune : open ? PAL.creme : priced ? '#e6d6b4' : '#7d7590', ink = open || priced || f ? PAL.encre : '#2a2438';
+  if(priced){
+    // étiquette de prix : bout pointu à gauche, un œillet, la ficelle qui monte jusqu'au clou de la planche
+    const L = -w / 2, R = w / 2;
+    ctx.strokeStyle = '#d9c7a0'; ctx.lineWidth = 0.9; ctx.beginPath(); ctx.moveTo(L + 5, 5.5); ctx.quadraticCurveTo(L + 1, -3, L + 8, -6.5); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(L, 5.5); ctx.lineTo(L + 5, 0); ctx.lineTo(R, 0); ctx.lineTo(R, 11); ctx.lineTo(L + 5, 11); ctx.closePath();
+    ctx.fillStyle = PAL.ombre; ctx.save(); ctx.translate(1, 1.5); ctx.fill(); ctx.restore();
+    ctx.fillStyle = paper; ctx.fill();
+    ctx.fillStyle = PAL.ombre; ctx.beginPath(); ctx.arc(L + 5, 5.5, 1.2, 0, TAU); ctx.fill();
+    txtIc(text, 3.5, 9, 9.5, ink, 700);
+  } else {
+    ctx.fillStyle = PAL.ombre; ctx.fillRect(-w / 2 + 1, 1.5, w, 11);
+    ctx.fillStyle = paper; ctx.fillRect(-w / 2, 0, w, 11);
+    ctx.fillStyle = 'rgba(42,26,6,0.5)'; for(const tx of [-w / 2 + 2.2, w / 2 - 2.2]){ ctx.beginPath(); ctx.arc(tx, 2.2, 0.9, 0, TAU); ctx.fill(); }   // deux punaises, aux coins
+    txt(text, 0, 9, 9.5, ink, 700);
+  }
+  ctx.restore();
+}
+// la cabine d'essayage : fond en lambris, tringle, deux rideaux de velours retenus par une embrasse (ficelle et pompon)
+const CAB = {x:96, w:200, top:100};
+function drawCabinBack(px, py){
+  const {x, w, top} = CAB;
+  cachedSkin('lookCabineFond', `${w}|${py}`, x, top, w, py - top + 4, 8, () => {
+    hardShadow(x + 6, top, w - 12, py - top, 3, 4);
+    ctx.fillStyle = '#2b1c13'; ctx.fillRect(x + 6, top, w - 12, py - top);
+    for(let lx = x + 18, k = 0; lx < x + w - 8; lx += 15 + hash(k * 5 + 1) * 3, k++){ ctx.fillStyle = PAL.fente; ctx.fillRect(lx, top, 1.5, py - top); ctx.fillStyle = 'rgba(255,214,160,0.035)'; ctx.fillRect(lx + 1.5, top, 1, py - top); }
+    // la plinthe
+    ctx.fillStyle = PAL.boisFonce; ctx.fillRect(x + 6, py - 14, w - 12, 14);
+    ctx.fillStyle = 'rgba(255,214,160,0.06)'; ctx.fillRect(x + 6, py - 14, w - 12, 1);
+  });
+}
+function cabinCurtain(x0, top, bot, w, side){
+  // side = 1 : rideau de gauche (resserré vers la gauche), -1 : de droite
+  const tie = top + (bot - top) * 0.52, nar = w * 0.42, ex = side > 0 ? x0 : x0 + w;
+  const out = side > 0 ? x0 + w : x0, mid = ex + side * nar, foot = ex + side * w * 0.78;
+  ctx.beginPath(); ctx.moveTo(ex, top); ctx.lineTo(out, top);
+  ctx.bezierCurveTo(out, top + 40, mid + side * 4, tie - 30, mid, tie);
+  ctx.bezierCurveTo(mid + side * 2, tie + 40, foot, bot - 40, foot + side * 3, bot);
+  ctx.lineTo(ex, bot); ctx.closePath();
+  ctx.fillStyle = PAL.ombre; ctx.save(); ctx.translate(side * 3, 0); ctx.fill(); ctx.restore();
+  ctx.fillStyle = '#6e2236'; ctx.fill();
+  ctx.save(); ctx.clip();
+  // les plis : des bandes plus sombres et un filet clair, qui suivent le resserrement
+  for(let k = 0; k < 5; k++){
+    const u = (k + 0.5) / 5, tx = ex + side * w * u, mx2 = ex + side * nar * u, bx = ex + side * w * 0.78 * u;
+    ctx.strokeStyle = k % 2 ? '#4a1424' : '#561a2c'; ctx.lineWidth = 3.5;
+    ctx.beginPath(); ctx.moveTo(tx, top); ctx.quadraticCurveTo(tx, tie - 30, mx2, tie); ctx.quadraticCurveTo(mx2, tie + 40, bx, bot); ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,170,180,0.13)'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(tx + side * 4, top); ctx.quadraticCurveTo(tx + side * 4, tie - 30, mx2 + side * 2, tie); ctx.quadraticCurveTo(mx2 + side * 2, tie + 40, bx + side * 4, bot); ctx.stroke();
+  }
+  ctx.restore();
+  // l'embrasse : une ficelle couleur mie et son pompon
+  ctx.strokeStyle = PAL.mie; ctx.lineWidth = 2.2; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(ex - side * 2, tie - 2); ctx.quadraticCurveTo(ex + side * nar * 0.6, tie + 5, mid + side * 3, tie - 1); ctx.stroke();
+  ctx.fillStyle = PAL.croute; rr(mid + side * 2 - 3, tie + 1, 6, 10, 2); ctx.fill();
+  ctx.fillStyle = PAL.mie; rr(mid + side * 2 - 3, tie, 6, 4, 2); ctx.fill();
+}
+function drawCabinFront(px, py){
+  const {x, w, top} = CAB;
+  cachedSkin('lookCabineRideaux', `${w}|${py}`, x - 8, top - 8, w + 16, py - top + 12, 8, () => {
+    cabinCurtain(x, top + 4, py - 2, 40, 1);
+    cabinCurtain(x + w - 40, top + 4, py - 2, 40, -1);
+    // la tringle et ses anneaux
+    ctx.fillStyle = PAL.ombre; ctx.fillRect(x - 6, top + 2, w + 12, 4);
+    ctx.fillStyle = PAL.croute; rr(x - 6, top - 1, w + 12, 5, 2.5); ctx.fill();
+    ctx.fillStyle = PAL.mieClair; ctx.fillRect(x - 4, top - 0.5, w + 8, 1);
+    for(const ax of [x - 6, x + w + 6]){ ctx.fillStyle = PAL.croute; ctx.beginPath(); ctx.arc(ax, top + 1.5, 4, 0, TAU); ctx.fill(); ctx.fillStyle = PAL.mie; ctx.beginPath(); ctx.arc(ax - 1, top + 0.5, 1.6, 0, TAU); ctx.fill(); }
+    for(let k = 0; k < 8; k++){ const ax = k < 4 ? x + 4 + k * 10 : x + w - 4 - (k - 4) * 10; ctx.strokeStyle = PAL.mie; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.ellipse(ax, top + 2, 2.6, 4, 0, 0, TAU); ctx.stroke(); }
+  });
+}
 function drawLook(act){
   navHeader(PAGE_NAME.look, 'Paramètres', act);
   const cur = skinOf(), foc = SKINS[menu.sel.look] || cur, focOpen = skinOpen(foc);
   const px = 196, py = 292;
-  // v63 (menus) : XELIAX pose sur une estrade en bois (plus de halo coloré derrière lui)
+  // la cabine d'essayage ; XELIAX pose sur son estrade en bois
+  drawCabinBack(px, py);
+  if(foc.legend) legendRaysAt(px, py);   // couleur légendaire : la couronne de rayons, derrière les rideaux
+  drawCabinFront(px, py);
   ctx.fillStyle = PAL.ombre; ctx.beginPath(); ctx.ellipse(px, py + 8, 74, 14, 0, 0, TAU); ctx.fill();
   ctx.fillStyle = PAL.boisFonce; ctx.fillRect(px - 74, py + 3, 148, 5);
   ctx.fillStyle = PAL.bois; ctx.beginPath(); ctx.ellipse(px, py + 3, 74, 14, 0, 0, TAU); ctx.fill();
   ctx.strokeStyle = PAL.boisFonce; ctx.lineWidth = 2; ctx.stroke();
   ctx.strokeStyle = 'rgba(255,214,160,0.08)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.ellipse(px, py + 3, 50, 8, 0, 0, TAU); ctx.stroke();
-  if(foc.legend) legendShowcase(px, py);   // v54 : couleur légendaire = rayons dorés, halo, étiquette (07_dessin_heros.js)
+  if(foc.legend){
+    // l'étiquette « COULEUR RARE » pend à la tringle par deux ficelles
+    ctx.strokeStyle = '#d9c7a0'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(px - 40, CAB.top + 3); ctx.lineTo(px - 40, CAB.top + 14); ctx.moveTo(px + 40, CAB.top + 3); ctx.lineTo(px + 40, CAB.top + 14); ctx.stroke();
+    legendTag(px, CAB.top + 12);
+  }
   const hop = Math.sin(titleHero.hop * Math.PI) * 18;
   // v62 : une couleur pas encore obtenue ne se montre jamais en clair : XELIAX en ombre grise, avec un cadenas
   // (le contour aussi est gris : skinShadow garde la forme de l'accessoire, pas ses couleurs)
   ctx.save(); uiLookPreview(px, py);   // v63 : rebond au changement de couleur, tour sur lui-même à l'achat, cadenas qui tremble
   drawHero(titleHero, px, py - hop, 3.7, focOpen ? {skin:foc} : {tint:'#3a3552', skin:skinShadow(foc)});
-  if(!focOpen){ padlock(px, py - 44 - hop, 1.9, '#d8d2ee'); heading('?', px + 2, py - 150, 30, '#ffd54a'); }
+  if(!focOpen){ padlock(px, py - 44 - hop, 1.9, '#d8d2ee'); if(!foc.legend) heading('?', px + 2, py - 150, 30, '#ffd54a'); }   // (légendaire : l'étiquette « COULEUR RARE » est à sa place)
   ctx.restore();
+  // l'étagère de la mercerie
+  drawLookShelf();
+  txtIc(`{i:coin} ${nb(Math.round(UIA.bank === null ? save.bank : UIA.bank), 'pièce')}      {i:gem} ${nb(Math.round(UIA.gems === null ? gemCount() : UIA.gems), 'gemme')}`, LOOK.sx + LOOK.sw / 2, LOOK.top + 14.5, 11.5, PAL.creme, 700);   // v63 : les compteurs défilent
   SKINS.forEach((s, j) => {
-    const sx = 330 + (j % 5) * 54, sy = 104 + Math.floor(j / 5) * 64, open = skinOpen(s), on = s.id === cur.id, f = j === menu.sel.look;
-    // v63 : les pastilles arrivent en cascade (petit « pop »), celle qu'on choisit rebondit
-    const pk = uiIn(j, 'look', 1.1, 12), ps = pk < 1 ? easeOutBack(pk) : f ? uiBoing(uiSelAge('swatch', j), 0.12) : 1;
-    ctx.save(); ctx.globalAlpha *= clamp(pk * 2, 0, 1); ctx.translate(sx, sy); ctx.scale(ps, ps); ctx.translate(-sx, -sy);
-    if(f){ ctx.strokeStyle = '#ffd54a'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(sx, sy, 24, 0, TAU); ctx.stroke(); }
-    if(on){ ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(sx, sy, 20.5, 0, TAU); ctx.stroke(); }
-    const c = open ? s : skinGrey(s);   // v62 : pas obtenue = la couleur grisée sous le cadenas
-    // passe 2 : pastille en aplat (plus de dégradé « bille brillante ») : ombre dure dessous, corps plein,
-    // un croissant plat plus clair en haut (le disque clair recouvert par le corps décalé vers le bas), bord foncé
-    ctx.fillStyle = PAL.ombre; ctx.beginPath(); ctx.arc(sx, sy + 2, 17, 0, TAU); ctx.fill();
-    ctx.save(); ctx.beginPath(); ctx.arc(sx, sy, 17, 0, TAU); ctx.clip();
-    ctx.fillStyle = c.light; ctx.fillRect(sx - 18, sy - 18, 36, 36);
-    ctx.fillStyle = c.body; ctx.beginPath(); ctx.arc(sx, sy + 3.5, 17.5, 0, TAU); ctx.fill();
+    const q = lookSlot(j), open = skinOpen(s), on = s.id === cur.id, f = j === menu.sel.look;
+    // les bobines arrivent en cascade (petit « pop »), celle qu'on choisit sort de l'étagère et rebondit
+    const pk = uiIn(j, 'look', 1.1, 12), ps = pk < 1 ? easeOutBack(pk) : f ? 1.07 * uiBoing(uiSelAge('swatch', j), 0.12) : 1;
+    ctx.save(); ctx.globalAlpha *= clamp(pk * 2, 0, 1);
+    ctx.translate(q.x, q.y - (f ? 2 : 0)); ctx.rotate(f ? 0 : q.a); ctx.scale(ps, ps); ctx.translate(-q.x, -q.y);
+    const c = open ? s : skinGrey(s);   // v62 : pas obtenue = la couleur grisée, sous un cadenas
+    cachedSkin('bob' + j, `${open ? 1 : 0}`, q.x - 18, q.y - 36, 36, 39, 3, () => {
+      ctx.translate(q.x, q.y); bobbinDraw(c, s.legend, s.ghost && open);
+      if(!open){ ctx.fillStyle = 'rgba(14,9,34,0.38)'; ctx.fillRect(-12, -29, 24, 25); }
+    });
+    if(!open) padlock(q.lx + uiShakeX('skin' + j), q.ly, 0.62);
+    if(on){ ctx.save(); ctx.translate(q.x, q.y); bobbinNeedle(); ctx.restore(); }
+    if(s.legend) newSparkle(q.x + 15, q.y - 34, 0.6);
     ctx.restore();
-    ctx.strokeStyle = c.deep; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(sx, sy, 17, 0, TAU); ctx.stroke();
-    for(const [ex, ey, r] of [[-5, -4, 4.4], [5, -1, 3.6]]){ ctx.fillStyle = open ? '#ffffff' : '#9a96aa'; ctx.beginPath(); ctx.arc(sx + ex, sy + ey, r, 0, TAU); ctx.fill(); ctx.fillStyle = '#14033f'; ctx.beginPath(); ctx.arc(sx + ex + 1.2, sy + ey + 0.8, r * 0.45, 0, TAU); ctx.fill(); }
-    if(!open){ ctx.fillStyle = 'rgba(14,9,34,0.4)'; ctx.beginPath(); ctx.arc(sx, sy, 17.5, 0, TAU); ctx.fill(); padlock(sx + uiShakeX('skin' + j), sy, 0.75); }
-    if(s.legend) legendSwatch(sx, sy, j);
-    txtIc(open || !(s.price || s.gems) ? s.name : s.price ? s.price + ' {i:coin}' : s.gems + ' {i:gem}', sx, sy + 32, 10.5, open ? PAL.creme : s.price ? PAL.jaune : s.gems ? '#9df0ff' : PAL.texte3, 600);
-    ctx.restore();
-    if(act) hit(sx - 26, sy - 24, 52, 60, {id:'skin' + j, click:() => lookClick(j), hover:() => { menu.sel.look = j; }});
+    ctx.save(); ctx.globalAlpha *= clamp(pk * 2, 0, 1); lookLabel(s, j, q, open, f); ctx.restore();
+    if(act) hit(q.x - 26, q.y - 40, 52, 56, {id:'skin' + j, click:() => lookClick(j), hover:() => { menu.sel.look = j; }});
   });
-  if(foc.desc) txt(foc.desc, 438, 280, 11, PAL.mie, 600);
-  txt(foc.name, 438, 296, 17, PAL.creme, 700);
-  // passe 2 : plus de « Clique dessus pour la choisir » (la ligne de touches le dit) ; « Choisie » pour la couleur portée
-  const hint = focOpen ? (foc.id === cur.id ? 'Choisie' : '') : skinHint(foc);
-  if(hint) txt(hint, 438, 314, 11, focOpen ? PAL.texte2 : PAL.jaune, 500);
-  txtIc(`{i:coin} ${nb(Math.round(UIA.bank === null ? save.bank : UIA.bank), 'pièce')}      {i:gem} ${nb(Math.round(UIA.gems === null ? gemCount() : UIA.gems), 'gemme')}`, 438, 74, 12, PAL.mie, 700);   // v63 : les compteurs défilent
-  promptLine([{key:'◀'}, {key:'▶'}, {key:'▲'}, {key:'▼'}, {text:'changer de couleur'}, {gap:10}, {key:'Échap'}, {text:'retour'}], 338, PAL.texte2);
+  // la fiche de la couleur : un papier crème sous l'étagère (nom, ce qu'elle a de spécial, comment l'avoir)
+  const fx = LOOK.sx + 6, fy = 268, fw = LOOK.sw - 12, fh = 50;
+  ctx.save(); ctx.translate(fx + fw / 2, fy); ctx.rotate(-0.008); ctx.translate(-(fx + fw / 2), -fy);
+  ctx.fillStyle = PAL.ombre; ctx.fillRect(fx + 2, fy + 3, fw, fh);
+  ctx.fillStyle = PAL.creme; ctx.fillRect(fx, fy, fw, fh);
+  ctx.fillStyle = 'rgba(168,106,31,0.25)'; ctx.fillRect(fx + 10, fy + 26, fw - 20, 1);
+  heading(foc.name, fx + 12, fy + 21, 16, PAL.encre, 'left', false);
+  const status = focOpen ? (foc.id === cur.id ? 'Portée' : '') : foc.price ? `${foc.price} {i:coin}` : foc.gems ? `${foc.gems} {i:gem}` : 'Secrète';
+  if(status) txtIc(status, fx + fw - 12, fy + 20, 12, focOpen ? PAL.olive : PAL.croute, 800, 'right');
+  const hint = focOpen ? '' : skinHint(foc);
+  if(foc.desc) txt(foc.desc, fx + 12, fy + (hint ? 37 : 41), 10.5, '#6b5638', 600, 'left');
+  if(hint) txt(hint, fx + 12, fy + (foc.desc ? 47 : 41), 10, '#9a3a24', 600, 'left');
+  else if(!foc.desc) txt('Une couleur de base, toujours là.', fx + 12, fy + 41, 10.5, '#6b5638', 600, 'left');
+  ctx.restore();
+  const buy = !focOpen && (foc.price || foc.gems) && !demoOn();
+  promptLine([{key:'◀'}, {key:'▶'}, {key:'▲'}, {key:'▼'}, {text:'changer de couleur'}, ...(buy ? [{gap:10}, {key:'Espace'}, {text:foc.price ? 'acheter' : 'débloquer'}] : []), {gap:10}, {key:'Échap'}, {text:'retour'}], 338, PAL.texte2);
 }
 // page Commandes : chaque action a une touche lettre qu'on peut changer (+ des touches fixes)
 const KEY_ROWS = [

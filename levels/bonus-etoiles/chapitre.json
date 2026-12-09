@@ -9,11 +9,12 @@
     "deco": "night",
     "tint": "#14103a",
     "bonus": true,
-    "parTime": 70000,
+    "parTime": 90000,
     "grants": {"dj": true, "shoot": true},
     "rooms": [
       "01-la-course-des-etoiles",
-      "02-le-grand-sommet"
+      "02-le-grand-sommet",
+      "03-la-partition-des-etoiles"
     ]
   }
 }
