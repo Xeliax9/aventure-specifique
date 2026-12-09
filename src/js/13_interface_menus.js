@@ -989,7 +989,15 @@ function drawAppIcon(i, cx, cy, size, o = {}){
 }
 
 // ---------------------------------------------------------------- home page drawing
+// v0.10.01 (fluidité) : l'île est en deux images gardées (la roche, puis l'herbe et ses fleurs) ; seuls le cristal qui
+// palpite et les lianes qui se balancent sont redessinés
 function homeIsland(cx, top){
+  cachedSkin('ileRoche', '', cx - 110, top, 220, 94, 2, () => homeIslandRock(cx, top));
+  crystalCluster(cx - 30, top + 58, 0.45, '#7ff6e6', 1);
+  homeIslandVines(cx, top);
+  cachedSkin('ileHerbe', '', cx - 114, top - 18, 228, 28, 2, () => homeIslandGrass(cx, top));
+}
+function homeIslandRock(cx, top){
   const g = ctx.createLinearGradient(0, top, 0, top + 90);
   g.addColorStop(0, '#6c4290'); g.addColorStop(1, '#22103a');
   ctx.fillStyle = g;
@@ -1003,13 +1011,16 @@ function homeIsland(cx, top){
   ctx.strokeStyle = 'rgba(255,255,255,0.08)'; ctx.lineWidth = 2;
   for(const [a, b2, dy] of [[-80, 70, 18], [-50, 40, 34]]){ ctx.beginPath(); ctx.moveTo(cx + a, top + dy); ctx.quadraticCurveTo(cx + (a + b2) / 2, top + dy + 8, cx + b2, top + dy - 2); ctx.stroke(); }
   softGlow(cx - 30, top + 52, 12, 12, '127,246,230', 0.6);
-  crystalCluster(cx - 30, top + 58, 0.45, '#7ff6e6', 1);
+}
+function homeIslandVines(cx, top){
   ctx.strokeStyle = '#3f8a3a'; ctx.lineWidth = 2; ctx.lineCap = 'round';
   for(const [dx, len] of [[-92, 26], [-64, 40], [58, 34], [86, 22]]){
     const sw = REDUCED ? 0 : Math.sin(frame * 0.03 + dx) * 2.5;
     ctx.beginPath(); ctx.moveTo(cx + dx, top + 6); ctx.quadraticCurveTo(cx + dx + sw, top + 6 + len * 0.6, cx + dx + sw * 1.6, top + 6 + len); ctx.stroke();
     ctx.fillStyle = '#5cb84f'; ctx.beginPath(); ctx.ellipse(cx + dx + sw * 1.6, top + 6 + len, 2.4, 1.5, 0.4, 0, TAU); ctx.fill();
   }
+}
+function homeIslandGrass(cx, top){
   rr(cx - 112, top - 7, 224, 15, 7.5); ctx.fillStyle = '#7edc5c'; ctx.fill(); ctx.strokeStyle = '#2a5a20'; ctx.lineWidth = 1.6; ctx.stroke();
   ctx.fillStyle = 'rgba(255,255,255,0.35)'; ctx.fillRect(cx - 104, top - 5, 208, 1.6);
   ctx.fillStyle = '#4fb042';
@@ -1019,24 +1030,51 @@ function homeIsland(cx, top){
     ctx.fillStyle = col; ctx.beginPath(); ctx.arc(cx + dx, top - 14, 2.8, 0, TAU); ctx.fill();
   }
 }
-function homeRidge(base, amp, col, par, seed){
-  const off = (menu.mx - W / 2) / W * par;
-  ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(-20, H);
-  for(let x = -20; x <= W + 20; x += 10){ const wx = x + seed * 157 - off; ctx.lineTo(x, base + Math.sin(wx * 0.011 + seed) * amp + Math.sin(wx * 0.029 + seed * 2) * amp * 0.45); }
-  ctx.lineTo(W + 20, H); ctx.closePath(); ctx.fill();
+function homeRidge(base, amp, col, seed){
+  ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(-40, H + 20);
+  for(let x = -40; x <= W + 40; x += 10){ const wx = x + seed * 157; ctx.lineTo(x, base + Math.sin(wx * 0.011 + seed) * amp + Math.sin(wx * 0.029 + seed * 2) * amp * 0.45); }
+  ctx.lineTo(W + 40, H + 20); ctx.closePath(); ctx.fill();
+}
+// la lueur du couchant, en bas. Posée à la cuisson sur chaque image gardée (le ciel, les crêtes, le nuage du bas) au
+// lieu d'un dégradé sur toute la largeur à chaque image : elle ne dépend que de la hauteur, le résultat est le même
+function homeHaze(atop){
+  const hz = ctx.createLinearGradient(0, H - 70, 0, H);
+  hz.addColorStop(0, 'rgba(255,170,130,0)'); hz.addColorStop(1, 'rgba(255,170,130,0.32)');
+  ctx.save(); if(atop) ctx.globalCompositeOperation = 'source-atop';
+  ctx.fillStyle = hz; ctx.fillRect(-60, H - 70, W + 120, 100); ctx.restore();
 }
 const HOME_SKY = [[0, '#0e072e'], [0.42, '#331868'], [0.75, '#a3477d'], [1, '#ff9d6c']];
+const HOME_SUN = {x:HERO_X + 4, y:222, r:82};
+const HOME_FAR = {cloud:'rgba(255,230,242,0.3)', cloudShade:'rgba(220,170,220,0.26)'}, HOME_NEAR = {cloud:'rgba(255,214,232,0.85)', cloudShade:'rgba(214,150,200,0.8)'};
+// v0.10.01 (fluidité) : avant, toute la scène était repeinte en plein écran 60 fois par seconde (dégradé du ciel, halo,
+// crêtes, brume : 15 ms par image sans carte graphique sur un écran de 2100 px, 50 ms en 4K). Le ciel et le soleil sont
+// maintenant une seule image opaque, cuite une fois, et les crêtes, les îles et les nuages des images à part : la souris
+// ne fait que les décaler. Seuls les étoiles, les lucioles et la pie sont vraiment redessinés.
+function homeSkyBack(){
+  ctx.fillStyle = skyGradient(HOME_SKY); ctx.fillRect(-40, -40, W + 80, H + 80);
+  homeHaze(false);
+  const {x:sx, y:sy, r} = HOME_SUN;   // the sun setting behind XELIAX's island
+  softGlow(sx, sy, 240, 170, '255,170,120', 0.35);
+  const sun = ctx.createLinearGradient(0, sy - r, 0, sy + r);
+  sun.addColorStop(0, '#ffeeb0'); sun.addColorStop(1, '#ff8a5e');
+  ctx.fillStyle = sun; ctx.beginPath(); ctx.arc(sx, sy, r, 0, TAU); ctx.fill();
+}
 function drawHomeScene(){
-  const t = frame, px = (menu.mx - W / 2) / W, py = (menu.my - H / 2) / H;
-  ctx.fillStyle = skyGradient(HOME_SKY); ctx.fillRect(-20, -20, W + 40, H + 40);
+  const t = frame, px = clamp((menu.mx - W / 2) / W, -0.5, 0.5), py = clamp((menu.my - H / 2) / H, -0.5, 0.5);
+  opaqueBack('accueil', 12, -px * 10, -py * 6, homeSkyBack);
   const ga = ctx.globalAlpha;      // v54 : couleur fixe + globalAlpha (pas de chaîne rgba() par étoile)
   ctx.fillStyle = 'rgb(255,244,230)';
   for(let i = 0; i < 80; i++){
     const x = ((hash(i * 13 + 5) * (W + 20) - px * 8 * (0.5 + hash(i))) % (W + 20) + W + 20) % (W + 20) - 10;
     const y = hash(i * 17 + 3) * 210 - py * 5;
     const tw = 0.5 + 0.5 * Math.sin(t * (0.02 + hash(i * 5) * 0.04) + i);
-    const a = (0.25 + 0.65 * hash(i * 29)) * tw * clamp(1 - y / 240, 0, 1);
+    let a = (0.25 + 0.65 * hash(i * 29)) * tw * clamp(1 - y / 240, 0, 1);
     if(a <= 0.02) continue;
+    // le soleil et son halo sont déjà peints : une étoile derrière lui est cachée, dans le halo elle pâlit
+    const dx = x - HOME_SUN.x + px * 10, dy = y - HOME_SUN.y + py * 6;
+    if(dx * dx + dy * dy < HOME_SUN.r * HOME_SUN.r) continue;
+    const q = Math.hypot(dx / 240, dy / 170);
+    if(q < 1) a *= 1 - 0.35 * (q < 0.45 ? 1 - q * 1.11 : 0.5 * (1 - q) / 0.55);
     ctx.globalAlpha = ga * a; ctx.beginPath(); ctx.arc(x, y, 0.5 + hash(i * 3) * 1.1, 0, TAU); ctx.fill();
   }
   ctx.globalAlpha = ga;
@@ -1047,12 +1085,6 @@ function drawHomeScene(){
     sg.addColorStop(0, `rgba(255,248,226,${0.9 * (1 - k)})`); sg.addColorStop(1, 'rgba(255,248,226,0)');
     ctx.strokeStyle = sg; ctx.lineWidth = 2; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(sx + 60, sy - 15); ctx.stroke();
   }
-  // the sun setting behind XELIAX's island
-  const sx = HERO_X + 4 - px * 10, sy = 222 - py * 6;
-  softGlow(sx, sy, 240, 170, '255,170,120', 0.35);
-  const sun = ctx.createLinearGradient(0, sy - 82, 0, sy + 82);
-  sun.addColorStop(0, '#ffeeb0'); sun.addColorStop(1, '#ff8a5e');
-  ctx.fillStyle = sun; ctx.beginPath(); ctx.arc(sx, sy, 82, 0, TAU); ctx.fill();
   // the magpie flies past now and then
   if(menu.fly){
     const f = menu.fly, fy = f.y + Math.sin(f.t * 0.06) * 6 - py * 4;
@@ -1060,21 +1092,20 @@ function drawHomeScene(){
     drawMagpie({x:-24, y:-20, w:48, h:40, state:'hover', phase:1, hitT:0, inv:0, face:-1, lost:!!save.s2Done});
     ctx.restore();
   }
-  const cth = {cloud:'rgba(255,214,232,0.85)', cloudShade:'rgba(214,150,200,0.8)'};
-  cloud(((t * 0.08 + 380) % (W + 200)) - 100 - px * 12, 116, 0.6, {cloud:'rgba(255,230,242,0.3)', cloudShade:'rgba(220,170,220,0.26)'});
-  skyIsland(96 - px * 16, 196 + Math.sin(t * 0.02) * 3, 0.5, '#4a2470', '#6a3a90', false);
-  skyIsland(604 - px * 16, 150 + Math.sin(t * 0.025 + 1) * 3, 0.36, '#3e1e62', '#5a3080', false);
-  homeRidge(270, 24, '#5a2a74', 14, 1);
-  homeRidge(300, 18, '#3d1c5c', 24, 2);
-  cloud(((t * 0.12 + 40) % (W + 220)) - 110 - px * 18, 300, 0.9, cth);
-  const hz = ctx.createLinearGradient(0, H - 70, 0, H);
-  hz.addColorStop(0, 'rgba(255,170,130,0)'); hz.addColorStop(1, 'rgba(255,170,130,0.32)');
-  ctx.fillStyle = hz; ctx.fillRect(-20, H - 70, W + 40, 90);
+  cloud(((t * 0.08 + 380) % (W + 200)) - 100 - px * 12, 116, 0.6, HOME_FAR);
+  const at = (x, y, f) => { ctx.save(); ctx.translate(x, y); f(); ctx.restore(); };   // pose une image gardée, décalée
+  at(96 - px * 16, 196 + Math.sin(t * 0.02) * 3, () => cachedSkin('accueilIle1', '', -26, -18, 52, 42, 2, () => skyIsland(0, 0, 0.5, '#4a2470', '#6a3a90', false)));
+  at(604 - px * 16, 150 + Math.sin(t * 0.025 + 1) * 3, () => cachedSkin('accueilIle2', '', -19, -13, 38, 30, 2, () => skyIsland(0, 0, 0.36, '#3e1e62', '#5a3080', false)));
+  at(px * 14, 0, () => cachedSkin('accueilCrete1', '', -32, 230, W + 64, H - 222, 0, () => { homeRidge(270, 24, '#5a2a74', 1); homeHaze(true); }));
+  at(px * 24, 0, () => cachedSkin('accueilCrete2', '', -32, 270, W + 64, H - 262, 0, () => { homeRidge(300, 18, '#3d1c5c', 2); homeHaze(true); }));
+  at(((t * 0.12 + 40) % (W + 220)) - 110 - px * 18, 0, () => cachedSkin('accueilNuage', '', -20, 276, 72, 48, 2, () => { cloud(0, 300, 0.9, HOME_NEAR); homeHaze(true); }));
+  ctx.fillStyle = 'rgb(255,246,200)';
   for(let i = 0; i < 14; i++){
     const x = (hash(i * 31) * W + Math.sin(t * 0.01 + i) * 30 - px * 20 + W) % W, y = 120 + hash(i * 37) * 220 + Math.sin(t * 0.02 + i * 2) * 10;
-    const a = 0.3 + 0.5 * Math.max(0, Math.sin(t * 0.04 + i * 1.3));
-    ctx.fillStyle = `rgba(255,246,200,${a})`; ctx.beginPath(); ctx.arc(x, y, 1.3, 0, TAU); ctx.fill();
+    ctx.globalAlpha = ga * (0.3 + 0.5 * Math.max(0, Math.sin(t * 0.04 + i * 1.3)));
+    ctx.beginPath(); ctx.arc(x, y, 1.3, 0, TAU); ctx.fill();
   }
+  ctx.globalAlpha = ga;
 }
 function waveTitle(text, cx, y, size, color){
   ctx.font = `400 ${size}px ${FD}`;
@@ -1723,8 +1754,7 @@ function drawMenu(){
   const oTo = moving ? menu.dir * 56 * (1 - e) : 0, oFrom = moving ? -menu.dir * 36 * e : 0;
   const homeBg = p => p !== 'chapters';
   if(homeBg(to) || (from && homeBg(from))){
-    // v63 (vitesse) : le ciel de l'accueil est redessiné une fois par étape de jeu (60 fois par seconde), pas à chaque image
-    cachedLayer('accueil', `home|${frame}`, drawHomeScene);
+    drawHomeScene();   // v0.10.01 (fluidité) : des images gardées, posées directement (plus de calque repeint à chaque étape)
     const dt = homeBg(to) ? PAGE_DIM[to] : 0, df = from && homeBg(from) ? PAGE_DIM[from] : 0;
     const dim = from ? (homeBg(to) && homeBg(from) ? lerp(df, dt, e) : homeBg(to) ? dt : df) : dt;
     if(dim > 0.003){ ctx.fillStyle = `rgba(10,6,28,${dim})`; ctx.fillRect(-20, -20, W + 40, H + 40); }

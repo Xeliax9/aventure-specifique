@@ -60,7 +60,7 @@ function updateIntro(){
     // pendant le maintien (texte immobile), on prépare l'écran titre puis l'accueil : leurs caches sont prêts avant d'y arriver
     if(INTRO.t === 60) introOffscreen(() => drawTitleScreen(true));
     // (en trois morceaux, un par moment, pour ne jamais faire une seule image trop longue)
-    if(INTRO.t === 96) introOffscreen(() => cachedLayer('accueil', 'préparé', drawHomeScene));
+    if(INTRO.t === 96) introOffscreen(() => drawHomeScene());
     if(INTRO.t === 132) introOffscreen(() => { const it = menu.introT; menu.introT = 400; drawHome(false); menu.introT = it; });
     if(INTRO.t >= INTRO_CREDITS) introGo(TITLE_SCREEN);
     return;

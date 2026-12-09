@@ -19,6 +19,43 @@ const UIA = {
 };
 const uiNow = () => frame + ALPHA;
 
+// ---------------------------------------------------------------- v0.10.01 (fluidité) : les grands fonds
+// Un dégradé peint sur tout l'écran est ce qui coûte le plus cher sans carte graphique (6 à 7 ms sur un écran de
+// 2100 px, contre 0,7 ms pour une image opaque).
+// Le ciel `sky` (un tableau de skyGradient) : une bande d'un seul pixel de large, étirée sur toute la largeur.
+const SKY_STRIPS = new Map();
+function skyFill(sky){
+  const m = ctx.getTransform(), k = m.d, h = Math.ceil((H + 40) * k);
+  let s = SKY_STRIPS.get(sky);
+  if(!s){ s = {c:document.createElement('canvas'), h:0}; s.g = s.c.getContext('2d', {alpha:false}); SKY_STRIPS.set(sky, s); }
+  if(s.h !== h){
+    s.c.width = 1; s.c.height = s.h = h;
+    s.g.setTransform(1, 0, 0, k, 0, 20 * k); s.g.fillStyle = skyGradient(sky); s.g.fillRect(0, -20, 1, H + 40);
+  }
+  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(s.c, 0, Math.round(m.f - 20 * k), ctx.canvas.width, h);
+  ctx.restore();
+}
+// un fond opaque plein écran, cuit une fois (draw), avec `pad` unités de marge pour le décaler de dx, dy (parallaxe) ;
+// posé au pixel près. Refait seulement si la taille de l'écran ou `key` change.
+const OPAQUE_BACKS = new Map();
+function opaqueBack(id, pad, dx, dy, draw, key = ''){
+  const m = ctx.getTransform(), k = m.a, p = Math.ceil(pad * k), cw = Math.ceil(W * k) + p * 2, ch = Math.ceil(H * k) + p * 2;
+  let B = OPAQUE_BACKS.get(id);
+  if(!B){ B = {c:document.createElement('canvas'), key:null}; B.g = B.c.getContext('2d', {alpha:false}); OPAQUE_BACKS.set(id, B); }
+  if(B.c.width !== cw || B.c.height !== ch){ B.c.width = cw; B.c.height = ch; B.key = null; }
+  if(B.key !== key){
+    const prev = ctx;
+    ctx = B.g; ctx.setTransform(k, 0, 0, k, p, p); ctx.globalAlpha = 1;
+    try{ ctx.save(); draw(); ctx.restore(); }
+    finally{ ctx = prev; }
+    B.key = key;
+  }
+  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.drawImage(B.c, Math.round(m.e + dx * k) - p, Math.round(m.f + dy * k) - p);
+  ctx.restore();
+}
+
 // rebond amorti : 1 au départ, gonfle puis se pose (~0,5 s) ; amp = 0,08 → environ +5 %
 function uiBoing(t, amp = 0.08){
   if(REDUCED || t < 0 || t >= 40) return 1;
