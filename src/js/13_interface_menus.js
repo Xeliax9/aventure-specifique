@@ -84,7 +84,10 @@ function skinScale(k){
   const q = Math.pow(2, Math.ceil(Math.log2(k / SCALE) * 4 - 1e-6) / 4) * SCALE;
   return clamp(q, 0.25, 8);
 }
-function cachedSkin(id, key, x, y, w, h, pad, draw){
+// v0.10.01 (fluidité) : à l'échelle exacte de l'écran, l'image est posée au pixel près, sans rééchantillonnage : deux à
+// quatre fois moins cher sans carte graphique, et plus net. `glisse` = vrai pour ce qui bouge tout doucement (l'île de
+// l'accueil qui flotte) : posé entre deux pixels, sinon on verrait le mouvement avancer par crans
+function cachedSkin(id, key, x, y, w, h, pad, draw, glisse = false){
   const m = ctx.getTransform(), k = skinScale(clamp(Math.hypot(m.a, m.b), 0.25, 6));
   const full = `${key}|${k.toFixed(3)}`;
   let C = SKIN_CACHE.get(id);
@@ -99,7 +102,11 @@ function cachedSkin(id, key, x, y, w, h, pad, draw){
     finally{ ctx = prev; }
     C.k = full;
   }
-  ctx.drawImage(C.c, x - pad, y - pad, cw / k, ch / k);
+  if(!glisse && Math.abs(m.b) < 1e-6 && Math.abs(m.c) < 1e-6 && Math.abs(m.a - k) < 1e-6 && Math.abs(m.d - k) < 1e-6){
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.drawImage(C.c, Math.round(m.e + (x - pad) * k), Math.round(m.f + (y - pad) * k));
+    ctx.setTransform(m);
+  } else ctx.drawImage(C.c, x - pad, y - pad, cw / k, ch / k);
 }
 function woodBoardDraw(x, y, w, h, r, step){
   hardShadow(x, y, w, h, r, 4);
@@ -992,10 +999,10 @@ function drawAppIcon(i, cx, cy, size, o = {}){
 // v0.10.01 (fluidité) : l'île est en deux images gardées (la roche, puis l'herbe et ses fleurs) ; seuls le cristal qui
 // palpite et les lianes qui se balancent sont redessinés
 function homeIsland(cx, top){
-  cachedSkin('ileRoche', '', cx - 110, top, 220, 94, 2, () => homeIslandRock(cx, top));
+  cachedSkin('ileRoche', '', cx - 110, top, 220, 94, 2, () => homeIslandRock(cx, top), true);
   crystalCluster(cx - 30, top + 58, 0.45, '#7ff6e6', 1);
   homeIslandVines(cx, top);
-  cachedSkin('ileHerbe', '', cx - 114, top - 18, 228, 28, 2, () => homeIslandGrass(cx, top));
+  cachedSkin('ileHerbe', '', cx - 114, top - 18, 228, 28, 2, () => homeIslandGrass(cx, top), true);
 }
 function homeIslandRock(cx, top){
   const g = ctx.createLinearGradient(0, top, 0, top + 90);
@@ -1094,11 +1101,11 @@ function drawHomeScene(){
   }
   cloud(((t * 0.08 + 380) % (W + 200)) - 100 - px * 12, 116, 0.6, HOME_FAR);
   const at = (x, y, f) => { ctx.save(); ctx.translate(x, y); f(); ctx.restore(); };   // pose une image gardée, décalée
-  at(96 - px * 16, 196 + Math.sin(t * 0.02) * 3, () => cachedSkin('accueilIle1', '', -26, -18, 52, 42, 2, () => skyIsland(0, 0, 0.5, '#4a2470', '#6a3a90', false)));
-  at(604 - px * 16, 150 + Math.sin(t * 0.025 + 1) * 3, () => cachedSkin('accueilIle2', '', -19, -13, 38, 30, 2, () => skyIsland(0, 0, 0.36, '#3e1e62', '#5a3080', false)));
-  at(px * 14, 0, () => cachedSkin('accueilCrete1', '', -32, 230, W + 64, H - 222, 0, () => { homeRidge(270, 24, '#5a2a74', 1); homeHaze(true); }));
-  at(px * 24, 0, () => cachedSkin('accueilCrete2', '', -32, 270, W + 64, H - 262, 0, () => { homeRidge(300, 18, '#3d1c5c', 2); homeHaze(true); }));
-  at(((t * 0.12 + 40) % (W + 220)) - 110 - px * 18, 0, () => cachedSkin('accueilNuage', '', -20, 276, 72, 48, 2, () => { cloud(0, 300, 0.9, HOME_NEAR); homeHaze(true); }));
+  at(96 - px * 16, 196 + Math.sin(t * 0.02) * 3, () => cachedSkin('accueilIle1', '', -26, -18, 52, 42, 2, () => skyIsland(0, 0, 0.5, '#4a2470', '#6a3a90', false), true));
+  at(604 - px * 16, 150 + Math.sin(t * 0.025 + 1) * 3, () => cachedSkin('accueilIle2', '', -19, -13, 38, 30, 2, () => skyIsland(0, 0, 0.36, '#3e1e62', '#5a3080', false), true));
+  stripBack('accueilCrete1', 230, H - 222, 14, px * 14, 0, () => { homeRidge(270, 24, '#5a2a74', 1); homeHaze(true); });
+  stripBack('accueilCrete2', 270, H - 262, 14, px * 24, 0, () => { homeRidge(300, 18, '#3d1c5c', 2); homeHaze(true); });
+  at(((t * 0.12 + 40) % (W + 220)) - 110 - px * 18, 0, () => cachedSkin('accueilNuage', '', -20, 276, 72, 48, 2, () => { cloud(0, 300, 0.9, HOME_NEAR); homeHaze(true); }, true));
   ctx.fillStyle = 'rgb(255,246,200)';
   for(let i = 0; i < 14; i++){
     const x = (hash(i * 31) * W + Math.sin(t * 0.01 + i) * 30 - px * 20 + W) % W, y = 120 + hash(i * 37) * 220 + Math.sin(t * 0.02 + i * 2) * 10;
@@ -1192,7 +1199,8 @@ function drawHome(act){
   const size = Math.min(54, 54 * 300 / Math.max(1, ctx.measureText('spécifique').width));
   waveTitle('spécifique', HOME_X, 132, size, '#ffffff');
   const fk = easeOutCubic(clamp((T - 30) / 24, 0, 1));
-  if(fk > 0){ ctx.save(); ctx.globalAlpha *= fk; drawFicelle(HOME_X + 4, 151, 236 * (0.4 + 0.6 * fk), -0.015, false, 9); ctx.restore(); }
+  if(fk === 1) bakedBack('accueilFicelle', HOME_X - 122, 142, 252, 18, 0, 0, 0, () => drawFicelle(HOME_X + 4, 151, 236, -0.015, false, 9));
+  else if(fk > 0){ ctx.save(); ctx.globalAlpha *= fk; drawFicelle(HOME_X + 4, 151, 236 * (0.4 + 0.6 * fk), -0.015, false, 9); ctx.restore(); }
   HOME_BTN.forEach((bt, i) => drawHomeButton(bt, i, act));
   // signature
   const sk = easeOutCubic(clamp((T - 52) / 20, 0, 1));
@@ -1359,6 +1367,15 @@ function bobbinDraw(c, legend, ghost){
   for(const jy of [-34, -5]){ rr(-15, jy, 30, 5, 1.8); ctx.fillStyle = joue; ctx.fill(); ctx.strokeStyle = bord; ctx.lineWidth = 1.2; ctx.stroke(); }
   ctx.fillStyle = 'rgba(255,240,210,0.35)'; ctx.fillRect(-13, -33, 22, 1);
 }
+// v0.10.01 (fluidité) : une bobine posée (still) est cuite avec sa petite inclinaison : plus d'image tournée à chaque
+// image pour toute l'étagère ; celle qui bouge (choisie, ou qui arrive) garde l'image droite, tournée au besoin
+function bobbinSkin(j, open, q, still, draw){
+  if(!still){ cachedSkin('bob' + j, open ? '1' : '0', q.x - 18, q.y - 36, 36, 39, 3, draw); return; }
+  const turn = a => { ctx.translate(q.x, q.y); ctx.rotate(a); ctx.translate(-q.x, -q.y); };
+  ctx.save(); turn(-q.a);
+  cachedSkin('bobPosee' + j, open ? '1' : '0', q.x - 21, q.y - 39, 42, 45, 3, () => { turn(q.a); draw(); });
+  ctx.restore();
+}
 // l'aiguille piquée dans la bobine portée
 function bobbinNeedle(){
   ctx.save(); ctx.rotate(-0.55);
@@ -1368,7 +1385,11 @@ function bobbinNeedle(){
   ctx.restore();
 }
 // l'étiquette sous la bobine : papier épinglé au chant de la planche (nom) ou étiquette de prix nouée par une ficelle
+// v0.10.01 (fluidité) : gardée en image (une par bobine), refaite seulement quand son texte ou sa couleur change
 function lookLabel(s, j, q, open, f){
+  cachedSkin('etiquette' + j, `${open}|${f}|${INTRO.fontsOk}`, q.x - 36, q.y - 8, 72, 28, 0, () => lookLabelDraw(s, j, q, open, f));
+}
+function lookLabelDraw(s, j, q, open, f){
   const priced = !open && (s.price || s.gems), text = priced ? (s.price ? s.price + ' {i:coin}' : s.gems + ' {i:gem}') : s.name;
   const w = Math.ceil(txtIcW(text, 9.5, 700)) + (priced ? 15 : 10), y = q.y + 3;
   ctx.save(); ctx.translate(q.x, y); ctx.rotate((hash(j * 7 + 11) - 0.5) * 0.12);
@@ -1477,7 +1498,7 @@ function drawLook(act){
     ctx.save(); ctx.globalAlpha *= clamp(pk * 2, 0, 1);
     ctx.translate(q.x, q.y - (f ? 2 : 0)); ctx.rotate(f ? 0 : q.a); ctx.scale(ps, ps); ctx.translate(-q.x, -q.y);
     const c = open ? s : skinGrey(s);   // v62 : pas obtenue = la couleur grisée, sous un cadenas
-    cachedSkin('bob' + j, `${open ? 1 : 0}`, q.x - 18, q.y - 36, 36, 39, 3, () => {
+    bobbinSkin(j, open, q, !f && pk >= 1, () => {
       ctx.translate(q.x, q.y); bobbinDraw(c, s.legend, s.ghost && open);
       if(!open){ ctx.fillStyle = 'rgba(14,9,34,0.38)'; ctx.fillRect(-12, -29, 24, 25); }
     });

@@ -38,21 +38,26 @@ function skyFill(sky){
 }
 // un fond opaque plein écran, cuit une fois (draw), avec `pad` unités de marge pour le décaler de dx, dy (parallaxe) ;
 // posé au pixel près. Refait seulement si la taille de l'écran ou `key` change.
-const OPAQUE_BACKS = new Map();
-function opaqueBack(id, pad, dx, dy, draw, key = ''){
-  const m = ctx.getTransform(), k = m.a, p = Math.ceil(pad * k), cw = Math.ceil(W * k) + p * 2, ch = Math.ceil(H * k) + p * 2;
-  let B = OPAQUE_BACKS.get(id);
-  if(!B){ B = {c:document.createElement('canvas'), key:null}; B.g = B.c.getContext('2d', {alpha:false}); OPAQUE_BACKS.set(id, B); }
-  if(B.c.width !== cw || B.c.height !== ch){ B.c.width = cw; B.c.height = ch; B.key = null; }
-  if(B.key !== key){
+function opaqueBack(id, pad, dx, dy, draw, key = ''){ bakedBack(id, 0, -pad, W, H + pad * 2, pad, dx, dy, draw, key, true); }
+// la même chose pour une bande transparente de toute la largeur (une crête) : de la hauteur y sur h unités
+function stripBack(id, y, h, pad, dx, dy, draw, key = ''){ bakedBack(id, 0, y, W, h, pad, dx, dy, draw, key); }
+// le cas général : le rectangle x, y, w, h (plus `pad` de chaque côté)
+const BAKED_BACKS = new Map();
+function bakedBack(id, x, y, w, h, pad, dx, dy, draw, key = '', opaque = false){
+  const m = ctx.getTransform(), k = m.a, x0 = Math.floor((x - pad) * k), y0 = Math.floor(y * k), cw = Math.ceil((x + w + pad) * k) - x0, ch = Math.ceil((y + h) * k) - y0;
+  let B = BAKED_BACKS.get(id);
+  if(!B){ B = {c:document.createElement('canvas'), key:null}; B.g = B.c.getContext('2d', {alpha:!opaque}); BAKED_BACKS.set(id, B); }
+  const size = B.c.width !== cw || B.c.height !== ch;
+  if(size || B.key !== key){
+    if(size){ B.c.width = cw; B.c.height = ch; } else { B.g.setTransform(1, 0, 0, 1, 0, 0); B.g.clearRect(0, 0, cw, ch); }
     const prev = ctx;
-    ctx = B.g; ctx.setTransform(k, 0, 0, k, p, p); ctx.globalAlpha = 1;
+    ctx = B.g; ctx.setTransform(k, 0, 0, k, -x0, -y0); ctx.globalAlpha = 1;
     try{ ctx.save(); draw(); ctx.restore(); }
     finally{ ctx = prev; }
     B.key = key;
   }
   ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
-  ctx.drawImage(B.c, Math.round(m.e + dx * k) - p, Math.round(m.f + dy * k) - p);
+  ctx.drawImage(B.c, Math.round(m.e + dx * k) + x0, Math.round(m.f + dy * k) + y0);
   ctx.restore();
 }
 
