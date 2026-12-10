@@ -16,9 +16,9 @@ module.exports = [
         ['walk', 260], ['jump'], ['go', 358], ['dir', 0], ['until', 'player.vy < -12'], ['hold', 0, 14], ['go', 500], ['land', 0], ['wait', 5],
         ['walk', 660], ['until', `${herse('a')}.hk >= 1`], ['walk', 890]]},
       {nom:'Le Rempart : cible en sautant, pont-levis, tourelle', cp:true, expect:'checkpoint.x === 1300', cmds:[
-        ['walk', 975], ['jump'], ['until', 'player.y < 405'], ['shoot'], ['land', 0], ['wait', 30],
+        ['walk', 975], ['jump'], ['until', 'player.y < 385'], ['shoot'], ['land', 0], ['wait', 30],
         ['walk', 990], ['jump'], ['hold', 1, 14], ['apex', 1], ['dj'], ['land', 1],
-        ['walk', 1200], ['jump'], ['hold', 1, 30], ['land', 1], ['face', 1], ['shoot'], ['wait', 20], ['shoot'], ['wait', 20], ['walk', 1310]]},
+        ['walk', 1200], ['jump'], ['hold', 1, 12], ['dj'], ['hold', 1, 10], ['land', 1], ['face', 1], ['shoot'], ['wait', 20], ['shoot'], ['wait', 20], ['walk', 1310]]},
       {nom:'La Grande Balance : plateau A, dalles fragiles, orbe, ascenseur tête en bas', cp:true, expect:'checkpoint.x === 2440 && gdir < 0', cmds:[
         ['until', '!platforms[7].gone && !platforms[8].gone', 0, 400],
         ['walk', 1625], ['hold', 1, 10], ['land', 1], ['wait', 10], ['walk', 1770], ['jump'], ['hold', 1, 40], ['land', 1],
@@ -59,9 +59,9 @@ module.exports = [
       {nom:'La cheminée (cible tirée en plein saut de mur), le pont-levis (dash en diagonale), le balancier, l\'orbe', cp:true, killAt:0.75, max:6000,
         expect:'checkpoint.x === 640 && gdir < 0', cmds:[
         ['walk', 720], ['jump'], R, ['jump'], L, ['jump'], R, ['jump'], ['until', 'player.y < 1776', -1, 40], ['shoot'],
-        L, ['jump'], R, ['jump'], L, ['jump'], R, ['jump'], ['hold', -1, 30], ['land', -1],
-        ['walk', 392], ['jump'], ['hold', -1, 16], ['apex', -1], ['dj'], ['hold', -1, 12], ['apex', -1, 2], ['dash', -1, -1], ['hold', -1, 30], ['land', -1],
-        ['walk', 160], ['jump'], ['hold', 1, 20], ['land', 1], ['walk', 300], ['until', 'MECH.pairs[0].t > 75'],
+        L, ['jump'], R, ['jump'], L, ['jump'], R, ['jump'], ['hold', -1, 5], ['dj'], ['hold', -1, 25], ['land', -1],
+        ['walk', 280], ['jump'], ['hold', -1, 14], ['apex', 0], ['dj'], ['hold', 0, 12], ['apex', 0, 2], ['dash', -1, -1], ['hold', -1, 10], ['land', -1],
+        ['walk', 160], ['jump'], ['hold', 1, 20], ['land', 1], ['walk', 300], ['until', 'MECH.pairs[0].t > 91'],
         ['jump'], ['hold', 1, 14], ['apex', 1], ['dj'], ['land', 1],
         ['jump'], ['hold', 1, 4], ['apex', 0], ['dj'], ['hold', 0, 8], ['apex', 0, 2], ['dash', 1, -1], ['hold', 1, 20], ['land', 1],
         ['walk', 650], ['jump'], ['until', 'gdir < 0', 0], ['until', 'player.onGround', 0], ['walk', 640]]},
@@ -79,9 +79,11 @@ module.exports = [
         ['walk', 590], ['face', 1], ['shoot'], ['wait', 20], ['shoot'], ['wait', 20], ['shoot'], ['wait', 30], ['walk', 680], ['until', 'gdir < 0'], ['until', 'player.onGround'], ['walk', 737]]},
     ],
     triches:[
-      {nom:'le pont-levis sans la cible (saut + double saut + dash en diagonale)', cp:[560, 1471], interdit:'player.onGround && player.y + player.h <= 1321 && player.x < 200',
-        cmds:[['walk', 392], ['jump'], ['hold', -1, 16], ['apex', -1], ['dj'], ['hold', -1, 12], ['apex', -1, 2], ['dash', -1, -1], ['hold', -1, 30], ['land', -1]]},
-      {nom:'la branche du balancier depuis B au repos (sans remonter B)', cp:[100, 1291], setup:'MECH.links.p = {t:1e9, max:0}; for(let i = 0; i < 30; i++) step(); resetPlayer();',
+      {nom:'le pont-levis sans la cible (saut + double saut + dash en diagonale)', cp:[560, 1516], interdit:'player.onGround && player.y + player.h <= 1366 && player.x < 200',
+        cmds:[['walk', 280], ['jump'], ['hold', -1, 14], ['apex', 0], ['dj'], ['hold', 0, 12], ['apex', 0, 2], ['dash', -1, -1], ['hold', -1, 10], ['land', -1]]},
+      {nom:'le balancier depuis le palier, sans le pont-levis', cp:[400, 1516], interdit:'player.onGround && player.y + player.h <= 1300',
+        cmds:[['walk', 330], ['jump'], ['apex', 0], ['dj'], ['hold', 0, 10], ['apex', 0, 2], ['dash', -1, -1], ['hold', -1, 20], ['land', 0]]},
+      {nom:'la branche du balancier depuis B au repos (sans remonter B)', cp:[100, 1336], setup:'MECH.links.p = {t:1e9, max:0}; for(let i = 0; i < 30; i++) step(); resetPlayer();',
         interdit:'player.onGround && player.y + player.h <= 1021',
         cmds:[['walk', 160], ['jump'], ['hold', 1, 10], ['apex', 1], ['dj'], ['land', 1], ['jump'], ['hold', 1, 4], ['apex', 0], ['dj'], ['hold', 0, 8], ['apex', 0, 2], ['dash', 1, -1], ['hold', 1, 20], ['land', 1]]},
       {nom:'passer sous la herse rose fermée (tête en bas)', cp:[560, 801, -1], interdit:'player.x < 300 && !player.dead',
@@ -90,7 +92,7 @@ module.exports = [
         cmds:[['walk', 600], ['jump'], ['hold', 1, 10], ['apex', 1], ['dj'], ['hold', 1, 10], ['apex', 1], ['dash', 1, -1], ['hold', 1, 40]]},
     ],
     captures:[
-      [100, 2031], [330, 1951], [700, 1800], [520, 1471], [120, 1291, 1, 'MECH.links.p = {t:1e9, max:0}; for(let i = 0; i < 40; i++) step();'], [430, 1251],
+      [100, 2031], [330, 1951], [700, 1800], [520, 1516], [120, 1336, 1, 'MECH.links.p = {t:1e9, max:0}; for(let i = 0; i < 40; i++) step();'], [430, 1251],
       [640, 991], [500, 801, -1], [200, 511, -1], [150, 671], [560, 561], [300, 451], [600, 141], [700, 41, -1],
     ],
   },

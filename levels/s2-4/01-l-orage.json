@@ -18,7 +18,7 @@
       {"x": 420, "y": 330, "w": 140, "h": 24, "solid": true, "note": "corniche de la dalle jaune (on y monte par le ressort ou le double saut)"},
       {"x": 700, "y": -240, "w": 60, "h": 620, "solid": true, "slick": true, "note": "pilier de la herse jaune (glissant : on ne l'escalade pas)"},
       {"x": 1240, "y": 240, "w": 400, "h": 320, "solid": true, "note": "le rempart (face gauche couverte de pierre polie, voir walls) ; 260 px au-dessus des douves : seul le pont-levis y mène"},
-      {"x": 1078, "y": 330, "w": 150, "bridge": "right", "link": "b", "note": "pont-levis contre le rempart (charnière à droite), abaissé par la cible"},
+      {"x": 1078, "y": 350, "w": 150, "bridge": "right", "link": "b", "note": "pont-levis contre le rempart (charnière à droite), abaissé par la cible"},
       {"x": 1690, "y": 300, "w": 100, "pulley": "g", "drop": 110, "top": 40, "note": "la Grande Balance, plateau A (on s'y pose : il s'enfonce, B remonte)"},
       {"x": 2276, "y": 300, "w": 110, "pulley": "g", "note": "plateau B, collé au surplomb : tête en bas sous lui, XELIAX le soulève jusqu'au niveau du surplomb (y 204)"},
       {"x": 1880, "y": 400, "w": 70, "crumble": true},
@@ -48,7 +48,7 @@
       {"x": 2470, "y": 204, "w": 44, "link": "c", "time": 60, "ceil": true}
     ],
     "targets": [
-      {"x": 1216, "y": 420, "link": "b", "time": 300}
+      {"x": 1216, "y": 392, "link": "b", "time": 360, "note": "à la hauteur du sommet du saut : on la touche pendant tout le haut du saut"}
     ],
     "pours": [
       {"x": 3230, "y": 400, "h": 100, "period": 150, "on": 55, "phase": 0},
@@ -56,7 +56,7 @@
       {"x": 3450, "y": 400, "h": 100, "period": 150, "on": 55, "phase": 110}
     ],
     "flips": [
-      {"x": 2316, "y": 462, "note": "l'orbe sous le plateau B : tête en bas, on tombe vers le haut et on se pose dessous"},
+      {"x": 2316, "y": 446, "note": "l'orbe sous le plateau B : tête en bas, on tombe vers le haut et on se pose dessous"},
       {"x": 2960, "y": 204, "w": 16, "h": 296, "set": 1, "note": "rideau : la gravité revient avant le bout du surplomb"}
     ],
     "springs": [
@@ -79,10 +79,10 @@
     "signs": [
       {"x": 260, "y": 500, "text": "Dernier monde : tous tes pouvoirs vont servir."},
       {"x": 600, "y": 500, "text": "Une dalle ouvre ce qui porte sa couleur."},
-      {"x": 940, "y": 500, "text": "Vise la cible : le pont s'abaisse."},
+      {"x": 940, "y": 500, "text": "Saute et tire sur la cible : le pont s'abaisse."},
       {"x": 1480, "y": 240, "text": "Tête en bas, ton poids soulève le plateau."},
-      {"x": 3020, "y": 500, "text": "Les mâchicoulis versent en vague : suis-la."},
-      {"x": 3570, "y": 500, "text": "Souviens-toi des planches : elles font un pont."}
+      {"x": 3062, "y": 500, "text": "Les mâchicoulis versent en vague : suis-la."},
+      {"x": 3520, "y": 500, "text": "Souviens-toi des planches : elles font un pont."}
     ],
     "powerUps": [
       {"x": 1450, "y": 214, "type": "life"},
