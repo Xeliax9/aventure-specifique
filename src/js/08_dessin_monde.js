@@ -2102,13 +2102,30 @@ function drawSignBody(sg){
 const KEYS_TXT = {get move(){ return PAD.on ? '◀ ▶' : keyName('left') + ' / ' + keyName('right'); }, get jump(){ return PAD.on ? padName(padBtn('jump')) : keyName('jump'); },
   get shoot(){ return PAD.on ? padName(padBtn('shoot')) : keyName('shoot'); }, get talk(){ return PAD.on ? padName(padBtn('talk')) : keyName('talk'); }, get dash(){ return PAD.on ? padName(padBtn('dash')) : keyName('dash'); }};
 const signText = t => t.replace(/\{(\w+)\}/g, (m, k) => KEYS_TXT[k] || m);
+// v0.10 (passe 3, f11) : dans la bulle, les touches sont dessinées (keycap) au lieu d'être écrites en lettres.
+// Le texte d'un panneau est découpé une fois (gardé par texte) : [texte, touche, texte, touche…]
+const SIGN_PARTS = new Map(), SIGN_SPLIT = /(\{\w+\}|[◀▶▲▼])/;
+function signParts(t){ let p = SIGN_PARTS.get(t); if(!p){ p = t.split(SIGN_SPLIT); SIGN_PARTS.set(t, p); } return p; }
+const signCap = k => PAD.on ? padCap(k) : keyName(k);
+// dessine (draw) ou mesure seulement une ligne de panneau à partir de x ; renvoie sa largeur
+function signLine(parts, x, y, draw){
+  let cx = x;
+  const cap = l => { if(draw) keycap(l, cx, y); cx += capW(l); };
+  for(let i = 0; i < parts.length; i++){
+    const p = parts[i];
+    if(!p) continue;
+    if(!(i % 2)){ ctx.font = `600 11px ${FU}`; if(draw){ ctx.fillStyle = CART.ink; ctx.textAlign = 'left'; ctx.fillText(p, cx, y - 0.5); } cx += ctx.measureText(p).width; continue; }
+    if(p === '{move}'){ cap(PAD.on ? capKey('◀') : keyName('left')); cx += 3; cap(PAD.on ? capKey('▶') : keyName('right')); }
+    else cap(p[0] === '{' ? signCap(p.slice(1, -1)) : capKey(p));
+  }
+  return cx - x;
+}
 function drawSignBubble(sg){
   if(sg.show <= 0.01) return;
-  ctx.font = `600 10px ${FU}`;
-  const text = signText(sg.text);
-  const tw = ctx.measureText(text).width + 18, bh = 20;
+  const parts = signParts(sg.text), keys = parts.length > 1;
+  const tw = signLine(parts, 0, 0, false) + 20, bh = keys ? 27 : 22;
   const cx = sg.x + 10;
-  const bx = clamp(cx - tw / 2, viewX + 6, viewX + W - 6 - tw), by = sg.ceil ? sg.y + 46 : sg.y - 66;
+  const bx = clamp(cx - tw / 2, viewX + 10, viewX + W - 10 - tw), by = sg.ceil ? sg.y + 46 : sg.y - 46 - bh;
   const s = Math.max(0.01, easeOutBack(sg.show));
   ctx.save();
   ctx.globalAlpha = Math.min(1, sg.show * 1.5);
@@ -2116,9 +2133,8 @@ function drawSignBubble(sg){
   const ty = sg.ceil ? by : by + bh, td = sg.ceil ? -1 : 1;
   ctx.translate(cx, ty); ctx.scale(s, s); ctx.translate(-cx, -ty);
   bdBox(bx, by, tw, bh, cx, ty + td * 7, {r:5, lw:1.4});   // v64 : bulle de BD, coins 5, ombre dure (13g_bandeaux_jeu.js)
-  ctx.fillStyle = '#1d1442'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-  ctx.fillText(text, bx + 9, by + bh / 2 + 0.5);
   ctx.textBaseline = 'alphabetic';
+  signLine(parts, bx + 10, by + bh / 2 + (keys ? 5 : 4.5), true);
   ctx.restore();
 }
 

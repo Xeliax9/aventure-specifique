@@ -12,25 +12,24 @@ const STORY = [
   'Des plumes noires sur la glace… elle n\'est plus très loin.',
   'Le nid de la pie est là-haut, en plein orage.',
 ];
-const chName = i => CHAPTERS[i].bonus ? 'Bonus secret' : CHAPTERS[i].season === 2 ? `Saison 2 · Chapitre ${CHAPTERS[i].num}` : `Chapitre ${i + 1}`;
+const chName = i => CHAPTERS[i].bonus ? 'Bonus secret' : CHAPTERS[i].season === 2 ? `Saison 2, chapitre ${CHAPTERS[i].num}` : `Chapitre ${i + 1}`;
 const roomTag = () => CHAPTERS[chIndex].bonus ? `B-${rIndex + 1}` : CHAPTERS[chIndex].season === 2 ? `S2 ${CHAPTERS[chIndex].num}-${rIndex + 1}` : `${chIndex + 1}-${rIndex + 1}`;
 // how much of the ficelle recipe the people of the world have taught XELIAX
 function recipeCount(){ return save.recipe.filter(Boolean).length; }
 function gemsOf(season){ return (season === 2 ? save.gems.slice(S2_FIRST, S2_END + 1) : save.gems.slice(0, 4)).filter(Boolean).length; }
 function recipeShort(){ const n = recipeCount(); return n === 4 ? 'complète' : `${n} étape${n > 1 ? 's' : ''} sur 4`; }
-function recipeText(){ const n = recipeCount(); return n === 4 ? 'recette complète' : `recette : ${n} étape${n > 1 ? 's' : ''} sur 4`; }
 
 function heading(text, x, y, size, color, align='center', shadow=true){
   ctx.font = `400 ${size}px ${FD}`;
   ctx.textAlign = align; ctx.textBaseline = 'alphabetic';
-  if(/d/.test(text)) return headingDigits(text, x, y, size, color, align, shadow);
+  if(/\d/.test(text)) return headingDigits(text, x, y, size, color, align, shadow);
   if(shadow){ ctx.fillStyle = 'rgba(8,4,24,0.5)'; ctx.fillText(text, x + 1.2, y + 2.2); }
   ctx.fillStyle = color; ctx.fillText(text, x, y);
 }
 // Young Serif a des chiffres « à l'ancienne » : son 1 se lit « ı » (« Chapitre ı terminé »). Les chiffres d'un titre
 // sont donc écrits en Barlow gras (chiffres droits), à la même hauteur, le reste en Young Serif.
 function headingDigits(text, x, y, size, color, align, shadow){
-  const runs = text.split(/(d+)/).filter(Boolean), fonts = runs.map(r => /^d/.test(r) ? `700 ${size * 1.06}px ${FU}` : `400 ${size}px ${FD}`);
+  const runs = text.split(/(\d+)/).filter(Boolean), fonts = runs.map(r => /^\d/.test(r) ? `700 ${size * 1.06}px ${FU}` : `400 ${size}px ${FD}`);
   let w = 0; const ws = runs.map((r, i) => { ctx.font = fonts[i]; const m = ctx.measureText(r).width; w += m; return m; });
   let cx = align === 'center' ? x - w / 2 : align === 'right' ? x - w : x;
   ctx.textAlign = 'left';
@@ -49,6 +48,26 @@ function headingDigits(text, x, y, size, color, align, shadow){
 const HUD_PLAQUE = {r:6, d:3, get fill(){ return PAL.prune; }};
 const HUD_PRET = {r:6, d:3, lw:2, get fill(){ return PAL.prune; }, get edge(){ return PAL.jaune; }};
 function pill(x, y, w, h, o = HUD_PLAQUE){ cartouche(x, y, w, h, o); }
+// v0.10 (passe 3, M7) : une plaquette du HUD devient presque transparente quand XELIAX ou un ennemi passe dessous (le
+// rectangle de XELIAX est élargi de 16 px : on voit aussi les piques du plafond au-dessus de lui). Trois zones : 0 = à
+// gauche, 1 = à droite, 2 = barre du boss. Une seule mise à jour par étape de jeu ; aucun objet créé.
+const HUD_FADE = {k:[0, 0, 0], at:-1, x:[0, 0, 0], w:[0, 0, 0], h:[24, 24, 48]};
+function hudZone(i, x, w){ HUD_FADE.x[i] = x; HUD_FADE.w[i] = w; }
+function hudCovers(i, o, m){
+  const x = HUD_FADE.x[i] + viewX, y = 8 + viewY;
+  return o.x + o.w + m > x && o.x - m < x + HUD_FADE.w[i] && o.y + o.h + m > y && o.y - m < y + HUD_FADE.h[i];
+}
+function updateHudFade(){
+  if(HUD_FADE.at === frame) return;
+  const fresh = frame < HUD_FADE.at || frame - HUD_FADE.at > 30; HUD_FADE.at = frame;
+  for(let i = 0; i < 3; i++){
+    let under = state === 'play' && HUD_FADE.w[i] > 0 && (hudCovers(i, player, 16) || !!(boss && boss.alive && hudCovers(i, boss, 0)));
+    if(!under && state === 'play' && HUD_FADE.w[i] > 0) for(const e of enemies) if(e.alive && hudCovers(i, e, 0)){ under = true; break; }
+    const k = HUD_FADE.k[i];
+    HUD_FADE.k[i] = fresh ? 0 : under ? Math.min(1, k + 1 / 6) : Math.max(0, k - 1 / 24);   // s'efface vite, revient doucement
+  }
+}
+const hudAlpha = i => 1 - 0.65 * HUD_FADE.k[i];
 // v64 (passe 2, A2) : un petit drapeau du jeu, à la couleur du chapitre, devant le numéro de la salle (au lieu du voyant rond)
 function hudFlag(x, y, col){
   ctx.fillStyle = PAL.creme; ctx.fillRect(x - 0.8, y - 6, 1.6, 12);
@@ -137,7 +156,11 @@ function star4(x, y, r){
 }
 
 function drawHUD(){
-  if(isSpeedrun() && state === 'play'){ drawSrHud(); return; }   // speedrun: the big timer, no hearts
+  // défi bonus : le chrono seulement (un coup = raté) ; jamais la rangée de cœurs, même derrière la pause ou les résultats
+  if(isSpeedrun()){ drawSrHud(); return; }
+  updateHudFade();
+  const ga = ctx.globalAlpha;
+  ctx.globalAlpha = ga * hudAlpha(0);
   const top = 8, hh = 24;
   const slots = Math.min(8, Math.max(startLives(), lives));
   const heartsW = 14 + slots * 15 + (lives > 8 ? 24 : 0);
@@ -216,13 +239,15 @@ function drawHUD(){
     });
   }
 
+  hudZone(0, 8, x - 8 + (badges.length ? 8 + badges.length * 20 : 0));
+  ctx.globalAlpha = ga * hudAlpha(1);
   const label = roomTag();
   const timeStr = SET.timer ? fmt(elapsed) : '';
   ctx.font = `700 12px ${FU}`;
   const lw = ctx.measureText(label).width;
   const tw = 22 + lw + 10 + timeStr.length * 6.6 + (SET.timer ? 8 : 0) + (muted ? 16 : 0);
   const tx = W - 8 - tw;
-  pill(tx, top, tw, hh);
+  pill(tx, top, tw, hh); hudZone(1, tx, tw);
   hudFlag(tx + 10, top + hh / 2, CH_ACCENT[chIndex]);   // v64 (passe 2, A2) : drapeau du chapitre, plus de voyant rond
   txt(label, tx + 22, top + 16.5, 12, PAL.creme, 700, 'left');
   ctx.font = `600 12.5px ${FU}`; ctx.fillStyle = timerRunning || elapsed > 0 ? PAL.creme : PAL.texte3;
@@ -234,7 +259,9 @@ function drawHUD(){
     ctx.strokeStyle = PAL.tomate; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(mx - 5, my + 5); ctx.lineTo(mx + 5, my - 5); ctx.stroke();
   }
 
-  if(boss && boss.alive && !boss.fleeing){
+  hudZone(2, W / 2 - 128, boss && boss.alive ? 256 : 0);
+  ctx.globalAlpha = ga * hudAlpha(2);
+  if(boss && boss.alive && !boss.fleeing && !bossDemo){   // pas de barre derrière la démo du boss (elle dépassait du panneau)
     // v64 (passe 2, A3) : plaquette du HUD, nom en crème, « Phase 1 » en onglet (13g), jauge en aplat tomate
     // (lilas quand le boss est invincible) avec un filet croûte en bas, traînée crème à moitié, coins 2, sans dégradé
     const bw = 236, bx = W / 2 - bw / 2, by = top + hh + 12;
@@ -255,6 +282,7 @@ function drawHUD(){
     for(let i = 1; i < boss.maxHp; i++) ctx.fillRect(bx + bw * i / boss.maxHp - 0.75, by + 15, 1.5, 8);
     ctx.restore();
   }
+  ctx.globalAlpha = ga;
 }
 
 function drawFlyers(){
@@ -275,14 +303,18 @@ function drawToast(){
   if(toast.t <= 0 || state !== 'play' || finCardK(finaleT) > 0) return;   // v63 : rien par-dessus le carton « À suivre… »
   const el = toast.max - toast.t;
   const inP = clamp(el / 14, 0, 1), outA = clamp(toast.t / 12, 0, 1);
-  ctx.font = `600 13px ${FU}`;
-  const tw = txtIcW(toast.text, 13, 600) + 40;   // v64 : un toast peut porter une icône dessinée ({i:coin}…)
   // messages drop in under the HUD (or under the boss bar) so they never cover XELIAX
   // v64 (passe 2) : en speedrun, sous l'étiquette du chrono et sous le temps intermédiaire (jamais par-dessus)
   const baseY = isSpeedrun() ? 104 : state === 'play' && boss && boss.alive && !boss.fleeing ? 98 : 52;
   const y = baseY - 22 * (1 - easeOutCubic(inP));
   ctx.save();
   ctx.globalAlpha = outA * Math.min(1, inP * 2);
+  toastBox(y);
+  ctx.restore();
+}
+// le cartouche d'un message (en jeu et dans les menus) : y = la ligne du texte
+function toastBox(y){
+  const tw = txtIcW(toast.text, 13, 600) + 40;   // v64 : un toast peut porter une icône dessinée ({i:coin}…)
   cartouche(W / 2 - tw / 2, y - 16, tw, 26, HUD_PLAQUE);   // même cartouche que les bandeaux (13g) et le HUD
   // v64 (passe 2, A2) : à la place du voyant rond, une olive de la ficelle (le fil rouge du jeu)
   const ox = W / 2 - tw / 2 + 14, oy = y - 3;
@@ -290,7 +322,6 @@ function drawToast(){
   ctx.fillStyle = PAL.oliveClair; ctx.beginPath(); ctx.ellipse(ox - 0.6, oy - 0.4, 3.2, 2.3, -0.5, 0, TAU); ctx.fill();
   ctx.fillStyle = PAL.tomate; ctx.fillRect(ox + 1.2, oy - 1.2, 2, 1.6);   // le petit piment de l'olive farcie
   txtIc(toast.text, W / 2 + 7, y + 1.5, 13, PAL.creme, 600);
-  ctx.restore();
 }
 
 function keycap(label, x, y){
@@ -365,7 +396,6 @@ const LIST = {x:150, y:80, w:340, rh:34};
 const PAGE_FOOT = {
   settings:() => 'L\'aventure spécifique, un jeu de xeliax9',
   son:() => 'Le son démarre dès que tu appuies sur une touche.',
-  test:() => 'Gauche / droite pour choisir, Entrée pour lancer.',
   jeu:() => `Chaque partie commence avec ${START_LIVES} vies.`,
 };
 
@@ -428,7 +458,7 @@ const HOME_LINES_S2 = ['Si je croise la pie, je lui dis deux mots.', 'Marcher au
 function homeLine(){
   if(!menu.saidHi){ menu.saidHi = true; return 'Salut ! On joue ?'; }
   if(bonusVisible() && !save.bonusFolderSeen && Math.random() < 0.6) return 'Psst… les paramètres cachent un secret !';
-  const pool = HOME_LINES.slice();
+  const pool = PAD.on ? HOME_LINES.filter(l => !l.startsWith('Clique')) : HOME_LINES.slice();
   if(s2Visible()) pool.push(...HOME_LINES_S2);
   if(skinOf().id !== 'indigo') pool.push('Tu aimes ma nouvelle couleur ?');
   if(save.s2Done && !demoOn()) pool.push('Ma ficelle est bien rangée. Personne n\'y touche !');
@@ -545,7 +575,9 @@ function resetProgress(){
   showToast('Progression effacée : on repart de zéro.', 130);
   SFX.crumble(); addShake(6);
 }
-const skinHint = s => s.price ? `${s.price} pièces : clique pour l'acheter (tu en as ${save.bank})` : s.gems ? (gemCount() >= s.gems ? `${s.gems} gemmes : clique pour la débloquer (tu en as ${gemCount()})` : `Trouve ${s.gems} gemmes pour la débloquer (tu en as ${gemCount()})`) : bonusVisible() ? 'Ficelle dorée (bonus « Les Étoiles ») : Or et Cristal' : 'Finis la saison 2 : un défi secret la débloque…';
+// v0.10 : à la manette, le bouton à presser au lieu de « clique » ; pas assez de pièces = combien il en manque
+const skinHow = () => PAD.on ? `Appuie sur ${padName('a')}` : 'Clique ou appuie sur Espace';
+const skinHint = s => s.price ? (save.bank >= s.price ? `${skinHow()} pour l'acheter` : `Encore ${nb(s.price - save.bank, 'pièce')} à ramasser (tu en as ${save.bank})`) : s.gems ? (gemCount() >= s.gems ? `${skinHow()} pour la débloquer` : `Trouve ${s.gems} gemmes pour la débloquer (tu en as ${gemCount()})`) : bonusVisible() ? 'Ficelle dorée (bonus « Les Étoiles ») : Or et Cristal' : 'Finis la saison 2 : un défi secret la débloque…';
 function buySkin(s){
   if(s.gems && !skinOpen(s) && gemCount() >= s.gems){   // v62 : assez de gemmes = on la débloque d'un clic (gemmes gardées)
     save.owned = save.owned || {}; save.owned[s.id] = true; persist();
@@ -711,7 +743,7 @@ function menuKey(k, rep = false){
     return;
   }
   if(p === 'credits'){ if(ok || up) menu.credFast = true; return; }
-  if(p === 'look'){ if(left || right) lookPick(left ? -1 : 1); else if(up || down) lookPick(up ? -1 : 1, true); else if(ok && !rep){ const s = SKINS[menu.sel.look]; if(!(s && buySkin(s))) goBack(); } return; }
+  if(p === 'look'){ if(left || right) lookPick(left ? -1 : 1); else if(up || down) lookPick(up ? -1 : 1, true); else if(ok && !rep){ const s = SKINS[menu.sel.look]; if(s && !skinOpen(s)) lookClick(menu.sel.look); else goBack(); } return; }   // v0.10 : couleur fermée = achat ou explication (avant, on quittait la page)
   if(p === 'controls'){
     const n = keyRows().length + 1, s = clamp(menu.sel.controls || 0, 0, n - 1);
     if(up){ menu.sel.controls = (s - 1 + n) % n; SFX.menu(); }
@@ -796,14 +828,15 @@ function navHeader(title, back, act){
     const bw = ctx.measureText(back).width + 30, bx = 14, by = 26;
     const hov = act && menu.pointerT < 600 && menu.mx >= bx - 6 && menu.mx <= bx + bw + 6 && menu.my >= by - 6 && menu.my <= by + 30;
     // v63 (menus) : bouton Retour crème (plus le bleu « lien » des téléphones), ombre dure ; le survol l'éclaire
-    hardShadow(bx, by, bw, 24, 12, 2.5);
-    rr(bx, by, bw, 24, 12); ctx.fillStyle = hov ? PAL.prune2 : PAL.prune; ctx.fill();
+    hardShadow(bx, by, bw, 24, 8, 2.5);
+    rr(bx, by, bw, 24, 8); ctx.fillStyle = hov ? PAL.prune2 : PAL.prune; ctx.fill();
     ctx.strokeStyle = PAL.creme; ctx.lineWidth = 2; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
     ctx.beginPath(); ctx.moveTo(bx + 15, by + 7); ctx.lineTo(bx + 10, by + 12); ctx.lineTo(bx + 15, by + 17); ctx.stroke();
     txt(back, bx + 21, by + 16.5, 13.5, PAL.creme, 600, 'left');
     if(act) hit(bx - 6, by - 6, bw + 12, 36, {id:'back', click:goBack});
   }
-  if(title) heading(title, W / 2, 52, 24, '#ffffff');
+  const tk = menuTitleK();   // un message est à sa place : le titre s'efface
+  if(title && tk > 0){ ctx.save(); ctx.globalAlpha *= tk; heading(title, W / 2, 52, 24, PAL.creme); ctx.restore(); }
 }
 function chevronRight(x, y, col = PAL.boisTexte){
   // v63 (menus) : une petite flèche pleine (comme sur les panneaux du jeu), plus le chevron fin des réglages de téléphone
@@ -866,17 +899,15 @@ function toggleSwitch(x, y, k){
   rr(kx, y + 1.5, 16, 15, 3); ctx.fillStyle = PAL.creme; ctx.fill();
   ctx.fillStyle = 'rgba(42,26,6,0.25)'; ctx.fillRect(kx + 5, y + 6, 1.2, 6); ctx.fillRect(kx + 9.8, y + 6, 1.2, 6);   // deux rainures
 }
-// les messages des menus descendent du haut, sur une petite plaque en bois (v63 menus : plus la notification de téléphone)
+// v0.10 (passe 3, F2) : un message des menus prend la place du titre de la page (le titre s'efface pendant ce temps,
+// menuTitleK) : avant, il descendait par-dessus et le cachait à moitié. Même cartouche que les messages en jeu.
+const menuTitleK = () => toast.t <= 0 ? 1 : 1 - Math.min(clamp((toast.max - toast.t) / 6, 0, 1), clamp(toast.t / 12, 0, 1));
 function drawMenuToast(){
   if(toast.t <= 0) return;
-  const el = toast.max - toast.t, inP = easeOutBack(clamp(el / 16, 0, 1)), outA = clamp(toast.t / 12, 0, 1);
-  ctx.font = `600 13px ${FU}`;
-  const tw = Math.min(W - 40, txtIcW(toast.text, 13, 600) + 62), x = W / 2 - tw / 2, y = -36 + 44 * inP;
-  ctx.save(); ctx.globalAlpha = outA;
-  hardShadow(x, y, tw, 32, 6, 3);
-  rr(x, y, tw, 32, 6); ctx.fillStyle = PAL.bois; ctx.fill(); ctx.strokeStyle = PAL.mie; ctx.lineWidth = 1.5; ctx.stroke();
-  menuGlyph('hero', x + 18, y + 16, PAL.creme, 1.05);
-  txtIc(toast.text, x + 37, y + 20.5, 13, PAL.creme, 600, 'left');
+  const el = toast.max - toast.t, inP = REDUCED ? 1 : easeOutBack(clamp(el / 16, 0, 1)), outA = clamp(toast.t / 12, 0, 1);
+  const y = menu.page === 'home' ? 24 : menu.page === 'chapters' ? 34 : 41;   // à la hauteur du titre de la page
+  ctx.save(); ctx.globalAlpha = outA * clamp(el / 6, 0, 1);
+  toastBox(y - 14 * (1 - inP));
   ctx.restore();
 }
 
@@ -1141,22 +1172,22 @@ function drawHomeButton(b, i, act){
   ctx.translate(x + w / 2, y + h / 2); ctx.scale(pop, pop); ctx.translate(-(x + w / 2), -(y + h / 2));
   if(i === 0){
     // Jouer : aplat mie dorée, ombre dure couleur croûte (une touche qu'on enfonce)
-    hardShadow(x, y, w, h, h / 2, 5, PAL.croute);
-    rr(x, y, w, h, h / 2); ctx.fillStyle = sel ? PAL.mieClair : PAL.mie; ctx.fill();
+    hardShadow(x, y, w, h, 8, 5, PAL.croute);
+    rr(x, y, w, h, 8); ctx.fillStyle = sel ? PAL.mieClair : PAL.mie; ctx.fill();
     ctx.strokeStyle = sel ? PAL.creme : PAL.croute; ctx.lineWidth = sel ? 2.5 : 1.5; ctx.stroke();
     ctx.font = `400 23px ${FD}`; const lw = ctx.measureText(b.label).width, lx = x + w / 2 + 12;
     ctx.fillStyle = PAL.encre; ctx.beginPath(); const tx = lx - lw / 2 - 24, ty = y + h / 2; ctx.moveTo(tx, ty - 8); ctx.lineTo(tx + 13, ty); ctx.lineTo(tx, ty + 8); ctx.closePath(); ctx.fill();
     heading(b.label, lx, y + 31, 23, PAL.encre, 'center', false);
   } else {
-    hardShadow(x, y, w, h, h / 2, 3);
-    rr(x, y, w, h, h / 2); ctx.fillStyle = sel ? PAL.prune2 : PAL.prune; ctx.fill();
+    hardShadow(x, y, w, h, 8, 3);
+    rr(x, y, w, h, 8); ctx.fillStyle = sel ? PAL.prune2 : PAL.prune; ctx.fill();
     ctx.strokeStyle = sel ? PAL.jaune : 'rgba(243,234,214,0.18)'; ctx.lineWidth = sel ? 2 : 1; ctx.stroke();
     const ix0 = x + 28, iy0 = y + h / 2, ic = sel ? PAL.jaune : PAL.creme;
     if(i === 1){
       ctx.fillStyle = ic;
-      ctx.beginPath(); for(let q = 0; q < 16; q++){ const a = q / 16 * TAU + frame * (sel && !REDUCED ? 0.02 : 0), r = q % 2 ? 5.6 : 7.4; ctx.lineTo(ix0 + Math.cos(a) * r, iy0 + Math.sin(a) * r); } ctx.closePath(); ctx.fill();
+      ctx.beginPath(); for(let q = 0; q < 16; q++){ const a = q / 16 * TAU, r = q % 2 ? 5.6 : 7.4; ctx.lineTo(ix0 + Math.cos(a) * r, iy0 + Math.sin(a) * r); } ctx.closePath(); ctx.fill();
       ctx.fillStyle = sel ? PAL.prune2 : PAL.prune; ctx.beginPath(); ctx.arc(ix0, iy0, 2.6, 0, TAU); ctx.fill();
-    } else { ctx.fillStyle = PAL.jaune; star(ix0, iy0, 7.5, -Math.PI / 2 + frame * (sel && !REDUCED ? 0.03 : 0)); }
+    } else { ctx.fillStyle = PAL.jaune; star(ix0, iy0, 7.5, -Math.PI / 2); }
     txt(b.label, x + w / 2 + 8, y + h / 2 + 5.5, 16, sel ? PAL.jaune : PAL.creme, 600);
     // un secret à voir dans les Paramètres : une étoile dorée qui scintille au coin (plus la pastille rouge « 1 »)
     if(i === 1 && bonusVisible() && !save.bonusFolderSeen) newSparkle(x + w - 14, y + 4, 1.1);
@@ -1173,11 +1204,11 @@ function drawHome(act){
   if(T >= 16){
     const hop = Math.sin(homeHero.hop * Math.PI) * 26 + uiHeroHop();   // v63 : petit saut quand on change de bouton
     ctx.fillStyle = 'rgba(30,10,40,0.3)'; ctx.beginPath(); ctx.ellipse(HERO_X, top + 1, 50 * (1 - hop / 80), 7, 0, 0, TAU); ctx.fill();
-    if(menu.sel.home === 3){
-      ctx.save(); ctx.strokeStyle = 'rgba(255,213,74,0.85)'; ctx.lineWidth = 2.5; ctx.setLineDash([7, 6]); ctx.lineDashOffset = -frame * 0.5;
-      ctx.beginPath(); ctx.ellipse(HERO_X, top - 66, 82, 92, 0, 0, TAU); ctx.stroke(); ctx.restore();
-    }
     drawHero(homeHero, HERO_X, top - hop, 4.4, {});
+    if(menu.sel.home === 3){   // choisi : une étiquette dit où il mène (avant : une ellipse en pointillés qui tournait autour de lui)
+      const t = demoOn() ? 'Pas dans la démo' : 'Le coin de XELIAX';
+      ctx.font = `700 12px ${FU}`; cartTab(t, HERO_X - (ctx.measureText(t).width + 18) / 2, HERO_Y + 14, PAL.jaune);
+    }
   }
   if(act) hit(HERO_X - 72, top - 166, 144, 172, {id:'hero', click:openPetFromHome, hover:() => { menu.sel.home = 3; }});
   // his speech bubble, above his head
@@ -1215,7 +1246,7 @@ function drawHome(act){
     ctx.restore();
     if(act) hit(HOME_X - 64, 332, 128, 20, {id:'sig', click:() => demoOn() ? demoNo() : goPage('credits')});
   }
-  if(T > 70 && menu.pointerT > 300){
+  if(T > 70 && menu.pointerT > 300 && toast.t <= 0){
     ctx.save(); ctx.globalAlpha *= 0.85;
     promptLine([{key:'▲'}, {key:'▼'}, {text:'choisir'}, {gap:8}, {key:'Espace'}, {text:'valider'}], 18, PAL.texte2);
     ctx.restore();
@@ -1310,7 +1341,9 @@ function drawListPage(p, act){
   });
   const foot = PAGE_FOOT[p] && PAGE_FOOT[p]();
   if(foot && rows.length <= 6) txt(foot, W / 2, y + h + 24, 11.5, PAL.texte2, 500);
-  promptLine([{key:'▲'}, {key:'▼'}, {text:'choisir'}, {gap:8}, {key:'◀'}, {key:'▶'}, {text:'régler'}, {gap:8}, {key:'Espace'}, {text:'valider'}, {gap:8}, {key:'Échap'}, {text:'retour'}], 338, PAL.texte2);
+  // ◀ ▶ « régler » : seulement s'il y a quelque chose à régler sur la page (pas dans la liste des Paramètres)
+  const adj = rows.some(r => r.kind === 'toggle' || r.kind === 'slider' || r.kind === 'choice');
+  promptLine([{key:'▲'}, {key:'▼'}, {text:'choisir'}, ...(adj ? [{gap:8}, {key:'◀'}, {key:'▶'}, {text:'régler'}] : []), {gap:8}, {key:'Espace'}, {text:'valider'}, {gap:8}, {key:'Échap'}, {text:'retour'}], 338, PAL.texte2);
 }
 // v62 : la couleur grisée d'une pastille pas encore obtenue (calculée une fois, gardée sur la couleur)
 const greyHex = (hex, k) => { const [r, g, b] = hexRGB(hex), l = 0.3 * r + 0.59 * g + 0.11 * b, m = v => Math.round((v + (l - v) * 0.8) * k); return `rgb(${m(r)},${m(g)},${m(b)})`; };
@@ -1319,8 +1352,8 @@ const skinGrey = s => s._grey || (s._grey = {light:greyHex(s.light, 0.75), body:
 // v0.10.01 : la page « Couleur de XELIAX » refaite en mercerie de grenier. Chaque couleur est une bobine de fil posée
 // sur une étagère en bois (5 par planche, 3 planches : ◀ ▶ ▲ ▼ comme avant), avec son étiquette en papier épinglée au
 // bord de la planche ; une couleur à acheter a une étiquette de prix nouée par une ficelle. XELIAX essaie la couleur
-// dans une cabine d'essayage (rideaux de velours, tringle). La bobine choisie sort un peu de l'étagère, son étiquette
-// passe au jaune ; une aiguille est piquée dans celle qu'il porte. Petites irrégularités fixes (hash) : rien n'est aligné
+// dans une cabine d'essayage (rideaux de velours, tringle). La bobine choisie a un cadre jaune dans sa case (le même
+// signe que la carte choisie des chapitres) et son étiquette passe au jaune ; une aiguille est piquée dans celle qu'il porte. Petites irrégularités fixes (hash) : rien n'est aligné
 // au cordeau. Étagère, cabine et bobines sont cuites une fois (cachedSkin) ; seuls les textes sont écrits à chaque image.
 const LOOK = {x0:350, dx:56, y0:130, dy:56, cols:5, sx:318, sw:288, top:72};
 // la place d'une bobine : x = son milieu, y = le dessus de la planche ; lx, ly = le cadenas ; a = sa petite inclinaison
@@ -1480,7 +1513,7 @@ function drawLook(act){
   ctx.strokeStyle = PAL.boisFonce; ctx.lineWidth = 2; ctx.stroke();
   ctx.strokeStyle = 'rgba(255,214,160,0.08)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.ellipse(px, py + 3, 50, 8, 0, 0, TAU); ctx.stroke();
   if(foc.legend){
-    // l'étiquette « COULEUR RARE » pend à la tringle par deux ficelles
+    // l'étiquette « Couleur rare » pend à la tringle par deux ficelles
     ctx.strokeStyle = '#d9c7a0'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(px - 40, CAB.top + 3); ctx.lineTo(px - 40, CAB.top + 14); ctx.moveTo(px + 40, CAB.top + 3); ctx.lineTo(px + 40, CAB.top + 14); ctx.stroke();
     legendTag(px, CAB.top + 12);
   }
@@ -1489,17 +1522,22 @@ function drawLook(act){
   // (le contour aussi est gris : skinShadow garde la forme de l'accessoire, pas ses couleurs)
   ctx.save(); uiLookPreview(px, py);   // v63 : rebond au changement de couleur, tour sur lui-même à l'achat, cadenas qui tremble
   drawHero(titleHero, px, py - hop, 3.7, focOpen ? {skin:foc} : {tint:'#3a3552', skin:skinShadow(foc)});
-  if(!focOpen){ padlock(px, py - 44 - hop, 1.9, '#d8d2ee'); if(!foc.legend) heading('?', px + 2, py - 150, 30, '#ffd54a'); }   // (légendaire : l'étiquette « COULEUR RARE » est à sa place)
+  if(!focOpen){ padlock(px, py - 44 - hop, 1.9, PAL.creme); if(!foc.legend) heading('?', px + 2, py - 150, 30, PAL.jaune); }   // (légendaire : l'étiquette « Couleur rare » est à sa place)
   ctx.restore();
   // l'étagère de la mercerie
   drawLookShelf();
   txtIc(`{i:coin} ${nb(Math.round(UIA.bank === null ? save.bank : UIA.bank), 'pièce')}      {i:gem} ${nb(Math.round(UIA.gems === null ? gemCount() : UIA.gems), 'gemme')}`, LOOK.sx + LOOK.sw / 2, LOOK.top + 14.5, 11.5, PAL.creme, 700);   // v63 : les compteurs défilent
   SKINS.forEach((s, j) => {
     const q = lookSlot(j), open = skinOpen(s), on = s.id === cur.id, f = j === menu.sel.look;
-    // les bobines arrivent en cascade (petit « pop »), celle qu'on choisit sort de l'étagère et rebondit
-    const pk = uiIn(j, 'look', 1.1, 12), ps = pk < 1 ? easeOutBack(pk) : f ? 1.07 * uiBoing(uiSelAge('swatch', j), 0.12) : 1;
+    // les bobines arrivent en cascade (petit « pop »), celle qu'on choisit rebondit dans sa case encadrée de jaune
+    const pk = uiIn(j, 'look', 1.1, 12), bo = f ? uiBoing(uiSelAge('swatch', j), 0.1) : 1, ps = pk < 1 ? easeOutBack(pk) : bo;
+    if(f){
+      const fw = 46 * bo, fh = 39 * bo;
+      rr(q.x - fw / 2, q.y - 18.5 - fh / 2, fw, fh, 5); ctx.fillStyle = 'rgba(255,214,160,0.16)'; ctx.fill();
+      ctx.strokeStyle = PAL.jaune; ctx.lineWidth = 2.5; ctx.stroke();
+    }
     ctx.save(); ctx.globalAlpha *= clamp(pk * 2, 0, 1);
-    ctx.translate(q.x, q.y - (f ? 2 : 0)); ctx.rotate(f ? 0 : q.a); ctx.scale(ps, ps); ctx.translate(-q.x, -q.y);
+    ctx.translate(q.x, q.y); ctx.rotate(f ? 0 : q.a); ctx.scale(ps, ps); ctx.translate(-q.x, -q.y);
     const c = open ? s : skinGrey(s);   // v62 : pas obtenue = la couleur grisée, sous un cadenas
     bobbinSkin(j, open, q, !f && pk >= 1, () => {
       ctx.translate(q.x, q.y); bobbinDraw(c, s.legend, s.ghost && open);
@@ -1517,23 +1555,23 @@ function drawLook(act){
   ctx.save(); ctx.translate(fx + fw / 2, fy); ctx.rotate(-0.008); ctx.translate(-(fx + fw / 2), -fy);
   ctx.fillStyle = PAL.ombre; ctx.fillRect(fx + 2, fy + 3, fw, fh);
   ctx.fillStyle = PAL.creme; ctx.fillRect(fx, fy, fw, fh);
-  ctx.fillStyle = 'rgba(168,106,31,0.25)'; ctx.fillRect(fx + 10, fy + 26, fw - 20, 1);
-  heading(foc.name, fx + 12, fy + 21, 16, PAL.encre, 'left', false);
+  ctx.fillStyle = 'rgba(168,106,31,0.25)'; ctx.fillRect(fx + 10, fy + 23, fw - 20, 1);
+  heading(foc.name, fx + 12, fy + 18, 16, PAL.encre, 'left', false);
   const status = focOpen ? (foc.id === cur.id ? 'Portée' : '') : foc.price ? `${foc.price} {i:coin}` : foc.gems ? `${foc.gems} {i:gem}` : 'Secrète';
-  if(status) txtIc(status, fx + fw - 12, fy + 20, 12, focOpen ? PAL.olive : PAL.croute, 800, 'right');
+  if(status) txtIc(status, fx + fw - 12, fy + 17.5, 12, focOpen ? PAL.olive : PAL.croute, 800, 'right');
   const hint = focOpen ? '' : skinHint(foc);
-  if(foc.desc) txt(foc.desc, fx + 12, fy + (hint ? 37 : 41), 10.5, '#6b5638', 600, 'left');
-  if(hint) txt(hint, fx + 12, fy + (foc.desc ? 47 : 41), 10, '#9a3a24', 600, 'left');
-  else if(!foc.desc) txt('Une couleur de base, toujours là.', fx + 12, fy + 41, 10.5, '#6b5638', 600, 'left');
+  if(foc.desc) txt(foc.desc, fx + 12, fy + (hint ? 34 : 39), 11, '#5f4b30', 600, 'left');
+  if(hint) txt(hint, fx + 12, fy + (foc.desc ? 46 : 39), 11, '#8f3420', 600, 'left');
+  else if(!foc.desc) txt('Une couleur de base, toujours là.', fx + 12, fy + 39, 11, '#5f4b30', 600, 'left');
   ctx.restore();
-  const buy = !focOpen && (foc.price || foc.gems) && !demoOn();
+  const buy = !focOpen && !demoOn() && (foc.price ? save.bank >= foc.price : foc.gems && gemCount() >= foc.gems);   // seulement si on peut vraiment l'avoir
   promptLine([{key:'◀'}, {key:'▶'}, {key:'▲'}, {key:'▼'}, {text:'changer de couleur'}, ...(buy ? [{gap:10}, {key:'Espace'}, {text:foc.price ? 'acheter' : 'débloquer'}] : []), {gap:10}, {key:'Échap'}, {text:'retour'}], 338, PAL.texte2);
 }
 // page Commandes : chaque action a une touche lettre qu'on peut changer (+ des touches fixes)
 const KEY_ROWS = [
   {id:'left', label:'Aller à gauche', fixed:['◀']}, {id:'right', label:'Aller à droite', fixed:['▶']},
   {id:'jump', label:'Sauter, double saut', fixed:['Espace', '▲']}, {id:'shoot', label:'Tirer (garder : super tir)', fixed:[]},
-  {id:'dash', label:'Dash (▲ ▼ : diagonale)', fixed:['Maj']}, {id:'talk', label:'Parler', fixed:['▼']},
+  {id:'dash', label:'Dash (▲ ou ▼ : en biais)', fixed:['Maj']}, {id:'talk', label:'Parler', fixed:['▼']},
   {id:'pause', label:'Pause', fixed:['Échap']},
 ];
 // v63 : les boutons de la manette d'une ligne : celui choisi par le joueur (SET.padKeys), puis un bouton d'appoint
@@ -1632,12 +1670,13 @@ function drawControls(act){
     else if(j === fs && col === 1 && !waiting && !fixedPad) box(p0[0], cy, p0[1], false);
     ctx.restore();
   }
+  // v0.10 : « couper le son » avec sa touche dessinée, comme partout ; rien à couper au clavier quand on joue à la manette
+  const mute = t => promptLine([{key:'M'}, {text:'couper le son'}, {gap:14}, {text:t}], y + h + 22, PAL.texte2);
   const foot = menu.bindWait ? 'Appuie sur la nouvelle touche… (Échap pour annuler)'
     : menu.padWait ? `Appuie sur le nouveau bouton… ${Math.max(1, Math.ceil((360 - menu.padWaitT) / 60))} s  (garde ${padName('b')} ou Échap pour annuler)`
-    : !padIn ? 'M : couper le son  ·  Branche une manette pour changer ses boutons'
-    : PAD.on ? `Le stick et la croix font bouger ; dans les menus, ${padName('a')} valide et ${padName('b')} revient`
-    : 'M : couper le son  ·  ◀ ▶ : passer aux boutons de la manette';
-  txt(foot, W / 2, y + h + 20, 11.5, waiting ? PAL.mie : PAL.texte2, 500);
+    : PAD.on ? `Le stick et la croix font bouger ; dans les menus, ${padName('a')} valide et ${padName('b')} revient` : '';
+  if(foot) txt(foot, W / 2, y + h + 20, 12.5, waiting ? PAL.mie : PAL.texte2, 500);
+  else mute(padIn ? '◀ ▶ pour passer aux boutons de la manette' : 'Branche une manette pour changer ses boutons');
   if(!waiting) promptLine([{key:'▲'}, {key:'▼'}, {key:'◀'}, {key:'▶'}, {text:'choisir'}, {gap:8}, {key:'Espace'}, {text:col ? 'changer le bouton' : 'changer la touche'}, {gap:8}, {key:'Échap'}, {text:'retour'}], 338, PAL.texte2);
 }
 // les boss des crédits : on appelle les vraies fonctions de dessin avec un faux boss au repos (phase 1, sans flash) ;
@@ -1752,7 +1791,7 @@ function drawBonus(act){
     if(s && menu.shakeT > 0) ax += Math.sin(menu.shakeT * 1.7) * menu.shakeT * 0.35;
     drawAppIcon(i, ax, cy - (s ? 3 : 0) + (REDUCED || !s ? 0 : Math.sin(frame * 0.05) * 1.4), 84 * (s ? 1.14 : 1), {sel:s});
     txt(c.name, cx, cy + 68, 14.5, open ? (s ? PAL.jaune : PAL.creme) : PAL.texte3, 600);
-    txt(open ? `${c.rooms.length} salles · à battre : ${fmt(c.parTime)}` : lockText(i), cx, cy + 86, 11.5, open ? PAL.texte2 : PAL.tomateClair, 500);
+    txt(open ? `${c.rooms.length} salles, à battre en ${fmt(c.parTime)}` : lockText(i), cx, cy + 86, 11.5, open ? PAL.texte2 : PAL.tomateClair, 500);
     if(open){
       const got = !!save.goldFicelle, label = `Ficelle dorée : ${got ? 'gagnée' : 'à gagner'}`;
       ctx.font = `600 11.5px ${FU}`; const lw = ctx.measureText(label).width;
@@ -1897,11 +1936,10 @@ function panelSkinDraw(b, accent){
   const {x, y, w, h, kind} = b;
   if(kind === 'carnet'){
     hardShadow(x, y, w, h, 6, 5);
-    rr(x, y, w, h, 6); ctx.fillStyle = '#272035'; ctx.fill();
+    rr(x, y, w, h, 6); ctx.fillStyle = PAL.prune; ctx.fill();
     ctx.fillStyle = 'rgba(243,234,214,0.06)';   // les lignes du carnet (filets de 1 px)
     for(let ly = y + 92; ly < y + h - 14; ly += 25) ctx.fillRect(x + 18, ly, w - 36, 1);
-    ctx.fillStyle = rgba(accent, 0.5); ctx.fillRect(x + 54, y + 22, 1, h - 34);   // la marge, à la couleur du chapitre
-    rr(x, y, w, h, 6); ctx.strokeStyle = '#3b3150'; ctx.lineWidth = 1.5; ctx.stroke();
+    rr(x, y, w, h, 6); ctx.strokeStyle = PAL.prune2; ctx.lineWidth = 1.5; ctx.stroke();
     for(let sx = x + 26; sx < x + w - 16; sx += 22){   // la spirale
       ctx.fillStyle = PAL.ombre; ctx.beginPath(); ctx.arc(sx, y + 11, 2.6, 0, TAU); ctx.fill();
       rr(sx - 2, y - 6, 4, 18, 2); ctx.fillStyle = '#8f88a6'; ctx.fill();
@@ -1999,8 +2037,9 @@ function drawGameOver(){
   ctx.save();
   panelContent(b);
   drawHero(uiHero, W / 2, b.y + 4 + Math.sin(frame * 0.04) * 1.5, 1.8, {});
-  heading('Game over', W / 2, b.y + 72, 34, '#ff9a6a');
-  txt(chapter.bonus ? `XELIAX est tombé dans le bonus « ${chapter.name} », salle ${rIndex + 1}` : `XELIAX est tombé au chapitre ${chNum(chIndex)}${chapter.season === 2 ? ' (saison 2)' : ''}, salle ${rIndex + 1}`, W / 2, b.y + 94, 12.5, PAL.texte2, 500);
+  heading('Game over', W / 2, b.y + 72, 34, PAL.tomateClair);
+  // v0.10 : le nom du chapitre, comme dans la pause et sur les cartes
+  txt(`XELIAX est tombé dans « ${chapter.name} », salle ${rIndex + 1}`, W / 2, b.y + 94, 12.5, PAL.texte2, 500);
   const again = room.boss ? (boss && boss.mode === 'ascent' && currentPhase() === 'escape' ? 'reprendre la fuite' : 'recommencer le combat') : chapter.bonus ? 'recommencer la salle' : 'recommencer le chapitre';
   promptLine([{key:'Espace'}, {text:again}], b.y + 134, PAL.creme); promptLine([{key:'Q'}, {text:'menu'}], b.y + 162, PAL.texte2);
   ctx.restore();
@@ -2023,10 +2062,10 @@ function drawChapterClear(){
   else { ctx.font = `700 12px ${FU}`; cartTab(chapter.name, W / 2 - (ctx.measureText(chapter.name).width + 18) / 2, b.y + 72, CH_ACCENT[chIndex]); }
   const rows = [
     ['Temps', fmt(counted(clearInfo.time, 10)), clearInfo.newBest && stateT > 50 ? 'Record' : ''],
-    clearInfo.bonus ? ['Médaille', stateT > 40 ? (clearInfo.medal ? clearInfo.medal[0].toUpperCase() + clearInfo.medal.slice(1) : 'aucune') : '', clearInfo.medal === 'or' && stateT > 55 ? 'Médaille d\'or' : '']
+    clearInfo.bonus ? ['Médaille', stateT > 40 ? (clearInfo.medal ? clearInfo.medal[0].toUpperCase() + clearInfo.medal.slice(1) : 'aucune') : '', '']
       : ['Pièces', `${Math.round(counted(clearInfo.coins, 20))} sur ${clearInfo.total}`, clearInfo.coins === clearInfo.total && stateT > 60 ? 'Toutes les pièces' : ''],
     [clearInfo.bonus ? 'Ficelle dorée' : 'Gemme secrète', stateT > 40 ? (clearInfo.bonus ? (clearInfo.fast ? 'gagnée' : 'trop lent') : clearInfo.gem ? 'trouvée' : 'manquée') : '', ''],
-    chapter.season === 2 ? ['Pouvoirs', stateT > 45 ? ['gravité', hasWall && 'murs', hasDash && 'dash'].filter(Boolean).join(', ') : '', ''] : ['Recette', stateT > 45 ? recipeShort() : '', ''],
+    clearInfo.bonus ? ['À battre', chapter.parTime ? fmt(chapter.parTime) : '', ''] : chapter.season === 2 ? ['Pouvoirs', stateT > 45 ? ['gravité', hasWall && 'murs', hasDash && 'dash'].filter(Boolean).join(', ') : '', ''] : ['Recette', stateT > 45 ? recipeShort() : '', ''],
     ['Score', String(Math.round(counted(score, 30))), ''],
   ];
   drawClearStars(b);   // v63 : deux étoiles qui « pop » (chapitre fini, toutes les pièces)
@@ -2035,6 +2074,7 @@ function drawChapterClear(){
     ctx.save(); uiSlideIn(uiInState(i, 8, 4, 12), 0, 8);   // v63 : les lignes montent l'une après l'autre
     txt(k, b.x + 58, ry, 12.5, PAL.boisTexte, 500, 'left');
     txt(v, b.x + b.w - 58, ry, 13.5, PAL.creme, 700, 'right');
+    if(i === 1 && clearInfo.medal && v){ ctx.font = `700 13.5px ${FU}`; const mw = ctx.measureText(v).width; ctx.save(); ctx.translate(b.x + b.w - 58 - mw - 14, ry - 7.5); ctx.scale(0.85, 0.85); srMedalIcon(0, 0, SR_MEDAL_COL[clearInfo.medal]); ctx.restore(); }   // la médaille dessinée à côté de son nom
     if(tag){ ctx.font = `700 10px ${FU}`; const tw = ctx.measureText(tag).width + 12; uiTagPop(tag, b.x + b.w - 58 - 112 - tw / 2, ry - 3.5); hardShadow(b.x + b.w - 58 - 112 - tw, ry - 11, tw, 15, 3, 2, PAL.croute); rr(b.x + b.w - 58 - 112 - tw, ry - 11, tw, 15, 3); ctx.fillStyle = PAL.jaune; ctx.fill(); txt(tag, b.x + b.w - 58 - 112 - tw / 2, ry, 10, PAL.encre, 700); }
     ctx.restore();
   });
@@ -2048,11 +2088,11 @@ function drawChapterClear(){
     if(fbOn){
       const cap = PAD.on ? '@y' : 'A', label = 'Donne ton avis';
       ctx.font = `700 12.5px ${FU}`;
-      const cw = capW(cap), bw = cw + ctx.measureText(label).width + 26, bh = 24;
+      const lw = ctx.measureText(label).width, cw = capW(cap), bw = cw + lw + 28, bh = 23;   // (capW change la police : le texte est mesuré avant)
       ctx.font = `500 12.5px ${FU}`;
       const pw = capW(capKey('Espace')) + 6 + ctx.measureText(nextTxt).width, gap = 16;
       shift = -(bw + gap) / 2;   // la ligne « Espace » glisse à gauche, le bouton prend la droite
-      fb = {x:W / 2 + shift + pw / 2 + gap, y:b.y + b.h - 30, w:bw, h:bh, cap, cw, label};
+      fb = {x:W / 2 + shift + pw / 2 + gap, y:b.y + b.h - 31, w:bw, h:bh, cap, cw, label};
     }
     ctx.save(); ctx.translate(shift, 0);
     promptLine([{key:'Espace'}, {text:nextTxt}], b.y + b.h - 15, PAL.creme);
@@ -2063,8 +2103,8 @@ function drawChapterClear(){
       hardShadow(bx, by, bw, bh, 6, 3, PAL.croute);   // aplat mie dorée, coins 6, ombre dure ; le survol l'éclaire
       rr(bx, by, bw, bh, 6); ctx.fillStyle = hov ? PAL.mieClair : PAL.mie; ctx.fill();
       ctx.strokeStyle = PAL.croute; ctx.lineWidth = 1.5; ctx.stroke();
-      keycap(fb.cap, bx + 8, by + 17);
-      txt(fb.label, bx + 8 + fb.cw + 8, by + 16.5, 12.5, PAL.encre, 700, 'left');
+      keycap(fb.cap, bx + 10, by + 16);
+      txt(fb.label, bx + 10 + fb.cw + 8, by + 16, 12.5, PAL.encre, 700, 'left');
       feedbackBtn = {x:bx, y:by, w:bw, h:bh};
     }
   }
@@ -2146,15 +2186,15 @@ function drawWin(){
   drawWinRain();
   if(!clearInfo) return;
   ctx.save();
-  const b = panelBox(370, clearInfo.bonusNew ? 268 : 250, '#ffd54a', H / 2 - (clearInfo.bonusNew ? 104 : 98), 'or');
+  const b = panelBox(370, clearInfo.bonusNew ? 251 : 226, PAL.jaune, H / 2 - (clearInfo.bonusNew ? 90 : 78), 'or');   // v0.10 : moins haut, la ficelle que tient XELIAX ne sort plus de l'écran
   ctx.restore();
   ctx.save();
   panelContent(b);
-  drawHero(uiHero, W / 2, b.y + 2 - Math.abs(Math.sin(frame * 0.16)) * 12, 1.9, {ficelle:true});
+  drawHero(uiHero, W / 2, b.y + 2 - Math.abs(Math.sin(frame * 0.16)) * 10, 1.6, {ficelle:true});
   const s2 = clearInfo.season === 2;
   // sur l'or : titre brun foncé avec un reflet crème net (gravé), textes à l'encre
-  { const t = s2 ? 'Saison 2 terminée !' : 'Victoire !', sz = s2 ? 32 : 38; heading(t, W / 2 + 1, b.y + 73.5, sz, '#fff0c4', 'center', false); heading(t, W / 2, b.y + 72, sz, '#4a2306', 'center', false); }
-  txt(s2 ? 'La pie a rendu la ficelle aux olives.' : 'XELIAX a retrouvé la ficelle aux olives.', W / 2, b.y + 93, 13, '#5a3510', 600);
+  { const t = s2 ? 'Saison 2 terminée !' : 'Victoire !', sz = s2 ? 32 : 38; heading(t, W / 2 + 1, b.y + 63.5, sz, '#fff0c4', 'center', false); heading(t, W / 2, b.y + 62, sz, '#4a2306', 'center', false); }
+  txt(s2 ? 'La pie a rendu la ficelle aux olives.' : 'XELIAX a retrouvé la ficelle aux olives.', W / 2, b.y + 83, 13, '#5a3510', 600);
   const rows = [
     ['Temps total', fmt(counted(elapsed, 10))],
     ['Record', runFromStart ? (clearInfo.runBest ? 'nouveau record' : fmt(s2 ? save.bestRun2 : save.bestRun)) : 'compté depuis le chapitre 1'],
@@ -2163,17 +2203,17 @@ function drawWin(){
     ['Score', String(Math.round(counted(score, 30)))],
   ];
   rows.forEach(([k, v], i) => {
-    const ry = b.y + 120 + i * 20;
+    const ry = b.y + 109 + i * 20;
     ctx.save(); uiSlideIn(uiInState(i, 10, 4, 12), 0, 8);   // v63 : les lignes montent l'une après l'autre
     if(i > 0){ ctx.fillStyle = 'rgba(122,74,18,0.3)'; ctx.fillRect(b.x + 52, ry - 15, b.w - 104, 1); }   // filets de 1 px
-    txt(k, b.x + 52, ry, 12.5, '#7a4a12', 600, 'left');
+    txt(k, b.x + 52, ry, 12.5, '#5a3510', 600, 'left');
     txt(v, b.x + b.w - 52, ry, 13, PAL.encre, 700, 'right');
     ctx.restore();
   });
   if(clearInfo.bonusNew && stateT > 60){
     ctx.save(); ctx.globalAlpha = clamp((stateT - 60) / 20, 0, 1);
-    ctx.fillStyle = PAL.croute; star(b.x + 40, b.y + 222, 6, REDUCED ? 0 : frame * 0.03);
-    txt('Un bonus secret s\'est caché dans les Paramètres.', b.x + 52, b.y + 226, 12, '#5a3510', 700, 'left');
+    ctx.fillStyle = PAL.croute; star(b.x + 43, b.y + 207.5, 6, -Math.PI / 2);
+    txt('Un bonus secret s\'est caché dans les Paramètres.', b.x + 54, b.y + 212, 12, '#5a3510', 700, 'left');
     ctx.restore();
   }
   if(stateT >= 45) promptLine([{key:'Espace'}, {text:'retour au menu'}], b.y + b.h - 14, PAL.encre);

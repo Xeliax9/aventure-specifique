@@ -96,7 +96,7 @@ function drawPadCap(label, x, y){
     // v64 (passe 2, A4) : ombre dure pleine, comme les touches du clavier (keycap) ; couleurs des vraies manettes gardées
     ctx.fillStyle = KEY_OMBRE; ctx.beginPath(); ctx.arc(cx, cy + 2.5, 9.5, 0, TAU); ctx.fill();
     ctx.fillStyle = ps ? PAL.prune : col; ctx.beginPath(); ctx.arc(cx, cy, 9.5, 0, TAU); ctx.fill();
-    ctx.strokeStyle = ps ? 'rgba(255,255,255,0.35)' : 'rgba(255,255,255,0.55)'; ctx.lineWidth = 1; ctx.stroke();
+    if(ps){ ctx.strokeStyle = 'rgba(255,255,255,0.35)'; ctx.lineWidth = 1; ctx.stroke(); }   // fond sombre : un filet le détache des panneaux
     if(!ps) txt(PAD_NAMES.xbox[c], cx, cy + 4, 11, '#ffffff', 700);
     else {
       // les symboles PlayStation, dessinés (pas de police nécessaire)

@@ -152,7 +152,7 @@ function drawReveal(){
     outlined('Saison 2', 0, 0, 38, CART.sel, CART.ink, 6);
     ctx.restore();
   }
-  if(t >= 34){ ctx.save(); ctx.globalAlpha = vis * clamp((t - 34) / 16, 0, 1); txt('La pie voleuse', W / 2, 76, 13, '#ff9ad8', 700); ctx.restore(); }
+  if(t >= 34){ ctx.save(); ctx.globalAlpha = vis * clamp((t - 34) / 16, 0, 1); txt('La pie voleuse', W / 2, 76, 13, CH_ACCENT[S2_FIRST], 700); ctx.restore(); }
   // les 4 cartes, une par une
   RV_POP.forEach((p, j) => {
     if(t < p) return;
@@ -180,12 +180,12 @@ function drawReveal(){
   if(t >= 166){
     const k = clamp((t - 166) / 18, 0, 1), s = REDUCED ? 1 : easeOutBack(k);
     ctx.save(); ctx.globalAlpha = vis * clamp(k * 2, 0, 1); ctx.translate(W / 2, 302); ctx.scale(s, s);
-    heading('4 nouveaux chapitres', 0, 0, 22, '#ffffff');
+    heading('4 nouveaux chapitres', 0, 0, 22, PAL.creme);
     ctx.restore();
   }
   ctx.restore();
   if(R.out < 0 && t >= RV_LOCK){
-    if(t >= 200){ promptLine([{key:'Espace'}, {text:'découvrir la saison 2'}], 336, '#ffe58a'); }
+    if(t >= 200){ promptLine([{key:'Espace'}, {text:'découvrir la saison 2'}], 336, PAL.mieClair); }
     else drawSkipHint();
   }
 }

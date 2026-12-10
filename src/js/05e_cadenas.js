@@ -90,7 +90,7 @@ function drawLockHints(){
     const ik = k > 0 ? k : (frame % 90) / 70, icx = bx + 12 + iw / 2, icy = by + bh / 2;
     ctx.lineCap = 'round';
     ctx.strokeStyle = 'rgba(29,20,66,0.18)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(icx, icy, 7, 0, TAU); ctx.stroke();
-    ctx.strokeStyle = ik >= 1 ? '#e0a800' : '#8a6cff';
+    ctx.strokeStyle = ik >= 1 ? PAL.jaune : PAL.mie;
     ctx.beginPath(); ctx.arc(icx, icy, 7, -Math.PI / 2, -Math.PI / 2 + TAU * Math.min(1, ik)); ctx.stroke();
     ctx.fillStyle = '#1d1442'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
     ctx.font = `700 12px ${FU}`;

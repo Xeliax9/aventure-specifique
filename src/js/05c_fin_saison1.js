@@ -316,9 +316,9 @@ function drawSteal(){
 // Un vrai carton de fin, dessiné à part (il recouvre la salle en fondu) : ciel de nuit étoilé, lune détaillée
 // avec son halo, montagnes, lac de lave (couleurs de drawLavaPool), XELIAX tout triste sur son rocher à gauche
 // qui regarde la pie passer devant la lune, la ficelle au bec. Au milieu : « À suivre… », « Saison 2 » (lettres
-// qui montent une à une, reflet doré) et « La Pie Voleuse » entre deux filets. Rien ne passe devant XELIAX.
+// qui montent une à une) et « La pie voleuse » dessous. Rien ne passe devant XELIAX.
 // Animations réduites : fondus seulement (pas de lettres qui sautent, pas de scintillement, la pie reste en l'air).
-const FC = {mx:516, my:92, mr:34, hx:118, tx:300, ty:146};   // lune, XELIAX, centre et ligne de base de « Saison 2 »
+const FC = {mx:560, my:92, mr:34, hx:118, tx:W / 2, ty:146};   // lune, XELIAX, centre et ligne de base de « Saison 2 »
 let finCardHero = null;
 // où en est le carton (0 → 1, fondu d'entrée)
 function finCardK(t){ if(!steal || t < FIN.card) return 0; const k = clamp((t - FIN.card) / 30, 0, 1); return k * k * (3 - 2 * k); }
@@ -328,7 +328,7 @@ function finCardAlpha(t){ const k = clamp((t - FIN.card - 12) / 20, 0, 1); retur
 function finHudFade(){ return steal && finaleT > 0 ? clamp((finaleT - FIN.calm) / 24, 0, 1) : 0; }
 // la pie du carton : elle monte de la droite, passe devant la lune et sort par le haut (courbe de Bézier)
 function finCardPie(t){
-  const P0 = {x:W + 50, y:176}, P1 = {x:480, y:126}, P2 = {x:360, y:-60};
+  const P0 = {x:W + 50, y:176}, P1 = {x:540, y:110}, P2 = {x:520, y:-60};   // v0.10 : elle passe à droite du cartouche, plus derrière lui
   const q = REDUCED ? 0.47 : clamp((t - FIN.card - 18) / 230, 0, 1);
   if(q <= 0 || q >= 1) return null;
   const u = 1 - q;
@@ -440,7 +440,6 @@ function finCardMoon(){
 function finCardTitles(t){
   const C = FIN.card, cx = FC.tx, by = FC.ty;
   const ap = (d, n) => clamp((t - C - d) / n, 0, 1);
-  const spacing = s => { if('letterSpacing' in ctx) ctx.letterSpacing = s; };
   // passe 2 (lot D) : un cartouche plein (celui des bandeaux, 13g) derrière le bloc, au lieu d'un voile flou
   const a0 = ap(10, 30);
   if(a0 > 0){ ctx.save(); ctx.globalAlpha = a0; cartouche(cx - 168, by - 78, 336, 132, {d:5}); ctx.restore(); }
@@ -455,7 +454,7 @@ function finCardTitles(t){
   ctx.font = `400 ${size}px ${FD}`;
   const total = ctx.measureText(word).width;
   let x = cx - total / 2;
-  const gold = '#e9b04f';
+  const gold = PAL.mie;
   for(let i = 0; i < word.length; i++){
     const w = ctx.measureText(word.slice(0, i + 1)).width - ctx.measureText(word.slice(0, i)).width;
     const k = REDUCED ? ap(44, 26) : ap(44 + i * 4, 16);
@@ -471,19 +470,11 @@ function finCardTitles(t){
     }
     x += w;
   }
-  // deux filets pleins qui s'ouvrent depuis le centre, un losange au milieu, puis « La Pie Voleuse »
-  const a3 = ap(84, 26), L = 112 * easeOutCubic(a3), ly = by + 16;
-  if(a3 > 0){
-    ctx.save(); ctx.globalAlpha = a3;
-    ctx.fillStyle = '#a86a1f';
-    for(const dir of [-1, 1]) ctx.fillRect(dir > 0 ? cx + 8 : cx - 8 - L, ly - 1, L, 2);
-    ctx.translate(cx, ly); ctx.rotate(Math.PI / 4); ctx.fillStyle = gold; ctx.fillRect(-3, -3, 6, 6);
-    ctx.restore();
-  }
-  const a4 = ap(100, 24);
-  ctx.save(); ctx.globalAlpha = a4; spacing('1px');
-  txt('La Pie Voleuse', cx, ly + 25 + (REDUCED ? 0 : (1 - easeOutCubic(a4)) * 5), 18, '#ffd27a', 700);
-  spacing('0px'); ctx.restore();
+  // v0.10 (passe 3, M9) : le sous-titre seul (plus de filets ni de losange, plus de lettres espacées)
+  const a4 = ap(90, 24);
+  ctx.save(); ctx.globalAlpha = a4;
+  txt('La pie voleuse', cx, by + 33 + (REDUCED ? 0 : (1 - easeOutCubic(a4)) * 5), 18, PAL.mieClair, 700);
+  ctx.restore();
 }
 
 // tout le carton : fondu d'entrée par-dessus la salle, cadre fin et bandes noires

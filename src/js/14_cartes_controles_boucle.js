@@ -24,7 +24,7 @@ function buildDeck(){
     c.style.setProperty('--c', CH_ACCENT[i]); kick.style.color = CH_ACCENT[i];
     deck.cards.push({i, el:c, cv, g:cv.getContext('2d'), badge, kick, name, tag, stat, shade, painted:-99, key:'', fit:false});
   }
-  deck.play = deckEl('button', 'play', st, 'JOUER'); deck.play.tabIndex = -1;
+  deck.play = deckEl('button', 'play', st, 'Jouer'); deck.play.tabIndex = -1;
   deck.hint = deckEl('div', 'hint', st);   // rempli par syncDeck (deckHint) : des touches dessinées en <kbd>
   deck.back.addEventListener('click', () => { if(deckLive()){ goBack(); canvas.focus({preventScroll:true}); } });
   deck.play.addEventListener('click', () => { if(deckLive()){ playChapter(menuSel); canvas.focus({preventScroll:true}); } });
@@ -154,7 +154,7 @@ function cardInfo(i){
   const badge = locked ? [notInDemo ? 'Démo' : 'Verrouillé', '', CARD_IC.lock] : best != null ? (save.allCoins[i] ? ['Complété', 'done all', CARD_IC.star + CARD_IC.star] : ['Complété', 'done', CARD_IC.star]) : isNewApp(i) ? ['Nouveau', 'new', ''] : ['Débloqué', '', ''];
   const kick = ch.season === 2 ? `Saison 2, chapitre ${ch.num}` : `Saison 1, chapitre ${i + 1}`;   // passe 2 : en casse normale
   const stat = locked ? (notInDemo ? 'Pas dans la démo' : 'Finis le chapitre d\'avant')
-    : `${ch.rooms.length} salles · ${best != null ? 'record ' + fmt(best) : 'pas de record'}`;
+    : `${ch.rooms.length} salles, ${best != null ? 'record ' + fmt(best) : 'pas de record'}`;
   return {locked, badge, kick, stat, gem:!locked && !!save.gems[i]};
 }
 // passe 2 (lot F) : l'aide du bas de la page Chapitres en touches dessinées (<kbd>, même rendu que keycap) séparées par
@@ -181,7 +181,7 @@ function syncDeck(){
   placeDeck();
   const acc = CH_ACCENT[menuSel];
   if(deck.accent !== acc){ deck.accent = acc; deck.root.style.setProperty('--accent', acc); }
-  setText(deck.season, seasonOf(menuSel) === 2 ? 'Saison 2 · La pie voleuse' : 'Saison 1 · La ficelle disparue');
+  setText(deck.season, seasonOf(menuSel) === 2 ? 'Saison 2, la pie voleuse' : 'Saison 1, la ficelle disparue');
   // v63 : à la manette, les noms de ses boutons ; passe 2 (lot F) : des touches dessinées, comme sur les autres pages
   const h = deckHint();
   if(deck.hintKey !== h){ deck.hintKey = h; deck.hint.innerHTML = h; }
@@ -197,7 +197,7 @@ function syncDeck(){
     const ry = -sg * n * 25;
     const [pop, rz] = deckCardPop(c);   // v63 : la carte choisie se penche et rebondit (13e)
     // v63 (menus) : plus de « respiration » continue de la carte choisie : son seul signal est le bord jaune (+ le rebond au changement)
-    const sc = (1.13 * (1 - n) + 0.85 * n - Math.max(0, a - 1) * 0.04) * pop;
+    const sc = (1.1 * (1 - n) + 0.85 * n - Math.max(0, a - 1) * 0.04) * pop;
     setCss(c.el, 'transform', `translateX(${x.toFixed(2)}px) translateZ(${z.toFixed(1)}px) rotateY(${ry.toFixed(2)}deg) rotateZ(${rz.toFixed(2)}deg) scale(${sc.toFixed(4)})`);
     setCss(c.el, 'opacity', (a <= 1 ? 1 - 0.4 * n : Math.max(0, 0.6 - (a - 1) * 0.3)).toFixed(3));
     setCss(c.el, 'zIndex', String(100 - Math.round(a * 10)));
@@ -207,7 +207,7 @@ function syncDeck(){
     const info = cardInfo(c.i), key = info.badge[0] + info.badge[1] + info.stat + info.locked + info.gem;
     if(key !== c.key){   // textes écrits par le jeu (pas par le joueur) : innerHTML sans risque
       c.key = key; c.badge.innerHTML = info.badge[0] + info.badge[2]; c.badge.className = 'badge ' + info.badge[1];
-      c.kick.textContent = info.kick; c.stat.innerHTML = info.stat + (info.gem ? ' ·' + CARD_IC.gem : ''); c.el.classList.toggle('locked', info.locked);
+      c.kick.textContent = info.kick; c.stat.innerHTML = info.stat + (info.gem ? CARD_IC.gem : ''); c.el.classList.toggle('locked', info.locked);
     }
     setText(c.tag, tagline(c.i));   // v54 : la phrase change quand le pouvoir du monde est reçu
     // v54 : la carte du milieu est redessinée 1 image sur 3, ses voisines 1 sur 8, les autres presque jamais
@@ -216,15 +216,15 @@ function syncDeck(){
   deckAnims();   // v63 : JOUER rebondit au changement de carte, le badge secoue la tête sur un refus (13e)
   const locked = !isUnlocked(menuSel);
   deck.play.classList.toggle('locked', locked);
-  setText(deck.play, locked ? (cardInfo(menuSel).badge[0] === 'Démo' ? 'DÉMO' : 'VERROUILLÉ') : 'JOUER');
+  setText(deck.play, locked ? (cardInfo(menuSel).badge[0] === 'Démo' ? 'Démo' : 'Verrouillé') : 'Jouer');
 }
 window.addEventListener('resize', () => { deck.placed = false; });
 
 // numéro de version, discret, en bas à gauche des menus
 function drawVersion(){
-  if(!VERSION) return;
+  if(!VERSION || menu.page === 'chapters') return;   // v0.10 : pas sur la page Chapitres (gris sur l'herbe : illisible)
   ctx.save();   // passe 2 : texte désactivé (PAL.texte3) plein, au lieu d'un lilas à 55 %
-  txt(VERSION + (DEMO ? (SET.creator ? ' · démo (admin : tout ouvert)' : ' · démo') : ''), 8, H - 8, 10, PAL.texte3, 600, 'left');
+  txt(VERSION + (DEMO ? (SET.creator ? ', démo (admin : tout ouvert)' : ', démo') : ''), 8, H - 8, 10, PAL.texte3, 600, 'left');
   ctx.restore();
 }
 // v63 (vitesse) : une couche dessinée dans un canvas hors écran de la taille du canvas du jeu, refaite seulement quand

@@ -147,7 +147,7 @@ function drawGift(c){
     const la = a * clamp((t - GIFT_IN - i * GIFT_STAGGER - 6) / 10, 0, 1) * (1 - clamp((t - giftFlyAt(i)) / 6, 0, 1));
     if(la > 0){
       ctx.save(); ctx.globalAlpha = la;
-      outlined(p.name, x, y - 24, 12.5, col, '#1d1442', 4, FU, 700, 'center');
+      ctx.font = `700 12px ${FU}`; cartTab(p.name, x - (ctx.measureText(p.name).width + 18) / 2, y - 42, col);   // v0.10 : un onglet à la couleur du pouvoir
       ctx.restore();
     }
   }

@@ -194,7 +194,7 @@ function drawClearStars(b){
     const s = REDUCED ? 1 : easeOutBack(clamp(t / 12, 0, 1)), rot = -Math.PI / 2 + (REDUCED ? 0 : (1 - s) * 2.4);
     // passe 2 (lot D) : plus d'anneau qui s'élargit ici (le seul du jeu est celui du tampon de fin de chapitre) ; le rebond reste
     ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
-    if(on){ ctx.fillStyle = '#b4841f'; star(0, 1.5, 11, rot); ctx.fillStyle = '#ffd54a'; star(0, 0, 11, rot); ctx.fillStyle = 'rgba(255,255,255,0.55)'; star(-2, -2.5, 4, rot); }
+    if(on){ ctx.fillStyle = PAL.croute; star(0, 1.5, 11, rot); ctx.fillStyle = PAL.jaune; star(0, 0, 11, rot); }
     else { ctx.globalAlpha *= 0.5; ctx.fillStyle = 'rgba(255,255,255,0.22)'; star(0, 0, 11, rot); }
     ctx.restore();
   }

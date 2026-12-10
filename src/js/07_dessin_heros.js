@@ -824,7 +824,7 @@ function drawLegendAcc(acc, by, t, tint, wob){
   ctx.restore();
 }
 // boutique (drawLook) : derrière l'aperçu d'une couleur légendaire, une seule couronne de rayons, en aplat, qui tourne
-// lentement ; au-dessus, l'étiquette « COULEUR RARE » (rectangle jaune, ombre dure, comme les étiquettes « Record »).
+// lentement ; au-dessus, l'étiquette « Couleur rare » (rectangle jaune, ombre dure, comme les étiquettes « Record »).
 // Passe 2 : plus de halo, plus de deuxième couche de rayons, plus de reflet ni d'étincelle sur l'étiquette.
 const legendRays = () => legendTex('rays', 250, 250, g => {
   g.fillStyle = PAL.mie; g.beginPath();
@@ -841,10 +841,10 @@ function legendRaysAt(px, py){
   ctx.restore();
 }
 function legendTag(px, ly){
-  const lx = px - 58, lw = 116, lh = 22;
+  const lx = px - 53, lw = 106, lh = 22;
   hardShadow(lx, ly, lw, lh, 4, 3, PAL.croute);
   rr(lx, ly, lw, lh, 4); ctx.fillStyle = PAL.jaune; ctx.fill();
-  txtIc('{i:spark} COULEUR RARE {i:spark}', px, ly + 15.5, 11.5, PAL.encre, 800);   // v64 : libellé sobre, étoiles dessinées
+  txtIc('{i:spark} Couleur rare', px, ly + 15.5, 12.5, PAL.encre, 700);   // v64 : libellé sobre, étoiles dessinées
 }
 // dans la grille des couleurs : un anneau doré, et l'éclat fixe du jeu au coin (passe 2 : plus d'étincelle qui tourne)
 function legendSwatch(sx, sy, j){

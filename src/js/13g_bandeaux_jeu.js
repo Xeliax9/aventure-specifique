@@ -102,7 +102,11 @@ function drawBanner(){
           x += ws[i];
         });
       }});
-    if(chIndex === 0 && !timerRunning){ ctx.globalAlpha = a * k2; outlined('Le chrono démarre à ton premier mouvement', W / 2, 228, 12, CART.cream, CART.ink, 4, FU, 600, 'center'); }
+    if(chIndex === 0 && !timerRunning){    // v0.10 : dans une plaquette (avant : un texte contouré, flou sur le ciel clair)
+      const s = 'Le chrono démarre à ton premier mouvement';
+      ctx.globalAlpha = a * k2; ctx.font = `600 12px ${FU}`; const sw = ctx.measureText(s).width + 24;
+      cartouche(W / 2 - sw / 2, 214, sw, 22, HUD_PLAQUE); txt(s, W / 2, 229, 12, CART.cream, 600);
+    }
     ctx.restore();
   } else {
     const inP = easeOutCubic(clamp(t / 18, 0, 1)), outP = easeInCubic(clamp(1 - bannerT / 18, 0, 1));

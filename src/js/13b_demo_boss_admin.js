@@ -209,7 +209,7 @@ function drawBossDemo(){
   if(!lava){ ctx.fillStyle = PAL.bois; ctx.fillRect(S.x, S.y + S.h - 8, S.w, 8); ctx.fillStyle = PAL.boisClair; ctx.fillRect(S.x, S.y + S.h - 8, S.w, 2); }
   if(fx.some(f => f[0] === 'wall')){ ctx.fillStyle = PAL.boisFonce; ctx.fillRect(S.x, S.y, 6, S.h); ctx.fillRect(S.x + S.w - 6, S.y, 6, S.h); }
   if(fx.some(f => f[0] === 'ceil')){ ctx.fillStyle = PAL.boisFonce; ctx.fillRect(S.x, S.y, S.w, 6); ctx.fillStyle = 'rgba(255,120,200,0.35)'; ctx.fillRect(S.x, S.y, 4, S.h); ctx.fillRect(S.x + S.w - 4, S.y, 4, S.h); }
-  for(const f of fx) if(f[0] === 'plat'){ ctx.fillStyle = '#c9a26a'; rr(X(f[1]), Y(f[2]), f[3], 7, 3); ctx.fill(); ctx.strokeStyle = '#5a3a1a'; ctx.lineWidth = 1; ctx.stroke(); }
+  for(const f of fx) if(f[0] === 'plat'){ ctx.fillStyle = PAL.boisTexte; rr(X(f[1]), Y(f[2]), f[3], 7, 3); ctx.fill(); ctx.strokeStyle = PAL.bois; ctx.lineWidth = 1; ctx.stroke(); }
   for(const f of fx) if(f[0] === 'acid' && T >= f[1]){ const g = Math.min(1, (T - f[1]) / 8); ctx.fillStyle = `rgba(110,220,60,${0.85 * g})`; ctx.beginPath(); ctx.ellipse(X(f[2]) + 20, Y(160) - 1, 20, 4 * g, 0, 0, TAU); ctx.fill(); }
   for(const f of fx) if(f[0] === 'heart' && T >= f[1]){ ctx.fillStyle = '#ff5c7a'; const hx = X(f[2]), hy = Y(f[3]) + Math.sin(frame * 0.1) * 2; ctx.beginPath(); ctx.arc(hx - 4, hy, 5, 0, TAU); ctx.arc(hx + 4, hy, 5, 0, TAU); ctx.fill(); ctx.beginPath(); ctx.moveTo(hx - 9, hy + 2); ctx.lineTo(hx, hy + 11); ctx.lineTo(hx + 9, hy + 2); ctx.fill(); }
   // the boss
@@ -232,13 +232,12 @@ function drawBossDemo(){
       ctx.strokeStyle = 'rgba(0,0,0,0.4)'; ctx.lineWidth = 1; ctx.stroke();
     }
     if(f[0] === 'hit' && T >= f[1] && T < f[1] + 22){
-      const q = (T - f[1]) / 22; ctx.strokeStyle = `rgba(255,255,255,${1 - q})`; ctx.lineWidth = 3;
-      ctx.beginPath(); ctx.arc(X(f[2]), Y(f[3]), 6 + q * 22, 0, TAU); ctx.stroke();
+      const q = (T - f[1]) / 22;   // v0.10 : les étoiles suffisent (plus d'anneau qui s'élargit)
       for(let i = 0; i < 5; i++){ const a = i * TAU / 5 + q; ctx.fillStyle = `rgba(255,228,90,${1 - q})`; star(X(f[2]) + Math.cos(a) * q * 20, Y(f[3]) + Math.sin(a) * q * 20, 3.5, a); }
     }
     if((f[0] === 'hit' || f[0] === 'pop') && f[4] && T >= f[1] && T < f[1] + 50){
       const q = (T - f[1]) / 50; ctx.globalAlpha = 1 - q * q;
-      outlined(f[4], clamp(X(f[2]), S.x + 50, S.x + S.w - 50), Y(f[3]) - 14 - q * 14, 12, '#ffe58a', '#2a1a4a', 4, FU, 700, 'center');
+      outlined(f[4], clamp(X(f[2]), S.x + 50, S.x + S.w - 50), Y(f[3]) - 14 - q * 14, 12, PAL.mieClair, CART.ink, 4, FU, 700, 'center');
       ctx.globalAlpha = 1;
     }
   }
@@ -253,7 +252,7 @@ function drawBossDemo(){
   // loop progress under the stage, and the move to make
   ctx.fillStyle = PAL.prune2; rr(S.x, S.y + S.h + 6, S.w, 3, 1.5); ctx.fill();
   ctx.fillStyle = PAL.jaune; rr(S.x, S.y + S.h + 6, S.w * T / (st.dur || 200), 3, 1.5); ctx.fill();
-  outlined(st.move, S.x + S.w / 2, S.y + S.h + 28, 18, '#ffffff', '#3a2a80', 5, FD, 400, 'center');
+  heading(st.move, S.x + S.w / 2, S.y + S.h + 29, 18, PAL.jaune, 'center', false);   // v0.10 : sans contour violet
   // ---- the explanation bubble : une bulle de BD (bdBox), sa queue vers la scène ; l'étape en onglet jaune au-dessus
   const bx = S.x + S.w + 22, bw = px + pw - 22 - bx, by = S.y + 12;
   ctx.font = `600 13.5px ${FU}`;
@@ -310,11 +309,11 @@ function testRows(){
   const bs = bl[testSel.boss];
   return [
     {kind:'choice', id:'tch', label:'Chapitre', options:chs, get:() => testSel.ch, set:v => { testSel.ch = v; testSel.room = 0; },
-      fmt:v => { const c = CHAPTERS[v]; return (c.bonus ? 'Bonus' : c.season === 2 ? 'S2 ' + c.num : 'S1 ' + (v + 1)) + ' · ' + c.name; }},
+      fmt:v => { const c = CHAPTERS[v]; return (c.bonus ? 'Bonus' : c.season === 2 ? 'S2 chapitre ' + c.num : 'S1 chapitre ' + (v + 1)) + ', ' + c.name; }},
     {kind:'choice', id:'troom', label:'Salle', options:rooms.map((r, i) => i), get:() => testSel.room, set:v => { testSel.room = v; },
-      fmt:v => (v + 1) + ' · ' + rooms[v].name},
+      fmt:v => (v + 1) + ', ' + rooms[v].name},
     {kind:'action', id:'tgo', label:'Lancer cette salle', act:() => testRoom(testSel.ch, testSel.room, false)},
-    {kind:'choice', id:'tboss', label:'Boss', options:bl.map((b, i) => i), get:() => testSel.boss, set:v => { testSel.boss = v; }, fmt:v => bl[v].tag + ' · ' + bl[v].name},
+    {kind:'choice', id:'tboss', label:'Boss', options:bl.map((b, i) => i), get:() => testSel.boss, set:v => { testSel.boss = v; }, fmt:v => bl[v].tag + ', ' + bl[v].name},
     {kind:'action', id:'tfight', label:'Combattre ce boss', act:() => testRoom(bs.ci, bs.ri, false)},
     {kind:'action', id:'tdemo', label:'Voir sa démo, puis le combattre', act:() => testRoom(bs.ci, bs.ri, true)},
   ];

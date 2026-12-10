@@ -40,7 +40,7 @@ body{
   background:var(--indigo-fonce);
   outline:none;
 }
-/* Chapter select: a 3D stack of cards (like the recent-apps switcher of a phone), laid over the canvas.
+/* Chapter select: a 3D stack of cards laid over the canvas.
    Everything inside .stage is in game units (640 x 360) and scaled to the canvas size. */
 #chapters{position:fixed; left:0; top:0; width:0; height:0; overflow:hidden; z-index:2;
   opacity:0; visibility:hidden; pointer-events:none; transition:opacity .28s ease, visibility 0s linear .28s; touch-action:none; -webkit-user-select:none; user-select:none;}
@@ -49,18 +49,20 @@ body{
 /* v63 (menus) : plus de halo coloré derrière la carte choisie (un seul signal de sélection : son bord jaune) */
 #chapters .glow{display:none;}
 /* palette « nuit de grenier » (v63 menus) : prune #231a3d, crème #f3ead6, mie dorée #e9b04f, croûte #a86a1f, sélection #ffd54a */
-#chapters .back{position:absolute; left:14px; top:26px; height:24px; padding:0 12px 0 22px; border:0; border-radius:12px; cursor:pointer;
+#chapters .back{position:absolute; left:14px; top:26px; height:24px; padding:0 12px 0 22px; border:0; border-radius:8px; cursor:pointer;
   font:600 13.5px/24px var(--font-ui); color:#f3ead6; background:#231a3d; box-shadow:0 2.5px 0 #0b0716;}
 #chapters .back::before{content:""; position:absolute; left:10px; top:8px; width:6px; height:6px; border:solid #f3ead6; border-width:0 0 2px 2px; transform:rotate(45deg);}
 #chapters .back:hover{background:#33285a;}
-#chapters .head{position:absolute; left:0; right:0; top:22px; text-align:center; pointer-events:none; transition:opacity .2s;}
-#chapters .head.dim{opacity:.12;}
+#chapters .head{position:absolute; left:0; right:0; top:13px; text-align:center; pointer-events:none; transition:opacity .12s;}
+#chapters .head.dim{opacity:0;}   /* un message prend sa place (drawMenuToast) */
 #chapters .head b{display:block; font:400 21px/1.1 var(--font-display); text-shadow:0 2px 0 rgba(8,4,24,.5);}
-#chapters .head span{display:inline-block; margin-top:3px; font-size:11.5px; font-weight:600; color:var(--accent, #ffd54a); transition:color .5s;}
-#chapters .deck{position:absolute; left:0; right:0; top:60px; height:226px; perspective:1000px; perspective-origin:50% 42%; cursor:grab;}
+/* la saison : un onglet plein à la couleur du chapitre, texte encre (comme les onglets des bandeaux), lisible sur tous les décors */
+#chapters .head span{display:inline-block; margin-top:4px; padding:0 9px; border-radius:4px; font:700 11px/16px var(--font-ui); color:#1d1442;
+  background:var(--accent, #ffd54a); box-shadow:2px 2px 0 var(--ombre); transition:background-color .3s;}
+#chapters .deck{position:absolute; left:0; right:0; top:65px; height:226px; perspective:1000px; perspective-origin:50% 42%; cursor:grab;}
 #chapters .deck.drag{cursor:grabbing;}
 #chapters .card{position:absolute; left:252px; top:15px; width:136px; height:196px; border-radius:8px; overflow:hidden; cursor:pointer;
-  background:#1b1336; box-shadow:0 5px 0 #0b0716, inset 0 0 0 1px rgba(243,234,214,.14);
+  background:var(--prune); box-shadow:0 5px 0 #0b0716, inset 0 0 0 1px rgba(243,234,214,.14);
   will-change:transform, opacity; backface-visibility:hidden;}
 #chapters .card canvas{display:block; width:136px; height:108px;}
 #chapters .card.locked canvas{filter:grayscale(.65) brightness(.55);}
@@ -81,12 +83,12 @@ body{
 #chapters .ring{position:absolute; inset:0; border-radius:8px; pointer-events:none; opacity:0; box-shadow:inset 0 0 0 3px #ffd54a; transition:opacity .12s;}
 #chapters .card.active .ring{opacity:1;}
 /* JOUER : aplat mie dorée, ombre dure couleur croûte (une touche qu'on enfonce) ; plus de dégradé, de lueur ni de reflet */
-#chapters .play{position:absolute; left:50%; top:290px; transform:translateX(-50%); min-width:150px; height:34px; padding:0 22px; border:0; border-radius:17px; cursor:pointer;
-  font:400 18px/34px var(--font-display); letter-spacing:.08em; color:#2a1a06;
+#chapters .play{position:absolute; left:50%; top:292px; transform:translateX(-50%); min-width:150px; height:34px; padding:0 22px; border:0; border-radius:8px; cursor:pointer;
+  font:400 18px/34px var(--font-display); color:#2a1a06;
   background:#e9b04f; box-shadow:0 4px 0 #a86a1f, inset 0 0 0 1.5px #a86a1f; transition:transform .15s, background-color .15s;}
 #chapters .play:hover{background:#f6c86a; transform:translateX(-50%) translateY(-1px);}
 #chapters .play:active{transform:translateX(-50%) translateY(3px); box-shadow:0 1px 0 #a86a1f, inset 0 0 0 1.5px #a86a1f;}
-#chapters .play.locked, #chapters .play.locked:hover{background:#6e6578; color:#2a2430; box-shadow:0 4px 0 #3a3442, inset 0 0 0 1.5px #3a3442;}
+#chapters .play.locked, #chapters .play.locked:hover{background:#6e6578; color:var(--nuit); box-shadow:0 4px 0 #3a3442, inset 0 0 0 1.5px #3a3442;}
 /* passe 2 : l'aide du bas en touches dessinées (comme keycap sur le canvas), les groupes séparés par des espaces */
 #chapters .hint{position:absolute; left:0; right:0; bottom:6px; display:flex; justify-content:center; align-items:center; gap:14px;
   font-size:10.5px; font-weight:600; line-height:16px; color:var(--texte2); pointer-events:none;}
