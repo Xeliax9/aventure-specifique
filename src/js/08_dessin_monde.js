@@ -17,6 +17,7 @@ function drawBackground(cx, cy){
   const deco = decoOf(), th = theme();
   const by = (room.h - H - cy) * 0.35;
   ctx.fillStyle = skyGradient(th.sky); ctx.fillRect(0, 0, W, H);
+  if(drawDecorS1(deco, cx, cy, by, th)) return;   // saison 1 et bonus : 08c_decors_s1.js
   if(deco === 'hills') bgHills(cx, by, th);
   else if(deco === 'cave') bgCave(cx, by, th);
   else if(deco === 'tower') bgTower(cx, by, th);
@@ -872,7 +873,7 @@ function grassTufts(p, x, y, w, th){
   // v0.10 (perf) : toutes les touffes à l'écran en un seul tracé
   ctx.beginPath();
   for(const i of list){
-    const bx = x + 5 + i * 10 + hash(p.seed + i * 7) * 4, sw = sway(i);
+    const bx = x + 5 + i * 10 + hash(p.seed + i * 7) * 4, sw = sway(i) + herbePenche(bx, y);   // couchée au passage de XELIAX (08c)
     if(!vis(bx)) continue;
     ctx.moveTo(bx - 2, y - 1); ctx.quadraticCurveTo(bx - 2.5, y - 4, bx - 3.5 + sw, y - 6);
     ctx.moveTo(bx, y - 1); ctx.quadraticCurveTo(bx, y - 5, bx + sw, y - 8);
@@ -984,6 +985,7 @@ function platCap(p, x, y, w, th, deco){
       ctx.fill(); ctx.stroke();   // sans closePath : pas de trait en haut, la coulure sort du rebord
     }
   }
+  s1Bordure(p, x, y, w, th, deco);   // finitions par chapitre (08c_decors_s1.js)
 }
 function drawSolid(p, x, y, w, h, th){
   const deco = decoOf();
