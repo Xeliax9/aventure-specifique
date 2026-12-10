@@ -18,7 +18,7 @@
       {"x": 1240, "y": 240, "w": 60, "crumble": true},
       {"x": 770, "y": -10, "w": 80, "h": 250, "solid": true},
       {"x": 860, "y": 340, "w": 60, "h": 10, "crumble": true},
-      {"x": 794, "y": 340, "w": 60, "h": 10, "crumble": true, "note": "v0.10 : sous le mur ; un petit saut y mène (avant : 140 px à passer entre les piques et le vide, une réussite sur dix images)"}
+      {"x": 794, "y": 340, "w": 60, "h": 10, "crumble": true, "note": "v0.10 : sous le mur ; un petit saut y mène (avant : 140 px à passer entre les piques et le vide, presque impossible)"}
     ],
     "spikes": [
       {"x": 770, "y": 0, "h": 230, "side": "left"}
