@@ -12,7 +12,11 @@
 const AU = {};   // les nœuds du mixage (remplis par buildAudio)
 if(SET.music == null) SET.music = SET.sound !== false;   // ancienne sauvegarde : la musique suit l'ancien réglage du son
 
-function initAudio(){
+// prepare = vrai : appelé pendant les crédits du démarrage (13h), avant tout geste. Ouvrir la sortie son de l'ordinateur
+// fige la page de 0,3 s à plus d'une seconde : mieux vaut sur un texte immobile que sur la première touche. Le son
+// reste en veille (AU.geste) jusqu'au vrai geste du joueur, et les bruitages sont déjà décodés à ce moment-là.
+function initAudio(prepare = false){
+  if(!prepare) AU.geste = true;
   if(ac){ if(ac.state === 'suspended' && !document.hidden) auSync(); return; }   // v63 (perf) : par auSync (une demande à la fois)
   try{ ac = new (window.AudioContext || window.webkitAudioContext)(); }catch(e){ ac = null; return; }
   try{ buildAudio(); }catch(e){ ac = null; }
@@ -70,7 +74,7 @@ function buildAudio(){
 // (le dernier état voulu gagne), on renvoie la bonne.
 let auBusy = false;
 function auSync(){
-  if(!ac || auBusy) return;
+  if(!ac || auBusy || !AU.geste) return;   // pas encore de geste du joueur : une demande resterait en attente
   const want = !document.hidden;
   if(want ? ac.state === 'running' : ac.state !== 'running') return;
   let p = null;
