@@ -16,6 +16,7 @@ function skyGradient(sky){
 function drawBackground(cx, cy){
   const deco = decoOf(), th = theme();
   const by = (room.h - H - cy) * 0.35;
+  if(S2_BG[deco]){ s2Background(deco, cx, cy, by); return; }   // v0.10 : décors de la saison 2 (08d_decors_s2.js)
   ctx.fillStyle = skyGradient(th.sky); ctx.fillRect(0, 0, W, H);
   if(drawDecorS1(deco, cx, cy, by, th)) return;   // saison 1 et bonus : 08c_decors_s1.js
   if(deco === 'hills') bgHills(cx, by, th);
@@ -731,6 +732,7 @@ function bgFortress(cx, cy, by, th, ascent){
 
 function drawAmbient(cx, cy){
   const deco = decoOf();
+  if(S2_BG[deco]){ s2Ambient(deco, cx, cy); return; }   // v0.10 : 08d_decors_s2.js
   for(const p of ambient){
     const x = ((p.x - cx * 0.15 * p.z) % W + W) % W, y = ((p.y - cy * 0.15 * p.z) % H + H) % H;
     if(deco === 'hills'){
