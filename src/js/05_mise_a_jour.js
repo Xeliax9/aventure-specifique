@@ -1120,7 +1120,7 @@ function updatePlayer(){
     }
     const hitWall = solids.find(w => !w.gone && overlap(s, w));
     if(hitWall){
-      s.dead = true; shotHit(s);
+      s.dead = true; shotHit(s, true, hitWall);
       if(hitWall.gate) hitGate(hitWall, s);
       else if(hitWall.glass){ hitWall.flash = 6; SFX.ting(); }
     }

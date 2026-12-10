@@ -212,8 +212,8 @@ function stepCharAnim(a, s){
     L0 = {a:-0.5, c:1.2, amp:0.55, spd:0.22}; L1 = {a:0.5, c:-1.2, amp:0.55, spd:0.25};
   }
   // v0.10 : le bras est en place dès que le tir part (avant, il pointait encore le sol), puis le recul le soulève
-  if(s.charge){ const tr = REDUCED ? 0 : Math.sin(t * 1.9) * 0.07 * s.charge; A1 = {a:(s.up ? -Math.PI / 2 : -0.02) + tr, c:0, amp:0.02, spd:0.1}; }
-  if(s.shooting){ const kick = REDUCED ? 0 : Math.sin(Math.PI * clamp((12 - a.shootT) / 9, 0, 1)) * 0.5; A1 = s.up ? {a:-Math.PI / 2 + 0.05, c:0, amp:0.04, spd:0.1, q:4.5} : {a:-0.04 - kick, c:-kick * 0.3, amp:0.03, spd:0.1, q:4.5}; }
+  if(s.charge){ const tr = REDUCED ? 0 : Math.sin(t * 1.9) * 0.07 * s.charge; A1 = {a:(s.up ? -Math.PI / 2 : 0.5) + tr, c:s.up ? 0 : -0.5, amp:0.02, spd:0.1}; }   // le bras plonge puis se redresse : le canon est à la hauteur du tir
+  if(s.shooting){ const kick = REDUCED ? 0 : Math.sin(Math.PI * clamp((10 - a.shootT) / 8, 0, 1)) * 0.55; A1 = s.up ? {a:-Math.PI / 2 + 0.05, c:0, amp:0.04, spd:0.1, q:4.5} : {a:0.5 - kick * 1.5, c:-0.5 + kick * 0.5, amp:0.03, spd:0.1, q:4.5}; }
   if(s.wave) A1 = {a:-1.3 + Math.sin(t * 0.28) * 0.5, c:0.5, amp:0.2, spd:0.15};
   blendLimb(a.arms[0], A0); blendLimb(a.arms[1], A1);
   blendLimb(a.legs[0], L0); blendLimb(a.legs[1], L1);

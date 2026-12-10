@@ -40,7 +40,7 @@ const heroFeet = () => gdir > 0 ? player.y + player.h : player.y;
 function heroLand(impact){
   const x = player.x + player.w / 2, y = heroFeet(), n = impact > 9 ? 4 : impact > 6 ? 3 : 2;
   for(const s of [-1, 1]) for(let i = 0; i < n; i++)
-    solPuff(x + s * (5 + i * 2.5), y - gdir * 1.5, s * (0.9 + i * 0.45) * (0.7 + impact / 20), -gdir * (0.1 + Math.random() * 0.4), 2 + Math.random() * 1.4 + impact * 0.08, 18 + i * 2);
+    solPuff(x + s * (6 + i * 3 * Math.random()), y - gdir * (1 + Math.random() * 2), s * (0.5 + i * 0.6 + Math.random() * 0.5) * (0.7 + impact / 20), -gdir * (0.1 + Math.random() * 0.7) * (i ? 1 : 1.6), [3.4, 2.4, 1.7, 1.3][i] * (0.8 + Math.random() * 0.4) + impact * 0.06, 15 + i * 3 + Math.random() * 5);   // le plus gros près des pattes, les petits partent loin
   if(impact > 8) solBits(x, y, 4, gdir);
 }
 // la course : un petit nuage à chaque foulée ; dérapage quand il change de sens
@@ -126,17 +126,17 @@ function drawDashTrail(){
   const L = Math.hypot(x1 - x0, y1 - y0);
   if(L < 6) return;
   const ux = (x1 - x0) / L, uy = (y1 - y0) / L, k = last.t / 16;   // k : 1 pendant le dash, puis s'éteint
-  ctx.save(); ctx.transform(ux, uy, -uy, ux, x1, y1);               // le bout large est à l'origine, la pointe en -L
+  ctx.save(); ctx.transform(ux, uy, -uy, ux, x1 - ux * 10, y1 - uy * 10);   // le bout large est à l'origine (caché par le corps), la pointe en -L
   ctx.fillStyle = POWER_COLORS.dash;
-  ctx.globalAlpha = 0.5 * k; dashBlade(L, 8.5 * (0.35 + 0.65 * k), 0); dashBlade(L * 0.55, 1.5 * k, -11); dashBlade(L * 0.7, 1.5 * k, 10);
+  ctx.globalAlpha = 0.5 * k; dashBlade(L, 8.5 * (0.35 + 0.65 * k), 0); dashBlade(L * 0.6, 1.4 * k, -9.5); dashBlade(L * 0.75, 1.4 * k, 9);
   ctx.fillStyle = '#ffffff'; ctx.globalAlpha = 0.6 * k; dashBlade(L * 0.7, 4 * k, 0);
   ctx.restore();
 }
 
 // ---------------------------------------------------------------- impacts, ramassages
 // un tir qui s'écrase : un éclat net au point de contact, des étincelles qui repartent en arrière
-function shotHit(s, back = true){
-  const v = s.vx || s.vy, d = Math.sign(v) || 1, x = s.vx ? (d > 0 ? s.x + s.w : s.x) : s.x + s.w / 2, y = s.vx ? s.y + s.h / 2 : (d > 0 ? s.y + s.h : s.y);
+function shotHit(s, back = true, wall = null){
+  const v = s.vx || s.vy, d = Math.sign(v) || 1, x = s.vx && wall ? (d > 0 ? Math.min(s.x + s.w, wall.x) : Math.max(s.x, wall.x + wall.w)) : s.vx ? (d > 0 ? s.x + s.w : s.x) : s.x + s.w / 2, y = s.vx ? s.y + s.h / 2 : (d > 0 ? s.y + s.h : s.y);
   const big = !!s.big, col = big ? '#ffd54a' : '#9a7dff';
   particles.push({x, y, vx:0, vy:0, life:9, max:9, color:'#ffffff', grav:0, size:big ? 15 : 9, type:'star', rot:Math.random() * TAU, vr:0.1, drag:1});
   ring(x, y, col, 3, big ? 26 : 14, 12);
@@ -210,7 +210,7 @@ function turretFx(t){
 // le cadenas d'une porte qui s'ouvre tombe, quelques maillons sautent
 function doorUnlockFx(d){
   const x = d.x + d.w / 2, y = d.ceil ? d.y + d.h - 22 : d.y + 22;
-  particles.push({type:'cadenas', x, y, vx:0.7, vy:-2.2, grav:0.26, life:44, max:44, color:'#ffcc33', size:1, rot:0, vr:0.13, drag:0.99});
+  particles.push({type:'cadenas', floor:d.y + d.h - 6, x, y, vx:0.7, vy:-2.2, grav:0.26, life:44, max:44, color:'#ffcc33', size:1, rot:0, vr:0.13, drag:0.99});
   for(let i = 0; i < 6; i++) particles.push({x:x + (i - 2.5) * 4, y:y + (i & 1 ? 4 : -3), vx:(i - 2.5) * 0.6, vy:-1.2 - Math.random(), life:30, max:30, color:'#b4b8d0', grav:0.2, size:2.6, type:'crumb', rot:i, vr:0.3});
   sparkle(x, y, 6, '#ffe066');
 }
@@ -224,5 +224,8 @@ function doorLock(lx, ly){
 function drawAnimParticle(p, x, y, a){
   if(p.type === 'corpse') drawCorpse(p, x, y);
   else if(p.type === 'trophy') drawTrophy(p);
-  else { ctx.save(); ctx.globalAlpha = Math.min(1, a * 3); ctx.translate(x, y); ctx.rotate(p.rot); doorLock(0, -2); ctx.restore(); }   // 'cadenas'
+  else {
+    if(p.y > p.floor && p.vy > 0){ p.y = p.floor; p.vy *= -0.4; p.vx *= 0.5; p.vr *= 0.4; }   // il rebondit au pied de la porte
+    ctx.save(); ctx.globalAlpha = Math.min(1, a * 3); ctx.translate(x, Math.min(y, p.floor)); ctx.rotate(p.rot); doorLock(0, -2); ctx.restore();
+  }
 }

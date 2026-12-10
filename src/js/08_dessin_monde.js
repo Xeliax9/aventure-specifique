@@ -2003,7 +2003,7 @@ function drawDoorBody(){
   if(d.op === undefined || locked) d.op = locked ? 0 : 1;
   else if(d.op < 1 && fxTick && onView(x, y, w, h, -8)){
     if(d.op === 0) doorUnlockFx(d);
-    d.op = REDUCED ? 1 : Math.min(1, d.op + 1 / DOOR_OPEN_T);
+    d.op = REDUCED ? 1 : Math.min(1, d.op + (exitT > 0 ? 4 : 1) / DOOR_OPEN_T);
   }
   ctx.beginPath(); ctx.moveTo(x - 5, y + h); ctx.lineTo(x - 5, y + 9); ctx.arc(x + w / 2, y + 9, w / 2 + 5, Math.PI, 0); ctx.lineTo(x + w + 5, y + h); ctx.closePath();
   ctx.fillStyle = th.doorFrame; ctx.fill(); ctx.strokeStyle = th.line; ctx.lineWidth = 1.6; ctx.stroke();
@@ -2020,7 +2020,7 @@ function drawDoorBody(){
     softGlow(x + w / 2, y + h * 0.6, 50, 50, '255,220,140', d.op * (0.25 + 0.15 * Math.sin(frame * 0.08) + d.glow * 0.5));
     if(fxTick && frame % 14 === 0) particles.push({x:x + Math.random() * w, y:y + h - 4, vx:0, vy:-0.5, life:40, max:40, color:'#fff3c4', grav:0, size:2, type:'star', rot:0, vr:0.1});
   }
-  const c = Math.cos(easeInOutCubic(d.op) * (Math.PI / 2 + 0.27));   // largeur apparente du battant : 1 fermé, 0 de profil, négatif rabattu dehors
+  const c = Math.cos((0.5 - 0.5 * Math.cos(Math.PI * d.op)) * (Math.PI / 2 + 0.27));   // largeur apparente du battant : 1 fermé, 0 de profil, négatif rabattu dehors
   if(c > 0.02){
     ctx.save(); ctx.translate(x, 0); ctx.scale(c, 1); ctx.translate(-x, 0);
     doorArch(x, y, w, h); ctx.fillStyle = G.wood; ctx.fill(); ctx.strokeStyle = '#3a1f0e'; ctx.lineWidth = 1.4; ctx.stroke();

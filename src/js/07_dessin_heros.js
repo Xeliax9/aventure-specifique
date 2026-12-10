@@ -308,7 +308,7 @@ function drawHero(a, x, y, sc=1, o={}){
     if(o.rest) ctx.translate(0, -by - Math.hypot(HB.a * Math.sin(o.rot), HB.b * Math.cos(o.rot)) * 0.92);
     ctx.translate(0, by); ctx.rotate(o.rot); ctx.translate(0, -by);
   }
-  const fx = Math.abs(a.fx) < 0.55 ? 0.55 * (a.fx >= 0 ? 1 : -1) : a.fx;   // v0.10 : 0,55 au moins (à 0,2, il devenait une feuille de papier en se retournant)
+  const fx = Math.abs(a.fx) < 0.6 ? 0.6 * (a.fx >= 0 ? 1 : -1) : a.fx;   // v0.10 : 0,6 au moins (à 0,2, il devenait une feuille de papier en se retournant)
   ctx.scale(fx, 1);
   // o.skin : dessiner XELIAX dans une autre couleur (aperçu de la boutique), sans changer la sienne
   const sk = o.skin || HERO.skin || {}, keep = o.skin ? [HERO.body, HERO.deep, HERO.light] : null;
@@ -948,9 +948,9 @@ function drawPlayerBody(x, y){
     ctx.fillStyle = theme().dark ? 'rgba(0,0,0,0.32)' : 'rgba(30,20,60,0.18)';
     ctx.beginPath(); ctx.ellipse(x, y, 12, 2.6, 0, 0, TAU); ctx.fill();
   }
-  let alpha = 1;
-  if(player.invuln > 0 && player.hurtT <= 0 && finaleT === 0) alpha = 0.55 + 0.45 * Math.abs(Math.cos(player.invuln * 0.22));
-  const flash = player.hurtT > 0 && Math.floor(player.hurtT / 3) % 2 === 0;
+  let alpha = 1;   // v0.10 : éclairs blancs pendant le tiers de seconde du choc seulement, puis clignotement doux (avant : blanc et bleu en alternance sur 40 images)
+  if(player.invuln > 0 && player.hurtT <= 22 && finaleT === 0) alpha = 0.55 + 0.45 * Math.abs(Math.cos(player.invuln * 0.22));
+  const flash = player.hurtT > 22 && Math.floor(player.hurtT / 3) % 2 === 0;
   const knocked = idle.phase === 'ko' || idle.phase === 'up';
   drawHero(anim, x, y + 0.5, 1, {alpha, flash, armed:canShoot && !knocked && !(finaleT > 0 && steal), ficelle:finaleT > 0 && !(steal && steal.got) ? (key && key.gold ? key.gold : true) : false, eat:finaleT > 0 && steal ? steal.eat || 0 : 0,
     rot:idle.rot, rest:idle.phase === 'ko' && player.onGround, bandage:idle.bandage > 0 || idle.phase === 'up'});
