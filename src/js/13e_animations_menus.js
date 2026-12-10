@@ -22,18 +22,24 @@ const uiNow = () => frame + ALPHA;
 // ---------------------------------------------------------------- v0.10.01 (fluidité) : les grands fonds
 // Un dégradé peint sur tout l'écran est ce qui coûte le plus cher sans carte graphique (6 à 7 ms sur un écran de
 // 2100 px, contre 0,7 ms pour une image opaque).
-// Le ciel `sky` (un tableau de skyGradient) : une bande d'un seul pixel de large, étirée sur toute la largeur.
+// Dégradé de haut en bas (de 0 à H) sur toute la largeur : une bande d'un seul pixel de large, étirée. `stops` =
+// [[arrêt, couleur], …] ou trois couleurs (comme skyGradient) ; refaite seulement quand `key` ou l'échelle change
+// (elle ne pèse rien : la refaire ne coûte rien non plus). opaque = faux pour un voile transparent.
 const SKY_STRIPS = new Map();
-function skyFill(sky){
+function skyFill(id, stops, key = '', opaque = true){
   const m = ctx.getTransform(), k = m.d, h = Math.ceil((H + 40) * k);
-  let s = SKY_STRIPS.get(sky);
-  if(!s){ s = {c:document.createElement('canvas'), h:0}; s.g = s.c.getContext('2d', {alpha:false}); SKY_STRIPS.set(sky, s); }
-  if(s.h !== h){
-    s.c.width = 1; s.c.height = s.h = h;
-    s.g.setTransform(1, 0, 0, k, 0, 20 * k); s.g.fillStyle = skyGradient(sky); s.g.fillRect(0, -20, 1, H + 40);
+  let s = SKY_STRIPS.get(id);
+  if(!s){ s = {c:document.createElement('canvas'), h:0, key:null}; s.g = s.c.getContext('2d', {alpha:!opaque}); SKY_STRIPS.set(id, s); }
+  if(s.h !== h || s.key !== key){
+    if(s.h !== h){ s.c.width = 1; s.c.height = s.h = h; }
+    const g = s.g, gr = g.createLinearGradient(0, 0, 0, H);
+    if(Array.isArray(stops[0])) for(const [t, c] of stops) gr.addColorStop(t, c);
+    else { gr.addColorStop(0, stops[0]); gr.addColorStop(0.55, stops[1]); gr.addColorStop(1, stops[2]); }
+    g.setTransform(1, 0, 0, k, 0, 20 * k); g.clearRect(0, -20, 1, H + 40); g.fillStyle = gr; g.fillRect(0, -20, 1, H + 40);
+    s.key = key;
   }
   ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingEnabled = false;
-  ctx.drawImage(s.c, 0, Math.round(m.f - 20 * k), ctx.canvas.width, h);
+  ctx.drawImage(s.c, Math.round(m.e - 20 * k), Math.round(m.f - 20 * k), Math.ceil((W + 40) * k), h);
   ctx.restore();
 }
 // un fond opaque plein écran, cuit une fois (draw), avec `pad` unités de marge pour le décaler de dx, dy (parallaxe) ;
@@ -43,6 +49,7 @@ function opaqueBack(id, pad, dx, dy, draw, key = ''){ bakedBack(id, 0, -pad, W, 
 function stripBack(id, y, h, pad, dx, dy, draw, key = ''){ bakedBack(id, 0, y, W, h, pad, dx, dy, draw, key); }
 // le cas général : le rectangle x, y, w, h (plus `pad` de chaque côté)
 const BAKED_BACKS = new Map();
+function bakedFree(id){ const B = BAKED_BACKS.get(id); if(B){ B.c.width = B.c.height = 0; BAKED_BACKS.delete(id); } }   // rend la mémoire (un écran vu une fois)
 function bakedBack(id, x, y, w, h, pad, dx, dy, draw, key = '', opaque = false){
   const m = ctx.getTransform(), k = m.a, x0 = Math.floor((x - pad) * k), y0 = Math.floor(y * k), cw = Math.ceil((x + w + pad) * k) - x0, ch = Math.ceil((y + h) * k) - y0;
   let B = BAKED_BACKS.get(id);

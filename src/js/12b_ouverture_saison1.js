@@ -85,9 +85,7 @@ function opCaption(text, y, t0, t1, size=24, col='#ffffff'){
   ctx.restore();
 }
 function opSky(top, mid, low){
-  const g = ctx.createLinearGradient(0, 0, 0, H);
-  g.addColorStop(0, top); g.addColorStop(0.55, mid); g.addColorStop(1, low);
-  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  skyFill('ouverture', [top, mid, low], top + mid + low);   // v0.10.01 (fluidité) : 13e_animations_menus.js
 }
 function opSun(x, y, r){
   softGlow(x, y, r * 4, r * 3, '255,214,150', 0.6);

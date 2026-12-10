@@ -1226,7 +1226,8 @@ function drawWorldView(){
   drawBackground(cx, cy);
   ctx.save(); ctx.translate(-cx, -cy); drawWorld(); ctx.restore();
   drawAmbient(cx, cy);
-  drawLighting(W / 2, H / 2);
+  // v0.10.01 (fluidité) : la lumière ne bouge pas sur cette page : cuite une fois par chapitre, comme le voile
+  bakedBack('chapitresLumiere', 0, 0, W, H, 0, 0, 0, () => drawLighting(W / 2, H / 2), String(menuSel));
 }
 function drawWorldPage(ox){
   ctx.save();
@@ -1235,9 +1236,8 @@ function drawWorldPage(ox){
   // v63 (vitesse) : le monde derrière les cartes ne change qu'à chaque étape de jeu : redessiné 60 fois par seconde, pas à
   // chaque image (cachedLayer, 14_cartes_controles_boucle.js)
   cachedLayer('monde', `page|${menuSel}|${frame}`, drawWorldView);
-  const f = 0.3 * menu.bgFlash, g = ctx.createLinearGradient(0, 0, 0, H);
-  g.addColorStop(0, 'rgba(10,6,28,0.86)'); g.addColorStop(0.28, `rgba(10,6,28,${0.66 + f})`); g.addColorStop(0.64, `rgba(10,6,28,${0.64 + f})`); g.addColorStop(1, 'rgba(10,6,28,0.9)');
-  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  const f = 0.3 * menu.bgFlash;
+  skyFill('chapitresVoile', [[0, 'rgba(10,6,28,0.86)'], [0.28, `rgba(10,6,28,${0.66 + f})`], [0.64, `rgba(10,6,28,${0.64 + f})`], [1, 'rgba(10,6,28,0.9)']], f, false);
   ctx.restore();
 }
 function drawChapters(act){ /* drawn by the 3D card deck (#chapters) */ }

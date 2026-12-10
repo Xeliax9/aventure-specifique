@@ -121,7 +121,7 @@ function introSnapshot(){
   try{ ctx.save(); drawTitleScreen(true); ctx.restore(); }catch(e){}
   finally{ ctx = prev; }
 }
-function introFree(){ if(INTRO.snap){ INTRO.snap.width = INTRO.snap.height = 0; INTRO.snap = null; } }
+function introFree(){ bakedFree('titreButte'); if(INTRO.snap){ INTRO.snap.width = INTRO.snap.height = 0; INTRO.snap = null; } }
 // un dessin fait « à blanc » dans un tout petit canvas : il remplit les caches (bandes de collines, ciels,
 // panneaux, couches) sans rien montrer
 function introOffscreen(fn){
@@ -198,7 +198,7 @@ function drawBootText(a, t){
 // l'écran titre. seam = sans la ficelle du titre (l'image figée de l'ouverture la redessine par-dessus)
 function drawTitleScreen(seam){
   const t = INTRO.phase === TITLE_SCREEN ? INTRO.t : 200, cam = REDUCED ? 0 : t * 0.35;
-  ctx.fillStyle = skyGradient(TITLE_SKY); ctx.fillRect(-20, -20, W + 40, H + 40);
+  skyFill('titre', TITLE_SKY);
   // étoiles (une sur cinq scintille, pas avec « Animations réduites »)
   const ga = ctx.globalAlpha;
   ctx.fillStyle = PAL.creme;
@@ -222,12 +222,14 @@ function drawTitleScreen(seam){
   ctx.save(); ctx.globalAlpha = ga * 0.13; farMountains(cam * 0.05, 236, TITLE_TH, 0.05); ctx.restore();
   hillsLayer(cam * 0.12, 250, 22, 0.011, 0.027, '#1c2442', false, TITLE_TH, 0.12);
   hillsLayer(cam * 0.26, 280, 14, 0.017, 0.041, '#16222f', true, TITLE_TH, 0.26);
-  // le premier plan : une butte immobile, bord éclairé par la lune (un filet clair, pas de lueur)
-  drawTitleKnoll();
-  // le coussin et XELIAX
+  // le premier plan : une butte immobile, bord éclairé par la lune (un filet clair, pas de lueur), l'ombre de XELIAX et
+  // le coussin : rien n'y bouge, une seule image gardée (v0.10.01)
   const gx = 286, gy = titleGround(gx);
-  ctx.fillStyle = 'rgba(0,0,0,0.32)'; ctx.beginPath(); ctx.ellipse(gx, gy + 1, 17, 3.5, 0, 0, TAU); ctx.fill();
-  opBed(352, titleGround(352) + 2, 0.92, true, false);
+  bakedBack('titreButte', 0, 272, W, H - 272 + 20, 20, 0, 0, () => {
+    drawTitleKnoll();
+    ctx.fillStyle = 'rgba(0,0,0,0.32)'; ctx.beginPath(); ctx.ellipse(gx, gy + 1, 17, 3.5, 0, 0, TAU); ctx.fill();
+    opBed(352, titleGround(352) + 2, 0.92, true, false);
+  });
   drawHero(INTRO.hero, gx, gy, 1.9, {});
   // lucioles : nombre fixe, petits points sans lueur
   ctx.fillStyle = '#e8de8c';

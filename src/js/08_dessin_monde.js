@@ -16,7 +16,7 @@ function skyGradient(sky){
 function drawBackground(cx, cy){
   const deco = decoOf(), th = theme();
   const by = (room.h - H - cy) * 0.35;
-  ctx.fillStyle = skyGradient(th.sky); ctx.fillRect(0, 0, W, H);
+  skyFill(th.sky, th.sky);   // v0.10.01 (fluidité) : le ciel en bande étirée (13e_animations_menus.js)
   if(deco === 'hills') bgHills(cx, by, th);
   else if(deco === 'cave') bgCave(cx, by, th);
   else if(deco === 'tower') bgTower(cx, by, th);
