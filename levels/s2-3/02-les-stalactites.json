@@ -57,7 +57,7 @@
       {"x": 2200, "y": 460, "ax": 70, "ay": 30, "speed": 0.04}
     ],
     "signs": [
-      {"x": 120, "y": 480, "text": "Stalactites ! Petits sauts… ou dash"},
+      {"x": 120, "y": 480, "text": "Stalactites : petit saut, puis dash !"},
       {"x": 1180, "y": 900, "text": "Brise la glace en plein saut"}
     ],
     "checkpoints": [
