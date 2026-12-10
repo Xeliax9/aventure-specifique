@@ -9,13 +9,29 @@
 // Branchements : drawBackground / drawAmbient (08), makeAmbient / updateAmbient (06).
 const S2_BG = {sky:s2Sky, canyon:s2Canyon, ice:s2Ice, nest:s2Nest};
 const S2_W = 960, S2_K = 2;                 // largeur d'une bande, pixels par unité (le lointain reste un peu doux)
-const S2D = {world:null, spr:new Map(), g:1, m:null};
+const S2D = {world:null, spr:new Map(), g:1, m:null, cv:null, cg:null, room:null, t:-1, cx:0, cy:0, by:0};
 
 // ---- outils
+// Le fond est composé dans une petite toile (2 pixels par unité au plus, la finesse des bandes : rien à gagner au-delà),
+// puis posé d'un seul coup : sur un grand écran, chaque plan coûte ainsi 2 à 4 fois moins de pixels. Même image et même
+// caméra (écran à plus de 60 Hz, XELIAX arrêté) : la toile est reposée telle quelle.
+const S2_PAD = 8;                           // marge : les secousses de l'écran ne montrent pas de bord
 function s2Background(deco, cx, cy, by){
   if(S2D.world !== deco){ S2D.world = deco; S2D.spr.clear(); }   // un seul monde gardé en mémoire
-  S2D.m = ctx.getTransform();
-  S2_BG[deco](cx, cy, by, REDUCED ? 0 : frame);
+  const m = ctx.getTransform(), k = Math.min(S2_K, Math.hypot(m.a, m.b) || 1), w = Math.ceil((W + 2 * S2_PAD) * k), h = Math.ceil((H + 2 * S2_PAD) * k);
+  if(!S2D.cv){ S2D.cv = document.createElement('canvas'); S2D.cg = S2D.cv.getContext('2d', {alpha:false}); }
+  const t = REDUCED ? 0 : frame;
+  if(S2D.cv.width !== w || S2D.cv.height !== h){ S2D.cv.width = w; S2D.cv.height = h; S2D.room = null; }
+  if(S2D.room !== room || S2D.t !== t || S2D.cx !== cx || S2D.cy !== cy || S2D.by !== by){
+    const prev = ctx; ctx = S2D.cg;
+    try{
+      ctx.setTransform(k, 0, 0, k, S2_PAD * k, S2_PAD * k); S2D.m = ctx.getTransform();
+      ctx.globalAlpha = 1; ctx.fillStyle = skyGradient(theme().sky); ctx.fillRect(-S2_PAD, -S2_PAD, W + 2 * S2_PAD, H + 2 * S2_PAD);
+      S2_BG[deco](cx, cy, by, t);
+    } finally { ctx = prev; }
+    S2D.room = room; S2D.t = t; S2D.cx = cx; S2D.cy = cy; S2D.by = by;
+  }
+  ctx.drawImage(S2D.cv, -S2_PAD, -S2_PAD, w / k, h / k);
 }
 // une image gardée : w × h unités, peinte par paint(g) à k pixels par unité
 function s2Sprite(key, w, h, paint, k = S2_K){
@@ -34,7 +50,7 @@ function s2Strip(c, off, y, a = 1){
   if(y >= H + 8 || y + c.uh <= -8 || a <= 0.003) return;
   const m = S2D.m, k = m.a, p = (((off - 8) % S2_W) + S2_W) % S2_W, cut = Math.min(W + 8, S2_W - p - 8);
   const X0 = Math.round(m.e - 8 * k), Xc = Math.round(m.e + cut * k), X1 = Math.round(m.e + (W + 8) * k);
-  const Y0 = Math.round(m.f + y * k), Y1 = Math.round(m.f + (y + c.uh) * k);
+  const Y0 = m.f + y * k, Y1 = m.f + (y + c.uh) * k;
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = a;
   if(Xc > X0) ctx.drawImage(c, p * c.k, 0, (cut + 8) * c.k, c.height, X0, Y0, Xc - X0, Y1 - Y0);
   if(X1 > Xc) ctx.drawImage(c, 0, 0, (W + 8 - cut) * c.k, c.height, Xc, Y0, X1 - Xc, Y1 - Y0);
@@ -213,8 +229,9 @@ function s2PaintMidCanyon(g){
   s2Fade(g, 190, 330);
 }
 // les parois proches : bande qui se répète aussi en hauteur (on grimpe longtemps dans ce monde)
-const S2_WALL_H = 720;
-function s2PaintWalls(g){
+const S2_WALL_H = 720;                      // (un écran de plus dans la bande : elle se pose en un morceau)
+function s2PaintWalls(g){ for(const d of [0, S2_WALL_H]){ g.save(); g.translate(0, d); s2PaintWall(g); g.restore(); } }
+function s2PaintWall(g){
   for(const [x, w, seed] of [[70, 150, 2], [430, 96, 7], [745, 176, 5]]) s2Wrap(g, () => {
     const n = 24, st = S2_WALL_H / n;
     const edge = (d, i) => x + d * (w / 2 + (hash((i % n) * 11 + seed + d * 40) - 0.5) * 13 + Math.sin(i / n * TAU * 2 + seed + d) * 10);
@@ -248,9 +265,8 @@ function s2Canyon(cx, cy, by, t){
   ctx.fillStyle = '#fff4d0'; ctx.beginPath(); ctx.arc(sx, sy, 34, 0, TAU); ctx.fill();
   s2Strip(s2Sprite('far', S2_W, 260, s2PaintFarCanyon), cx * 0.05, 120 + by * 0.2);
   s2Strip(s2Sprite('mid', S2_W, 330, s2PaintMidCanyon), cx * 0.12, 60 + by * 0.34);
-  const wall = s2Sprite('walls', S2_W, S2_WALL_H, s2PaintWalls), wy = -((((cy * 0.3) % S2_WALL_H) + S2_WALL_H) % S2_WALL_H);
+  const wall = s2Sprite('walls', S2_W, S2_WALL_H + H + 24, s2PaintWalls), wy = -((((cy * 0.3) % S2_WALL_H) + S2_WALL_H) % S2_WALL_H) - S2_PAD;
   s2Strip(wall, cx * 0.26, wy, 0.85);
-  if(wy + S2_WALL_H < H + 8) s2Strip(wall, cx * 0.26, wy + S2_WALL_H, 0.85);
   s2Strip(s2Sprite('rays', S2_W, 400, s2PaintRays), cx * 0.08, -10, 0.5 + 0.14 * Math.sin(t * 0.009));
   s2Birds(cx, by, t, 3, 92, 'rgba(120,44,44,0.6)', false);
 }

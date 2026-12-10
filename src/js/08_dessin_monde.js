@@ -16,8 +16,8 @@ function skyGradient(sky){
 function drawBackground(cx, cy){
   const deco = decoOf(), th = theme();
   const by = (room.h - H - cy) * 0.35;
-  ctx.fillStyle = skyGradient(th.sky); ctx.fillRect(0, 0, W, H);
   if(S2_BG[deco]){ s2Background(deco, cx, cy, by); return; }   // v0.10 : décors de la saison 2 (08d_decors_s2.js)
+  ctx.fillStyle = skyGradient(th.sky); ctx.fillRect(0, 0, W, H);
   if(deco === 'hills') bgHills(cx, by, th);
   else if(deco === 'cave') bgCave(cx, by, th);
   else if(deco === 'tower') bgTower(cx, by, th);
