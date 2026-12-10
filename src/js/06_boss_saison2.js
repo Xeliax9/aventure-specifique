@@ -608,7 +608,7 @@ function drawYeti(b){
   const fur = hit ? '#ffffff' : '#eef6ff', shadeC = '#a8c4e6', face = p2 ? '#7a8ad8' : '#6aa6e0';
   const charging = b.state === 'charge', roar = b.state === 'roar' || raging(), dizzy = b.state === 'dizzy';
   const crouch = b.state === 'crouch', flying = b.state === 'jump';
-  ctx.save(); ctx.translate(cx, base);
+  ctx.save(); ctx.translate(cx, base); ctx.lineJoin = 'round';
   // v63 : accroupi avant de sauter (il s'écrase), étiré en montant, tassé en retombant
   if(crouch){ const q = 1 - b.stT / (b.crouchMax || 30); ctx.translate((Math.random() - 0.5) * 2 * q, 0); ctx.scale(1 + 0.16 * q, 1 - 0.24 * q); }
   else if(flying){ const q = b.lt / YETI_FLY; ctx.scale(q < 0.5 ? 0.88 : 1.06, q < 0.5 ? 1.14 : 0.94); }

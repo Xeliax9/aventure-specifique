@@ -89,11 +89,11 @@ function drawBossMarks(b){
 }
 // par-dessus : par où le frapper
 function drawBossWeak(b){
-  if(cine || b.dying || b.inv > 0) return;
+  if((cine && !bossDemo) || b.dying || b.inv > 0) return;   // le tuto montre la même flèche
   const x = ix(b), y = iy(b), cx = x + b.w / 2;
   if(b.mode === 'swoop' && b.state === 'stunned') hitMark(cx, y - 15, 0, 1, b.stT);
   else if(b.mode === 'gecko' && (b.state === 'stun' || b.state === 'stuck')){
-    if(b.state === 'stun'){ if(b.stT < 112) hitMark(cx, y - 14, 0, 1, b.stT); }   // d'abord « Saute-lui dessus ! », puis la flèche
+    if(b.state === 'stun'){ if(b.stT <= 120) hitMark(cx, y - 14, 0, 1, b.stT); }   // d'abord « Saute-lui dessus ! », puis la flèche
     else hitMark(cx - b.side * 20, y + 6, b.side, 0.6, b.stT);
   }
   else if(b.mode === 'yeti' && b.state === 'dizzy'){
