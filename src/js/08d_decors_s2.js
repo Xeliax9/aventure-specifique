@@ -471,46 +471,50 @@ function s2StepAmbient(deco){
     else { p.x -= 1.3 + p.z; p.y += 5 + 3.5 * p.z; }
   }
 }
-const s2Petal = () => s2Sprite('petale', 8, 8, g => { g.fillStyle = '#ff9ddb'; g.beginPath(); g.ellipse(4, 4, 3.2, 1.7, 0, 0, TAU); g.fill(); g.fillStyle = 'rgba(255,232,248,0.8)'; g.beginPath(); g.ellipse(3.2, 3.6, 1.5, 0.7, 0, 0, TAU); g.fill(); }, 6);
-const s2Pebble = () => s2Sprite('caillou', 8, 8, g => { g.fillStyle = '#a98ad6'; g.beginPath(); g.moveTo(1, 4.4); g.quadraticCurveTo(1.6, 1.4, 4.4, 1.2); g.quadraticCurveTo(7.4, 2, 6.8, 4.8); g.quadraticCurveTo(5.4, 7.2, 3, 6.6); g.closePath(); g.fill(); g.fillStyle = 'rgba(255,240,255,0.55)'; g.beginPath(); g.ellipse(3.6, 2.8, 1.7, 0.9, -0.4, 0, TAU); g.fill(); }, 6);
-const s2Leaf = (key, col, vein) => s2Sprite(key, 12, 8, g => { g.fillStyle = col; g.beginPath(); g.moveTo(1, 4); g.quadraticCurveTo(5, -0.4, 11, 4); g.quadraticCurveTo(5, 8.4, 1, 4); g.fill(); g.strokeStyle = vein; g.lineWidth = 0.6; g.beginPath(); g.moveTo(1, 4); g.lineTo(9.5, 4); g.stroke(); }, 5);
-const s2Feather = () => s2Sprite('plume', 20, 12, g => {   // duvet courbe, mauve : rien à voir avec les plumes que lance la pie
-  g.fillStyle = '#b9a2cf'; g.beginPath(); g.moveTo(3, 9); g.bezierCurveTo(2, 3, 10, 0, 18, 4); g.bezierCurveTo(15, 9, 8, 11, 3, 9); g.fill();
-  g.fillStyle = '#6a5288'; g.beginPath(); g.moveTo(12, 2.4); g.quadraticCurveTo(16, 2.6, 18, 4); g.quadraticCurveTo(15.6, 7.4, 11.6, 8.9); g.quadraticCurveTo(14, 5.4, 12, 2.4); g.fill();
-  g.strokeStyle = '#e6daf0'; g.lineWidth = 0.6; g.beginPath(); g.moveTo(1.4, 10.4); g.quadraticCurveTo(7, 5, 16, 4.6); g.stroke();
-}, 5);
+// les éléments rares : [couleur, tracé] centrés sur 0,0 (petits tracés gardés, moins chers que des images tournées)
+const S2_BITS = {
+  pebble:[['#a98ad6', 'M-3 .4Q-2.4-2.6.4-2.8 3.4-2 2.8.8 1.4 3.2-1 2.6Z'], ['#d8c8f0', 'M-2-1.2Q-.6-2.6 1-1.8 0-.4-2-1.2Z']],
+  dry:[['#a8584a', 'M-5 0Q-1-4.4 5 0-1 4.4-5 0Z'], ['#7a3434', 'M-5-.3L3.5-.3 3.5.3-5 .3Z']],
+  leaf:[['#b0604c', 'M-5 0Q-1-4.4 5 0-1 4.4-5 0Z'], ['#6e3242', 'M-5-.3L3.5-.3 3.5.3-5 .3Z']],
+  // duvet courbe, mauve : rien à voir avec les plumes que lance la pie
+  feather:[['#b9a2cf', 'M-7 3C-8-3 0-6 8-2 5 3-2 5-7 3Z'], ['#6a5288', 'M2-3.6Q6-3.4 8-2 5.6 1.4 1.6 2.9 4-.6 2-3.6Z'], ['#e6daf0', 'M-8.8 4.1Q-3-1.3 6-1.7L6-1.1Q-3-.5-8.4 4.7Z']],
+};
+for(const q of Object.values(S2_BITS)) for(const e of q) e[1] = new Path2D(e[1]);
+// chaque grain est un petit tracé à part : réunis en un seul tracé grand comme l'écran, ils coûtaient 8 ms au GPU en 2560 × 1440
 function s2Ambient(deco, cx, cy){
-  if(S2D.world !== deco) return;   // les images viennent avec le fond (drawBackground)
   const m = ctx.getTransform(), k = m.a, mx = W + 40, my = H + 40;
   const X = p => ((p.x - cx * 0.15 * p.z) % mx + mx) % mx - 20, Y = p => ((p.y - cy * 0.15 * p.z) % my + my) % my - 20;
-  const put = (c, x, y, s, a) => { const q = s * k, u = Math.cos(a) * q, v = Math.sin(a) * q; ctx.setTransform(u, v, -v, u, m.e + x * k, m.f + y * k); ctx.drawImage(c, -c.uw / 2, -c.uh / 2, c.uw, c.uh); };
+  const put = (c, x, y, s, a) => { const q = s * k, u = Math.cos(a) * q, v = Math.sin(a) * q; ctx.setTransform(u, v, -v, u, m.e + x * k, m.f + y * k); for(const e of c){ ctx.fillStyle = e[0]; ctx.fill(e[1]); } };
+  const grain = (x, y, r) => { ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill(); };
   if(deco === 'sky'){
     ctx.globalAlpha = 0.85;
-    for(const p of ambient) if(p.k) put(s2Pebble(), X(p), Y(p), 0.4 + p.s * 0.35, p.ph * 0.4); else put(s2Petal(), X(p), Y(p), 0.55 + p.s * 0.4, p.ph);
-  } else if(deco === 'canyon'){
-    // poussière dorée, en deux tracés (la moitié brille pendant que l'autre s'éteint)
+    for(const p of ambient) if(p.k) put(S2_BITS.pebble, X(p), Y(p), 0.4 + p.s * 0.35, p.ph * 0.4);
+    ctx.setTransform(m);
     for(let h = 0; h < 2; h++){
-      ctx.fillStyle = h ? '#fff0c8' : '#ffdca4'; ctx.globalAlpha = 0.5 + 0.28 * Math.sin((REDUCED ? 0 : frame) * 0.04 + h * Math.PI); ctx.beginPath();
-      for(const p of ambient) if(!p.k && p.v % 2 === h) s2Dot(ctx, X(p), Y(p), 0.7 + 0.7 * p.s * p.z);
-      ctx.fill();
+      ctx.fillStyle = h ? '#ffc4ea' : '#ff9ddb';
+      for(const p of ambient) if(!p.k && p.v % 2 === h){ const q = 0.55 + p.s * 0.4; ctx.beginPath(); ctx.ellipse(X(p), Y(p), 3.2 * q, 1.7 * q, p.ph, 0, TAU); ctx.fill(); }
+    }
+  } else if(deco === 'canyon'){
+    // poussière dorée (la moitié brille pendant que l'autre s'éteint)
+    for(let h = 0; h < 2; h++){
+      ctx.fillStyle = h ? '#fff0c8' : '#ffdca4'; ctx.globalAlpha = 0.5 + 0.28 * Math.sin((REDUCED ? 0 : frame) * 0.04 + h * Math.PI);
+      for(const p of ambient) if(!p.k && p.v % 2 === h) grain(X(p), Y(p), 0.7 + 0.7 * p.s * p.z);
     }
     ctx.globalAlpha = 0.75;
-    for(const p of ambient) if(p.k) put(s2Leaf('seche', '#a8584a', '#7a3434'), X(p), Y(p), 0.5 + p.s * 0.25, p.ph * 1.3);
+    for(const p of ambient) if(p.k) put(S2_BITS.dry, X(p), Y(p), 0.5 + p.s * 0.25, p.ph * 1.3);
   } else if(deco === 'ice'){
     for(let h = 0; h < 2; h++){   // flocons lointains, puis proches
-      ctx.fillStyle = '#ffffff'; ctx.globalAlpha = h ? 0.85 : 0.6; ctx.beginPath();
-      for(const p of ambient) if((p.z > 0.65 ? 1 : 0) === h) s2Dot(ctx, X(p), Y(p), p.k ? 1.9 + p.s * 0.6 : (0.8 + p.z * 1.1) * (0.5 + p.s * 0.5));
-      ctx.fill();
+      ctx.fillStyle = '#ffffff'; ctx.globalAlpha = h ? 0.85 : 0.6;
+      for(const p of ambient) if((p.z > 0.65 ? 1 : 0) === h) grain(X(p), Y(p), p.k ? 1.9 + p.s * 0.6 : (0.8 + p.z * 1.1) * (0.5 + p.s * 0.5));
     }
   } else {
     ctx.lineWidth = 1;
     for(let h = 0; h < 2; h++){   // deux rideaux de pluie
-      ctx.strokeStyle = h ? 'rgba(204,206,255,0.34)' : 'rgba(180,180,236,0.2)'; ctx.beginPath();
-      for(const p of ambient) if(!p.k && (p.z > 0.65 ? 1 : 0) === h){ const x = X(p), y = Y(p), l = 5 + 9 * p.z; ctx.moveTo(x, y); ctx.lineTo(x - l * 0.28, y + l); }
-      ctx.stroke();
+      ctx.strokeStyle = h ? 'rgba(204,206,255,0.34)' : 'rgba(180,180,236,0.2)';
+      for(const p of ambient) if(!p.k && (p.z > 0.65 ? 1 : 0) === h){ const x = X(p), y = Y(p), l = 5 + 9 * p.z; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - l * 0.28, y + l); ctx.stroke(); }
     }
     ctx.globalAlpha = 0.75;
-    for(const p of ambient) if(p.k){ const pl = !boss && p.v % 2; put(pl ? s2Feather() : s2Leaf('feuille', '#b0604c', '#6e3242'), X(p), Y(p), pl ? 0.95 + p.s * 0.3 : 0.6 + p.s * 0.25, pl ? Math.sin(p.ph) * 0.55 : Math.sin(p.ph) * 0.8 + p.ph * 0.5); }
+    for(const p of ambient) if(p.k){ const pl = !boss && p.v % 2; put(pl ? S2_BITS.feather : S2_BITS.leaf, X(p), Y(p), pl ? 0.95 + p.s * 0.3 : 0.6 + p.s * 0.25, pl ? Math.sin(p.ph) * 0.55 : Math.sin(p.ph) * 0.8 + p.ph * 0.5); }
   }
   ctx.globalAlpha = 1; ctx.setTransform(m);
 }
