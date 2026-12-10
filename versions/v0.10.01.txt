@@ -91,6 +91,14 @@ Couleur de XELIAX
   couleur dans une cabine d'essayage aux rideaux de velours. La bobine choisie sort de l'étagère, une aiguille est
   piquée dans celle qu'il porte, et une fiche en papier dit le nom de la couleur, ce qu'elle a de spécial et comment l'avoir.
 
+Pièces
+- Chaque pièce est entourée d'un ruban violet où est écrit « XeliaX » ; la pièce tourne dans son ruban. Le compteur en
+  haut de l'écran porte le même.
+
+Crédits
+- Les méchants ne sont plus seulement écrits, on les voit : le Roi Gluant, le Gardien, le Seigneur Pourpre, puis le Gecko
+  Géant et le Yéti des Glaces (en ombres mystérieuses tant que la saison 2 n'est pas révélée).
+
 Manette
 - Quand on joue à la manette, les flèches dessinées (page Commandes, aides en bas des menus) deviennent une petite
   croix de manette, la branche de la direction enfoncée.
