@@ -193,7 +193,7 @@ function s1Plaines(cx, by, th){
   s1Band('champs', 0.18, cx, 238 + by, -70, 70, (g, x0, x1) => {
     s1Crete(g, S1_FAR, x0, x1, 72); g.fillStyle = th.far; g.fill();
     g.globalCompositeOperation = 'source-atop';
-    const tons = ['#c9eba9', '#a8dd98', '#dceda0', '#b2e2a6'];
+    const tons = ['#c9eba9', '#a8dd98', '#d2e9a4', '#b2e2a6'];
     for(let i = Math.floor(x0 / 46) - 2; i * 46 < x1 + 60; i++) for(let j = 0; j < 3; j++){
       const q = hash(i * 13 + j * 31 + 5); if(q > 0.66) continue;
       const x = i * 46 + j * 17, y = S1_FAR(x + 20) + 5 + j * 17, w = 42, h = 12 + j * 2, sl = S1_FAR(x + w) - S1_FAR(x);
@@ -228,6 +228,7 @@ function s1Plaines(cx, by, th){
     }
   }
   // la colline devant : arbres variés, barrières ; plus claire vers le bas pour que les trous restent profonds
+  const arbre = mixHex(th.tree, th.mid, 0.3);
   s1Band('bocage', 0.38, cx, 282 + by, -64, 90, (g, x0, x1) => {
     s1Crete(g, S1_MID, x0, x1, 92); g.fillStyle = s1Grad(g, -24, 84, shade(th.mid, 0.06), shade(th.mid, 0.02), '#b9e6a8'); g.fill();
     g.globalCompositeOperation = 'source-atop';
@@ -242,7 +243,7 @@ function s1Plaines(cx, by, th){
     g.globalCompositeOperation = 'source-over';
     for(let k = Math.floor(x0 / 58) - 1; k * 58 < x1 + 60; k++){
       const q = hash(k * 31 + 4); if(q < 0.42) continue;
-      const x = k * 58 + hash(k * 7) * 30; s1Arbre(g, x, S1_MID(x) + 3, 0.72 + hash(k * 3) * 0.5, hash(k * 11 + 2), shade(th.tree, 0.16));
+      const x = k * 58 + hash(k * 7) * 30; s1Arbre(g, x, S1_MID(x) + 3, 0.72 + hash(k * 3) * 0.5, hash(k * 11 + 2), arbre);
     }
     for(let k = Math.floor(x0 / 420) - 1; k * 420 < x1 + 90; k++){   // une barrière de bois, loin derrière
       const bx = k * 420 + 190 + hash(k * 19) * 90; g.strokeStyle = 'rgba(150,112,74,0.7)'; g.lineWidth = 1.3; g.beginPath();
@@ -318,10 +319,12 @@ function s1Grottes(cx, by, th){
   const cs = 1150, off = cx * 0.11;
   for(let k = Math.floor((off - 460) / cs); k * cs + 420 - off < W + 40; k++){
     const x = k * cs + 420 - off; if(x < -40) continue;
-    ctx.lineCap = 'butt'; ctx.globalAlpha = ga * 0.16; ctx.strokeStyle = '#8fe0e0'; ctx.lineWidth = 9; ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke();
-    ctx.globalAlpha = ga * 0.3; ctx.strokeStyle = '#c9ffff'; ctx.lineWidth = 1.3; ctx.setLineDash([26, 34]);
-    for(const [dx, v] of [[-2.6, 2.2], [2, 1.8]]){ ctx.lineDashOffset = -t * v + dx * 9; ctx.beginPath(); ctx.moveTo(x + dx, 0); ctx.lineTo(x + dx, H); ctx.stroke(); }
-    ctx.setLineDash([]); ctx.lineDashOffset = 0; ctx.globalAlpha = ga;
+    for(let y = s1Mod(t * 1.6, 120) - 120; y < H; y += 120) s1Put('cascade', x, y, [-17, 0, 34, 120], g => {   // un pan d'eau qui se répète
+      g.fillStyle = 'rgba(150,232,230,0.5)'; g.fillRect(-17, 0, 34, 120);
+      for(let i = 0; i < 26; i++){ const a = -15 + hash(i * 3) * 30, b = hash(i * 7) * 120, L = 26 + hash(i * 5) * 50; g.fillStyle = `rgba(222,255,252,${0.25 + hash(i) * 0.4})`; for(const d of [0, -120]){ rr(a, b + d, 1 + hash(i * 11) * 1.4, L, 0.8); g.fill(); } }
+      const m = g.createLinearGradient(-17, 0, 17, 0); m.addColorStop(0, 'rgba(0,0,0,0)'); m.addColorStop(0.35, '#000'); m.addColorStop(0.65, '#000'); m.addColorStop(1, 'rgba(0,0,0,0)');
+      g.globalCompositeOperation = 'destination-in'; g.fillStyle = m; g.fillRect(-17, 0, 34, 120);
+    }, 0.34);
   }
   s1Colonnes('colonnes2', 0.14, cx, by * 0.2, '#17404b', 'rgba(90,170,175,0.10)', 5, th);
   // rais de lumière aux bords doux, qui respirent
@@ -430,7 +433,7 @@ function s1Tour(cx, by, th, sky){
     g.fillStyle = lo; g.beginPath(); g.moveTo(-22, -620); g.quadraticCurveTo(-6, -650, 0, -686); g.quadraticCurveTo(6, -650, 22, -620); g.fill(); g.fillStyle = hi; g.beginPath(); g.moveTo(0, -686); g.quadraticCurveTo(6, -650, 22, -620); g.lineTo(13, -620); g.quadraticCurveTo(4, -650, 0, -686); g.fill();
     for(let i = 0; i < 24; i++){ const y = -600 + i * 25, n = y < -500 ? 1 : y < -340 ? 2 : 3; for(let j = 0; j < n; j++){ if(hash(i * 5 + j) < 0.4) continue; g.fillStyle = hash(i * 3 + j) < 0.55 ? 'rgba(255,224,160,0.75)' : lo; rr((j - (n - 1) / 2) * 17 - 2, y, 4, 8, 2); g.fill(); } }
     g.globalCompositeOperation = 'source-atop'; g.fillStyle = s1Grad(g, -420, 0, rgba(sky[1], 0.1), rgba(sky[2], 0.85)); g.fillRect(-58, -690, 116, 700);
-  }, 0.62);
+  }, 0.74);
   // mer de nuages roses : cachée par la ville en bas, elle remplit le vide quand on monte
   s1Mer('tour' + tard, 0.1, cx, 262 + by * 0.28, tard ? '#e7a8ac' : '#ffd6c4', tard ? '#cf8a9c' : '#f6b3a4', 9, 19);
   const loin = tard ? '#b9749a' : th.far, pres = tard ? '#84508a' : th.mid;
@@ -463,11 +466,11 @@ function s1Forteresse(cx, by, th){
     }
     for(let k = Math.floor(x0 / vs) - 1; k * vs < x1 + vs; k++){
       const x = k * vs + 400, h = 168 + hash(k * 7) * 24;
-      g.fillStyle = '#4b1522'; g.beginPath(); g.moveTo(x - 190, 62); g.bezierCurveTo(x - 110, 10, x - 52, -h * 0.6, x - 27, -h); g.quadraticCurveTo(x - 12, -h + 9, x, -h + 5); g.quadraticCurveTo(x + 12, -h + 8, x + 25, -h - 4); g.bezierCurveTo(x + 56, -h * 0.6, x + 120, 10, x + 200, 62); g.fill();
+      g.fillStyle = '#6a2329'; g.beginPath(); g.moveTo(x - 190, 62); g.bezierCurveTo(x - 110, 10, x - 52, -h * 0.6, x - 27, -h); g.quadraticCurveTo(x - 12, -h + 9, x, -h + 5); g.quadraticCurveTo(x + 12, -h + 8, x + 25, -h - 4); g.bezierCurveTo(x + 56, -h * 0.6, x + 120, 10, x + 200, 62); g.fill();
       g.save(); g.clip();
-      g.fillStyle = 'rgba(20,4,12,0.3)'; g.beginPath(); g.moveTo(x + 4, -h - 6); g.bezierCurveTo(x + 22, -h * 0.5, x + 30, -20, x + 70, 62); g.lineTo(x + 210, 62); g.lineTo(x + 30, -h - 8); g.fill();
+      g.fillStyle = 'rgba(40,6,18,0.42)'; g.beginPath(); g.moveTo(x + 4, -h - 6); g.bezierCurveTo(x + 22, -h * 0.5, x + 30, -20, x + 70, 62); g.lineTo(x + 210, 62); g.lineTo(x + 30, -h - 8); g.fill();
       g.lineCap = 'round'; g.lineJoin = 'round';
-      for(const [dx, sl, L, w] of [[-8, -24, 0.62, 5], [6, 16, 0.42, 3.6], [0, -2, 0.28, 3]]) for(const [c, m] of [['rgba(255,96,40,0.28)', 2.4], ['rgba(255,140,60,0.75)', 1], ['rgba(255,214,130,0.7)', 0.4]]){
+      for(const [dx, sl, L, w] of [[-8, -20, 0.5, 3.4], [7, 13, 0.34, 2.6], [0, -2, 0.2, 2.4]]) for(const [c, m] of [['rgba(255,96,40,0.28)', 2.4], ['rgba(255,132,58,0.6)', 1], ['rgba(255,206,124,0.5)', 0.4]]){
         g.strokeStyle = c; g.lineWidth = w * m; g.beginPath(); g.moveTo(x + dx, -h + 6); g.bezierCurveTo(x + dx + sl * 0.1, -h * (1 - L * 0.4), x + dx + sl * 1.2, -h * (1 - L * 0.5), x + dx + sl, -h * (1 - L)); g.stroke(); }
       g.restore();
     }
@@ -479,7 +482,7 @@ function s1Forteresse(cx, by, th){
       const u = (t * 0.0016 + i / 6 + hash(k)) % 1, r = 12 + u * 34;
       ctx.globalAlpha = ga * 0.34 * Math.sin(u * Math.PI); ctx.drawImage(glowSprite('30,10,20'), x - r * 1.5 + u * 64, y - 6 - u * 112 - r, r * 3, r * 2);
     }
-    ctx.globalAlpha = ga; softGlow(x, y, 74, 54, '255,128,52', 0.42 + 0.1 * Math.sin(t * 0.03 + k));
+    ctx.globalAlpha = ga; softGlow(x, y, 74, 54, '255,128,52', 0.36 + 0.1 * Math.sin(t * 0.03 + k));
   }
   // le château du Seigneur : tours serrées, fenêtres braise
   s1Band('chateau', 0.16, cx, 244 + by, -160, 30, (g, x0, x1) => {
@@ -664,7 +667,7 @@ function s1Iles(f, step, yb, fy, s, col, rim, bob, cx, by, t){
     const yy = yb - r * VP + by * fy; if(yy > H + 90 || yy < -90) continue;
     for(let k = Math.floor(cx * f / step) - 1; k * step - cx * f < W + 120; k++){
       const id = k * 7 + r * 31;
-      s1Ile(Math.floor(hash(id * 5 + 2) * 5), k * step - cx * f + hash(id + 3) * step * 0.4, yy + hash(id + 1) * 50 + Math.sin(t * 0.012 + id) * bob, s, col, rim);
+      s1Ile(s1Mod(k * 2 + r * 3 + (s > 1 ? 1 : 0), 5), k * step - cx * f + hash(id + 3) * step * 0.4, yy + hash(id + 1) * 50 + Math.sin(t * 0.012 + id) * bob, s, col, rim);
     }
   }
 }
@@ -672,7 +675,7 @@ function s1Iles(f, step, yb, fy, s, col, rim, bob, cx, by, t){
 function s1Ile(n, x, y, s, col, rim){
   s1Put(`ile|${n}|${s}`, x, y, [-62 * s, -62 * s, 124 * s, 122 * s], g => {
     g.scale(s, s);
-    const dk = shade(col, -0.2), lampe = (a, b, w = 3.4, h = 4.4) => { g.globalAlpha = 0.5; g.drawImage(glowSprite('255,206,120', true), a - 13, b - 13, 26, 26); g.globalAlpha = 1; g.fillStyle = '#ffd98a'; g.fillRect(a - w / 2, b - h / 2, w, h); };
+    const dk = mixHex(col, rim, 0.22), lampe = (a, b, w = 3.4, h = 4.4) => { g.globalAlpha = 0.5; g.drawImage(glowSprite('255,206,120', true), a - 13, b - 13, 26, 26); g.globalAlpha = 1; g.fillStyle = '#ffd98a'; g.fillRect(a - w / 2, b - h / 2, w, h); };
     const pin = (a, h) => { g.fillStyle = dk; for(let i = 0; i < 3; i++){ g.beginPath(); g.moveTo(a, -8 - h); g.lineTo(a + 3 + i * 1.6, -8 - h + (i + 1) * h / 3); g.lineTo(a - 3 - i * 1.6, -8 - h + (i + 1) * h / 3); g.fill(); } };
     const hutte = (a, w, h) => { g.fillStyle = dk; g.fillRect(a - w / 2, -8 - h, w, h + 2); g.beginPath(); g.moveTo(a - w / 2 - 3, -8 - h); g.lineTo(a, -17 - h); g.lineTo(a + w / 2 + 3, -8 - h); g.fill(); g.strokeStyle = rim; g.lineWidth = 0.9; g.beginPath(); g.moveTo(a, -17 - h); g.lineTo(a + w / 2 + 3, -8 - h); g.stroke(); };
     if(n === 0){ hutte(-12, 14, 10); hutte(9, 12, 13); hutte(25, 9, 8); pin(-33, 18); pin(-26, 13); lampe(-12, -13); lampe(9, -15); lampe(25, -12, 2.6, 3.4); }
@@ -687,7 +690,7 @@ function s1Ile(n, x, y, s, col, rim){
     else { g.fillStyle = dk; for(const [a, h] of [[-22, 26], [-8, 18], [8, 28], [22, 28]]) g.fillRect(a - 2.5, -8 - h, 5, h + 2); g.fillRect(4, -40, 22, 5); g.strokeStyle = rim; g.lineWidth = 0.9; g.beginPath(); g.moveTo(4, -40); g.lineTo(26, -40); g.moveTo(25, -35); g.lineTo(25, -9); g.stroke(); pin(36, 10); lampe(15, -11, 3, 3); }
     // la roche, son bord éclairé par la lune
     g.fillStyle = col; g.beginPath(); g.moveTo(-48, -2); g.quadraticCurveTo(-32, -9, 0, -10); g.quadraticCurveTo(34, -9, 48, -2); g.quadraticCurveTo(38, 10, 25, 17); g.quadraticCurveTo(20, 34, 8, 52); g.quadraticCurveTo(2, 34, -8, 34); g.quadraticCurveTo(-16, 22, -26, 20); g.quadraticCurveTo(-40, 10, -48, -2); g.fill();
-    g.save(); g.clip(); g.fillStyle = dk; g.beginPath(); g.moveTo(-48, 4); g.quadraticCurveTo(-10, 8, 4, 54); g.lineTo(-60, 54); g.fill(); g.restore();
+    g.save(); g.clip(); g.fillStyle = shade(col, -0.2); g.beginPath(); g.moveTo(-48, 4); g.quadraticCurveTo(-10, 8, 4, 54); g.lineTo(-60, 54); g.fill(); g.restore();
     g.strokeStyle = rim; g.lineWidth = 1.2; g.lineCap = 'round'; g.beginPath(); g.moveTo(-46, -2.6); g.quadraticCurveTo(-32, -8.4, 0, -9.4); g.quadraticCurveTo(34, -8.4, 46, -2.6); g.stroke();
   });
 }
