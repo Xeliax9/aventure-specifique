@@ -81,8 +81,8 @@
       {"x": 600, "y": 500, "text": "Une dalle ouvre ce qui porte sa couleur."},
       {"x": 940, "y": 500, "text": "Saute et tire sur la cible : le pont s'abaisse."},
       {"x": 1480, "y": 240, "text": "Tête en bas, ton poids soulève le plateau."},
-      {"x": 3020, "y": 500, "text": "Les mâchicoulis versent en vague : suis-la."},
-      {"x": 3570, "y": 500, "text": "Souviens-toi des planches : elles font un pont."}
+      {"x": 3062, "y": 500, "text": "Les mâchicoulis versent en vague : suis-la."},
+      {"x": 3520, "y": 500, "text": "Souviens-toi des planches : elles font un pont."}
     ],
     "powerUps": [
       {"x": 1450, "y": 214, "type": "life"},
