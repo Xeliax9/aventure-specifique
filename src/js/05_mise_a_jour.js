@@ -226,6 +226,7 @@ function updateHud(){
     hud.bossShown += (target - hud.bossShown) * 0.25;
     if(hud.bossTrail < hud.bossShown) hud.bossTrail = hud.bossShown;
     else hud.bossTrail += (hud.bossShown - hud.bossTrail) * 0.05;
+    bossBarFade();   // v0.10.01 : la jauge s'efface devant le boss (09b)
   }
 }
 
@@ -272,7 +273,6 @@ function updateAscentSpecial(b){
   b.y += (room.barrierY + 70 - b.y) * 0.05;
   b.x += (W / 2 - b.w / 2 - b.x) * 0.04;
   if(t < 50){
-    b.hitT = t % 10 < 5 ? 2 : 0;
     if(t % 3 === 0) particles.push({x:cx + (Math.random() - 0.5) * 70, y:cy + (Math.random() - 0.5) * 70, vx:0, vy:0, tx:cx, ty:cy, life:20, max:20, color:'#ff5c9a', grav:0, size:3, type:'dot', drag:0.9});
     if(t === 49){ ring(cx, cy, '#ff5c9a', 8, 80, 24); SFX.bossFlee(); }
     return;
@@ -290,7 +290,7 @@ function updateAscentSpecial(b){
     if(t === 50 || t === 100 || t === 150 || (angry && t === 200)){
       const n = 14, off = (t / 50) % 2 ? Math.PI / n : 0;
       for(let i = 0; i < n; i++) fire(cx, cy, off + i * TAU / n, 2.3);
-      SFX.bossShot(); ring(cx, cy, '#ff8a3c', 6, 60, 18);
+      b.shotT = 10; SFX.bossShot(); ring(cx, cy, '#ff8a3c', 6, 60, 18);
     }
   } else if(s.kind === 'spirale'){
     if(t % 6 === 0 && t < 230){
@@ -572,6 +572,9 @@ function breakPlatform(p){
 function updateBoss(){
   const b = boss;
   if(!b || !b.alive) return;
+  if(b.pain > 0) b.pain--;      // v0.10.01 : la grimace, le recul du tir, le geste du lancer (dessin seulement)
+  if(b.shotT > 0) b.shotT--;
+  if(b.throwT > 0) b.throwT--;
   if(cine) return;            // the cinematic moves the boss itself
   if(b.dying){ updateBossDeath(b); return; }
   if(b.hitT > 0) b.hitT--;
@@ -637,7 +640,7 @@ function updateBoss(){
       const v = angry ? (b.mode === 'arena' ? 2.6 : 3.4) : (b.mode === 'arena' ? 2.5 : 2.7);
       for(const s of (angry ? (b.mode === 'arena' ? [-0.5, 0, 0.5] : [-0.28, 0, 0.28]) : [0]))
         bullets.push({x:bx - 5, y:by - 5, w:10, h:10, vx:Math.cos(ang + s)*v, vy:Math.sin(ang + s)*v, kind:'boss'});
-      SFX.bossShot();
+      b.shotT = 10; SFX.bossShot();
     }
     return;
   }
@@ -687,6 +690,7 @@ function updateBoss(){
         b.squash = 0.35;
         addShake(b.big ? 9 : 4);
         dust(b.x + b.w/2, FLOOR, 12);
+        if(b.big || b.phase === 2) burst(b.x + b.w/2, FLOOR - 6, b.big ? 16 : 8, b.phase === 2 ? '#b45be3' : '#4fd66b', b.big ? 4.4 : 3, 32, 0.2, 3.2, 'goo');   // v0.10.01 : la gelée gicle
         SFX.thud();
         // phase 2: spits out little slimes (max 3 at once) — v51 : seulement en retombant d'un GRAND saut
         if(b.phase === 2 && b.big && enemies.filter(e => e.alive).length < 3){
@@ -719,7 +723,7 @@ function updateBoss(){
             const vx = n === 3 ? (i - 1) * 1.8 : n === 2 ? (i ? 1.3 : -1.3) : 0;
             bullets.push({x:b.x + b.w/2 - 6, y:b.y + b.h - 4, w:12, h:12, vx, vy:1, grav:0.12, kind:'bomb'});
           }
-          SFX.bossShot();
+          b.throwT = 10; SFX.bossShot();
         }
         if(--b.stT <= 0){
           // le plongeon d'abord, puis au hasard, jamais plus de deux fois de suite la même attaque
@@ -752,7 +756,8 @@ function updateBoss(){
     } else if(b.state === 'sweepGo'){
       b.x += clamp((b.sx - b.x) * 0.14, -9, 9);
       b.y += (70 - b.y) * 0.14;
-      if(Math.abs(b.sx - b.x) < 3){ b.x = b.sx; b.state = 'sweepWarn'; b.stT = b.phase === 2 ? 24 : 32; SFX.warn();
+      if(Math.abs(b.sx - b.x) < 3){ b.x = b.sx; b.state = 'sweepWarn'; b.stT = b.phase === 2 ? 30 : 36; SFX.warn();   // v0.10.01 : annonce un peu plus longue (avant 24 / 32)
+       
         if(!b.toldSweep){ b.toldSweep = true; showToast('Il va raser le sol : monte sur une plateforme !', 140); } }
     } else if(b.state === 'sweepWarn'){
       b.y += (70 + Math.sin(frame * 0.5) * 2 - b.y) * 0.2;
@@ -772,7 +777,7 @@ function updateBoss(){
         if((b.vx > 0 && b.x >= W - b.w - 6) || (b.vx < 0 && b.x <= 6)){
           b.x = clamp(b.x, 6, W - b.w - 6);
           // phase 2 : une fois sur deux, il repart aussitôt dans l'autre sens
-          if(b.phase === 2 && !b.turned && Math.random() < 0.5){ b.turned = true; b.turnT = 16; b.vx = -b.vx; addShake(3); SFX.warn(); }
+          if(b.phase === 2 && !b.turned && Math.random() < 0.5){ b.turned = true; b.turnT = 20; b.vx = -b.vx; addShake(3); SFX.warn(); }
           else b.state = 'rise';
         }
       }

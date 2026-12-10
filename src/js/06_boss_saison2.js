@@ -170,7 +170,7 @@ function updateS2Boss(b){
         b.fireT = p2 ? 30 : 40;
         const cx = b.x + b.w / 2, cy = b.y + 10, dx = player.x + player.w / 2 - cx;
         bullets.push({x:cx - 7, y:cy - 7, w:14, h:14, vx:clamp(dx / 45, -5.5, 5.5), vy:-4, grav:0.2, kind:'snow'});
-        SFX.bossShot();
+        b.throwT = 14; SFX.bossShot();
       }
       if(--b.stT <= 0){
         // phase 2 : une fois sur deux, il bondit directement sur une autre plateforme (une seule fois de suite)
@@ -188,7 +188,7 @@ function updateS2Boss(b){
         b.fireT = p2 ? 75 : 105; b.snowT = 0;
         const cx = b.x + b.w / 2, cy = b.y + 10, dx = player.x + player.w / 2 - cx;
         bullets.push({x:cx - 7, y:cy - 7, w:14, h:14, vx:clamp(dx / 55, -5.5, 5.5), vy:-6, grav:0.2, kind:'snow'});
-        SFX.bossShot();
+        b.throwT = 14; SFX.bossShot();
       }
       if(--b.stT <= 0){
         // il alterne : une charge contre le mur, puis un saut sur une plateforme, puis une charge…
@@ -248,12 +248,14 @@ function updateS2Boss(b){
         b.fireT = 70;
         const [cx, cy] = magpieBeak(b), a = Math.atan2(player.y + player.h / 2 - cy, player.x + player.w / 2 - cx);
         for(const s of [-0.22, 0, 0.22]) bullets.push({x:cx - 6, y:cy - 6, w:12, h:12, vx:Math.cos(a + s) * 2.8, vy:Math.sin(a + s) * 2.8, kind:'trinket', rot:0});
+        b.throwT = 12;
         SFX.bossShot();
       }
       if(b.phase >= 2 && --b.fireT <= 0){
         b.fireT = p3 ? 50 : 48; b.volley = (b.volley || 0) + 1;
         const [cx, cy] = magpieBeak(b), a = Math.atan2(player.y + player.h / 2 - cy, player.x + player.w / 2 - cx);
         for(const s of (p3 || b.volley % 3 === 0 ? [-0.5, -0.25, 0, 0.25, 0.5] : [-0.3, 0, 0.3])) bullets.push({x:cx - 6, y:cy - 6, w:12, h:12, vx:Math.cos(a + s) * 3.2, vy:Math.sin(a + s) * 3.2, kind:'trinket', rot:0});
+        b.throwT = 12;
         SFX.bossShot();
       }
       if(--b.stT <= 0 && magpieWantsSteal(b)){
@@ -379,9 +381,12 @@ function startLeap(b){
 }
 function spitAcid(b, n){
   const cx = b.x + b.w / 2, cy = b.y + b.h / 2, dx = player.x + player.w / 2 - cx;
+  // v0.10.01 : l'acide part de sa gueule (tournée vers l'arène), plus du milieu de son ventre
+  const mx = cx - b.side * 14, my = cy - 24;
+  b.throwT = 10;
   for(let i = 0; i < n; i++){
     const spread = (i - (n - 1) / 2) * 1.1;
-    bullets.push({x:cx - 6, y:cy - 6, w:12, h:12, vx:clamp(dx / 60, -5, 5) + spread, vy:-4 - Math.random() * 0.6, grav:0.16, kind:'acid'});
+    bullets.push({x:mx - 6, y:my - 6, w:12, h:12, vx:clamp(dx / 60, -5, 5) + spread, vy:-4 - Math.random() * 0.6, grav:0.16, kind:'acid'});
   }
   SFX.bossShot();
 }
@@ -496,6 +501,11 @@ function drawGecko(b){
   const body = hit ? '#ffffff' : p2 ? '#ef7a3c' : '#5fd36a', dark = p2 ? '#6a2410' : '#1f6a2c', belly = p2 ? '#ffd2a0' : '#e8f59a';
   const dazed = b.state === 'stun' || b.state === 'stuck' || b.state === 'stuckUp';
   const prep = b.state === 'prep', run = b.state === 'run', angryEyes = prep || run || b.state === 'runDrop';
+  // v0.10.01 : avant de cracher il tourne la tête vers l'arène et sa gorge se gonfle ; avant de bondir il se plaque au mur
+  // et fixe l'autre côté ; touché, il grimace ; à son entrée il siffle, gueule ouverte
+  const pain = bossPain(b), ko = pain > 0 || b.dying > 0, crawl = b.state === 'crawl' && !ko;
+  const spit = crawl ? windUp(b.fireT, 26) : 0, coil = crawl ? windUp(b.stT, 22) : 0, spat = crawl && b.throwT > 0 ? b.throwT / 10 : 0;
+  const hiss = (bossEntrance() && cine.t > 148 && cine.t < 205) || raging();
   ctx.save(); ctx.translate(cx, cy);
   // wind-up before the run: it trembles harder and harder
   if(prep){ const k = 1 - b.stT / 50; ctx.translate((Math.random() - 0.5) * 5 * k, (Math.random() - 0.5) * 3 * k); }
@@ -511,8 +521,10 @@ function drawGecko(b){
   const breath = 1 + Math.sin(b.t * 0.08) * 0.04;
   if(b.state === 'leap' || b.state === 'runDrop') ctx.scale(1.15, 0.86);
   else if(dazed) ctx.scale(0.94, 1.1);
+  else if(coil > 0){ const q = easeOutCubic(coil); ctx.translate(shiver(0.8 * q), 5 * q); ctx.scale(1 + 0.14 * q, 1 - 0.3 * q); }
+  else if(pain > 0) ctx.scale(1 + 0.3 * pain * pain, 1 - 0.34 * pain * pain);
   else ctx.scale(breath, 1 / breath);
-  const lash = run ? Math.sin(b.t * 0.7) * 10 : prep ? Math.sin(b.t * 1.2) * 6 : 0;
+  const lash = coil > 0 ? Math.sin(b.t * 0.9) * 9 * coil : run ? Math.sin(b.t * 0.7) * 10 : prep ? Math.sin(b.t * 1.2) * 6 : 0;
   // tail
   ctx.strokeStyle = dark; ctx.lineWidth = 7; ctx.lineCap = 'round';
   ctx.beginPath(); ctx.moveTo(-14, 2); ctx.quadraticCurveTo(-30, 4 + wig * 6 + lash, -34, -6 + wig * 4 + lash * 0.6); ctx.quadraticCurveTo(-36, -14 + lash * 0.4, -28, -14); ctx.stroke();
@@ -531,32 +543,42 @@ function drawGecko(b){
   ctx.fillStyle = rgba(dark, 0.55);
   for(const [sx, sy, r] of [[-8, -3, 2.6], [1, -5, 2.2], [9, -2, 2], [-2, 0, 1.6]]){ ctx.beginPath(); ctx.arc(sx, sy, r, 0, TAU); ctx.fill(); }
   // head
+  ctx.save();
+  const turn = Math.max(easeOutCubic(spit), spat, coil * 0.8, hiss ? 0.7 : 0);
+  if(turn > 0){ ctx.translate(10, 0); ctx.rotate(-0.9 * turn); ctx.translate(-10, 0); }
   ctx.fillStyle = body; ctx.strokeStyle = dark; ctx.lineWidth = 1.8;
-  ctx.beginPath(); ctx.ellipse(20, -1, 11, 9, 0, 0, TAU); ctx.fill(); ctx.stroke();
+  if(spit > 0){   // la gorge pleine d'acide
+    const r = 4 + 6 * easeOutCubic(spit);
+    ctx.fillStyle = '#9dff5a'; ctx.beginPath(); ctx.ellipse(17, 8, r * 1.15, r, 0, 0, TAU); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = body;
+  }
+  ctx.beginPath(); ctx.ellipse(20, -1, 11 + spat * 3, 9, 0, 0, TAU); ctx.fill(); ctx.stroke();
   for(const ey of [-5, 4]){
     const blink = !dazed && !angryEyes && b.t % 170 < 6;
     ctx.fillStyle = angryEyes ? '#ff5a3c' : '#ffe14d'; ctx.beginPath(); ctx.ellipse(23, ey, 4.4, blink ? 0.8 : 4.4, 0, 0, TAU); ctx.fill(); ctx.strokeStyle = dark; ctx.lineWidth = 1.2; ctx.stroke();
     if(blink) continue;
-    if(dazed){
+    if(ko && !dazed || b.dying){ ctx.strokeStyle = dark; ctx.lineWidth = 1.8; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(20.5, ey - 2.4); ctx.lineTo(25.5, ey + 2.4); ctx.moveTo(25.5, ey - 2.4); ctx.lineTo(20.5, ey + 2.4); ctx.stroke(); }
+    else if(dazed){
       ctx.strokeStyle = dark; ctx.lineWidth = 1; ctx.beginPath();
       for(let k = 0; k < 14; k++){ const a = k * 0.7 + frame * 0.25, r = k * 0.28; ctx.lineTo(23 + Math.cos(a) * r, ey + Math.sin(a) * r); }
       ctx.stroke();
     } else { ctx.fillStyle = '#14082a'; ctx.fillRect(22.4, ey - 3.4, 1.6, 6.8); }
   }
-  if(angryEyes){
+  if(angryEyes || hiss || ko || spat > 0){
     // mouth wide open, hissing
     ctx.fillStyle = '#7a1630'; ctx.beginPath(); ctx.moveTo(31, 0); ctx.lineTo(22, 3); ctx.lineTo(30, 7); ctx.closePath(); ctx.fill();
   } else { ctx.strokeStyle = dark; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(30, 2); ctx.quadraticCurveTo(26, 6, 21, 5); ctx.stroke(); }
   // tongue: a quick flick now and then, hanging out when dazed
-  const flick = b.t % 130, tl = dazed ? 7 + Math.sin(frame * 0.1) * 1.5 : flick < 14 ? Math.sin(flick / 14 * Math.PI) * 14 : 0;
+  const flick = b.t % 130, tl = spit > 0 || spat > 0 ? 0 : dazed || ko ? 7 + Math.sin(frame * 0.1) * 1.5 : flick < 14 ? Math.sin(flick / 14 * Math.PI) * 14 : 0;
   if(tl > 0.5){
     ctx.strokeStyle = '#ff6b9a'; ctx.lineWidth = 2; ctx.lineCap = 'round';
-    ctx.beginPath(); ctx.moveTo(30, 3); ctx.lineTo(30 + tl, 3 + (dazed ? tl * 0.6 : 0)); ctx.stroke();
-    if(!dazed){ ctx.beginPath(); ctx.moveTo(30 + tl, 3); ctx.lineTo(32 + tl, 1); ctx.moveTo(30 + tl, 3); ctx.lineTo(32 + tl, 5); ctx.stroke(); }
+    ctx.beginPath(); ctx.moveTo(30, 3); ctx.lineTo(30 + tl, 3 + (dazed || ko ? tl * 0.6 : 0)); ctx.stroke();
+    if(!dazed && !ko){ ctx.beginPath(); ctx.moveTo(30 + tl, 3); ctx.lineTo(32 + tl, 1); ctx.moveTo(30 + tl, 3); ctx.lineTo(32 + tl, 5); ctx.stroke(); }
   }
-  if(b.state === 'crawl' && b.fireT < 14){ ctx.fillStyle = '#9dff5a'; ctx.beginPath(); ctx.arc(31, 2, 3 + (14 - b.fireT) * 0.2, 0, TAU); ctx.fill(); }
+  if(spit > 0.45){ ctx.fillStyle = '#9dff5a'; ctx.beginPath(); ctx.arc(31, 2, (spit - 0.45) * 11, 0, TAU); ctx.fill(); ctx.strokeStyle = '#2a6a10'; ctx.lineWidth = 1; ctx.stroke(); }
   ctx.restore();
-  if(dazed){
+  ctx.restore();
+  if(dazed && !b.dying){
     for(let i = 0; i < 3; i++){ const a = frame * 0.12 + i * TAU / 3; ctx.fillStyle = '#ffe066'; star(cx + Math.cos(a) * 22, y - 8 + Math.sin(a) * 5, 3.4, frame * 0.1); }
     // sweat drops
     for(let i = 0; i < 2; i++){ const k = ((frame + i * 25) % 50) / 50; ctx.fillStyle = 'rgba(140,200,255,' + (1 - k) + ')'; ctx.beginPath(); ctx.arc(cx + (i ? 16 : -16), y + 4 + k * 14, 2.4, 0, TAU); ctx.fill(); }
@@ -575,7 +597,7 @@ function drawYeti(b){
   const x = ix(b), y = iy(b), cx = x + b.w / 2, base = y + b.h;
   // ice shields on both sides: shoot them to pieces
   for(const [side, hp] of [[-1, b.shL], [1, b.shR]]){
-    if(!(hp > 0)) continue;
+    if(!(hp > 0) || b.dying) continue;
     const sx = side < 0 ? x - 12 : x + b.w + 2, a = 0.45 + 0.18 * hp;
     ctx.fillStyle = 'rgba(190,235,255,' + a + ')'; rr(sx, y + 4, 10, b.h - 8, 4); ctx.fill();
     ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.4; ctx.stroke();
@@ -584,20 +606,28 @@ function drawYeti(b){
   }
   const p2 = b.phase === 2, hit = b.hitT > 0 || (b.inv > 0 && Math.floor(b.inv / 4) % 2 === 0);
   const fur = hit ? '#ffffff' : '#eef6ff', shadeC = '#a8c4e6', face = p2 ? '#7a8ad8' : '#6aa6e0';
-  const charging = b.state === 'charge', roar = b.state === 'roar', dizzy = b.state === 'dizzy';
+  const charging = b.state === 'charge', roar = b.state === 'roar' || raging(), dizzy = b.state === 'dizzy';
   const crouch = b.state === 'crouch', flying = b.state === 'jump';
-  ctx.save(); ctx.translate(cx, base);
+  ctx.save(); ctx.translate(cx, base); ctx.lineJoin = 'round';
   // v63 : accroupi avant de sauter (il s'écrase), étiré en montant, tassé en retombant
   if(crouch){ const q = 1 - b.stT / (b.crouchMax || 30); ctx.translate((Math.random() - 0.5) * 2 * q, 0); ctx.scale(1 + 0.16 * q, 1 - 0.24 * q); }
   else if(flying){ const q = b.lt / YETI_FLY; ctx.scale(q < 0.5 ? 0.88 : 1.06, q < 0.5 ? 1.14 : 0.94); }
   ctx.scale(b.face || 1, 1);
   if(charging) ctx.rotate(0.18);
   if(roar) ctx.translate((Math.random() - 0.5) * 3, 0);
+  // v0.10.01 : les bras disent ce qu'il va faire : boule de neige levée au-dessus de la tête puis jetée, poings en l'air et pied
+  // qui gratte avant la charge (penché en arrière), bras qui battent l'air quand il est touché
+  const pain = bossPain(b), ko = pain > 0 || b.dying > 0, throws = (b.state === 'walk' && b.stT - b.fireT > 45) || b.state === 'perch';
+  const load = throws && !ko ? windUp(b.fireT, 24) : 0, swing = b.throwT > 0 && !ko ? b.throwT / 14 : 0;
+  if(roar && !ko) ctx.rotate(-0.16 * (b.stT <= 46 ? Math.min(1, (46 - b.stT) / 12) : 1));
+  if(load > 0) ctx.rotate(-0.1 * load); else if(swing > 0) ctx.rotate(0.14 * swing);
+  if(dizzy && !b.dying && !ko) ctx.rotate(REDUCED ? 0 : Math.sin(frame * 0.09) * 0.07);
+  if(pain > 0){ ctx.rotate(-0.28 * pain); ctx.scale(1 + 0.12 * pain, 1 - 0.14 * pain); }
   const step = b.state === 'walk' ? Math.sin(b.t * 0.15) : charging ? Math.sin(b.t * 0.6) : 0;
-  if(!flying){ ctx.fillStyle = 'rgba(0,0,0,0.2)'; ctx.beginPath(); ctx.ellipse(0, 0, 30, 5, 0, 0, TAU); ctx.fill(); }   // en vol : l'ombre est sur la zone d'arrivée
+  if(!flying && !b.dying){ ctx.fillStyle = 'rgba(0,0,0,0.2)'; ctx.beginPath(); ctx.ellipse(0, 0, 30, 5, 0, 0, TAU); ctx.fill(); }   // en vol : l'ombre est sur la zone d'arrivée
   // feet
   ctx.fillStyle = shadeC;
-  for(const s of [-1, 1]){ ctx.beginPath(); ctx.ellipse(s * 12 + step * s * 3, -4, 10, 6, 0, 0, TAU); ctx.fill(); }
+  for(const s of [-1, 1]){ ctx.beginPath(); ctx.ellipse(s * 12 + step * s * 3 + (roar && s > 0 ? shiver(5) : 0), -4, 10, 6, 0, 0, TAU); ctx.fill(); }
   // body: a big furry blob
   const g = ctx.createLinearGradient(0, -b.h, 0, 0);
   g.addColorStop(0, fur); g.addColorStop(1, hit ? '#ffffff' : '#c8dcf4');
@@ -612,33 +642,48 @@ function drawYeti(b){
   ctx.strokeStyle = 'rgba(90,130,180,0.45)'; ctx.lineWidth = 1.2;
   for(let i = 0; i < 7; i++){ const tx = -18 + i * 6, ty = -18 - (i % 3) * 9; ctx.beginPath(); ctx.moveTo(tx, ty); ctx.lineTo(tx + 2, ty + 5); ctx.stroke(); }
   // arms
-  const armA = charging ? -0.9 : roar || flying ? -2.2 : crouch ? 0.9 : 0.3 + step * 0.2;
+  // angles : 0 = bras le long du corps, positif = levé vers l'extérieur (avant : un bras levé passait devant le visage)
+  const armF = ko ? 2 + Math.sin(frame * 0.7) * 0.5 : load > 0 ? 2.75 * easeOutCubic(load) : swing > 0 ? 0.5 + 2.1 * swing : charging ? 1.5 : roar ? 2.5 + shiver(0.14) : flying ? 2.4 : crouch ? 0.9 : dizzy ? 0.15 : 0.3 + step * 0.2;
+  const armB = ko ? 2 + Math.cos(frame * 0.7) * 0.5 : load > 0 ? 0.6 : charging ? 0.9 : roar ? 2.5 - shiver(0.14) : flying ? 2.4 : crouch ? 0.9 : dizzy ? 0.15 : (0.3 + step * 0.2) * 0.7;
   for(const s of [-1, 1]){
-    ctx.save(); ctx.translate(s * 22, -38); ctx.rotate(s > 0 ? -armA : armA * 0.7);
+    ctx.save(); ctx.translate(s * 22, -38); ctx.rotate(s > 0 ? -armF : armB);
     ctx.fillStyle = fur; ctx.strokeStyle = '#3a5a86'; ctx.lineWidth = 1.8;
     ctx.beginPath(); ctx.ellipse(s * 4, 14, 7, 15, 0, 0, TAU); ctx.fill(); ctx.stroke();
+    if(s > 0 && load > 0.1){   // la boule de neige grossit dans sa main
+      const r = 9 * easeOutCubic(load);
+      ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(5, 32, r, 0, TAU); ctx.fill(); ctx.strokeStyle = '#7a9ac8'; ctx.lineWidth = 1.2; ctx.stroke();
+    }
     ctx.restore();
   }
   // face
   ctx.fillStyle = face; ctx.strokeStyle = '#2a3a6a'; ctx.lineWidth = 1.5;
   ctx.beginPath(); ctx.ellipse(6, -40, 15, 12, 0, 0, TAU); ctx.fill(); ctx.stroke();
-  for(const ex of [0, 12]){
+  if(ko) painEyes(0, 12, -43, 3.4, '#14082a', 2.2);
+  else for(const ex of [0, 12]){
     ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.ellipse(ex, -43, 3.6, 4, 0, 0, TAU); ctx.fill();
     if(dizzy){ ctx.strokeStyle = '#14082a'; ctx.lineWidth = 0.9; ctx.beginPath(); for(let k = 0; k < 12; k++){ const a = k * 0.7 + frame * 0.25, r = k * 0.28; ctx.lineTo(ex + Math.cos(a) * r, -43 + Math.sin(a) * r); } ctx.stroke(); }
     else { ctx.fillStyle = p2 || charging || roar ? '#ff3d3d' : '#14082a'; ctx.beginPath(); ctx.arc(ex + 1, -42.5, 1.8, 0, TAU); ctx.fill(); }
   }
   ctx.strokeStyle = '#1a2450'; ctx.lineWidth = 2.2; ctx.lineCap = 'round';
   ctx.beginPath(); ctx.moveTo(-4, -50); ctx.lineTo(4, -47); ctx.moveTo(16, -50); ctx.lineTo(9, -47); ctx.stroke();
-  if(roar || charging){ ctx.fillStyle = '#2a0a1a'; ctx.beginPath(); ctx.ellipse(7, -32, 7, 4.5, 0, 0, TAU); ctx.fill(); ctx.fillStyle = '#ffffff'; for(const tx of [2, 7, 12]){ ctx.beginPath(); ctx.moveTo(tx - 1.6, -35.5); ctx.lineTo(tx, -32.5); ctx.lineTo(tx + 1.6, -35.5); ctx.fill(); } }
+  if(roar || charging || ko){ ctx.fillStyle = '#2a0a1a'; ctx.beginPath(); ctx.ellipse(7, -32, 7, roar ? 5.5 : 4.5, 0, 0, TAU); ctx.fill(); ctx.fillStyle = '#ffffff'; for(const tx of [2, 7, 12]){ ctx.beginPath(); ctx.moveTo(tx - 1.6, -35.5); ctx.lineTo(tx, -32.5); ctx.lineTo(tx + 1.6, -35.5); ctx.fill(); } }
   else { ctx.strokeStyle = '#1a2450'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(1, -33); ctx.quadraticCurveTo(7, -30, 13, -33); ctx.stroke(); }
   // the ice helmet with its spikes (that's why stomping does nothing)
   ctx.fillStyle = 'rgba(170,226,255,0.88)'; ctx.strokeStyle = '#2f6a9a'; ctx.lineWidth = 1.5;
   ctx.beginPath(); ctx.ellipse(2, -56, 22, 10, 0, Math.PI, TAU); ctx.closePath(); ctx.fill(); ctx.stroke();
   for(const sx of [-12, 2, 16]){ ctx.beginPath(); ctx.moveTo(sx - 4, -62); ctx.lineTo(sx, -76); ctx.lineTo(sx + 4, -62); ctx.closePath(); ctx.fill(); ctx.stroke(); }
   ctx.fillStyle = 'rgba(255,255,255,0.7)'; ctx.fillRect(-10, -63, 10, 2);
+  if(p2){   // phase 2 : le casque est fendu
+    ctx.strokeStyle = '#1f4a74'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(8, -65); ctx.lineTo(5, -61); ctx.lineTo(10, -59); ctx.lineTo(7, -56); ctx.moveTo(-14, -61); ctx.lineTo(-10, -59); ctx.lineTo(-12, -56); ctx.stroke();
+  }
   ctx.restore();
-  if(roar) outlined('!', cx, y - 26, 20, '#ff3d3d', '#ffffff', 4, FD, 400, 'center');
-  if(dizzy) for(let i = 0; i < 3; i++){ const a = frame * 0.12 + i * TAU / 3; ctx.fillStyle = '#ffe066'; star(cx + Math.cos(a) * 24, y - 22 + Math.sin(a) * 5, 3.6, frame * 0.1); }
+  if(charging){   // le vent de la charge
+    ctx.strokeStyle = 'rgba(255,255,255,0.85)'; ctx.lineWidth = 2.4; ctx.lineCap = 'round'; ctx.beginPath();
+    for(let i = 0; i < 4; i++){ const lx = cx - b.cdir * (46 + (frame * 5 + i * 13) % 26), ly = y + 6 + i * 13; ctx.moveTo(lx, ly); ctx.lineTo(lx - b.cdir * 20, ly); }
+    ctx.stroke();
+  }
+  if(b.state === 'roar') outlined('!', cx, y - 26, 20, '#ff3d3d', '#ffffff', 4, FD, 400, 'center');
+  if(dizzy && !b.dying) for(let i = 0; i < 3; i++){ const a = frame * 0.12 + i * TAU / 3; ctx.fillStyle = '#ffe066'; star(cx + Math.cos(a) * 24, y - 22 + Math.sin(a) * 5, 3.6, frame * 0.1); }
   if(p2 && frame % 8 === 0 && fxTick) particles.push({x:cx + (Math.random() - 0.5) * 30, y:y - 10, vx:0, vy:-0.6, life:30, max:30, color:'#ffffff', grav:-0.01, size:3, type:'puff', drag:0.95});
 }
 
@@ -657,6 +702,11 @@ function drawMagpie(b){
     else softGlow(b.tx + b.w / 2, my, 30, 10, '255,60,60', 0.5);
     outlined('!', cx, y - 12, 20, grab ? '#19b8d8' : '#ff3d3d', '#ffffff', 4, FD, 400, 'center');
   }
+  // v0.10.01 (phases 1 et 2 ; la phase 3 ne change pas) : avant un plongeon elle se cabre, ailes grandes ouvertes ; avant le vol
+  // d'un pouvoir elle sort les serres ; avant de lancer ses babioles elle lève le bec, où ça scintille ; touchée, elle tournoie
+  const calm = !p3 && !b.perch && !b.carry && !b.dying, pain = calm ? bossPain(b) : 0;
+  const cab = calm && aim ? easeOutCubic(clamp(1 - b.stT / (grab ? 32 : p2 ? 34 : 42), 0, 1)) : 0;
+  const toss = calm && b.state === 'hover' && b.stT > b.fireT ? windUp(b.fireT, 18) : 0, flick = calm && b.throwT > 0 ? b.throwT / 12 : 0;
   ctx.save(); ctx.translate(cx, cy);
   let ang = 0;
   // v63 : en piqué, elle regarde toujours dans le sens où elle file (avant, vers la gauche, elle piquait la tête en l'air)
@@ -665,8 +715,11 @@ function drawMagpie(b){
   if(stuck) ang = b.ceil ? -1.25 : 1.25;
   if(pushed) ang = b.spin || 0;
   if(b.state === 'dazed'){ ang = b.ceil ? -0.5 : 0.5; ctx.scale(0.85, 1.12); }   // squashed against the side
+  if(cab > 0) ang = (b.ty > 150 ? -0.5 : 0.4) * cab;
+  if(pain > 0) ang = Math.sin(pain * 9) * 0.7 * pain;
   ctx.scale(face, 1);
   ctx.rotate(ang);
+  if(cab > 0) ctx.translate(-5 * cab + shiver(0.8 * cab), 0);
   const flap = stuck ? Math.sin(frame * 0.8) * 0.9 : Math.sin(frame * 0.3) * 0.8;
   if(b.perch){   // posée (révélation de la saison 2) : ailes repliées, deux petites pattes
     ctx.strokeStyle = '#ffb03d'; ctx.lineWidth = 2; ctx.lineCap = 'round';
@@ -674,8 +727,11 @@ function drawMagpie(b){
   }
   // v0.10 : une seule pie dans tout le jeu (boss, menus, révélation, écran titre, fin de la saison 1) : celle de drawPie
   // (05c_fin_saison1.js), longue queue irisée, épaules blanches ; ici aux couleurs de la phase, blanche quand elle est touchée
-  drawPie(0, 0, 1, 1, {fl:b.perch || dive ? undefined : flap, wing:b.perch || dive ? 'tuck' : 'flap', hit, tint:p3 ? 'p3' : p2 ? 'p2' : '',
-    eye:stuck ? 'spiral' : p2 ? 'red' : '', ficelle:!b.lost});
+  const flare = cab > 0.25 || pain > 0.3 || (calm && raging());
+  drawPie(0, 0, 1, 1, {fl:b.perch || dive || flare ? undefined : flap, wing:b.perch || dive ? 'tuck' : flare ? 'flare' : 'flap', hit,
+    legs:grab && cab > 0 ? cab : 0, tilt:toss > 0 ? -0.5 * easeOutCubic(toss) : flick > 0 ? 0.3 * flick : pain > 0 ? -0.3 * pain : 0, tint:p3 ? 'p3' : p2 ? 'p2' : '',
+    eye:stuck || pain > 0 ? 'spiral' : p2 ? 'red' : '', ficelle:!b.lost});
+  if(toss > 0.1){ ctx.fillStyle = '#ffe066'; star(27, -13 - 5 * toss, 2 + 7 * toss, frame * 0.12); ctx.fillStyle = '#ffffff'; star(27, -13 - 5 * toss, 1 + 3 * toss, frame * 0.12); }
   if(p2){
     // phase 2: an armour of stolen trinkets (stomping only goes ting, a dash breaks through)
     const cols = ['#ffd54a', '#7df9ff', '#ff6aa0', '#c8ff6a', '#ffd54a'];

@@ -3,43 +3,67 @@
 // =====================================================================
 function drawEyeBoss(b){
   const x = ix(b), y = iy(b), cx = x + b.w / 2, cy = y + b.h / 2;
-  const angry = b.hp <= b.enrage, hit = b.hitT > 0;
-  const aura = ctx.createRadialGradient(cx, cy, 10, cx, cy, 52);
-  aura.addColorStop(0, `rgba(255,60,120,${angry ? 0.45 + 0.15 * Math.sin(frame * 0.3) : 0.25})`); aura.addColorStop(1, 'rgba(255,60,120,0)');
-  ctx.fillStyle = aura; ctx.fillRect(cx - 52, cy - 52, 104, 104);
+  const angry = b.hp <= b.enrage, hit = b.hitT > 0, pain = bossPain(b);
+  // v0.10.01 : on lit ce qu'il prépare : avant un tir, les épines se rétractent, l'œil s'ouvre grand et une boule grossit dans la
+  // pupille ; chaque attaque spéciale a sa pose (pluie : tout pointe vers le haut ; anneau : un cercle se referme ; spirale : il tourne)
+  const sp = b.special, st = sp ? Math.min(1, sp.t / 50) : 0, kind = sp ? sp.kind : '';
+  const load = sp ? (sp.t < 50 ? st : 0) : b.cross || b.fleeing || b.dying ? 0 : windUp(b.fireT, 24);
+  const kick = b.shotT > 0 ? b.shotT / 10 : 0, arms = b.dying > ASCENT_LAVA ? Math.min(1, (b.dying - ASCENT_LAVA) / 10) : 0;
+  const up = Math.max(arms, kind === 'pluie' ? st : 0);
+  softGlow(cx, cy, 52 + load * 14, 52 + load * 14, '255,60,120', (angry ? 0.45 + 0.15 * Math.sin(frame * 0.3) : 0.25) + load * 0.3);
+  if(kind === 'anneau' && sp.t < 50){
+    ctx.strokeStyle = `rgba(255,170,90,${0.3 + 0.7 * st})`; ctx.lineWidth = 1.5 + 2 * st;
+    ctx.beginPath(); ctx.arc(cx, cy, 74 - 40 * st, 0, TAU); ctx.stroke();
+  }
+  const turn = frame * (angry ? 0.05 : 0.025) + (kind === 'spirale' ? (sp.t < 50 ? sp.t * sp.t * 0.004 : 10 + (sp.t - 50) * 0.3) : 0);
+  ctx.beginPath();
   for(let i = 0; i < 10; i++){
-    const a = i * TAU / 10 + frame * (angry ? 0.05 : 0.025);
-    const len = 30 + Math.sin(frame * 0.1 + i) * 2;
-    ctx.beginPath();
-    ctx.moveTo(cx + Math.cos(a) * len, cy + Math.sin(a) * len);
+    const a = i * TAU / 10 + turn, sn = Math.sin(a);
+    const len = 30 + Math.sin(frame * 0.1 + i) * 2 - load * 8 + kick * 9 - pain * 7 + up * Math.max(0, -sn) * 16;
+    const sw = kind === 'spirale' ? -0.35 * st : 0;
+    ctx.moveTo(cx + Math.cos(a + sw) * len, cy + Math.sin(a + sw) * len);
     ctx.lineTo(cx + Math.cos(a + 0.22) * 18, cy + Math.sin(a + 0.22) * 18);
     ctx.lineTo(cx + Math.cos(a - 0.22) * 18, cy + Math.sin(a - 0.22) * 18);
     ctx.closePath();
-    ctx.fillStyle = hit ? '#ffffff' : '#4a0f30'; ctx.fill();
-    ctx.strokeStyle = '#1a0510'; ctx.lineWidth = 1.2; ctx.stroke();
   }
+  ctx.fillStyle = hit ? '#ffffff' : '#4a0f30'; ctx.fill();
+  ctx.strokeStyle = '#1a0510'; ctx.lineWidth = 1.2; ctx.stroke();
   const g = ctx.createRadialGradient(cx - 6, cy - 6, 4, cx, cy, 22);
   g.addColorStop(0, hit ? '#ffffff' : '#c3418a'); g.addColorStop(1, hit ? '#ffd6e6' : (angry ? '#7a0f2e' : '#5b1660'));
   ctx.beginPath(); ctx.arc(cx, cy, 21, 0, TAU); ctx.fillStyle = g; ctx.fill();
   ctx.strokeStyle = '#1a0510'; ctx.lineWidth = 2; ctx.stroke();
   ctx.beginPath(); ctx.arc(cx, cy, 13.5, 0, TAU); ctx.fillStyle = '#fff3ea'; ctx.fill();
   ctx.strokeStyle = 'rgba(220,40,60,0.55)'; ctx.lineWidth = 0.8;
-  for(let i = 0; i < 6; i++){ const a = i * 1.05 + 0.3; ctx.beginPath(); ctx.moveTo(cx + Math.cos(a) * 13, cy + Math.sin(a) * 13); ctx.quadraticCurveTo(cx + Math.cos(a + 0.2) * 9, cy + Math.sin(a + 0.2) * 9, cx + Math.cos(a - 0.1) * 7, cy + Math.sin(a - 0.1) * 7); ctx.stroke(); }
-  const a = Math.atan2(player.y + player.h / 2 - cy, player.x + player.w / 2 - cx);
+  ctx.beginPath();
+  for(let i = 0; i < 6; i++){ const a = i * 1.05 + 0.3; ctx.moveTo(cx + Math.cos(a) * 13, cy + Math.sin(a) * 13); ctx.quadraticCurveTo(cx + Math.cos(a + 0.2) * 9, cy + Math.sin(a + 0.2) * 9, cx + Math.cos(a - 0.1) * 7, cy + Math.sin(a - 0.1) * 7); }
+  ctx.stroke();
+  // le regard : sur XELIAX, sauf la pluie de feu (il regarde en l'air) et la spirale (la pupille tourne)
+  const a = up > 0.3 ? -Math.PI / 2 : kind === 'spirale' ? turn * 0.6 : Math.atan2(player.y + player.h / 2 - cy, player.x + player.w / 2 - cx);
   const px = cx + Math.cos(a) * 5, py = cy + Math.sin(a) * 5;
-  ctx.fillStyle = angry ? '#ff1f3d' : '#ff3d6e'; ctx.beginPath(); ctx.arc(px, py, 7, 0, TAU); ctx.fill();
-  ctx.fillStyle = '#14030a'; ctx.beginPath(); ctx.ellipse(px, py, angry ? 1.6 : 3.4, 4.8, 0, 0, TAU); ctx.fill();
+  ctx.fillStyle = angry ? '#ff1f3d' : '#ff3d6e'; ctx.beginPath(); ctx.arc(px, py, 7 + load * 1.5, 0, TAU); ctx.fill();
+  ctx.fillStyle = '#14030a'; ctx.beginPath(); ctx.ellipse(px, py, angry ? 1.6 : 3.4 * (1 - load * 0.6), 4.8, 0, 0, TAU); ctx.fill();
   ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(px - 2.4, py - 2.6, 1.6, 0, TAU); ctx.fill();
-  const lid = angry ? 0.42 : 0.15 + (frame % 240 < 8 ? 0.8 : 0);
+  // à son entrée, il se matérialise paupière close, puis ouvre l'œil d'un coup
+  const wake = bossEntrance() && b.mode === 'arena' ? clamp((cine.t - 142) / 8, 0, 1) : 1;
+  let lid = angry ? 0.42 : 0.15 + (frame % 240 < 8 && !load ? 0.8 : 0);
+  lid = wake < 1 ? 1 - wake * 0.95 : lid * (1 - load * 0.9);
+  if(pain > 0) lid = Math.max(lid, 0.5 * Math.min(1, pain * 2));
   if(lid > 0.05){
     ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, 13.6, 0, TAU); ctx.clip();
-    ctx.fillStyle = angry ? '#7a0f2e' : '#5b1660';
+    ctx.fillStyle = hit ? '#ffd6e6' : angry ? '#7a0f2e' : '#5b1660';
     ctx.fillRect(cx - 15, cy - 15, 30, 30 * lid);
     ctx.strokeStyle = '#1a0510'; ctx.lineWidth = 1.6;
+    if(pain > 0){ const low = 30 * 0.46 * Math.min(1, pain * 2); ctx.fillRect(cx - 15, cy + 15 - low, 30, low); ctx.beginPath(); ctx.moveTo(cx - 15, cy + 15 - low - 1); ctx.lineTo(cx + 15, cy + 15 - low + 1); ctx.stroke(); }
     ctx.beginPath(); ctx.moveTo(cx - 15, cy - 15 + 30 * lid); ctx.lineTo(cx + 15, cy - 15 + 30 * lid - (angry ? 3 : 0)); ctx.stroke();
     ctx.restore();
   }
   ctx.beginPath(); ctx.arc(cx, cy, 13.5, 0, TAU); ctx.strokeStyle = '#1a0510'; ctx.lineWidth = 1.4; ctx.stroke();
+  // la boule de feu qui grossit dans la pupille
+  if(load > 0.05){
+    const r = 1.5 + load * 5.5 + shiver(0.6 * load);
+    ctx.fillStyle = 'rgba(255,61,122,0.55)'; ctx.beginPath(); ctx.arc(px, py, r + 3, 0, TAU); ctx.fill();
+    ctx.fillStyle = '#fff0f5'; ctx.beginPath(); ctx.arc(px, py, r, 0, TAU); ctx.fill();
+  }
   // shield bubble while the last hit is still protecting it (shots bounce off)
   if(b.inv > 0 || b.shieldT > 0){
     const k = Math.max(b.inv / 60, (b.shieldT || 0) / 12);
@@ -54,10 +78,17 @@ function drawSlime(b){
   const p2 = b.phase === 2;
   const col = p2 ? '#a24be0' : '#4fd66b', dark = p2 ? '#3e0f66' : '#1e6b32', light = p2 ? '#d7a6ff' : '#b8f5c4';
   const flash = b.hitT > 0 || (b.inv > 0 && Math.floor(b.inv / 4) % 2 === 0);
-  const sq = b.squash + Math.sin(frame * 0.12) * 0.03;
+  // v0.10.01 : il se tasse avant chaque saut (bien plus, et plus longtemps, avant un grand), s'étire avec la vitesse, fond quand il meurt
+  const pain = bossPain(b), melt = b.dying ? easeInCubic(clamp((b.dying - 34) / 60, 0, 1)) : 0;
+  const bigNext = !(b.burst > 0) && (p2 ? b.hops % 2 === 0 : b.hops % 3 === 2);
+  const pre = b.onGround && !(b.warnT > 0) && !b.dying ? windUp(b.hopT, b.burst > 0 ? 9 : bigNext ? 24 : 13) : 0;
+  let sq = b.squash + Math.sin(frame * 0.12) * 0.03 + easeOutCubic(pre) * (bigNext ? 0.34 : 0.2) + (pre > 0.5 && bigNext ? shiver(0.025) : 0);
+  if(!b.onGround) sq -= Math.min(0.2, Math.abs(b.vy || 0) * 0.016);
+  sq = clamp(sq + pain * pain * 0.42, -0.4, 0.5) + melt * 0.5;
+  if(melt > 0) sq = Math.min(sq, 0.8);
   const w = b.w * (1 + sq), h = b.h * (1 - sq);
   const cx = x + b.w / 2, base = y + b.h;
-  if(!b.noShadow){   // crédits : pas d'ombre au sol de la salle
+  if(!b.noShadow && (b.onGround || !(b.big || b.inBurst))){   // crédits : pas d'ombre au sol ; grand saut : l'ombre est là où il va retomber (09b)
     ctx.fillStyle = 'rgba(0,0,0,0.25)';
     const sh = clamp(1 - (FLOOR - base) / 140, 0.3, 1);
     ctx.beginPath(); ctx.ellipse(cx, FLOOR, 30 * sh, 4 * sh, 0, 0, TAU); ctx.fill();
@@ -86,33 +117,32 @@ function drawSlime(b){
   ctx.restore();
   body(); ctx.strokeStyle = dark; ctx.lineWidth = 2; ctx.stroke();
   ctx.save();
-  ctx.translate(cx, base - h + 2); ctx.rotate(sq * 0.6 + Math.sin(frame * 0.1) * 0.05);
-  ctx.beginPath();
-  ctx.moveTo(-14, 0); ctx.lineTo(-15, -12); ctx.lineTo(-7, -6); ctx.lineTo(0, -15); ctx.lineTo(7, -6); ctx.lineTo(15, -12); ctx.lineTo(14, 0); ctx.closePath();
-  ctx.fillStyle = '#ffcc33'; ctx.fill(); ctx.strokeStyle = '#6a4600'; ctx.lineWidth = 1.4; ctx.stroke();
-  ctx.fillStyle = '#ff4d6d'; ctx.beginPath(); ctx.arc(0, -5, 2, 0, TAU); ctx.fill();
-  ctx.fillStyle = '#2ee6ff'; ctx.beginPath(); ctx.arc(-8, -3, 1.4, 0, TAU); ctx.arc(8, -3, 1.4, 0, TAU); ctx.fill();
+  const lift = crownLift(b);   // v0.10.01 : la couronne suit avec un temps de retard (elle flotte à la chute, saute au choc)
+  ctx.translate(cx, base - h + 2 - lift); ctx.rotate(clamp(sq, -0.3, 0.4) * 0.6 * (1 - melt) + Math.sin(frame * 0.1) * 0.05 + (lift > 1 ? Math.sin(lift * 0.5) * 0.12 : 0));
+  drawCrown();
   ctx.restore();
   const ey = base - h * 0.52, lk = clamp((player.x - cx) * 0.03, -2.2, 2.2);
-  for(const s of [-1, 1]){
+  // le regard annonce : en l'air avant un grand saut, vers le bas quand il retombe
+  const ly = pre > 0 ? (bigNext ? -2.6 : -1) * pre : !b.onGround && b.vy > 2 ? 3 : 1, ko = pain > 0 || b.dying > 0, mad = p2 || b.hp <= b.enrage || raging();
+  if(ko) painEyes(cx - 9, cx + 9, ey, 5, dark, 2.4);
+  else for(const s of [-1, 1]){
     const ex = cx + s * 9;
     ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.ellipse(ex, ey, 5, 6, 0, 0, TAU); ctx.fill();
     ctx.strokeStyle = dark; ctx.lineWidth = 1.2; ctx.stroke();
-    if(b.hitT > 0){
-      ctx.strokeStyle = dark; ctx.lineWidth = 1.6;
-      ctx.beginPath(); ctx.moveTo(ex - 2.5, ey - 2.5); ctx.lineTo(ex + 2.5, ey + 2.5); ctx.moveTo(ex + 2.5, ey - 2.5); ctx.lineTo(ex - 2.5, ey + 2.5); ctx.stroke();
-    } else {
-      ctx.fillStyle = '#14082a'; ctx.beginPath(); ctx.arc(ex + lk, ey + 1, 2.4, 0, TAU); ctx.fill();
-      ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(ex + lk - 0.8, ey, 0.7, 0, TAU); ctx.fill();
-    }
-    if(p2 || b.hp <= b.enrage){
-      ctx.strokeStyle = dark; ctx.lineWidth = 2; ctx.lineCap = 'round';
-      ctx.beginPath(); ctx.moveTo(ex - s * 6, ey - 8); ctx.lineTo(ex + s * 3, ey - 5.5); ctx.stroke();
+    ctx.fillStyle = '#14082a'; ctx.beginPath(); ctx.arc(ex + lk, ey + ly, 2.4, 0, TAU); ctx.fill();
+    ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(ex + lk - 0.8, ey + ly - 1, 0.7, 0, TAU); ctx.fill();
+    if(mad){   // v0.10.01 : sourcils froncés vers le nez (avant, l'inverse : il avait l'air triste)
+      ctx.strokeStyle = dark; ctx.lineWidth = 2.4; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(ex + s * 6, ey - 9); ctx.lineTo(ex - s * 4, ey - 5); ctx.stroke();
     }
   }
   ctx.strokeStyle = dark; ctx.lineWidth = 1.6; ctx.lineCap = 'round';
-  if(!b.onGround){
-    ctx.fillStyle = '#2a0a1a'; ctx.beginPath(); ctx.ellipse(cx, base - h * 0.22, 5, 4, 0, 0, TAU); ctx.fill(); ctx.stroke();
+  if(ko){   // la bouche tordue
+    ctx.fillStyle = '#2a0a1a'; ctx.beginPath(); ctx.ellipse(cx, base - h * 0.24, 8, Math.min(6, h * 0.14), 0, 0, TAU); ctx.fill(); ctx.stroke();
+  } else if(pre > 0.2 || (raging() && !p2)){   // les dents serrées : il pousse
+    ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(cx - 8, base - h * 0.24); for(let i = 1; i <= 4; i++) ctx.lineTo(cx - 8 + i * 4, base - h * 0.24 + (i % 2 ? 2.5 : 0)); ctx.stroke();
+  } else if(!b.onGround){
+    ctx.fillStyle = '#2a0a1a'; ctx.beginPath(); ctx.ellipse(cx, base - h * 0.22, 5, b.vy > 4 ? 7 : 4, 0, 0, TAU); ctx.fill(); ctx.stroke();
   } else if(p2){
     ctx.fillStyle = '#2a0a1a'; ctx.beginPath(); ctx.moveTo(cx - 9, base - h * 0.27); ctx.quadraticCurveTo(cx, base - h * 0.08, cx + 9, base - h * 0.27); ctx.closePath(); ctx.fill(); ctx.stroke();
     ctx.fillStyle = '#ffffff';
@@ -120,11 +150,14 @@ function drawSlime(b){
   } else {
     ctx.beginPath(); ctx.moveTo(cx - 10, base - h * 0.3); ctx.quadraticCurveTo(cx, base - h * 0.15, cx + 10, base - h * 0.3); ctx.stroke();
   }
+  // l'attaque spéciale : autant de « ! » que de sauts qui arrivent
+  const left = b.warnT > 0 ? 3 : b.inBurst ? b.burst + 1 : 0;
+  if(left && !b.dying) outlined('!'.repeat(left), cx, base - h - 20 - lift, 20, '#ff3d3d', '#ffffff', 4, FD, 400, 'center');
 }
 
 function drawSwoop(b){
   const x = ix(b), y = iy(b);
-  const p2 = b.phase === 2;
+  const p2 = b.phase === 2, fury = raging();
   const body = p2 ? '#b0335a' : '#4057b8', dark = p2 ? '#4a0f24' : '#18245a', belly = p2 ? '#ffc2d2' : '#cdd9ff';
   const cx = x + b.w / 2, cy = y + b.h / 2;
   const warn = b.state === 'warn' || b.state === 'sweepWarn', stunned = b.state === 'stunned', dive = b.state === 'dive' || b.state === 'sweep' || b.state === 'sweepDown';
@@ -132,18 +165,42 @@ function drawSwoop(b){
     ctx.strokeStyle = 'rgba(255,255,255,0.65)'; ctx.lineWidth = 2; ctx.lineCap = 'round';
     for(let i = 0; i < 4; i++){ const ly = cy - 12 + i * 8, lx = cx - Math.sign(b.vx) * (30 + (frame * 3 + i * 11) % 22); ctx.beginPath(); ctx.moveTo(lx, ly); ctx.lineTo(lx - Math.sign(b.vx) * 16, ly); ctx.stroke(); }
   }
-  const hit = b.hitT > 0;
+  const hit = b.hitT > 0, pain = bossPain(b), ko = pain > 0 || b.dying > 0, sweeping = b.state === 'sweepWarn' || b.state === 'sweep' || b.state === 'sweepDown' || b.state === 'sweepGo';
+  // v0.10.01 : une pose par attaque. Plongeon : ailes levées, il se ramasse, puis file le bec en avant. Rasage : penché en
+  // arrière, les serres dehors, puis couché dans le sens de la course. Bombes : il les tient dans ses serres avant de les lâcher.
+  const wk = warn ? clamp(1 - b.stT / (b.state === 'warn' ? 40 : 28), 0, 1) : 0, dirS = b.state === 'sweep' ? Math.sign(b.vx) || 1 : b.x < W / 2 ? 1 : -1;
   if(warn){
-    const r = 42 + Math.sin(frame * 0.6) * 4;
-    softGlow(cx, cy, r, r, '255,60,60', 0.42 + 0.2 * Math.sin(frame * 0.6));
+    softGlow(cx, cy, 46, 46, '255,60,60', 0.42 + 0.2 * Math.sin(frame * 0.6));
     outlined('!', cx, y - 14, 20, '#ff3d3d', '#ffffff', 4, FD, 400, 'center');
   }
   if(b.cineGlow) softGlow(cx, cy, 66, 66, '255,214,120', 0.38 + 0.15 * Math.sin(frame * 0.5));
-  if(!stunned && !dive){
+  if(!stunned && !dive && !warn && !b.noShadow){
     ctx.fillStyle = 'rgba(0,0,0,0.2)';
     ctx.beginPath(); ctx.ellipse(cx, FLOOR, 18, 3, 0, 0, TAU); ctx.fill();
   }
-  const flap = stunned ? 0.35 : dive ? -1.0 : Math.sin(frame * 0.28) * 0.7;
+  const drop = b.state === 'hover' && !b.cineGlow && !b.dying ? windUp(b.fireT, 20) : 0;
+  let sx = 1, sy = 1, lean = 0;
+  if(b.state === 'warn'){ sx = 1 + 0.14 * wk; sy = 1 - 0.16 * wk; }
+  else if(b.state === 'dive'){ sx = 0.84; sy = 1.2; }
+  else if(stunned){ sx = 1.12 + Math.sin(frame * 0.12) * 0.02; sy = 0.86; }
+  else if(b.state === 'sweepWarn') lean = -0.38 * wk * dirS;
+  else if(b.state === 'sweep'){ lean = b.turnT > 0 ? -0.3 * dirS : 0.42 * dirS; sy = 0.92; }
+  if(pain > 0){ sx += 0.24 * pain * pain; sy -= 0.24 * pain * pain; lean += Math.sin(frame * 0.9) * 0.16 * pain; }
+  ctx.save();
+  ctx.translate(cx + (warn ? shiver(1.6 * wk) : 0), cy + (stunned ? 20 : 0)); ctx.rotate(lean); ctx.scale(sx, sy); ctx.translate(-cx, -cy - (stunned ? 20 : 0));
+  if(drop > 0 || b.throwT > 0){   // les bombes tenues dans les serres (autant qu'il va en lâcher)
+    const n = p2 ? 3 : b.hp <= b.enrage ? 2 : 1;
+    ctx.strokeStyle = '#ffb02e'; ctx.lineWidth = 2.4; ctx.lineCap = 'round';
+    ctx.beginPath(); for(const s of [-1, 1]){ ctx.moveTo(cx + s * 7, cy + 17); ctx.lineTo(cx + s * (drop > 0 ? 5 : 11), cy + 23); } ctx.stroke();
+    if(drop > 0) for(let i = 0; i < n; i++){
+      const bx = cx + (i - (n - 1) / 2) * 8, by = cy + 18 + 8 * easeOutCubic(drop);
+      ctx.fillStyle = drop > 0.6 && frame % 6 < 3 ? '#ff3d3d' : '#1a1430'; ctx.beginPath(); ctx.arc(bx, by, 6, 0, TAU); ctx.fill();
+      ctx.strokeStyle = '#000000'; ctx.lineWidth = 1; ctx.stroke();
+      ctx.fillStyle = frame % 4 < 2 ? '#ffd54a' : '#ff6a2a'; star(bx + 5, by - 7, 2.6, frame * 0.4);
+    }
+  }
+  const flap = ko && !stunned ? -0.5 + Math.sin(frame * 0.9) * 0.5 : stunned ? 0.6 + Math.sin(frame * 0.12) * 0.06 : b.state === 'dive' ? -1.25 : b.state === 'warn' ? lerp(0.3, -1.15, easeOutCubic(wk)) + shiver(0.06) : b.state === 'sweep' ? -0.5 : dive ? -1.0
+    : b.state === 'sweepWarn' ? -0.35 + Math.sin(frame * 0.6) * 0.15 : Math.sin(frame * (b.state === 'rise' ? 0.5 : 0.28)) * 0.7;
   for(const s of [-1, 1]){
     ctx.save(); ctx.translate(cx + s * 12, cy - 2); ctx.rotate(s * flap);
     ctx.beginPath();
@@ -174,27 +231,38 @@ function drawSwoop(b){
     const ex = cx + s * 8.5, ey = cy - 6;
     ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(ex, ey, 7, 0, TAU); ctx.fill();
     ctx.strokeStyle = dark; ctx.lineWidth = 1.4; ctx.stroke();
+    if(ko) continue;
     if(stunned){
       ctx.strokeStyle = dark; ctx.lineWidth = 1.2; ctx.beginPath();
       for(let k = 0; k < 18; k++){ const aa = k * 0.7 + frame * 0.2 * s, rr2 = k * 0.32; ctx.lineTo(ex + Math.cos(aa) * rr2, ey + Math.sin(aa) * rr2); }
       ctx.stroke();
     } else {
       const a = Math.atan2(player.y - ey, player.x - ex);
-      ctx.fillStyle = warn ? '#ff3d3d' : (p2 ? '#ffb000' : '#ffcc33');
+      ctx.fillStyle = warn || dive || fury ? '#ff3d3d' : (p2 ? '#ffb000' : '#ffcc33');
       ctx.beginPath(); ctx.arc(ex + Math.cos(a) * 2, ey + Math.sin(a) * 2, 4, 0, TAU); ctx.fill();
       ctx.fillStyle = '#14082a'; ctx.beginPath(); ctx.arc(ex + Math.cos(a) * 2.6, ey + Math.sin(a) * 2.6, 2.2, 0, TAU); ctx.fill();
       ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(ex + Math.cos(a) * 2 - 1.5, ey + Math.sin(a) * 2 - 1.5, 0.9, 0, TAU); ctx.fill();
     }
     ctx.strokeStyle = dark; ctx.lineWidth = 2; ctx.lineCap = 'round';
-    ctx.beginPath(); ctx.moveTo(ex - s * 7, ey - (p2 ? 7 : 9)); ctx.lineTo(ex + s * 4, ey - (p2 ? 10 : 9)); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(ex - s * 7, ey - (p2 || warn || dive || fury ? 6 : 9)); ctx.lineTo(ex + s * 5, ey - (p2 || warn || dive || fury ? 11 : 9)); ctx.stroke();
+  }
+  if(ko) painEyes(cx - 8.5, cx + 8.5, cy - 6, 4, dark, 2.2);
+  if(ko || fury || b.state === 'sweepWarn' || b.state === 'grab'){   // il crie
+    ctx.fillStyle = '#4a0f24'; ctx.beginPath(); ctx.ellipse(cx, cy + 5, 4, 5, 0, 0, TAU); ctx.fill();
   }
   ctx.beginPath(); ctx.moveTo(cx - 4, cy); ctx.lineTo(cx + 4, cy); ctx.lineTo(cx, cy + 7); ctx.closePath();
   ctx.fillStyle = '#ffb02e'; ctx.fill(); ctx.strokeStyle = '#6a3a00'; ctx.lineWidth = 1; ctx.stroke();
-  if(stunned || dive){
+  if(stunned || dive || sweeping || b.state === 'grab'){
     ctx.strokeStyle = '#ffb02e'; ctx.lineWidth = 2; ctx.lineCap = 'round';
     for(const s of [-1, 1]){ ctx.beginPath(); ctx.moveTo(cx + s * 7, cy + 18); ctx.lineTo(cx + s * 7, cy + 22); ctx.lineTo(cx + s * 4, cy + 24); ctx.moveTo(cx + s * 7, cy + 22); ctx.lineTo(cx + s * 10, cy + 24); ctx.stroke(); }
   }
-  if(stunned){
+  ctx.restore();
+  if(b.state === 'dive' && b.vy > 5){   // le sillage du plongeon
+    ctx.strokeStyle = 'rgba(255,255,255,0.65)'; ctx.lineWidth = 2; ctx.lineCap = 'round'; ctx.beginPath();
+    for(let i = 0; i < 4; i++){ const lx = cx - 18 + i * 12, ly = y - 26 - (frame * 3 + i * 11) % 18; ctx.moveTo(lx, ly); ctx.lineTo(lx, ly - 18); }
+    ctx.stroke();
+  }
+  if(stunned && !b.dying){
     for(let i = 0; i < 3; i++){
       const a = frame * 0.12 + i * TAU / 3;
       ctx.fillStyle = '#ffe066'; star(cx + Math.cos(a) * 24, y - 6 + Math.sin(a) * 5, 3.4, frame * 0.1);
@@ -207,6 +275,7 @@ function drawBoss(){
   const ap = boss.appear === undefined ? 1 : boss.appear;
   if(ap <= 0.01) return;
   ctx.save();
+  drawBossMarks(boss);   // v0.10.01 : sous lui, où il va tomber ou passer (09b_spectacle_boss.js)
   if(ap < 1){
     // materialising during its entrance
     const s = Math.max(0.01, easeOutBack(ap)), cx = ix(boss) + boss.w / 2, cy = iy(boss) + boss.h / 2;
@@ -216,6 +285,10 @@ function drawBoss(){
   if(boss.dying){
     // the death scene: it shakes harder and harder, swells, then bursts (the magpie spins instead)
     const k = boss.dying, cx = ix(boss) + boss.w / 2, cy = iy(boss) + boss.h / 2;
+    if(dieDraw(boss, k)){   // v0.10.01 : chaque boss a sa chute (09b)
+      ctx.translate(cx, cy);
+      if(k > BOSS_DIE - 6) ctx.globalAlpha *= Math.max(0, (BOSS_DIE - k) / 6);
+    } else {
     ctx.translate(cx, cy);
     if(boss.mode === 'magpie') ctx.rotate(k < 40 ? k * 0.32 : Math.sin(k * 0.35) * 0.35);
     else {
@@ -225,8 +298,13 @@ function drawBoss(){
       ctx.scale(sw, sw);
       if(k > BOSS_DIE - 6) ctx.globalAlpha *= (BOSS_DIE - k) / 6;
     }
+    }
     ctx.translate(-cx, -cy);
   }
+  // v0.10.01 : changement de phase : il garde son ancienne allure pendant qu'il enrage, puis se transforme d'un coup
+  // (sans le clignotement blanc de l'invincibilité, qui cachait sa nouvelle couleur)
+  const rage = rageScene(), ph = boss.phase, inv = boss.inv;
+  if(rage){ rageDraw(boss, rage); boss.inv = 0; if(rage < RAGE_AT) boss.phase = ph - 1; }
   if(boss.mode === 'slime') drawSlime(boss);
   else if(boss.mode === 'swoop') drawSwoop(boss);
   else if(boss.mode === 'gecko') drawGecko(boss);
@@ -244,7 +322,9 @@ function drawBoss(){
   }
   else if(boss.mode === 'magpie') drawMagpie(boss);
   else drawEyeBoss(boss);
+  boss.phase = ph; boss.inv = inv;
   ctx.restore();
+  drawBossWeak(boss);
   if(boss.dying) drawKO(boss);
 }
 // "K.O. !" pops above the beaten boss while little stars spin around its head
@@ -396,6 +476,15 @@ function drawParticles(){
       case 'confetti':
         ctx.globalAlpha = Math.min(1, a * 3); ctx.fillStyle = p.color;
         ctx.save(); ctx.translate(x, y); ctx.rotate(p.rot); ctx.fillRect(-1.5, -2.5 * Math.abs(Math.cos(p.rot * 2)), 3, 5 * Math.abs(Math.cos(p.rot * 2)) + 0.5); ctx.restore(); break;
+      case 'feather':   // v0.10.01 : une plume qui tombe en se balançant (09b)
+        ctx.globalAlpha = Math.min(1, a * 2.5); ctx.fillStyle = p.color;
+        ctx.save(); ctx.translate(x + Math.sin(p.life * 0.11) * 5, y); ctx.rotate(p.rot);
+        ctx.beginPath(); ctx.ellipse(0, 0, p.size, p.size * 0.32, 0, 0, TAU); ctx.fill();
+        ctx.strokeStyle = 'rgba(0,0,0,0.35)'; ctx.lineWidth = 0.8; ctx.beginPath(); ctx.moveTo(-p.size, 0); ctx.lineTo(p.size * 0.8, 0); ctx.stroke();
+        ctx.restore(); break;
+      case 'crown':     // la couronne du Roi Gluant, seule
+        ctx.globalAlpha = Math.min(1, a * 4);
+        ctx.save(); ctx.translate(x, y); ctx.rotate(p.rot); drawCrown(); ctx.restore(); break;
       case 'soul': {
         // a little ghost drifting up and away, wobbling, with two dazed eyes
         const wob = Math.sin((p.max - p.life) * 0.12) * 6, sz = p.size;

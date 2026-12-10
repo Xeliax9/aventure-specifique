@@ -147,9 +147,9 @@ const { chromium } = require('playwright');
     { let minX = 1e9; for(let i = 0; i < 700; i++){ player.invuln = 99; step(); minX = Math.min(minX, boss.x); } ok(minX < 160, 'phase 1: he changes side (min x ' + Math.round(minX) + ')'); }
     const shootAt = () => shots.push({x:boss.x + 10, y:boss.y + 10, w:10, h:5, vx:0, vy:0});
     shootAt(); step(); const hp1 = boss.hp; shootAt(); step(); const hp2 = boss.hp;
-    run(60); shootAt(); step(); const hp3 = boss.hp;
+    run(64); shootAt(); step(); const hp3 = boss.hp;
     ok(hp1 === boss.maxHp - 1 && hp2 === boss.maxHp - 1 && hp3 === boss.maxHp - 2, `shield: ${hp1}, ${hp2}, ${hp3} (of ${boss.maxHp})`);
-    for(let i=0;i<20 && boss.hp>0;i++){ boss.inv=0; shootAt(); step(); }
+    for(let i=0;i<20 && boss.hp>0;i++){ boss.inv=0; stompStop=0; shootAt(); step(); }
     for(let i=0;i<300 && !(rIndex===3);i++){ step(); }
     for(let i=0;i<40;i++) step();
     ok(rIndex === 3 && cine && cine.kind === 'intro', 'ascent room starts with its own entrance');
