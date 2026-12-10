@@ -2052,21 +2052,23 @@ function drawDoorBody(){
 function drawCoin(c){
   const bob = Math.sin(frame * 0.06 + c.t) * 1.5;
   const x = c.x, y = c.y + bob;
-  const sp = Math.cos(frame * 0.07 + c.t);
+  const R = 8.4, sp = Math.cos(frame * 0.07 + c.t);
   // v63 : un halo doré discret derrière la pièce, et un reflet qui glisse sur sa face
-  softGlow(x, y, 13, 13, '255,214,90', 0.28);
-  coinIcon(x, y, 7, sp);
+  softGlow(x, y, 14, 14, '255,214,90', 0.28);
+  coinBand(x, y, false);
+  coinIcon(x, y, R, sp);
   if(Math.abs(sp) > 0.35){
-    const w = 7 * Math.abs(sp);
-    ctx.save(); ctx.beginPath(); ctx.ellipse(x, y, w, 7, 0, 0, TAU); ctx.clip();
+    const w = R * Math.abs(sp);
+    ctx.save(); ctx.beginPath(); ctx.ellipse(x, y, w, R, 0, 0, TAU); ctx.clip();
     const k = ((frame * 0.9 + c.t * 60) % 90) / 90, sx = x - w - 4 + k * (2 * w + 8);
     ctx.fillStyle = 'rgba(255,255,255,0.55)';
     ctx.beginPath(); ctx.moveTo(sx - 1.5, y + 8); ctx.lineTo(sx + 2.5, y - 8); ctx.lineTo(sx + 4.5, y - 8); ctx.lineTo(sx + 0.5, y + 8); ctx.closePath(); ctx.fill();
-    ctx.fillStyle = 'rgba(255,255,255,0.7)'; ctx.beginPath(); ctx.arc(x - w * 0.35, y - 3.2, 1.3, 0, TAU); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,0.7)'; ctx.beginPath(); ctx.arc(x - w * 0.35, y - 4.6, 1.3, 0, TAU); ctx.fill();
     ctx.restore();
   }
   const g = (frame + c.t * 40) % 120;
-  if(g < 14 && Math.abs(sp) > 0.5){ ctx.fillStyle = `rgba(255,255,255,${1 - g / 14})`; star(x + 2, y - 3, 3.5 * (1 - g / 14) + 1, 0); }
+  if(g < 14 && Math.abs(sp) > 0.5){ ctx.fillStyle = `rgba(255,255,255,${1 - g / 14})`; star(x + 2, y - 5, 3.5 * (1 - g / 14) + 1, 0); }
+  coinBand(x, y + 0.4, true);
 }
 
 // a tentacle with its suckers (wall slide) and a double chevron (dash)
