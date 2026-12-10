@@ -145,6 +145,8 @@ function padGet(){
   try{ list = navigator.getGamepads ? [...(navigator.getGamepads() || [])] : []; }catch(e){ list = []; }
   return list.filter(g => g && g.connected !== false);
 }
+// v0.10 : direction gardée = elle tient jusqu'à 0,3 (il faut 0,4 ou 0,5 pour la prendre) : un stick juste à la limite ne clignote plus
+const PAD_KEEP = 0.3;
 function padState(gp){
   const btn = i => { const q = gp.buttons && gp.buttons[i]; return !!q && (q.pressed || (typeof q === 'object' ? q.value > 0.5 : q > 0.5)); };
   const ax = +(gp.axes && gp.axes[0]) || 0, ay = +(gp.axes && gp.axes[1]) || 0;
@@ -152,7 +154,7 @@ function padState(gp){
   // dans les menus, le stick ne compte que dans sa direction principale (pas deux choix d'un coup en diagonale)
   const menuLike = state === 'title' || state === 'pet' || state === 'pause';
   const sx = live && (!menuLike || Math.abs(ax) >= Math.abs(ay)) ? ax : 0, sy = live && (!menuLike || Math.abs(ay) > Math.abs(ax)) ? ay : 0;
-  const s = {up:btn(12) || sy < -0.5, down:btn(13) || sy > 0.5, left:btn(14) || sx < -0.4, right:btn(15) || sx > 0.4};
+  const s = {up:btn(12) || sy < -(PAD.held.up && !menuLike ? 0.4 : 0.5), down:btn(13) || sy > (PAD.held.down && !menuLike ? 0.4 : 0.5), left:btn(14) || sx < -(PAD.held.left && !menuLike ? PAD_KEEP : 0.4), right:btn(15) || sx > (PAD.held.right && !menuLike ? PAD_KEEP : 0.4)};
   // manette sans disposition « standard » : la croix est souvent sur les axes 6 et 7
   if(gp.mapping !== 'standard' && gp.axes && gp.axes.length >= 8){
     const hx = gp.axes[6], hy = gp.axes[7];
@@ -194,6 +196,8 @@ function padPoll(){
     } else if(now){
       // menus : une direction gardée se répète
       PAD.t[c]++;
+      // v0.10 : direction poussée pendant un menu, la pause ou un fondu : elle compte dès qu'on joue (sans la relâcher)
+      if(PAD_DIR[c] && !PAD.rel[c] && state === 'play') PAD.rel[c] = padDown(c) || null;
       if(c === 'b' && PAD.waitB && menu.padWait && PAD.t.b >= 45){ PAD.waitB = false; padBindCancel(); }   // B gardé 3/4 s : on annule
       if(PAD_DIR[c] && PAD.t[c] >= PAD_REP0 && (PAD.t[c] - PAD_REP0) % PAD_REP === 0 && (state === 'title' || state === 'pet' || state === 'pause')) padNav(c);
     } else if(was){
@@ -302,7 +306,7 @@ function padPlay(c){
   const act = padAction(c);
   if(act === 'jump') return padTap(' ');
   if(act === 'shoot'){
-    if(fadeDir === 0){ input.shootPressed = true; input.shootHeld = true; return () => { input.shootHeld = false; }; }
+    if(fadeDir <= 0){ input.shootPressed = true; input.shootHeld = true; return () => { input.shootHeld = false; }; }
     return null;
   }
   if(act === 'dash') padSend('keydown', 'Shift');

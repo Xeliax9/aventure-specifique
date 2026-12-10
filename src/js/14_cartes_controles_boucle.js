@@ -333,6 +333,7 @@ function render(alpha){
 //  INPUT
 // =====================================================================
 function confirmAction(){
+  if(fadeDir < 0 && state === 'play' && !bossDemo) return false;   // v0.10 : la salle s'éclaire et XELIAX bouge déjà : le saut compte aussi
   if(fadeDir !== 0) return true;
   if(bossDemo && state === 'play'){ input.demoNext = true; return true; }
   if(state === 'title'){ menuKey('enter'); return true; }

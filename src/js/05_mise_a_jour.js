@@ -793,7 +793,7 @@ function updateBoss(){
 function updatePlayer(){
   const knocked = idle.phase === 'flip' || idle.phase === 'ko' || idle.phase === 'up';
   if(knocked && input.jumpPressed) idleWake();
-  if(finaleT > 0 || cine || bossOutro() || knocked || player.held || player.slam){ input.jumpPressed = false; input.shootPressed = false; input.dashPressed = false; player.buffer = 0; }
+  if(finaleT > 0 || cine || bossOutro() || knocked || player.held || player.slam){ input.jumpPressed = false; input.shootPressed = false; input.dashPressed = false; player.buffer = 0; player.djWait = 0; player.shotBuf = 0; }
   if(player.held){   // dans les serres du Gardien
     player.x = boss.x + boss.w / 2 - player.w / 2; player.y = boss.y + boss.h - 6;
     player.vx = player.vy = 0; player.onGround = false; player.standingOn = null;
@@ -806,7 +806,7 @@ function updatePlayer(){
     else { player.x += player.standingOn.dx; player.y += player.standingOn.dy; }
   }
 
-  let dir = finaleT > 0 || bossOutro() || knocked || player.slam ? 0 : (input.right ? 1 : 0) - (input.left ? 1 : 0);
+  let dir = finaleT > 0 || bossOutro() || knocked || player.slam ? 0 : inputDir();
   if(player.pushT > 0){ player.pushT--; dir = Math.sign(player.vx); }   // poussé sur le côté après un coup sur le Roi Gluant
   if(cine){
     // during a cinematic XELIAX only walks out of danger, then faces the boss
@@ -821,6 +821,7 @@ function updatePlayer(){
   let accel = player.onGround ? (player.standingOn && player.standingOn.ice ? ICE_ACCEL : ACCEL_GROUND) : ACCEL_AIR;
   // just after a wall jump you are kicked away from the wall for a moment
   if(player.wallLock > 0){ player.wallLock--; accel = player.wallLock > 3 ? 0 : ACCEL_AIR * 0.4; }
+  if(player.dashT > 0) aimDash(dir);   // v0.10 : direction donnée une ou deux images après la touche du dash (05h_maniement.js)
   if(player.dashT > 0){
     // dashing: straight (or diagonal), fast, no gravity
     player.dashT--;
@@ -839,11 +840,11 @@ function updatePlayer(){
   // dash (season 2, chapter 3 onwards)
   if(input.dashPressed){
     if(!hasDash){ if(toast.t <= 0 && CHAPTERS[chIndex].season === 2) showToast('Pas encore de dash.', 50); }
-    else player.dashBuf = DASH_BUF;
+    else { player.dashBuf = DASH_BUF; player.dashWant = dashUpDown(); player.dashWantD = dir; }   // v0.10 : la direction est retenue avec la touche
   }
   if(player.dashBuf > 0){
     player.dashBuf--;
-    if(hasDash && player.dashT <= 0 && player.dashReady && player.dashCD <= 0){ player.dashBuf = 0; startDash(dir || player.facing, dashUpDown()); }
+    if(hasDash && player.dashT <= 0 && player.dashReady && player.dashCD <= 0){ player.dashBuf = 0; startDash(dashSide(dir || player.dashWantD || player.facing), dashUpDown() || player.dashWant, dir); }
   }
 
   // option « saut automatique » : saut gardé appuyé = XELIAX ressaute dès qu'il touche le sol (jamais de double saut tout seul)
@@ -853,22 +854,18 @@ function updatePlayer(){
     if(player.coyote > 0) doJump();
     else if(hasWall && player.wallT > 0) wallJump();
     else if(hasDJ && !player.usedDJ){
-      // forgiving double jump: always its full height (even when the key is only tapped),
-      // and pressing it early, while still rising, never loses height
-      player.vy = (DJ_V + Math.min(0, player.vy * G) * 0.3) * G; player.usedDJ = true; player.noCut = true; player.dashT = 0;
-      player.sx = 0.8; player.sy = 1.2;
-      anim.spin = 0.001;
-      const fy = G > 0 ? player.y + player.h : player.y;
-      ring(player.x + player.w/2, fy, POWER_COLORS.doubleJump, 3, 22, 16);
-      burst(player.x + player.w/2, fy, 8, POWER_COLORS.doubleJump, 2, 22, 0.05, 2.5, 'star');
-      SFX.flip();
+      // v0.10 : appuyé juste avant de toucher le sol = un vrai saut à l'atterrissage, le double saut n'est pas gâché
+      if(landSoon()){ player.buffer = BUFFER; player.djWait = LAND_SOON + 1; }
+      else doubleJump();
     } else player.buffer = BUFFER;
   }
   if(player.buffer > 0){
     player.buffer--;
-    if(player.onGround) doJump();
-    else if(hasWall && player.sliding) wallJump();
+    if(player.onGround){ const w = player.djWait; doJump(); if(w > 0 && !input.jumpHeld) player.noCut = true; }   // (hauteur entière, comme le double saut qu'il remplace)
+    else if(hasWall && player.wallT > 0) wallJump();   // v0.10 : dès qu'il touche le mur (avant : seulement une fois en train de glisser)
   }
+  // finalement pas de sol sous les pieds (planche partie…) : le double saut demandé part quand même
+  if(player.djWait > 0 && --player.djWait === 0 && hasDJ && !player.usedDJ && !player.onGround){ player.buffer = 0; doubleJump(); }
 
   // variable jump height (unless launched by a spring / stomp), with a little hang time at the apex
   if(player.dashT <= 0){
@@ -892,6 +889,7 @@ function updatePlayer(){
   for(const w of solids){
     if(w.gone || !overlap(player, w)) continue;
     if(w.glass && player.dashT > 0){ breakGlass(w); continue; }
+    if(cornerSide(w)) continue;   // v0.10 : un angle accroché de quelques pixels ne l'arrête plus
     if(prevX + player.w <= w.x + 0.5) player.x = w.x - player.w;
     else if(prevX >= w.x + w.w - 0.5) player.x = w.x + w.w;
     player.vx = 0;
@@ -901,6 +899,7 @@ function updatePlayer(){
   // ...and you bump your head on them (the ceiling is on the other side when gravity is flipped)
   for(const w of solids){
     if(w.gone || !overlap(player, w)) continue;
+    if(cornerHead(w, prevTop, prevBottom)) continue;
     if(G > 0 && player.vy < 0 && prevTop >= w.y + w.h - 0.5){ player.y = w.y + w.h; player.vy = 0; }
     else if(G < 0 && player.vy > 0 && prevBottom <= w.y + 0.5){ player.y = w.y - player.h; player.vy = 0; }
   }
@@ -915,7 +914,7 @@ function updatePlayer(){
     for(const s of springs){
       if(player.x + player.w > s.x && player.x < s.x + s.w && prevBottom <= s.y + 4 && player.y + player.h >= s.y){
         player.y = s.y - player.h;
-        player.vy = SPRING_V; player.noCut = true; player.usedDJ = false; player.dashReady = true; player.dashT = 0;
+        player.vy = SPRING_V; player.buffer = 0; player.djWait = 0; player.coyote = 0; player.noCut = true; player.usedDJ = false; player.dashReady = true; player.dashT = 0;
         player.sx = 0.7; player.sy = 1.35;
         s.t = 12; s.anim = 1;
         anim.wobV -= 0.5; setFace(anim, 'open', 30);
@@ -935,7 +934,7 @@ function updatePlayer(){
       if(flipping && p.y < idle.groundY - 2) continue;
       if(player.slam && p.y < FLOOR - 2) continue;   // jeté par le Gardien : il traverse les plateformes jusqu'au sol
       if(player.x + player.w > p.x + 2 && player.x < p.x + p.w - 2 &&
-         prevBottom <= p.y + 1 + Math.max(0, p.dy) && player.y + player.h >= p.y){
+         prevBottom <= p.y + 1 + Math.abs(p.dy) && player.y + player.h >= p.y){
         player.y = p.y - player.h;
         player.vy = 0;
         player.onGround = true;
@@ -950,7 +949,7 @@ function updatePlayer(){
       if(p.gone) continue;
       const pb = p.y + p.h;
       if(player.x + player.w > p.x + 2 && player.x < p.x + p.w - 2 &&
-         prevTop >= pb - 1 + Math.min(0, p.dy) && player.y <= pb){
+         prevTop >= pb - 1 - Math.abs(p.dy) && player.y <= pb){
         player.y = pb;
         player.vy = 0;
         player.onGround = true;
@@ -1026,11 +1025,7 @@ function updatePlayer(){
   // spikes and lava pools
   for(const s of spikes){
     if(s.pending) continue;          // still coming out of the floor
-    const hb = s.side ? {x:s.side === 'left' ? s.x - 8 : s.x, y:s.y + 3, w:8, h:s.h - 6}
-             : s.lava ? {x:s.x + 3, y:s.y + 2, w:s.w - 6, h:60}   // la surface dessinée est à y + 1 (drawLavaPool) : on ne meurt qu'en y entrant
-             : s.down ? {x:s.x + 3, y:s.y, w:s.w - 6, h:8}
-             : {x:s.x + 3, y:s.y - 8, w:s.w - 6, h:8};
-    if(overlap(player, hb)){ killPlayer(); return; }
+    if(overlap(player, spikeBox(s))){ killPlayer(); return; }
   }
 
   // the burning floor of the last fight: stay on the ledges
@@ -1078,7 +1073,12 @@ function updatePlayer(){
   // shooting
   if(input.shootPressed){
     if(!canShoot) showToast("Pas encore d'arme.", 50);
-    else if(player.shotCD <= 0){
+    else player.shotBuf = SHOT_BUF;   // v0.10 : un tir demandé un peu trop tôt part dès que l'arme est prête
+  }
+  if(player.shotBuf > 0){
+    player.shotBuf--;
+    if(player.shotCD <= 0){
+      player.shotBuf = 0;
       player.shotCD = SHOT_COOLDOWN;
       anim.shootT = 12;
       if(room.shootUp){
@@ -1375,7 +1375,9 @@ function dashUpDown(){
   return up && !down ? -1 : down && !up ? 1 : 0;
 }
 // d : 1 / -1 (droite / gauche) ; dy : -1 / 0 / 1 (diagonale haut, tout droit, diagonale bas)
-function startDash(d, dy = 0){
+// aim : la direction tenue au départ (0 = aucune), pour que aimDash sache si le joueur vient d'en donner une autre
+function startDash(d, dy = 0, aim = d){
+  player.dashAim = aim; player.dashAimUD = dashUpDown();
   if(player.onGround && dy === gdir) dy = 0;          // au sol, on ne dashe pas dans le sol : dash tout droit
   player.dashT = DASH_T; player.dashDir = d; player.dashDY = dy; player.dashCD = DASH_CD; player.facing = d;
   if(!player.onGround || dy) player.dashReady = false;  // un seul dash en l'air (un dash qui décolle du sol compte pour celui-là)
@@ -1392,7 +1394,7 @@ function startDash(d, dy = 0){
 function setGravity(g){
   gdir = g;
   player.vy = g * 1.5;
-  player.onGround = false; player.standingOn = null; player.coyote = 0; player.buffer = 0;
+  player.onGround = false; player.standingOn = null; player.coyote = 0; player.buffer = 0; player.djWait = 0;
   player.usedDJ = false; player.dashReady = true; player.noCut = true; player.sliding = false; player.wallT = 0;
   anim.wobV += 0.8; setFace(anim, 'o', 30);
   ring(player.x + player.w / 2, player.y + player.h / 2, POWER_COLORS.gravity, 6, 44, 22);
