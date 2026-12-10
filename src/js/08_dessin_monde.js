@@ -44,6 +44,26 @@ function skyIsland(x, y, s, col, grass, flip){
   ctx.fillStyle = 'rgba(255,140,224,0.85)'; ctx.beginPath(); ctx.moveTo(18, -8); ctx.lineTo(22, -22); ctx.lineTo(26, -8); ctx.closePath(); ctx.fill();
   ctx.restore();
 }
+// v0.10 (perf) : un élément du décor qui ne change pas de forme est gardé en image à la résolution de l'écran, puis posé au
+// pixel près (comme les nuages) ; x0, y0, w, h : la boîte du dessin autour de (x, y) ; paint() le dessine en (0, 0)
+const BG_SPR = new Map();
+let BG_SPR_ROOM = null;
+function bgSprite(key, x, y, x0, y0, w, h, paint){
+  const m = ctx.getTransform(), k = m.a;
+  if(m.b || m.c || m.a !== m.d || w * k > 4096 || h * k > 4096){ ctx.save(); ctx.translate(x, y); paint(); ctx.restore(); return; }
+  if(BG_SPR_ROOM !== room || BG_SPR.size > 60){ BG_SPR.clear(); BG_SPR_ROOM = room; }
+  let c = BG_SPR.get(key);
+  if(!c || c.k !== k){
+    const im = document.createElement('canvas'), keep = ctx;
+    im.width = Math.ceil(w * k) + 2; im.height = Math.ceil(h * k) + 2;
+    ctx = im.getContext('2d'); ctx.setTransform(k, 0, 0, k, 1 - x0 * k, 1 - y0 * k);
+    try{ paint(); } finally { ctx = keep; }
+    BG_SPR.set(key, c = {im, k});
+  }
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.drawImage(c.im, Math.round(m.e + (x + x0) * k) - 1, Math.round(m.f + (y + y0) * k) - 1);
+  ctx.setTransform(m);
+}
 function bgSky(cx, cy, by, th){
   const sx = 150 - cx * 0.02, sy = 70 + by * 0.2;
   softGlow(sx, sy, 150, 150, '255,246,220', 0.55);
@@ -62,7 +82,9 @@ function bgSky(cx, cy, by, th){
       const flip = hash(k * 5 + seed) < 0.45;
       const x = k * step - off + hash(k * 7 + seed) * step * 0.4;
       const y = (flip ? base - 90 : base) + hash(k * 11 + seed) * 50 + by * f * 1.2 - cy * f * 0.25 + Math.sin(frame * 0.012 + k) * 4;
-      skyIsland(x, y, sc * (0.8 + hash(k * 3 + seed) * 0.4), col, grass, flip);
+      const s = sc * (0.8 + hash(k * 3 + seed) * 0.4);
+      if(x + 52 * s < -30 || x - 52 * s > W + 30) continue;
+      bgSprite('ile|' + col + '|' + k + '|' + seed, x, y, -52 * s, (flip ? -46 : -35) * s, 104 * s, 81 * s, () => skyIsland(0, 0, s, col, grass, flip));
     }
   };
   lay(0.1, 260, 200, 0.7, th.far, '#f8e6ff', 3);
@@ -76,15 +98,17 @@ function bgSky(cx, cy, by, th){
 
 // ---- season 2, chapter 2: sunset canyon walls with strata
 function canyonWall(x, y0, w, col, seed, flipX){
+  if(flipX ? x < -30 || x - w - 12 > W + 30 : x > W + 30 || x + w + 12 < -30) return;   // v0.10 (perf) : paroi hors de l'écran
   ctx.fillStyle = col;
   ctx.beginPath();
   ctx.moveTo(x, -10);
   for(let yy = -10; yy <= H + 20; yy += 20){ const j = (hash(Math.floor((yy + y0) / 20) * 13 + seed) - 0.5) * 18; ctx.lineTo(x + (flipX ? -1 : 1) * (w + j), yy); }
   ctx.lineTo(x, H + 20); ctx.closePath(); ctx.fill();
   ctx.strokeStyle = 'rgba(80,24,10,0.18)'; ctx.lineWidth = 3;
-  for(let yy = ((-y0 * 1) % 34 + 34) % 34 - 34; yy < H + 20; yy += 34){
-    ctx.beginPath(); ctx.moveTo(x, yy); ctx.lineTo(x + (flipX ? -1 : 1) * (w - 8), yy + 4); ctx.stroke();
-  }
+  // v0.10 (perf) : toutes les strates d'une paroi en un seul tracé (elles ne se touchent pas : même image), au lieu d'un trait chacune
+  ctx.beginPath();
+  for(let yy = ((-y0 * 1) % 34 + 34) % 34 - 34; yy < H + 20; yy += 34){ ctx.moveTo(x, yy); ctx.lineTo(x + (flipX ? -1 : 1) * (w - 8), yy + 4); }
+  ctx.stroke();
 }
 function bgCanyon(cx, cy, by, th){
   const sx = 470 - cx * 0.02, sy = 150 + by * 0.3;
@@ -92,11 +116,12 @@ function bgCanyon(cx, cy, by, th){
   ctx.fillStyle = '#fff2c8'; ctx.beginPath(); ctx.arc(sx, sy, 34, 0, TAU); ctx.fill();
   // far mesas
   const off = cx * 0.08, step = 230, first = Math.floor(off / step) - 1;
-  ctx.fillStyle = th.far;
+  ctx.fillStyle = th.far; ctx.beginPath();
   for(let k = first; k < first + W / step + 3; k++){
     const x = k * step - off, h = 60 + hash(k * 7) * 70, w = 120 + hash(k * 3) * 90, base = H - 70 + by * 0.6;
-    ctx.beginPath(); ctx.moveTo(x - 20, base + 300); ctx.lineTo(x, base - h); ctx.lineTo(x + w, base - h); ctx.lineTo(x + w + 24, base + 300); ctx.closePath(); ctx.fill();
+    ctx.moveTo(x - 20, base + 300); ctx.lineTo(x, base - h); ctx.lineTo(x + w, base - h); ctx.lineTo(x + w + 24, base + 300); ctx.closePath();
   }
+  ctx.fill();
   // canyon walls left and right, scrolling with the climb
   const yo = cy * 0.3;
   for(const [f, col, ww, seed] of [[0.18, th.mid, 120, 3], [0.32, th.near, 90, 7]]){
@@ -171,22 +196,33 @@ function farNestStrip(g, h){
 }
 
 // ---- season 2, chapter 3: a glacier under the northern lights
+// v0.10 (perf) : dégradés des aurores et des colonnes de glace, gardés ; l'éclat qui change passe par globalAlpha
+const AURORA_GRAD = new Map();
+function auroraGrad(col, h){
+  const key = col + h;
+  let g = AURORA_GRAD.get(key);
+  if(!g){ g = ctx.createLinearGradient(0, 0, 0, h); g.addColorStop(0, `rgba(${col},0)`); g.addColorStop(0.5, `rgba(${col},1)`); g.addColorStop(1, `rgba(${col},0)`); AURORA_GRAD.set(key, g); }
+  return g;
+}
+let SPIRE_GRAD = null;
 function bgIce(cx, cy, by, th){
   for(let k = 0; k < 2; k++){
     const base = 70 + k * 40 + by * 0.1, amp = 18 + k * 6, col = k ? '140,190,255' : '120,255,200';
     const yAt = x => base + Math.sin(x * 0.006 + frame * 0.005 + k * 2.4 + cx * 0.0004) * amp + Math.sin(x * 0.017 - frame * 0.007) * 7;
-    const g = ctx.createLinearGradient(0, base - amp - 34, 0, base + amp + 34);
-    g.addColorStop(0, `rgba(${col},0)`); g.addColorStop(0.5, `rgba(${col},${0.2 + 0.06 * Math.sin(frame * 0.012 + k)})`); g.addColorStop(1, `rgba(${col},0)`);
-    ctx.fillStyle = g;
     ctx.beginPath(); ctx.moveTo(-10, yAt(-10) - 30);
     for(let x = -10; x <= W + 10; x += 16) ctx.lineTo(x, yAt(x) - 30);
     for(let x = W + 10; x >= -10; x -= 16) ctx.lineTo(x, yAt(x) + 30);
-    ctx.closePath(); ctx.fill();
+    ctx.closePath();
+    const y0 = base - amp - 34, a0 = ctx.globalAlpha;
+    ctx.translate(0, y0); ctx.fillStyle = auroraGrad(col, 2 * amp + 68); ctx.globalAlpha = a0 * (0.2 + 0.06 * Math.sin(frame * 0.012 + k)); ctx.fill();
+    ctx.globalAlpha = a0; ctx.translate(0, -y0);
   }
+  const ga = ctx.globalAlpha; ctx.fillStyle = '#ffffff';
   for(let i = 0; i < 40; i++){
     const x = ((hash(i * 13 + 2) * (W + 40) - cx * 0.02) % (W + 40) + W + 40) % (W + 40) - 20, y = hash(i * 7 + 5) * 150;
-    ctx.fillStyle = `rgba(255,255,255,${0.3 + 0.5 * Math.abs(Math.sin(frame * 0.03 + i))})`; ctx.fillRect(x, y, 1.4, 1.4);
+    ctx.globalAlpha = ga * (0.3 + 0.5 * Math.abs(Math.sin(frame * 0.03 + i))); ctx.fillRect(x, y, 1.4, 1.4);
   }
+  ctx.globalAlpha = ga;
   // snowy mountains
   // les montagnes enneigées : la chaîne est une bande gardée en image (drawBand) qui descend 70 px sous sa base ;
   // si l'écran montre plus bas (rare), elle est dessinée comme avant
@@ -211,10 +247,10 @@ function bgIce(cx, cy, by, th){
   for(let k = first; k < first + W / step + 3; k++){
     if(hash(k * 19) < 0.4) continue;
     const x = k * step - off + hash(k * 5) * 50, h = 70 + hash(k * 9) * 110, b = H + 20 + by * 0.7;
-    const g = ctx.createLinearGradient(x - 14, 0, x + 14, 0);
+    if(x < -50 || x > W + 50) continue;
     // v64 : colonnes de glace au sommet coupé en biais, plus transparentes : pointues, elles passaient pour des piques
-    g.addColorStop(0, 'rgba(220,244,255,0.45)'); g.addColorStop(1, 'rgba(120,170,220,0.45)');
-    ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(x - 16, b); ctx.lineTo(x - 8, b - h); ctx.lineTo(x + 7, b - h * 0.92); ctx.lineTo(x + 16, b); ctx.closePath(); ctx.fill();
+    if(!SPIRE_GRAD){ SPIRE_GRAD = ctx.createLinearGradient(-14, 0, 14, 0); SPIRE_GRAD.addColorStop(0, 'rgba(220,244,255,0.45)'); SPIRE_GRAD.addColorStop(1, 'rgba(120,170,220,0.45)'); }
+    ctx.translate(x, 0); ctx.fillStyle = SPIRE_GRAD; ctx.beginPath(); ctx.moveTo(-16, b); ctx.lineTo(-8, b - h); ctx.lineTo(7, b - h * 0.92); ctx.lineTo(16, b); ctx.closePath(); ctx.fill(); ctx.translate(-x, 0);
     ctx.strokeStyle = 'rgba(255,255,255,0.4)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x - 8, b - h); ctx.lineTo(x - 12, b); ctx.stroke();
   }
 }
@@ -242,16 +278,23 @@ function bgNest(cx, cy, by, th){
   // giant branches
   const branch = (f, baseY, col, seed, thick) => {
     const off = cx * f, step = 420, first = Math.floor(off / step) - 1;
-    ctx.strokeStyle = col; ctx.lineCap = 'round';
-    for(let k = first; k < first + W / step + 3; k++){
-      const x = k * step - off, y = baseY + hash(k * 7 + seed) * 120 + by * f * 1.5 - cy * f * 0.2, dir = hash(k * 3 + seed) < 0.5 ? 1 : -1;
-      ctx.lineWidth = thick;
-      ctx.beginPath(); ctx.moveTo(x - dir * 260, y + 40); ctx.quadraticCurveTo(x, y - 20, x + dir * 220, y + 10); ctx.stroke();
-      ctx.lineWidth = thick * 0.35;
-      for(let i = 0; i < 4; i++){ const t = 0.2 + i * 0.2, bx = x - dir * 260 + (dir * 480) * t, bb = y + 40 - 60 * t + 30 * t * t; ctx.beginPath(); ctx.moveTo(bx, bb); ctx.lineTo(bx + dir * 30, bb - 26 - hash(i + k) * 20); ctx.stroke(); }
-      ctx.fillStyle = col;
-      for(let i = 0; i < 5; i++){ const t = hash(k * 11 + i + seed), lx = x - dir * 200 + dir * 400 * t, ly = y - 30 + hash(i * 7 + k) * 40; ctx.beginPath(); ctx.ellipse(lx, ly, 9, 4, t * 3, 0, TAU); ctx.fill(); }
-    }
+    // v0.10 (perf) : couleur pleine et unie : toutes les branches en un tracé, tous les rameaux en un autre, toutes les
+    // feuilles en un remplissage (avant : dix tracés par branche), et rien hors de l'écran
+    const seen = [];
+    for(let k = first; k < first + W / step + 3; k++) if(Math.abs(k * step - off - W / 2) < W / 2 + 330) seen.push(k);
+    const at = k => [k * step - off, baseY + hash(k * 7 + seed) * 120 + by * f * 1.5 - cy * f * 0.2, hash(k * 3 + seed) < 0.5 ? 1 : -1];
+    ctx.strokeStyle = ctx.fillStyle = col; ctx.lineCap = 'round';
+    ctx.lineWidth = thick; ctx.beginPath();
+    for(const k of seen){ const [x, y, dir] = at(k); ctx.moveTo(x - dir * 260, y + 40); ctx.quadraticCurveTo(x, y - 20, x + dir * 220, y + 10); }
+    ctx.stroke();
+    ctx.lineWidth = thick * 0.35; ctx.beginPath();
+    for(const k of seen){ const [x, y, dir] = at(k);
+      for(let i = 0; i < 4; i++){ const t = 0.2 + i * 0.2, bx = x - dir * 260 + (dir * 480) * t, bb = y + 40 - 60 * t + 30 * t * t; ctx.moveTo(bx, bb); ctx.lineTo(bx + dir * 30, bb - 26 - hash(i + k) * 20); } }
+    ctx.stroke();
+    ctx.beginPath();
+    for(const k of seen){ const [x, y, dir] = at(k);
+      for(let i = 0; i < 5; i++){ const t = hash(k * 11 + i + seed), lx = x - dir * 200 + dir * 400 * t, ly = y - 30 + hash(i * 7 + k) * 40; ctx.moveTo(lx + 9 * Math.cos(t * 3), ly + 9 * Math.sin(t * 3)); ctx.ellipse(lx, ly, 9, 4, t * 3, 0, TAU); } }
+    ctx.fill();
   };
   drawFarStrip(farStrip('nest', 300, farNestStrip), cx * 0.05, 70 + by * 0.08);   // v62 : forêt lointaine
   branch(0.12, 180, th.far, 3, 18);
@@ -354,22 +397,23 @@ function hillsLayer(off, base, amp, f1, f2, col, trees, th, f = 0){
     g.lineTo(wx1 + 4, hi + 2); g.closePath(); g.fill();
   }, col);
   if(!trees) return;
-  const first = Math.floor(off / 90) - 1;
+  const first = Math.floor(off / 90) - 1, trunk = shade(th.tree, -0.3), dark = shade(th.tree, -0.22), light = shade(th.tree, 0.22);
   for(let k = first; k < first + W / 90 + 3; k++){
     if(hash(k * 31) < 0.45) continue;
     const wx = k * 90 + hash(k * 7) * 40, x = wx - off;
+    if(x < -50 || x > W + 50) continue;
     const y = base + Math.sin(wx * f1) * amp + Math.sin(wx * f2 + 1.3) * amp * 0.45 + 2;
     const s = 0.7 + hash(k * 3) * 0.6;
     const sway = Math.sin(frame * 0.02 + k) * 0.8 * s;
-    ctx.fillStyle = shade(th.tree, -0.3); ctx.fillRect(x - 1.5 * s, y - 11 * s, 3 * s, 12 * s);
+    ctx.fillStyle = trunk; ctx.fillRect(x - 1.5 * s, y - 11 * s, 3 * s, 12 * s);
     // v63 : chaque boule de feuillage est un cercle à part (sans moveTo, l'arc suivant était relié au précédent
     // par un trait, ce qui laissait un petit triangle clair en haut à droite de l'arbre) ; ombre en bas à droite,
     // reflet en haut à gauche (la lumière vient du soleil, en haut)
     const blobs = [[sway, -16, 8], [-5 * s + sway * 0.7, -11, 6], [5 * s + sway * 0.7, -11, 6]];
     const ball = (dx, dy, k) => { ctx.beginPath(); for(const [bx, by, br] of blobs){ ctx.moveTo(x + bx + dx + br * s * k, y + (by + dy) * s); ctx.arc(x + bx + dx, y + (by + dy) * s, br * s * k, 0, TAU); } ctx.fill(); };
-    ctx.fillStyle = shade(th.tree, -0.22); ball(0.8 * s, 1, 1);
+    ctx.fillStyle = dark; ball(0.8 * s, 1, 1);
     ctx.fillStyle = th.tree; ball(-0.6 * s, -0.6, 0.94);
-    ctx.fillStyle = shade(th.tree, 0.22);
+    ctx.fillStyle = light;
     ctx.beginPath(); ctx.arc(x + sway - 2.6 * s, y - 19 * s, 3.4 * s, 0, TAU); ctx.moveTo(x - 6 * s + sway * 0.7 + 2.2 * s, y - 13.5 * s); ctx.arc(x - 6 * s + sway * 0.7, y - 13.5 * s, 2.2 * s, 0, TAU); ctx.fill();
   }
 }
@@ -413,6 +457,17 @@ function bgHills(cx, by, th){
   hillsLayer(cx * 0.38, 278 + by, 18, 0.017, 0.041, th.mid, true, th, 0.38);
 }
 
+// v0.10 (perf) : les 95 étoiles rondes du fond dans une seule petite image (une case par étoile, à la résolution de
+// l'écran) : 95 copies de la même image partent d'un coup au GPU, au lieu de 95 cercles remplis
+let STAR_DOTS = null;
+function starDots(){
+  const k = bandScale();
+  if(STAR_DOTS && STAR_DOTS.k === k) return STAR_DOTS;
+  const n = Math.ceil(3.6 * k) + 2, c = document.createElement('canvas'); c.width = n * 95; c.height = n;
+  const g = c.getContext('2d'); g.fillStyle = 'rgb(255,246,220)';
+  for(let i = 0; i < 95; i++){ g.beginPath(); g.arc((i + 0.5) * n, n / 2, (0.5 + hash(i * 3 + 9) * 1.2) * k, 0, TAU); g.fill(); }
+  return STAR_DOTS = {c, k, n};
+}
 // bonus world: a starry night above the clouds, with floating islands, a big moon and aurora ribbons
 function bgNight(cx, cy, by, th){
   // aurora ribbons, very soft
@@ -429,7 +484,7 @@ function bgNight(cx, cy, by, th){
     ctx.closePath(); ctx.fill();
   }
   // stars at three depths, twinkling
-  const ga = ctx.globalAlpha;
+  const ga = ctx.globalAlpha, dots = starDots();
   ctx.fillStyle = 'rgb(255,246,220)';
   for(let i = 0; i < 95; i++){
     const z = 0.015 + hash(i * 7 + 1) * 0.05;
@@ -438,7 +493,7 @@ function bgNight(cx, cy, by, th){
     const tw = 0.55 + 0.45 * Math.sin(frame * (0.02 + hash(i * 5) * 0.05) + i * 1.7);
     const r = 0.5 + hash(i * 3 + 9) * 1.2;
     ctx.globalAlpha = ga * (0.3 + 0.7 * hash(i * 29)) * tw;
-    ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill();
+    ctx.drawImage(dots.c, i * dots.n, 0, dots.n, dots.n, x - dots.n / 2 / dots.k, y - dots.n / 2 / dots.k, dots.n / dots.k, dots.n / dots.k);
     if(r > 1.45 && tw > 0.82){ ctx.globalAlpha = ga * (tw - 0.82) * 3; star(x, y, r * 3.4, 0); }
   }
   ctx.globalAlpha = ga;
@@ -568,9 +623,17 @@ function bgCave(cx, by, th){
   spikesRow(cx * 0.45, 0, th.mid, 64, 46, 'down', 9, true, 0.45);
 }
 
-function towersLayer(off, base, col, scale, seed, windows){
-  const step = 110 * scale, first = Math.floor(off / step) - 1;
-  for(let k = first; k < first + W / step + 3; k++){
+// v0.10 (perf) : la rangée de tours est une bande gardée en image (drawBand), comme les collines
+function towersLayer(off, base, col, scale, seed, windows, f){
+  const bot = H + 12 - base;
+  if(bot > 90){ towersPaint(off, -20, W + 20, base, col, scale, seed, windows); return; }
+  drawBand(`tours|${col}|${seed}`, f, off, base, -(198 * scale + 4), 90, (g, wx0, wx1) => {
+    const keep = ctx; ctx = g; try{ towersPaint(0, wx0, wx1, 0, col, scale, seed, windows); } finally { ctx = keep; }
+  }, null);
+}
+function towersPaint(off, wx0, wx1, base, col, scale, seed, windows){
+  const step = 110 * scale;
+  for(let k = Math.floor((wx0 + off) / step) - 2; k * step - off < wx1 + step; k++){
     const x = k * step - off + hash(k * 7 + seed) * 30, w = (24 + hash(k * 3 + seed) * 26) * scale, h = (60 + hash(k * 11 + seed) * 110) * scale;
     ctx.fillStyle = col;
     ctx.fillRect(x, base - h, w, h + 400);
@@ -583,11 +646,11 @@ function towersLayer(off, base, col, scale, seed, windows){
   }
 }
 
+let TOWER_HALO = null;
 function bgTower(cx, by, th){
   const sx = 430 - cx * 0.03, sy = 214 + by * 0.4;
-  const halo = ctx.createRadialGradient(sx, sy, 20, sx, sy, 150);
-  halo.addColorStop(0, 'rgba(255,236,190,0.75)'); halo.addColorStop(1, 'rgba(255,236,190,0)');
-  ctx.fillStyle = halo; ctx.fillRect(sx - 150, sy - 150, 300, 300);
+  if(!TOWER_HALO){ TOWER_HALO = ctx.createRadialGradient(0, 0, 20, 0, 0, 150); TOWER_HALO.addColorStop(0, 'rgba(255,236,190,0.75)'); TOWER_HALO.addColorStop(1, 'rgba(255,236,190,0)'); }
+  ctx.translate(sx, sy); ctx.fillStyle = TOWER_HALO; ctx.fillRect(-150, -150, 300, 300); ctx.translate(-sx, -sy);
   ctx.fillStyle = '#fff1c6'; ctx.beginPath(); ctx.arc(sx, sy, 46, 0, TAU); ctx.fill();
   ctx.fillStyle = th.sky[2];
   for(let i = 0; i < 4; i++) ctx.fillRect(sx - 50, sy + 10 + i * 8, 100, 2 + i * 0.8);
@@ -599,8 +662,8 @@ function bgTower(cx, by, th){
     ctx.fillStyle = rgba(th.cloud, 0.85); rr(x, y, 130 * s, 9 * s, 4.5 * s); ctx.fill();
     rr(x + 24 * s, y - 6 * s, 60 * s, 9 * s, 4.5 * s); ctx.fill();
   }
-  towersLayer(cx * 0.15, H - 64 + by, th.far, 0.55, 3, false);
-  towersLayer(cx * 0.3, H - 22 + by, th.mid, 0.8, 7, true);
+  towersLayer(cx * 0.15, H - 64 + by, th.far, 0.55, 3, false, 0.15);
+  towersLayer(cx * 0.3, H - 22 + by, th.mid, 0.8, 7, true, 0.3);
   for(let i = 0; i < 3; i++){
     const x = ((hash(i * 3) * W * 1.5 + frame * 0.35 * (1 + i * 0.2) - cx * 0.25) % (W + 100) + W + 100) % (W + 100) - 50;
     const y = 72 + hash(i * 11) * 60 + Math.sin(frame * 0.03 + i) * 6;
@@ -629,25 +692,26 @@ function bgFortress(cx, cy, by, th, ascent){
       ctx.beginPath(); ctx.moveTo(x - 6, base - h + 2); ctx.quadraticCurveTo(x - 14, base - h + 40, x - 24, base - h + 80); ctx.stroke();
     }
     const off2 = cx * 0.35, step2 = 34, first2 = Math.floor(off2 / step2) - 1;
-    ctx.fillStyle = th.mid;
-    ctx.fillRect(0, 236 + by, W, H + 400);
-    // v63 : les pierres du rempart (un seul tracé) et l'ombre en haut du mur
-    const top = 238 + by;
-    ctx.strokeStyle = 'rgba(0,0,0,0.28)'; ctx.lineWidth = 1; ctx.beginPath();
-    for(let r = 0, yy = top + 12; yy < H; r++, yy += 14){
-      ctx.moveTo(0, yy + 0.5); ctx.lineTo(W, yy + 0.5);
-      for(let x = -((off2 + r * 14) % 28); x < W; x += 28){ ctx.moveTo(x + 0.5, yy - 14); ctx.lineTo(x + 0.5, yy); }
-    }
-    ctx.stroke();
-    const sh = ctx.createLinearGradient(0, top, 0, top + 30);
-    sh.addColorStop(0, 'rgba(0,0,0,0.3)'); sh.addColorStop(1, 'rgba(0,0,0,0)');
-    ctx.fillStyle = sh; ctx.fillRect(0, top, W, 30);
-    for(let k = first2; k < first2 + W / step2 + 3; k++){
-      const x = k * step2 - off2;
-      ctx.fillStyle = th.mid; ctx.fillRect(x, 224 + by, 20, 14);
-      ctx.fillStyle = 'rgba(255,140,80,0.12)'; ctx.fillRect(x, 224 + by, 20, 1.5);
-      if(hash(k * 17) < 0.25){ ctx.fillStyle = `rgba(255,170,80,${0.6 + 0.3 * Math.sin(frame * 0.08 + k)})`; rr(x + 6, 254 + by, 7, 11, 3); ctx.fill(); }
-    }
+    // v0.10 (perf) : le rempart (mur, pierres, ombre, créneaux) est une bande gardée en image : il ne fait que glisser.
+    // Avant, des dizaines de rectangles et un quadrillage de 200 traits à chaque image. Seules les fenêtres scintillent.
+    drawBand('rempart|' + th.mid, 0.35, off2, 238 + by, -15, 134, (g, wx0, wx1) => {
+      g.fillStyle = th.mid; g.fillRect(wx0, -2, wx1 - wx0, 140);
+      g.strokeStyle = 'rgba(0,0,0,0.28)'; g.lineWidth = 1; g.beginPath();
+      for(let r = 0, yy = 12; yy < 150; r++, yy += 14){
+        g.moveTo(wx0, yy + 0.5); g.lineTo(wx1, yy + 0.5);
+        for(let x = Math.floor(wx0 / 28) * 28 - (r % 2) * 14; x < wx1; x += 28){ g.moveTo(x + 0.5, yy - 14); g.lineTo(x + 0.5, yy); }
+      }
+      g.stroke();
+      const sh = g.createLinearGradient(0, 0, 0, 30);
+      sh.addColorStop(0, 'rgba(0,0,0,0.3)'); sh.addColorStop(1, 'rgba(0,0,0,0)');
+      g.fillStyle = sh; g.fillRect(wx0, 0, wx1 - wx0, 30);
+      for(let k = Math.floor(wx0 / step2) - 1; k * step2 < wx1; k++){
+        g.fillStyle = th.mid; g.fillRect(k * step2, -14, 20, 14);
+        g.fillStyle = 'rgba(255,140,80,0.12)'; g.fillRect(k * step2, -14, 20, 1.5);
+      }
+    }, th.mid);
+    for(let k = first2; k < first2 + W / step2 + 3; k++)
+      if(hash(k * 17) < 0.25){ ctx.fillStyle = `rgba(255,170,80,${0.6 + 0.3 * Math.sin(frame * 0.08 + k)})`; rr(k * step2 - off2 + 6, 254 + by, 7, 11, 3); ctx.fill(); }
   } else {
     const off = ((-cy * 0.4) % 30 + 30) % 30;
     for(const px of [30, 160, 452, 584]){
@@ -789,34 +853,49 @@ function decoFree(p, x, x0, x1, under){
   return true;
 }
 
+// v0.10 (perf) : les emplacements retenus (hasard + place libre, voir decoFree) sont calculés une fois, pas à chaque image.
+// La liste de decoSpans est refaite quand la salle change : sert de témoin. ok(i) → vrai si l'emplacement i est décoré.
+function decoPick(p, memo, under, n, ok){
+  const spans = decoSpans(p, under), m = p[memo];
+  if(m && m.spans === spans && m.n === n) return m.list;
+  const list = []; for(let i = 0; i < n; i++) if(ok(i)) list.push(i);
+  p[memo] = {spans, n, list};
+  return list;
+}
 function grassTufts(p, x, y, w, th){
   ctx.strokeStyle = th.topDark; ctx.lineWidth = 1.2; ctx.lineCap = 'round';
-  for(let i = 0; i < w / 10; i++){
-    const r = hash(p.seed + i * 7);
-    if(r > 0.55) continue;
-    const bx = x + 5 + i * 10 + r * 4;
-    if(bx - 4 < x + 2 || bx + 5 > x + w - 2) continue;          // never past the edge of the ledge
-    if(!decoFree(p, x, bx - 4, bx + 4)) continue;
-    const sw = Math.sin(frame * 0.05 + (p.x + i * 10) * 0.05) * 1.2;
-    ctx.beginPath();
+  const list = decoPick(p, '_tufts', false, w / 10, i => {
+    const r = hash(p.seed + i * 7), bx = x + 5 + i * 10 + r * 4;
+    return r <= 0.55 && bx - 4 >= x + 2 && bx + 5 <= x + w - 2 && decoFree(p, x, bx - 4, bx + 4);   // never past the edge of the ledge
+  });
+  const sway = i => Math.sin(frame * 0.05 + (p.x + i * 10) * 0.05) * 1.2, vis = bx => bx > viewX - 25 && bx < viewX + W + 25;
+  // v0.10 (perf) : toutes les touffes à l'écran en un seul tracé
+  ctx.beginPath();
+  for(const i of list){
+    const bx = x + 5 + i * 10 + hash(p.seed + i * 7) * 4, sw = sway(i);
+    if(!vis(bx)) continue;
     ctx.moveTo(bx - 2, y - 1); ctx.quadraticCurveTo(bx - 2.5, y - 4, bx - 3.5 + sw, y - 6);
     ctx.moveTo(bx, y - 1); ctx.quadraticCurveTo(bx, y - 5, bx + sw, y - 8);
     ctx.moveTo(bx + 2, y - 1); ctx.quadraticCurveTo(bx + 2.5, y - 4, bx + 3.5 + sw, y - 6);
-    ctx.stroke();
-    if(r < 0.1){
-      ctx.fillStyle = r < 0.05 ? '#ffffff' : '#ff9ad0';
-      ctx.beginPath(); ctx.arc(bx + sw, y - 9, 2, 0, TAU); ctx.fill();
-      ctx.fillStyle = '#ffd54a'; ctx.beginPath(); ctx.arc(bx + sw, y - 9, 0.8, 0, TAU); ctx.fill();
-    }
+  }
+  ctx.stroke();
+  for(const i of list){
+    const r = hash(p.seed + i * 7), bx = x + 5 + i * 10 + r * 4;
+    if(r >= 0.1 || !vis(bx)) continue;
+    const sw = sway(i);
+    ctx.fillStyle = r < 0.05 ? '#ffffff' : '#ff9ad0';
+    ctx.beginPath(); ctx.arc(bx + sw, y - 9, 2, 0, TAU); ctx.fill();
+    ctx.fillStyle = '#ffd54a'; ctx.beginPath(); ctx.arc(bx + sw, y - 9, 0.8, 0, TAU); ctx.fill();
   }
 }
 function crystalsOn(p, x, y, w, th){
-  for(let i = 0; i < w / 22; i++){
-    const r = hash(p.seed + i * 13);
-    if(r > 0.3) continue;
-    const bx = x + 8 + i * 22 + r * 8, col = th.crystal[Math.floor(hash(p.seed + i) * 3)];
-    if(bx - 4 < x + 3 || bx + 7 > x + w - 3) continue;      // keep every crystal on its ledge
-    if(!decoFree(p, x, bx - 4, bx + 7)) continue;
+  const list = decoPick(p, '_crist', false, w / 22, i => {
+    const r = hash(p.seed + i * 13), bx = x + 8 + i * 22 + r * 8;
+    return r <= 0.3 && bx - 4 >= x + 3 && bx + 7 <= x + w - 3 && decoFree(p, x, bx - 4, bx + 7);   // keep every crystal on its ledge
+  });
+  for(const i of list){
+    const bx = x + 8 + i * 22 + hash(p.seed + i * 13) * 8, col = th.crystal[Math.floor(hash(p.seed + i) * 3)];
+    if(bx < viewX - 30 || bx > viewX + W + 30) continue;
     const glow = 0.6 + 0.4 * Math.sin(frame * 0.06 + i + p.seed);
     // v54 : halo en image (dégradé linéaire de 1 à 0), même rendu que le dégradé radial recréé à chaque image
     const ga = ctx.globalAlpha; ctx.globalAlpha = ga * 0.32 * glow;
@@ -829,20 +908,25 @@ function crystalsOn(p, x, y, w, th){
 }
 function ivy(p, x, y, w, h, th){
   ctx.strokeStyle = '#4f8f4a'; ctx.lineWidth = 1.1; ctx.lineCap = 'round';
-  for(let i = 0; i < w / 26; i++){
-    const r = hash(p.seed + i * 17);
-    if(r > 0.4) continue;
-    const bx = x + 8 + i * 26 + r * 10, len = 6 + r * 14;
-    if(bx > x + w - 6) continue;
-    if(!decoFree(p, x, bx - 5, bx + 6, true)) continue;
-    const sw = Math.sin(frame * 0.04 + i + p.seed) * 1.5;
-    ctx.beginPath(); ctx.moveTo(bx, y + h - 1); ctx.quadraticCurveTo(bx + sw, y + h + len * 0.5, bx + sw * 1.5, y + h + len); ctx.stroke();
-    ctx.fillStyle = '#6fb85f';
+  const list = decoPick(p, '_lierre', true, w / 26, i => {
+    const r = hash(p.seed + i * 17), bx = x + 8 + i * 26 + r * 10;
+    return r <= 0.4 && bx <= x + w - 6 && decoFree(p, x, bx - 5, bx + 6, true);
+  });
+  // v0.10 (perf) : toutes les tiges en un tracé, toutes les feuilles en un remplissage, à l'écran seulement
+  const at = i => { const r = hash(p.seed + i * 17), bx = x + 8 + i * 26 + r * 10; return bx > viewX - 25 && bx < viewX + W + 25 ? [bx, 6 + r * 14, Math.sin(frame * 0.04 + i + p.seed) * 1.5] : null; };
+  ctx.beginPath();
+  for(const i of list){ const q = at(i); if(!q) continue; const [bx, len, sw] = q; ctx.moveTo(bx, y + h - 1); ctx.quadraticCurveTo(bx + sw, y + h + len * 0.5, bx + sw * 1.5, y + h + len); }
+  ctx.stroke();
+  ctx.fillStyle = '#6fb85f'; ctx.beginPath();
+  for(const i of list){
+    const q = at(i); if(!q) continue;
+    const [bx, len, sw] = q;
     for(let k = 1; k <= 3; k++){
-      const t = k / 3;
-      ctx.beginPath(); ctx.ellipse(bx + sw * 1.5 * t + (k % 2 ? 2 : -2), y + h + len * t, 2, 1.2, k % 2 ? 0.5 : -0.5, 0, TAU); ctx.fill();
+      const t = k / 3, lx = bx + sw * 1.5 * t + (k % 2 ? 2 : -2), ly = y + h + len * t, a = k % 2 ? 0.5 : -0.5;
+      ctx.moveTo(lx + 2 * Math.cos(a), ly + 2 * Math.sin(a)); ctx.ellipse(lx, ly, 2, 1.2, a, 0, TAU);
     }
   }
+  ctx.fill();
 }
 
 // v54 : une plateforme fixe se dessine en passes ; les passes fixes (1 et 3) sont gardées dans un canvas hors écran
@@ -944,6 +1028,19 @@ function caveCracks(p, x, y, w, h, th){
   if(PL_PASS > 0) for(let i = 0; i < w * h / 260; i++){ const q = hash(p.seed + i * 3 + 11), q2 = hash(p.seed + i * 7 + 13); ctx.fillRect(x + 3 + q * (w - 6), y + 6 + q2 * Math.max(1, h - 9), 1.4, 1.4); }
 }
 function drawSolidPattern(p, x, y, w, h, th, deco, r){
+  // v0.10 (perf) : fissures de la forteresse : un seul tracé, et une découpe (chère pour le GPU) seulement si l'une dépasse du bloc
+  if(PL_PASS === 2 && deco !== 'night'){
+    const n = Math.ceil(w / 30); let out = h < 8;
+    ctx.save(); ctx.beginPath();
+    for(let i = 0; i < n; i++){ const cxx = x + 10 + i * 30 + hash(p.seed + i * 5) * 10; if(cxx + 5 > x + w) out = true; }
+    if(out){ rr(x, y, w, h, r); ctx.clip(); ctx.beginPath(); }
+    for(let i = 0; i < n; i++){
+      const cxx = x + 10 + i * 30 + hash(p.seed + i * 5) * 10; if(cxx < viewX - 25 || cxx > viewX + W + 25) continue;
+      ctx.moveTo(cxx, y + 5); ctx.lineTo(cxx + 3, y + h * 0.5); ctx.lineTo(cxx - 2, y + h - 1);
+    }
+    ctx.strokeStyle = rgba(th.crack, 0.45 + 0.35 * Math.sin(frame * 0.05 + p.seed)); ctx.lineWidth = 1.4; ctx.stroke();
+    ctx.restore(); return;
+  }
   ctx.save();
   rr(x, y, w, h, r); ctx.clip();
   if(deco === 'hills'){
@@ -1158,9 +1255,10 @@ function drawWall(p, x, y, w, h, th){
     else { g.addColorStop(0, shade(th.body[0], -0.08)); g.addColorStop(1, shade(th.body[1], -0.3)); }
     rr(x, y, w, h, WR); ctx.fillStyle = g; ctx.fill();
   }
+  // v0.10 (perf) : passe animée seule (PL_PASS 2) : pas de découpe, sauf si une fissure dépasse en bas
   if(stat1 || dyn2 || stat3){
   ctx.save();
-  rr(x, y, w, h, WR); ctx.clip();
+  if(PL_PASS !== 2 || (deco !== 'night' && (w < 14 || 10 + (Math.ceil(h / 60) - 1) * 60 + 25 > h))){ rr(x, y, w, h, WR); ctx.clip(); }
   // staggered masonry
   const bh = deco === 'tower' ? 12 : 16, bw = deco === 'tower' ? 22 : 30, off = hash(p.seed) * bw;
   ctx.strokeStyle = rgba(th.line, deco === 'night' ? 0.45 : 0.3); ctx.lineWidth = 1;
@@ -1224,8 +1322,9 @@ function drawWall(p, x, y, w, h, th){
   if(dyn2){
   if(deco === 'fortress' || deco === 'ascent'){
     const glow = 0.4 + 0.3 * Math.sin(frame * 0.05 + p.seed);
-    ctx.strokeStyle = rgba(th.crack, glow); ctx.lineWidth = 1.3;
-    for(let i = 0; i < h / 60; i++){ const q = hash(p.seed + i * 13), cx = x + 6 + q * (w - 12), cy = y + 10 + i * 60; ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + 4, cy + 12); ctx.lineTo(cx - 2, cy + 24); ctx.stroke(); }
+    ctx.strokeStyle = rgba(th.crack, glow); ctx.lineWidth = 1.3; ctx.beginPath();
+    for(let i = 0; i < h / 60; i++){ const q = hash(p.seed + i * 13), cx = x + 6 + q * (w - 12), cy = y + 10 + i * 60; ctx.moveTo(cx, cy); ctx.lineTo(cx + 4, cy + 12); ctx.lineTo(cx - 2, cy + 24); }
+    ctx.stroke();
   } else if(deco === 'night'){
     const ga = ctx.globalAlpha, cull = PL_PASS === 2 && !p.hang; ctx.fillStyle = 'rgb(255,224,140)';
     for(let i = 0; i < (w * h) / 900; i++){ const q = hash(p.seed + i * 7), q2 = hash(p.seed + i * 11 + 3), sx = x + 4 + q * (w - 8), sy = y + 8 + q2 * (h - 12);
@@ -1396,11 +1495,12 @@ function seamSide(A, B){
 }
 // côtés soudés (p._jn : 1 = gauche, 2 = droite), calculés quand les blocs changent (nouvelle salle, éditeur)
 const platFixed = p => !p.pulley && !p.mech && !p.bridge && !p.herse && !p.gate && !p.glass && !p.slick && !p.move && !p.crumble && !p.fall && !p.lift && !p.free;
-let JOIN_SIG = '';
+let JOIN_SIG = 0;
 function platJoins(){
   // signature des seuls blocs fixes : une plateforme qui bouge ne relance pas le calcul à chaque image
-  let sig = platforms.length + ':';
-  for(const p of platforms) if(platFixed(p)) sig += (p.x | 0) + ',' + (p.y | 0) + ',' + p.w + ',' + p.h + ';';
+  // (v0.10 : un nombre au lieu d'une longue chaîne de texte fabriquée à chaque image)
+  let sig = platforms.length;
+  for(const p of platforms) if(platFixed(p)){ sig = Math.imul(sig, 31) + (p.x | 0) | 0; sig = Math.imul(sig, 31) + (p.y | 0) | 0; sig = Math.imul(sig, 31) + (p.w * 4 | 0) | 0; sig = Math.imul(sig, 31) + (p.h * 4 | 0) | 0; }
   if(sig === JOIN_SIG && platforms._jnDone) return;
   JOIN_SIG = sig; platforms._jnDone = true;
   const S = platforms.filter(platFixed);
@@ -1651,8 +1751,11 @@ function iceTop(x, y, w){
   rr(x - 1, y - 3, w + 2, 7, 3); ctx.fillStyle = '#dff6ff'; ctx.fill();
   ctx.strokeStyle = '#5a8fb8'; ctx.lineWidth = 1.2; ctx.stroke();
   ctx.fillStyle = 'rgba(255,255,255,0.9)';
-  for(let i = 0; i < w / 26; i++){ const sx = x + 6 + i * 26 + ((frame * 0.4 + i * 9) % 18); if(sx < x + w - 8) ctx.fillRect(sx, y - 1.5, 6, 1.3); }
-  for(let i = 0; i < w / 40; i++){ const ix0 = x + 14 + i * 40; ctx.beginPath(); ctx.moveTo(ix0 - 3, y + 4); ctx.lineTo(ix0, y + 9 + (i % 2) * 3); ctx.lineTo(ix0 + 3, y + 4); ctx.closePath(); ctx.fillStyle = 'rgba(214,240,255,0.85)'; ctx.fill(); }
+  const xa = viewX - 30, xb = viewX + W + 30;   // v0.10 (perf) : à l'écran seulement, les petites stalactites en un tracé
+  for(let i = Math.max(0, Math.floor((xa - x) / 26) - 1); i < w / 26; i++){ const sx = x + 6 + i * 26 + ((frame * 0.4 + i * 9) % 18); if(sx > xb) break; if(sx < x + w - 8) ctx.fillRect(sx, y - 1.5, 6, 1.3); }
+  ctx.beginPath();
+  for(let i = Math.max(0, Math.floor((xa - x) / 40) - 1); i < w / 40; i++){ const ix0 = x + 14 + i * 40; if(ix0 > xb) break; ctx.moveTo(ix0 - 3, y + 4); ctx.lineTo(ix0, y + 9 + (i % 2) * 3); ctx.lineTo(ix0 + 3, y + 4); ctx.closePath(); }
+  ctx.fillStyle = 'rgba(214,240,255,0.85)'; ctx.fill();
 }
 
 // an ice wall: translucent, cracked, it shatters when you dash into it
@@ -1850,9 +1953,39 @@ function spikeGrad(gx, gy){
   }
   return g;
 }
+// v0.10 (perf) : une rangée de piques sortie et immobile est gardée en image à la résolution de l'écran, posée au pixel près
+// comme les plateformes (platCached). Avant : deux tracés par dent, à chaque image (des dizaines dans le Glacier).
+// Le dessin direct reste pour celles qui poussent, clignotent ou voyagent sur une plateforme mobile.
+const SPIKE_SPR = new Map();
+function spikeSprite(s, x0, y0, w, h, paint){
+  const m = PL_M;
+  if(!m || s.ride || ctx.globalAlpha !== 1 || m.b || m.c || m.a !== m.d || Math.abs(m.a - SCALE) > 1e-6 || w * m.a > 8000 || h * m.a > 8000) return false;
+  if(!s._im || s._im.k !== m.a || s._im.w !== s.w || s._im.h !== s.h){
+    const key = `${s.side || (s.down ? 'bas' : 'haut')}|${s.w}|${s.h}|${m.a}`;
+    let c = SPIKE_SPR.get(key);
+    if(!c){
+      if(SPIKE_SPR.size > 60) SPIKE_SPR.clear();
+      const im = document.createElement('canvas'), keep = ctx; im.width = Math.ceil(w * m.a); im.height = Math.ceil(h * m.a);
+      ctx = im.getContext('2d'); ctx.setTransform(m.a, 0, 0, m.a, -x0 * m.a, -y0 * m.a);
+      try{ paint(); } finally { ctx = keep; }
+      SPIKE_SPR.set(key, c = {im, k:m.a, w:s.w, h:s.h});
+    }
+    s._im = c;
+  }
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.drawImage(s._im.im, Math.round(m.a * x0 + m.e), Math.round(m.a * y0 + m.f));
+  ctx.setTransform(m);
+  return true;
+}
 function drawSpikes(s){
   if(s.lava){ drawLavaPool(s); return; }
   if(s.side){
+    if(spikeSprite(s, s.x - 14, s.y - 2, 28, s.h + 4, () => drawSideSpikes(s))) return;
+    drawSideSpikes(s); return;
+  }
+  drawSpikeRow(s);
+}
+function drawSideSpikes(s){
     // spikes on the face of a wall, pointing sideways
     const d = s.side === 'left' ? -1 : 1, n = Math.max(1, Math.round(s.h / 10)), sh = s.h / n;
     ctx.fillStyle = '#4a4d6a'; rr(s.x - 1.5, s.y, 3, s.h, 1.5); ctx.fill();
@@ -1864,8 +1997,8 @@ function drawSpikes(s){
       ctx.fillStyle = spikeGrad(0, sh); ctx.fill(); ctx.strokeStyle = '#2b2d45'; ctx.lineWidth = 1.1; ctx.stroke();
       ctx.translate(0, -y);
     }
-    return;
-  }
+}
+function drawSpikeRow(s){
   if(s.pending){
     // a blinking warning strip where spikes are about to come out
     const blink = 0.35 + 0.3 * Math.sin(frame * 0.3);
@@ -1879,8 +2012,6 @@ function drawSpikes(s){
   }
   const ap = s.appear === undefined ? 1 : easeOutBack(s.appear);
   if(ap <= 0.01) return;
-  const n = Math.max(1, Math.round(s.w / 10)), sw = s.w / n;
-  const len = 11 * ap;
   // v63 (perf) : « pousse-t-elle sous un plafond de roche ? » calculé une fois (refait seulement si les blocs changent)
   if(s.down && s._rockOf !== solids){ s._rockOf = solids; s._rock = solids.some(w => s.x + s.w / 2 > w.x && s.x + s.w / 2 < w.x + w.w && s.y - 4 > w.y && s.y - 4 < w.y + w.h); }
   if(s.down && !s._rock){
@@ -1890,6 +2021,11 @@ function drawSpikes(s){
     ctx.setLineDash([]);
     rr(s.x - 3, s.y - 8, s.w + 6, 9, 3); ctx.fillStyle = '#4a3a44'; ctx.fill(); ctx.strokeStyle = '#1e1418'; ctx.lineWidth = 1.2; ctx.stroke();
   }
+  if(ap === 1 && !s.pending && spikeSprite(s, s.x - 4, s.y - 15, s.w + 8, 30, () => drawTeeth(s, 1))) return;
+  drawTeeth(s, ap);
+}
+function drawTeeth(s, ap){
+  const n = Math.max(1, Math.round(s.w / 10)), sw = s.w / n, len = 11 * ap;
   // v63 : une ombre sous la rangée (elle se détache de tous les sols), un reflet net sur la face éclairée
   ctx.fillStyle = 'rgba(0,0,0,0.22)'; rr(s.x - 1, s.down ? s.y - 3 : s.y - 1, s.w + 2, 4, 2); ctx.fill();
   ctx.fillStyle = '#4a4d6a'; rr(s.x, s.y - 1.5, s.w, 3, 1.5); ctx.fill();
@@ -2043,12 +2179,13 @@ function drawCoin(c){
   coinIcon(x, y, R, sp);
   if(Math.abs(sp) > 0.35){
     const w = R * Math.abs(sp);
-    ctx.save(); ctx.beginPath(); ctx.ellipse(x, y, w, R, 0, 0, TAU); ctx.clip();
     const k = ((frame * 0.9 + c.t * 60) % 90) / 90, sx = x - w - 4 + k * (2 * w + 8);
+    // v0.10 (perf) : le morceau de bande qui tient dans l'ovale de la pièce est calculé (deux cordes, deux arcs), au lieu
+    // d'une découpe par pièce et par image. Bande : c1 ≤ dx + dy / 4 ≤ c1 + 2 ; ovale : dx = w cos t, dy = R sin t
+    const c1 = sx + 0.5 - x, A = Math.hypot(w, R / 4), ph = Math.atan2(R / 4, w), t1 = Math.acos(clamp(c1 / A, -1, 1)), t2 = Math.acos(clamp((c1 + 2) / A, -1, 1));
     ctx.fillStyle = 'rgba(255,255,255,0.55)';
-    ctx.beginPath(); ctx.moveTo(sx - 1.5, y + 8); ctx.lineTo(sx + 2.5, y - 8); ctx.lineTo(sx + 4.5, y - 8); ctx.lineTo(sx + 0.5, y + 8); ctx.closePath(); ctx.fill();
+    if(t1 > t2){ ctx.beginPath(); ctx.ellipse(x, y, w, R, 0, ph + t2, ph + t1); ctx.ellipse(x, y, w, R, 0, ph - t1, ph - t2); ctx.closePath(); ctx.fill(); }
     ctx.fillStyle = 'rgba(255,255,255,0.7)'; ctx.beginPath(); ctx.arc(x - w * 0.35, y - 4.6, 1.3, 0, TAU); ctx.fill();
-    ctx.restore();
   }
   const g = (frame + c.t * 40) % 120;
   if(g < 14 && Math.abs(sp) > 0.5){ ctx.fillStyle = `rgba(255,255,255,${1 - g / 14})`; star(x + 2, y - 5, 3.5 * (1 - g / 14) + 1, 0); }
