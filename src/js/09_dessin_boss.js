@@ -57,9 +57,11 @@ function drawSlime(b){
   const sq = b.squash + Math.sin(frame * 0.12) * 0.03;
   const w = b.w * (1 + sq), h = b.h * (1 - sq);
   const cx = x + b.w / 2, base = y + b.h;
-  ctx.fillStyle = 'rgba(0,0,0,0.25)';
-  const sh = clamp(1 - (FLOOR - base) / 140, 0.3, 1);
-  ctx.beginPath(); ctx.ellipse(cx, FLOOR, 30 * sh, 4 * sh, 0, 0, TAU); ctx.fill();
+  if(!b.noShadow){   // crédits : pas d'ombre au sol de la salle
+    ctx.fillStyle = 'rgba(0,0,0,0.25)';
+    const sh = clamp(1 - (FLOOR - base) / 140, 0.3, 1);
+    ctx.beginPath(); ctx.ellipse(cx, FLOOR, 30 * sh, 4 * sh, 0, 0, TAU); ctx.fill();
+  }
   const body = () => {
     ctx.beginPath();
     ctx.moveTo(cx - w / 2, base);
