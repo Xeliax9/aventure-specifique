@@ -179,11 +179,3 @@ function crownLift(b){
   if(REDUCED) return 0;
   return (b.onGround ? Math.max(0, b.squash) * 22 : clamp((b.vy || 0) * 0.95, 0, 12)) + Math.sin(Math.min(1, bossPain(b)) * Math.PI) * 13;
 }
-
-// la jauge du boss s'efface quand il passe dessous (le Gardien vole derrière : on ne voyait pas ses yeux rouges)
-function bossBarFade(){
-  const b = boss, y = b.y - camY, x = b.x - camX;
-  const under = !cine && y < 92 && y + b.h > 24 && x + b.w > W / 2 - 150 && x < W / 2 + 150;
-  if(hud.bossDim === undefined) hud.bossDim = 1;
-  hud.bossDim += ((under ? 0.28 : 1) - hud.bossDim) * 0.16;
-}

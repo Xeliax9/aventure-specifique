@@ -265,7 +265,7 @@ function drawHUD(){
     // v64 (passe 2, A3) : plaquette du HUD, nom en crème, « Phase 1 » en onglet (13g), jauge en aplat tomate
     // (lilas quand le boss est invincible) avec un filet croûte en bas, traînée crème à moitié, coins 2, sans dégradé
     const bw = 236, bx = W / 2 - bw / 2, by = top + hh + 12;
-    ctx.save(); ctx.globalAlpha *= hud.bossDim === undefined ? 1 : hud.bossDim;   // v0.10.01 : on voit le boss qui passe dessous
+    ctx.save();
     pill(bx - 10, by - 3, bw + 20, 32);
     const phaseTag = boss.mode === 'ascent' ? 'Phase 2' : 'Phase ' + (boss.phase || 1);
     ctx.font = `700 12px ${FU}`;
@@ -1571,7 +1571,7 @@ function drawLook(act){
 const KEY_ROWS = [
   {id:'left', label:'Aller à gauche', fixed:['◀']}, {id:'right', label:'Aller à droite', fixed:['▶']},
   {id:'jump', label:'Sauter, double saut', fixed:['Espace', '▲']}, {id:'shoot', label:'Tirer (garder : super tir)', fixed:[]},
-  {id:'dash', label:'Dash (▲ ou ▼ : en biais)', fixed:['Maj']}, {id:'talk', label:'Parler', fixed:['▼']},
+  {id:'dash', label:'Dash (▲ ▼ : diagonale)', fixed:['Maj']}, {id:'talk', label:'Parler', fixed:['▼']},
   {id:'pause', label:'Pause', fixed:['Échap']},
 ];
 // v63 : les boutons de la manette d'une ligne : celui choisi par le joueur (SET.padKeys), puis un bouton d'appoint

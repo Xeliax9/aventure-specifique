@@ -116,7 +116,8 @@ function dashSide(d){
 function aimDash(dir){
   if(DASH_T - player.dashT >= DASH_AIM) return;
   const ud = dashUpDown();
-  if(dir && dir === -player.dashDir && dir !== player.dashAim){ player.dashDir = player.dashAim = dir; player.facing = dir; player.dashT = DASH_T; }
+  // seulement s'il est parti sans flèche tenue : une direction choisie n'est jamais retournée (recul juste après un dash)
+  if(dir && !player.dashAim && dir === -player.dashDir){ player.dashDir = player.dashAim = dir; player.facing = dir; player.dashT = DASH_T; }
   if(ud && !player.dashDY && ud !== player.dashAimUD && !input.jumpPressed && !(player.onGround && ud === gdir)){
     player.dashDY = ud; player.dashReady = false; player.sx = 0.85; player.sy = 1.2;
   }

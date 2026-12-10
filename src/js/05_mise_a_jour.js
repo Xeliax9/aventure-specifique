@@ -228,7 +228,6 @@ function updateHud(){
     hud.bossShown += (target - hud.bossShown) * 0.25;
     if(hud.bossTrail < hud.bossShown) hud.bossTrail = hud.bossShown;
     else hud.bossTrail += (hud.bossShown - hud.bossTrail) * 0.05;
-    bossBarFade();   // v0.10.01 : la jauge s'efface devant le boss (09b)
   }
 }
 

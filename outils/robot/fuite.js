@@ -37,9 +37,13 @@ function playEscape(opt){
       // sur la dernière plateforme : on court vers la ficelle (et on tire devant, au cas où)
       const kx = key.x + key.w / 2; dir = Math.sign(kx - cx());
       if(f % 12 === 0) input.shootPressed = true;
+      // un ennemi devant, tout près : il lui saute dessus, comme un joueur
+      if(P.onGround && enemies.some(e => e.alive && Math.abs(e.y + e.h - feet()) < 12 && (e.x - P.x) * dir > 0 && Math.abs(e.x + e.w / 2 - cx()) < 62)){ input.jumpPressed = true; input.jumpHeld = true; }
     } else {
       const lo = tgt.x + 12, hi = tgt.x + tgt.w - 12;
       const vx = tgt.dx || 0, lead = vx * 18;   // une plateforme qui bouge : on vise où elle sera
+      // v0.10 (maniement) : saut appuyé juste avant le sol = un vrai saut à l'atterrissage, double saut gardé : il est déjà reparti
+      if(phase === 'ground' && !P.onGround && P.vy < -6){ phase = 'air'; djDone = false; }
       if(phase === 'ground'){
         // on marche vers la cible sans quitter la plateforme où l'on est
         const on = P.standingOn;

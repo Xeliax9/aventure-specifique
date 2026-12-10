@@ -8,7 +8,8 @@ const { chromium } = require('playwright');
 const fs = require('fs'), path = require('path'), url = require('url');
 const ROOT = path.resolve(__dirname, '../..');
 const EDITOR = url.pathToFileURL(path.join(ROOT, 'editor', 'editor.html')).href;
-const ROOM = path.join(ROOT, 'levels', 's2-4', '02-le-grand-arbre.json');
+// une copie figée (salle d'avant la v0.10) : les index vérifiés ici ne bougent plus quand la vraie salle est refaite
+const ROOM = path.join(ROOT, 'outils', 'tests', 'donnees', 'editeur', '02-le-grand-arbre.json');
 const CAP = path.join(ROOT, 'perso', 'editeur', 'captures');
 (async () => {
   const out = [], ok = (c, m) => out.push((c ? 'PASS ' : 'FAIL ') + m);
