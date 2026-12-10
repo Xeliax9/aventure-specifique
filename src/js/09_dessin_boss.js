@@ -44,7 +44,7 @@ function drawEyeBoss(b){
   ctx.fillStyle = '#14030a'; ctx.beginPath(); ctx.ellipse(px, py, angry ? 1.6 : 3.4 * (1 - load * 0.6), 4.8, 0, 0, TAU); ctx.fill();
   ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(px - 2.4, py - 2.6, 1.6, 0, TAU); ctx.fill();
   // à son entrée, il se matérialise paupière close, puis ouvre l'œil d'un coup
-  const wake = cine && cine.kind === 'intro' && b.mode === 'arena' ? clamp((cine.t - 142) / 8, 0, 1) : 1;
+  const wake = bossEntrance() && b.mode === 'arena' ? clamp((cine.t - 142) / 8, 0, 1) : 1;
   let lid = angry ? 0.42 : 0.15 + (frame % 240 < 8 && !load ? 0.8 : 0);
   lid = wake < 1 ? 1 - wake * 0.95 : lid * (1 - load * 0.9);
   if(pain > 0) lid = Math.max(lid, 0.5 * Math.min(1, pain * 2));

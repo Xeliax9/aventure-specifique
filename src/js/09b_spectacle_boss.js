@@ -172,8 +172,10 @@ function drawCrown(){
 }
 // à quelle hauteur elle flotte au-dessus de lui : elle arrive en retard à chaque chute (et à son entrée, bien après lui)
 const CROWN_IN = 132;
+// la présentation du boss est en cours (mais pas pour le faux boss du tuto, affiché par-dessus)
+const bossEntrance = () => state === 'play' && !bossDemo && !!cine && cine.kind === 'intro';
 function crownLift(b){
-  if(cine && cine.kind === 'intro' && b === boss){ const left = Math.min(CROWN_IN, cine.dur) - cine.t; if(left > 0) return REDUCED ? 0 : b.onGround ? left * left * 0.1 : 400; }
+  if(bossEntrance() && b === boss){ const left = Math.min(CROWN_IN, cine.dur) - cine.t; if(left > 0) return REDUCED ? 0 : b.onGround ? left * left * 0.1 : 400; }
   if(REDUCED) return 0;
   return (b.onGround ? Math.max(0, b.squash) * 22 : clamp((b.vy || 0) * 0.95, 0, 12)) + Math.sin(Math.min(1, bossPain(b)) * Math.PI) * 13;
 }

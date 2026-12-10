@@ -505,7 +505,7 @@ function drawGecko(b){
   // et fixe l'autre côté ; touché, il grimace ; à son entrée il siffle, gueule ouverte
   const pain = bossPain(b), ko = pain > 0 || b.dying > 0, crawl = b.state === 'crawl' && !ko;
   const spit = crawl ? windUp(b.fireT, 26) : 0, coil = crawl ? windUp(b.stT, 22) : 0, spat = crawl && b.throwT > 0 ? b.throwT / 10 : 0;
-  const hiss = (cine && cine.kind === 'intro' && cine.t > 148 && cine.t < 205) || raging();
+  const hiss = (bossEntrance() && cine.t > 148 && cine.t < 205) || raging();
   ctx.save(); ctx.translate(cx, cy);
   // wind-up before the run: it trembles harder and harder
   if(prep){ const k = 1 - b.stT / 50; ctx.translate((Math.random() - 0.5) * 5 * k, (Math.random() - 0.5) * 3 * k); }
