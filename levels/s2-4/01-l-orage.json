@@ -48,7 +48,7 @@
       {"x": 2470, "y": 204, "w": 44, "link": "c", "time": 60, "ceil": true}
     ],
     "targets": [
-      {"x": 1216, "y": 420, "link": "b", "time": 300}
+      {"x": 1216, "y": 392, "link": "b", "time": 360, "note": "à la hauteur du sommet du saut : on la touche pendant tout le haut du saut"}
     ],
     "pours": [
       {"x": 3230, "y": 400, "h": 100, "period": 150, "on": 55, "phase": 0},
@@ -56,7 +56,7 @@
       {"x": 3450, "y": 400, "h": 100, "period": 150, "on": 55, "phase": 110}
     ],
     "flips": [
-      {"x": 2316, "y": 462, "note": "l'orbe sous le plateau B : tête en bas, on tombe vers le haut et on se pose dessous"},
+      {"x": 2316, "y": 446, "note": "l'orbe sous le plateau B : tête en bas, on tombe vers le haut et on se pose dessous"},
       {"x": 2960, "y": 204, "w": 16, "h": 296, "set": 1, "note": "rideau : la gravité revient avant le bout du surplomb"}
     ],
     "springs": [
@@ -79,7 +79,7 @@
     "signs": [
       {"x": 260, "y": 500, "text": "Dernier monde : tous tes pouvoirs vont servir."},
       {"x": 600, "y": 500, "text": "Une dalle ouvre ce qui porte sa couleur."},
-      {"x": 940, "y": 500, "text": "Vise la cible : le pont s'abaisse."},
+      {"x": 940, "y": 500, "text": "Saute et tire sur la cible : le pont s'abaisse."},
       {"x": 1480, "y": 240, "text": "Tête en bas, ton poids soulève le plateau."},
       {"x": 3020, "y": 500, "text": "Les mâchicoulis versent en vague : suis-la."},
       {"x": 3570, "y": 500, "text": "Souviens-toi des planches : elles font un pont."}
