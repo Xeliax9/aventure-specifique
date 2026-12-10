@@ -18,7 +18,7 @@
       {"x": 420, "y": 330, "w": 140, "h": 24, "solid": true, "note": "corniche de la dalle jaune (on y monte par le ressort ou le double saut)"},
       {"x": 700, "y": -240, "w": 60, "h": 620, "solid": true, "slick": true, "note": "pilier de la herse jaune (glissant : on ne l'escalade pas)"},
       {"x": 1240, "y": 240, "w": 400, "h": 320, "solid": true, "note": "le rempart (face gauche couverte de pierre polie, voir walls) ; 260 px au-dessus des douves : seul le pont-levis y mène"},
-      {"x": 1078, "y": 330, "w": 150, "bridge": "right", "link": "b", "note": "pont-levis contre le rempart (charnière à droite), abaissé par la cible"},
+      {"x": 1078, "y": 350, "w": 150, "bridge": "right", "link": "b", "note": "pont-levis contre le rempart (charnière à droite), abaissé par la cible"},
       {"x": 1690, "y": 300, "w": 100, "pulley": "g", "drop": 110, "top": 40, "note": "la Grande Balance, plateau A (on s'y pose : il s'enfonce, B remonte)"},
       {"x": 2276, "y": 300, "w": 110, "pulley": "g", "note": "plateau B, collé au surplomb : tête en bas sous lui, XELIAX le soulève jusqu'au niveau du surplomb (y 204)"},
       {"x": 1880, "y": 400, "w": 70, "crumble": true},

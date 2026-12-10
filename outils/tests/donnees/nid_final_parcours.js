@@ -18,7 +18,7 @@ module.exports = [
       {nom:'Le Rempart : cible en sautant, pont-levis, tourelle', cp:true, expect:'checkpoint.x === 1300', cmds:[
         ['walk', 975], ['jump'], ['until', 'player.y < 385'], ['shoot'], ['land', 0], ['wait', 30],
         ['walk', 990], ['jump'], ['hold', 1, 14], ['apex', 1], ['dj'], ['land', 1],
-        ['walk', 1200], ['jump'], ['hold', 1, 30], ['land', 1], ['face', 1], ['shoot'], ['wait', 20], ['shoot'], ['wait', 20], ['walk', 1310]]},
+        ['walk', 1200], ['jump'], ['hold', 1, 12], ['dj'], ['hold', 1, 10], ['land', 1], ['face', 1], ['shoot'], ['wait', 20], ['shoot'], ['wait', 20], ['walk', 1310]]},
       {nom:'La Grande Balance : plateau A, dalles fragiles, orbe, ascenseur tête en bas', cp:true, expect:'checkpoint.x === 2440 && gdir < 0', cmds:[
         ['until', '!platforms[7].gone && !platforms[8].gone', 0, 400],
         ['walk', 1625], ['hold', 1, 10], ['land', 1], ['wait', 10], ['walk', 1770], ['jump'], ['hold', 1, 40], ['land', 1],
@@ -61,7 +61,7 @@ module.exports = [
         ['walk', 720], ['jump'], R, ['jump'], L, ['jump'], R, ['jump'], ['until', 'player.y < 1776', -1, 40], ['shoot'],
         L, ['jump'], R, ['jump'], L, ['jump'], R, ['jump'], ['hold', -1, 5], ['dj'], ['hold', -1, 25], ['land', -1],
         ['walk', 280], ['jump'], ['hold', -1, 14], ['apex', 0], ['dj'], ['hold', 0, 12], ['apex', 0, 2], ['dash', -1, -1], ['hold', -1, 10], ['land', -1],
-        ['walk', 160], ['jump'], ['hold', 1, 20], ['land', 1], ['walk', 300], ['until', 'MECH.pairs[0].t > 75'],
+        ['walk', 160], ['jump'], ['hold', 1, 20], ['land', 1], ['walk', 300], ['until', 'MECH.pairs[0].t > 91'],
         ['jump'], ['hold', 1, 14], ['apex', 1], ['dj'], ['land', 1],
         ['jump'], ['hold', 1, 4], ['apex', 0], ['dj'], ['hold', 0, 8], ['apex', 0, 2], ['dash', 1, -1], ['hold', 1, 20], ['land', 1],
         ['walk', 650], ['jump'], ['until', 'gdir < 0', 0], ['until', 'player.onGround', 0], ['walk', 640]]},

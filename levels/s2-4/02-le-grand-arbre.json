@@ -5,8 +5,7 @@
   "chapter": "s2-4",
   "room": {
     "notes": [
-      "v64 : le grand final, 2e salle : on fait le tour du Grand Arbre, des racines jusqu'au nid. Quatre étages :\n  1. Les Racines (2060-1545) : un hérisson garde le tunnel sous les racines ; on l'écrase avec la planche-trappe ;\n     puis la cheminée (saut de mur) : la cible est SUR la paroi : on la tire en plein saut de mur, ou en
-     glissant contre la paroi ;\n  2. Le Pont et le Balancier (1545-1080) : la cible a abaissé le pont-levis, tout en haut à gauche : saut + double saut +\n     dash en diagonale avant la fin du minuteur ; plateau A (il s'enfonce, B remonte), double saut sur B qui coule\n     aussitôt : vite, la branche du dessus ;\n  3. Sous la Canopée (1080-480) : l'orbe : tête en bas sous la grande branche ; dalle au plafond -> la herse rose monte ;\n     on tombe vers le haut jusqu'à la branche suivante ; un rideau rend la gravité ;\n  4. La Cime (770-40) : ressort, branche mouillée (glace), dalle fragile, plateforme qui monte et descend, tourelle,\n     porte en bois ; la corniche du nid (on respire), puis le dernier orbe et la porte au plafond.",
+      "v64 : le grand final, 2e salle : on fait le tour du Grand Arbre, des racines jusqu'au nid. Quatre étages :\n  1. Les Racines (2060-1545) : un hérisson garde le tunnel sous les racines ; on l'écrase avec la planche-trappe ;\n     puis la cheminée (saut de mur) : la cible est SUR la paroi : on la tire en plein saut de mur, ou en\n     glissant contre la paroi ;\n  2. Le Pont et le Balancier (1545-1080) : la cible a abaissé le pont-levis, tout en haut à gauche : saut + double saut +\n     dash en diagonale avant la fin du minuteur ; plateau A (il s'enfonce, B remonte), double saut sur B qui coule\n     aussitôt : vite, la branche du dessus ;\n  3. Sous la Canopée (1080-480) : l'orbe : tête en bas sous la grande branche ; dalle au plafond -> la herse rose monte ;\n     on tombe vers le haut jusqu'à la branche suivante ; un rideau rend la gravité ;\n  4. La Cime (770-40) : ressort, branche mouillée (glace), dalle fragile, plateforme qui monte et descend, tourelle,\n     porte en bois ; la corniche du nid (on respire), puis le dernier orbe et la porte au plafond.",
       "platforms : les faces intérieures du tronc sont couvertes d'écorce mouillée (glissante, voir walls), sauf dans la\ncheminée : pas d'escalade d'un seul mur. Une chauve-souris (facultative) sert d'ascenseur vers les pièces du haut à gauche."
     ],
     "name": "Le Grand Arbre",
@@ -23,9 +22,9 @@
       {"x": 656, "y": 1569, "w": 24, "h": 451, "solid": true, "note": "paroi de la cheminée (80 px avec le tronc), la cible y est accrochée"},
       {"x": 260, "y": 1545, "w": 420, "h": 24, "solid": true, "note": "le palier au-dessus de la cheminée : il dépasse sous le balancier (une chute y retombe au lieu de redescendre tout l'arbre) ; 265 px sous le plateau A : on ne l'atteint pas sans le pont-levis"},
       {"x": 50, "y": 1365, "w": 140, "bridge": "left", "link": "p", "note": "pont-levis contre le tronc : seule marche vers le balancier"},
-      {"x": 230, "y": 1280, "w": 90, "pulley": "q", "drop": 80, "top": 1150, "note": "balancier, plateau A"},
+      {"x": 230, "y": 1280, "w": 90, "pulley": "q", "drop": 96, "top": 1150, "note": "balancier, plateau A"},
       {"x": 430, "y": 1280, "w": 90, "pulley": "q", "note": "balancier, plateau B : il coule dès qu'on s'y pose"},
-      {"x": 580, "y": 1020, "w": 140, "h": 18, "note": "branche au-dessus du balancier : 260 px au-dessus de B au repos, 180 au-dessus de B remonté (double saut + dash en diagonale)"},
+      {"x": 510, "y": 1018, "w": 210, "h": 18, "note": "branche au-dessus du balancier : 260 px au-dessus de B au repos, environ 190 au-dessus de B remonté (double saut + dash en diagonale)"},
       {"x": 280, "y": 770, "w": 480, "h": 30, "solid": true, "note": "grande branche : on marche dessous tête en bas, puis dessus (la cime)"},
       {"x": 50, "y": 480, "w": 420, "h": 30, "solid": true, "note": "branche haute : dessous tête en bas ; dessus, le coin de la chauve-souris"},
       {"x": 50, "y": 640, "w": 170, "h": 18, "note": "branche où l'on retombe après le rideau"},
