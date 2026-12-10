@@ -110,7 +110,7 @@ function drawBossWeak(b){
 // changement de phase : il garde son ancienne allure pendant qu'il enrage (tremble, gonfle), puis se transforme d'un coup
 const RAGE_AT = 120;
 function rageScene(){ return cine && cine.kind === 'phase2' ? cine.t : 0; }
-const raging = () => rageScene() > 26;                                        // la pose de colère (poings levés, sourcils froncés…)
+const raging = () => state === 'play' && rageScene() > 26;                                        // la pose de colère (poings levés, sourcils froncés…)
 function rageDraw(b, t){
   if(REDUCED) return;
   const cx = ix(b) + b.w / 2, base = iy(b) + b.h, k = clamp(t / RAGE_AT, 0, 1), a = t - RAGE_AT;

@@ -88,7 +88,7 @@ function drawSlime(b){
   if(melt > 0) sq = Math.min(sq, 0.8);
   const w = b.w * (1 + sq), h = b.h * (1 - sq);
   const cx = x + b.w / 2, base = y + b.h;
-  if(b.onGround || !(b.big || b.inBurst)){   // grand saut : l'ombre est là où il va retomber (09b)
+  if(!b.noShadow && (b.onGround || !(b.big || b.inBurst))){   // crédits : pas d'ombre au sol ; grand saut : l'ombre est là où il va retomber (09b)
     ctx.fillStyle = 'rgba(0,0,0,0.25)';
     const sh = clamp(1 - (FLOOR - base) / 140, 0.3, 1);
     ctx.beginPath(); ctx.ellipse(cx, FLOOR, 30 * sh, 4 * sh, 0, 0, TAU); ctx.fill();
@@ -174,7 +174,7 @@ function drawSwoop(b){
     outlined('!', cx, y - 14, 20, '#ff3d3d', '#ffffff', 4, FD, 400, 'center');
   }
   if(b.cineGlow) softGlow(cx, cy, 66, 66, '255,214,120', 0.38 + 0.15 * Math.sin(frame * 0.5));
-  if(!stunned && !dive && !warn){
+  if(!stunned && !dive && !warn && !b.noShadow){
     ctx.fillStyle = 'rgba(0,0,0,0.2)';
     ctx.beginPath(); ctx.ellipse(cx, FLOOR, 18, 3, 0, 0, TAU); ctx.fill();
   }
