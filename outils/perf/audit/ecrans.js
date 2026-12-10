@@ -1,9 +1,11 @@
 // v63 (perf) : coût des écrans d'interface en pleine résolution (résultats de fin de chapitre, pause, game over,
 // victoire, accueil, ouverture). node outils/perf/audit/ecrans.js [largeur] [hauteur] [dsf]  (GAME = autre build)
+// v0.10.01 : toutes les pages du menu aussi (ONLY=menus : accueil, souris qui bouge, mercerie, crédits, réglages, chapitres…,
+// écran titre, coin de XELIAX, annonce de la saison 2).
 // Chaque image : render() chronométré, puis lecture d'un pixel (force la fin du dessin). Médiane et pire sur 120 images,
 // première seconde de l'écran (animations d'entrée) et régime établi à part ; canvas créés et pixels alloués comptés.
 const ROOT = require('path').resolve(__dirname, '../../..');
-const { chromium } = require(process.env.PW || ROOT + '/node_modules/playwright');
+const { chromium } = require(process.env.PW || (require('fs').existsSync(ROOT + '/node_modules/playwright') ? ROOT + '/node_modules/playwright' : 'playwright'));
 const GAME = require('url').pathToFileURL(process.env.GAME || ROOT + '/dist/aventure.html').href;
 const VW = +(process.argv[2] || 2100), VH = +(process.argv[3] || 1300), DSF = +(process.argv[4] || 1);
 (async () => {
@@ -21,6 +23,8 @@ const VW = +(process.argv[2] || 2100), VH = +(process.argv[3] || 1300), DSF = +(
   const errs = []; p.on('pageerror', e => errs.push(e.message));
   await p.goto(GAME); await p.waitForTimeout(700);
   const SCREENS = ['teaser', 'chapter', 'pause', 'over', 'win', 'title', 'opening'];
+  const MENUS = ['title', 'souris', 'look', 'settings', 'son', 'jeu', 'controls', 'credits', 'bonus', 'chapters', 'intro', 'opening', 'pet', 'annonce'];
+  if(process.env.ONLY === 'menus') process.env.ONLY = MENUS.join(',');
   for(const name of (process.env.ONLY ? process.env.ONLY.split(',') : SCREENS)){
     const r = await p.evaluate(name => {
       const tiny = document.createElement('canvas').getContext('2d', {willReadFrequently:true});
@@ -30,10 +34,16 @@ const VW = +(process.argv[2] || 2100), VH = +(process.argv[3] || 1300), DSF = +(
       if(name === 'chapter'){ chCoins = 5; chapterClear(); if(clearInfo) clearInfo.teaser = null; }
       else if(name === 'teaser'){ chCoins = 5; chapterClear(); if(clearInfo && clearInfo.teaser) clearInfo.teaser.t = 0; }
       else if(name === 'title'){ setState('title'); menu.page = 'home'; }
+      else if(name === 'souris'){ setState('title'); menu.page = 'home'; }
+      else if(['look', 'settings', 'son', 'jeu', 'controls', 'credits', 'bonus', 'chapters'].includes(name)){ setState('title'); menu.page = 'home'; menu.t = 1; goPage(name); }
+      else if(name === 'intro'){ setState('intro'); introGo(TITLE_SCREEN); }
+      else if(name === 'pet'){ setState('title'); openPet(); }
+      else if(name === 'annonce') startAnnonce(true);
       else if(name === 'opening'){ if(typeof startOpening === 'function') startOpening(); else setState('opening'); }
       else setState(name);
       fade = 0; fadeDir = 0;
-      const one = () => { step(); CANVAS_UI = !!uiCanvasFor(); fitCanvas(); const a = performance.now(); render(0.5); flush(); return performance.now() - a; };
+      let souris = 0;
+      const one = () => { if(name === 'souris'){ menu.mx = 320 + Math.sin(++souris * 0.05) * 280; menu.my = 180 + Math.cos(souris * 0.04) * 150; } step(); CANVAS_UI = !!uiCanvasFor(); fitCanvas(); const a = performance.now(); render(0.5); flush(); return performance.now() - a; };
       function uiCanvasFor(){ return typeof uiCanvas === 'function' ? uiCanvas() : UI_STATES.has(state); }
       const cv0 = __cv, px0 = __px, enter = [], steady = [];
       for(let i = 0; i < 60; i++) enter.push(one());

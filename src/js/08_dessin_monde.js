@@ -17,7 +17,7 @@ function drawBackground(cx, cy){
   const deco = decoOf(), th = theme();
   const by = (room.h - H - cy) * 0.35;
   if(S2_BG[deco]){ s2Background(deco, cx, cy, by); return; }   // v0.10 : décors de la saison 2 (08d_decors_s2.js)
-  ctx.fillStyle = skyGradient(th.sky); ctx.fillRect(0, 0, W, H);
+  skyFill(th.sky, th.sky);   // v0.10.01 (fluidité) : le ciel en bande étirée (13e_animations_menus.js)
   if(drawDecorS1(deco, cx, cy, by, th)) return;   // saison 1 et bonus : 08c_decors_s1.js
   if(deco === 'hills') bgHills(cx, by, th);
   else if(deco === 'cave') bgCave(cx, by, th);
@@ -885,7 +885,7 @@ function grassTufts(p, x, y, w, th){
   for(const i of list){
     const r = hash(p.seed + i * 7), bx = x + 5 + i * 10 + r * 4;
     if(r >= 0.1 || !vis(bx)) continue;
-    const sw = sway(i);
+    const sw = sway(i) + herbePenche(bx, y);
     ctx.fillStyle = r < 0.05 ? '#ffffff' : '#ff9ad0';
     ctx.beginPath(); ctx.arc(bx + sw, y - 9, 2, 0, TAU); ctx.fill();
     ctx.fillStyle = '#ffd54a'; ctx.beginPath(); ctx.arc(bx + sw, y - 9, 0.8, 0, TAU); ctx.fill();

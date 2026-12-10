@@ -26,7 +26,7 @@ function startAnnonce(test = false){
 function endAnnonce(){
   if(ANN.done) return;
   ANN.done = true; SFX.menu();
-  transition(() => { if(ANN.test || !clearInfo) toMenu(); else setState('win'); });
+  transition(() => { bakedFree('annonceVignette'); if(ANN.test || !clearInfo) toMenu(); else setState('win'); });
 }
 function replayAnnonce(){ SFX.menu(); ANN.t = 0; ANN.flow = 0; ANN.sel = 1; if(REDUCED) ANN.t = ANN_END; }
 function skipAnnonce(){
@@ -105,9 +105,7 @@ const ANN_CON = {x:W / 2 + 150, y:96, k:1.5};
 function annSky(p, t){
   // du crépuscule chaud de la saison 1 (lueur de lave à l'horizon) à la nuit bleue de la saison 2
   const mix = (a, b) => { const A = parseInt(a.slice(1), 16), B = parseInt(b.slice(1), 16), c = s => Math.round(((A >> s) & 255) * (1 - p) + ((B >> s) & 255) * p); return `rgb(${c(16)},${c(8)},${c(0)})`; };
-  const g = ctx.createLinearGradient(0, 0, 0, H);
-  g.addColorStop(0, mix('#0a0618', '#050a1e')); g.addColorStop(0.5, mix('#1c0f36', '#0f1c48')); g.addColorStop(0.8, mix('#4a1a3a', '#1f3566')); g.addColorStop(1, mix('#22101a', '#0b1430'));
-  ctx.fillStyle = g; ctx.fillRect(-20, -20, W + 40, H + 40);
+  skyFill('annonce', [[0, mix('#0a0618', '#050a1e')], [0.5, mix('#1c0f36', '#0f1c48')], [0.8, mix('#4a1a3a', '#1f3566')], [1, mix('#22101a', '#0b1430')]], p);   // v0.10.01 (fluidité) : 13e
   // étoiles fixes (elles s'allument davantage quand la caméra monte)
   const ga = ctx.globalAlpha;
   for(let i = 0; i < 90; i++){
@@ -399,9 +397,14 @@ function drawAnnonce(){
   }
   ctx.restore();
   // ---- vignette, fondu d'entrée, bandes de cinéma, boutons
-  const vg = ctx.createRadialGradient(W / 2, H / 2, H * 0.35, W / 2, H / 2, W * 0.62);
-  vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, `rgba(3,2,10,${0.35 + 0.3 * (1 - ann(t, 0, 90))})`);
-  ctx.fillStyle = vg; ctx.fillRect(0, 0, W, H);
+  // v0.10.01 (fluidité) : la vignette est cuite une fois à 0,65, puis posée plus ou moins forte (0,65 au début, 0,35 ensuite)
+  ctx.save(); ctx.globalAlpha = (0.35 + 0.3 * (1 - ann(t, 0, 90))) / 0.65;
+  bakedBack('annonceVignette', 0, 0, W, H, 0, 0, 0, () => {
+    const vg = ctx.createRadialGradient(W / 2, H / 2, H * 0.35, W / 2, H / 2, W * 0.62);
+    vg.addColorStop(0, 'rgba(3,2,10,0)'); vg.addColorStop(1, 'rgba(3,2,10,0.65)');
+    ctx.fillStyle = vg; ctx.fillRect(0, 0, W, H);
+  });
+  ctx.restore();
   const fin = 1 - ann(t, 4, 40);
   if(fin > 0){ ctx.fillStyle = `rgba(5,3,12,${fin})`; ctx.fillRect(0, 0, W, H); }
   const bars = t < ANN_END ? 22 : 22 * (1 - ann(t, ANN_END, 24));

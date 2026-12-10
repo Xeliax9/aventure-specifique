@@ -85,9 +85,7 @@ function opCaption(text, y, t0, t1, size=24, col='#ffffff'){
   ctx.restore();
 }
 function opSky(top, mid, low){
-  const g = ctx.createLinearGradient(0, 0, 0, H);
-  g.addColorStop(0, top); g.addColorStop(0.55, mid); g.addColorStop(1, low);
-  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  skyFill('ouverture', [top, mid, low], top + mid + low);   // v0.10.01 (fluidité) : 13e_animations_menus.js
 }
 function opSun(x, y, r){
   softGlow(x, y, r * 4, r * 3, '255,214,150', 0.6);
@@ -176,9 +174,11 @@ function drawOpening(){
     // C : très gros plan sur un fond qui tourne
     const k = t - OP_SHOTS.C;
     const sx = shake * Math.sin(frame * 1.7), sy = shake * Math.cos(frame * 2.1);
-    const g = ctx.createRadialGradient(W / 2, 170, 20, W / 2, 170, 420);
-    g.addColorStop(0, '#ffb3a0'); g.addColorStop(0.45, '#c2457a'); g.addColorStop(1, '#2a0f5c');
-    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    opaqueBack('ouvertureGros', 0, 0, 0, () => {   // v0.10.01 (fluidité) : le fond est cuit une fois, seuls les rayons tournent
+      const g = ctx.createRadialGradient(W / 2, 170, 20, W / 2, 170, 420);
+      g.addColorStop(0, '#ffb3a0'); g.addColorStop(0.45, '#c2457a'); g.addColorStop(1, '#2a0f5c');
+      ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    });
     ctx.save(); ctx.translate(W / 2, 170); if(!REDUCED) ctx.rotate(k * 0.012);
     for(let i = 0; i < 18; i++){ ctx.rotate(TAU / 18); ctx.fillStyle = i % 2 ? 'rgba(20,4,50,0.2)' : 'rgba(255,255,255,0.08)'; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-40, -500); ctx.lineTo(40, -500); ctx.closePath(); ctx.fill(); }
     ctx.restore();
@@ -193,6 +193,7 @@ function drawOpening(){
   }
   if(t < OP_SHOTS.E){
     // D : la course, le décor défile
+    bakedFree('ouvertureGros');
     const k = t - OP_SHOTS.D;
     opSky('#2e7ac0', '#8fd0ec', '#ffe2a8');
     opSun(520, 66, 26);
