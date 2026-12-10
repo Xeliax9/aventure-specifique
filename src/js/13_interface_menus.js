@@ -1588,14 +1588,24 @@ function drawControls(act){
 }
 // les boss des crédits : on appelle les vraies fonctions de dessin avec un faux boss au repos (phase 1, sans flash) ;
 // le joueur est déplacé le temps du dessin (les yeux regardent droit devant) et fxTick coupé (aucune particule)
+const CRED_SIL = {};
 function drawCreditBoss(mode, x, y, sc, hidden){
   const w = {slime:64, swoop:56, arena:40, gecko:40, yeti:52}[mode], h = {slime:48, swoop:40, arena:40, gecko:40, yeti:54}[mode];
-  ctx.save(); ctx.translate(x, y); ctx.scale(hidden ? 1 : sc, hidden ? 1 : sc);
   if(hidden){
-    // saison 2 pas encore révélée : une ombre et un point d'interrogation
-    ctx.fillStyle = 'rgba(8,4,24,0.75)'; ctx.beginPath(); ctx.ellipse(0, -28, 30, 34, 0, 0, TAU); ctx.fill();
-    ctx.restore(); txt('?', x, y - 20, 24, PAL.texte3, 600); return;
+    // saison 2 pas encore révélée : la vraie silhouette du boss, en ombre (peinte une seule fois), et un point d'interrogation
+    const R = 80;
+    let c = CRED_SIL[mode];
+    if(!c){
+      c = CRED_SIL[mode] = document.createElement('canvas'); c.width = c.height = R * 8;
+      const keep = ctx, g = c.getContext('2d');
+      ctx = g; g.setTransform(4, 0, 0, 4, R * 4, R * 6);
+      try { drawCreditBoss(mode, 0, 0, sc, false); } finally { ctx = keep; }
+      g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-in'; g.fillStyle = '#0b0620'; g.fillRect(0, 0, c.width, c.height);
+    }
+    ctx.drawImage(c, x - R, y - R * 1.5, R * 2, R * 2);
+    txt('?', x, y - (mode === 'gecko' ? 2 : 18), 24, PAL.texte3, 600); return;
   }
+  ctx.save(); ctx.translate(x, y); ctx.scale(sc, sc);
   const b = {mode, w, h, x:-w / 2, y:-h, alive:true, appear:1, phase:1, hp:9, maxHp:9, enrage:0, inv:0, hitT:0, shieldT:0, t:frame, face:1, squash:0, onGround:true, state:'hover', side:-1, rdir:1,
     shots:0, shL:0, shR:0, stT:0, fireT:99, vx:0, vy:0, warn:[], noShadow:true};
   if(mode === 'slime') b.squash = 0.06 * Math.sin(frame * 0.05);
