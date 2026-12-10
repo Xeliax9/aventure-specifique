@@ -291,7 +291,7 @@ function herbePenche(bx, y){
 // =====================================================================
 // rangée de colonnes naturelles, larges en haut et en bas ; des champignons luisants y sont accrochés
 function s1Colonnes(key, f, cx, yb, col, light, seed, th){
-  s1Band(key, f, cx, yb, -70, H + 60, (g, x0, x1) => {
+  s1Band(key, f, cx, yb, -52, H + 4, (g, x0, x1) => {
     for(let k = Math.floor(x0 / 150) - 2; k * 150 < x1 + 150; k++){
       const j0 = k + seed; if(hash(j0 * 13 + 2) < 0.28) continue;
       const x = k * 150 + hash(j0 * 7) * 60, w = 26 + hash(j0 * 5) * 34, n = 0.42 + hash(k * 3 + seed) * 0.3, m = H * (0.42 + hash(k * 17 + seed) * 0.16);
