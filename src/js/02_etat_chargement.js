@@ -33,6 +33,7 @@ const player = {
   onGround:false, standingOn:null, coyote:0, buffer:0, noCut:false,
   usedDJ:false, invuln:0, hurtT:0, sx:1, sy:1, shotCD:0, dead:false,
   wallSide:0, wallT:0, wallLock:0, sliding:false, dashT:0, dashDir:1, dashDY:0, dashReady:true, dashCD:0, ghosts:[],
+  djWait:0, shotBuf:0, dashWant:0, dashWantD:0, dashAim:0, dashAimUD:0, lastDir:0, hadL:false, hadR:false, feetTop:1e9,   // v0.10 : tolérances (05h_maniement.js)
 };
 const input = { left:false, right:false, jumpHeld:false, jumpPressed:false, shootPressed:false, dashPressed:false, up:false, down:false };   // up / down : ▲ ▼ gardés (dash en diagonale)
 
@@ -299,6 +300,7 @@ function resetPlayer(){
     x:checkpoint.x, y:checkpoint.y, vx:0, vy:0, onGround:false, standingOn:null,
     coyote:0, buffer:0, usedDJ:false, sx:1, sy:1, dead:false, noCut:false, hurtT:0, held:false, slam:false,
     wallSide:0, wallT:0, wallLock:0, sliding:false, dashT:0, dashDY:0, dashReady:true, dashCD:0, dashBuf:0, ghosts:[],
+    djWait:0, shotBuf:0, dashWant:0, dashWantD:0, feetTop:1e9,
   });
   for(const o of flips){ o.armed = !overlap(player, o); }
   for(const p of platforms) if(p.fall){ p.x = p.ox; p.y = p.oy; p.fT = 0; p.fvy = 0; p.loose = !!p.free; p.landT = 0; p.gone = false; p.appear = 0; p.px = p.x; p.py = p.y; }

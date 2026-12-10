@@ -751,7 +751,7 @@ function shotFx(e){
 
 function doJump(){
   player.vy = JUMP_V * gdir;
-  player.coyote = 0; player.buffer = 0; player.dashT = 0;
+  player.coyote = 0; player.buffer = 0; player.djWait = 0; player.dashT = 0;
   player.onGround = false; player.standingOn = null; player.noCut = false;
   player.sx = 0.75; player.sy = 1.25;
   anim.wobV -= 0.35;

@@ -52,9 +52,12 @@ function overlap(a, b){ return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y +
 // =====================================================================
 //  CAMERA (eases ahead of the run, follows platform height, not every hop)
 // =====================================================================
+let fallY = 0;   // v0.10 : avance de la caméra vers là où il tombe
 function camTargets(){
-  const tx = player.x + player.w/2 - W/2 + lookX;
-  let ty = camFocusY - H * camOff;
+  // v0.10 : après une mort, la caméra retourne au drapeau pendant l'attente : XELIAX réapparaît déjà dans la vue
+  const back = player.dead && respawnT < CAM_BACK;
+  const tx = (back ? checkpoint.x : player.x) + player.w/2 - W/2 + lookX;
+  let ty = (back ? checkpoint.y : camFocusY) - H * camOff + fallY;
   if(barrierOn()) ty = room.h - H;   // camera stays on the arena until the boss is beaten
   // v61 : XELIAX dépasse le haut de la salle (passages cachés des gemmes) : la caméra monte avec lui pour qu'on voie où il va.
   // Depuis le bas de la salle on ne voit toujours rien : la cachette reste secrète tant qu'on n'y est pas monté.
@@ -64,13 +67,17 @@ function camTargets(){
 }
 let camOff = 0.56;
 function snapCamera(){
-  camFocusY = player.y; lookX = 0; camOff = gdir > 0 ? 0.56 : 0.4;
+  camFocusY = player.y; lookX = 0; fallY = 0; camOff = gdir > 0 ? 0.56 : 0.4;
   [camX, camY] = camTargets();
   prevCamX = camX; prevCamY = camY;
 }
 function updateCamera(){
   lookX += (clamp(player.vx * 18, -60, 60) - lookX) * 0.05;
   camOff += ((gdir > 0 ? 0.56 : 0.4) - camOff) * 0.06;
+  // v0.10 : longue chute sous le dernier appui : la vue descend aussi vite que lui et un peu devant, pour voir où il va
+  // atterrir (un saut ordinaire ne la fait pas bouger)
+  const deep = !player.onGround && !player.dead && (player.y - camFocusY) * gdir > 0 ? clamp((player.vy * gdir - 5) / 7, 0, 1) : 0;
+  fallY += ((REDUCED ? 0 : deep * CAM_FALL * gdir) - fallY) * 0.08;
   if(player.onGround || player.dead) camFocusY = player.y;
   else if(gdir > 0){
     if(player.y > camFocusY) camFocusY = player.y;
@@ -80,8 +87,8 @@ function updateCamera(){
     else if(player.y > camFocusY + 110) camFocusY = player.y - 110;
   }
   const [tx, ty] = camTargets();
-  camX += (tx - camX) * 0.09;
-  camY += (ty - camY) * 0.1;
+  camX += (tx - camX) * (player.dead ? 0.13 : 0.09);
+  camY += (ty - camY) * (player.dead ? 0.13 : 0.1 + 0.1 * deep);
 }
 
 function doorLocked(){
@@ -109,7 +116,7 @@ function hurt(fromX){
   burst(player.x + player.w/2, player.y + player.h/2, 14, HERO.light, 4, 30);
   if(lives <= 0){ die(); return; }
   player.invuln = 90; player.hurtT = 40;
-  player.vy = -6;
+  player.vy = -6 * gdir;   // v0.10 : tête en bas, le choc le décolle aussi de son appui (avant : il le plaquait au plafond)
   player.vx = (player.x + player.w/2 < fromX ? -1 : 1) * 4.5;
   anim.wobV += 0.6;
   showToast('Aïe !', 40);

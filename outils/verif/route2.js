@@ -5,6 +5,9 @@
 // --nodiag : sans le dash en diagonale (comme avant la v63), pour comparer
 const fs = require('fs');
 const OPT = {nodiag:process.argv.includes('--nodiag')};
+// v0.10 : tolérances du maniement (src/js/05h_maniement.js) : angles de 5 px, saut de mur retenu, dash qui part du mur.
+// VIEUX=1 : sans elles (comme avant la v0.10), pour comparer
+const TOL = !process.env.VIEUX, CORNER = 5;
 const NOLONE = !!process.env.NOLONE;   // forbid climbing a single wall (jump away, come back to the same face)
 const C = {G:0.55, MAXF:12, JV:-10.6, DJV:-9.2, SV:-15, RUN:3.6, AG:0.35, AA:0.2, COY:6, BUF:7, PW:22, PH:28,
   WALL_SLIDE:2.2, WJ_VX:4.8, WJ_VY:-9.9, WALL_LOCK:11, WALL_COY:6, DASH_V:8.6, DASH_T:11, DASH_CD:18, ICE:0.06, DIAG:Math.SQRT1_2, DASH_END_VY:2};
@@ -64,10 +67,35 @@ function buildGeo(room, abil, removed = new Set()){
 }
 const cellAt = (geo, x, y) => geo.grid.get(Math.floor((x + 11) / CELL) * 10007 + Math.floor((y + 14) / CELL)) || geo.empty;
 
+// XELIAX tiendrait-il là, sans mur ni pique ? (heroFits) ; angles qui accrochent : cornerSide, cornerHead
+function fits(geo, broken, x, y, m = 0){
+  if(x < 0 || x + C.PW > geo.W) return false;
+  const c = cellAt(geo, x, y);
+  return !c.walls.some(w => !broken.has(w) && ov(x, y, C.PW, C.PH, w)) && !c.hz.some(h => ov(x - m, y, C.PW + 2 * m, C.PH, h));
+}
+function cornerSide(geo, s, w, broken){
+  const G = s.g, up = w.y - C.PH, under = w.y + w.h;
+  if(s.vy * G < 0) return false;
+  const feet = G > 0 ? s.y - up : under - s.y, head = G > 0 ? under - s.y : s.y - up;
+  let y = null;
+  if(feet > 0 && feet <= CORNER && s.feetTop <= (G > 0 ? w.y : -under)) y = G > 0 ? up : under;
+  else if(s.dashT > 0 && !s.dashDY && head > 0 && head <= CORNER) y = G > 0 ? under : up;
+  if(y === null || !fits(geo, broken, s.x, y, 30)) return false;
+  s.y = y; s.vy = 0; s.corner = (s.corner || 0) + 1; return true;
+}
+function cornerHead(geo, s, w, broken, prevTop, prevBottom){
+  if(!(s.g > 0 ? s.vy < 0 && prevTop >= w.y + w.h - 0.5 : s.vy > 0 && prevBottom <= w.y + 0.5)) return false;
+  const l = s.x + C.PW - w.x, r = w.x + w.w - s.x;
+  const x = l <= CORNER && s.vx <= 0.5 ? w.x - C.PW : r <= CORNER && s.vx >= -0.5 ? w.x + w.w : null;
+  if(x === null || !fits(geo, broken, x, s.y)) return false;
+  s.x = x; s.corner = (s.corner || 0) + 1; return true;
+}
+
 // ---------------------------------------------------------------- one frame of player physics (mirrors updatePlayer)
 // dashDY : -1 / 0 / 1 = ▲ gardé, rien, ▼ gardé au moment du dash (haut / bas de l'écran)
 function frameStep(geo, s, dir, pressed, held, dashPress, broken, dashDY = 0){
   const A = geo.abil, G = s.g;
+  const ft = G > 0 ? s.y + C.PH : -s.y; s.feetTop = s.onGround || s.feetTop === undefined ? ft : Math.min(s.feetTop, ft);   // trackFeet
   if(dir && s.dashT <= 0) s.facing = dir;
   let accel = s.onGround ? (s.ice ? C.ICE : C.AG) : C.AA;
   if(s.wallLock > 0){ s.wallLock--; accel = s.wallLock > 3 ? 0 : C.AA * 0.4; }
@@ -84,7 +112,8 @@ function frameStep(geo, s, dir, pressed, held, dashPress, broken, dashDY = 0){
     s.dashBuf--;
     if(A.dash && s.dashT <= 0 && s.dashReady && s.dashCD <= 0){
       s.dashBuf = 0;
-      const d = dir || s.facing;
+      let d = dir || s.facing;
+      if(TOL && A.wall && s.sliding && d === s.wallSide){ d = -d; s.vx = 0; }      // collé au mur : le dash part de l'autre côté
       let dy = s.dashWant || 0;
       if(s.onGround && dy === G) dy = 0;
       s.dashT = C.DASH_T; s.dashDir = d; s.dashDY = dy; s.dashCD = C.DASH_CD; s.facing = d;
@@ -102,7 +131,7 @@ function frameStep(geo, s, dir, pressed, held, dashPress, broken, dashDY = 0){
     else if(A.dj && !s.usedDJ){ s.vy = (C.DJV + Math.min(0, s.vy * G) * 0.3) * G; s.usedDJ = true; s.noCut = true; s.dashT = 0; s.djs++; }
     else s.buffer = C.BUF;
   }
-  if(s.buffer > 0){ s.buffer--; if(s.onGround) doJump(); else if(A.wall && s.sliding) wallJump(); }
+  if(s.buffer > 0){ s.buffer--; if(s.onGround) doJump(); else if(A.wall && (s.sliding || (TOL && s.wallT > 0))) wallJump(); }
   if(s.dashT <= 0){
     let g = C.G;
     const rise = s.vy * G;
@@ -120,6 +149,7 @@ function frameStep(geo, s, dir, pressed, held, dashPress, broken, dashDY = 0){
   for(const w of cell.walls){
     if(broken.has(w) || !ov(s.x, s.y, C.PW, C.PH, w)) continue;
     if(w.glass && s.dashT > 0){ broken.add(w); s.broke++; continue; }
+    if(TOL && cornerSide(geo, s, w, broken)) continue;
     if(prevX + C.PW <= w.x + 0.5) s.x = w.x - C.PW; else if(prevX >= w.x + w.w - 0.5) s.x = w.x + w.w;
     s.vx = 0;
     if(s.dashT > 0) s.dashT = 0;
@@ -128,6 +158,7 @@ function frameStep(geo, s, dir, pressed, held, dashPress, broken, dashDY = 0){
   cell = cellAt(geo, s.x, s.y);
   for(const w of cell.walls){
     if(broken.has(w) || !ov(s.x, s.y, C.PW, C.PH, w)) continue;
+    if(TOL && cornerHead(geo, s, w, broken, prevTop, prevBottom)) continue;
     if(G > 0 && s.vy < 0 && prevTop >= w.y + w.h - 0.5){ s.y = w.y + w.h; s.vy = 0; }
     else if(G < 0 && s.vy > 0 && prevBottom <= w.y + 0.5){ s.y = w.y - C.PH; s.vy = 0; }
   }
@@ -169,7 +200,7 @@ function frameStep(geo, s, dir, pressed, held, dashPress, broken, dashDY = 0){
     if(hit && !s.disarmed.has(o.i)){
       s.disarmed.add(o.i);
       const want = o.set || -s.g;
-      if(want !== s.g){ s.g = want; s.vy = want * 1.5; s.onGround = false; s.coyote = 0; s.buffer = 0; s.usedDJ = false; s.dashReady = true; s.noCut = true; s.sliding = false; s.wallT = 0; s.flipped = true; }
+      if(want !== s.g){ s.g = want; s.vy = want * 1.5; s.onGround = false; s.coyote = 0; s.buffer = 0; s.feetTop = 1e9; s.usedDJ = false; s.dashReady = true; s.noCut = true; s.sliding = false; s.wallT = 0; s.flipped = true; }
     } else if(!hit) s.disarmed.delete(o.i);
   }
 }
