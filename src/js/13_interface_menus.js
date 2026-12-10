@@ -231,6 +231,7 @@ function drawHUD(){
     // v64 (passe 2, A3) : plaquette du HUD, nom en crème, « Phase 1 » en onglet (13g), jauge en aplat tomate
     // (lilas quand le boss est invincible) avec un filet croûte en bas, traînée crème à moitié, coins 2, sans dégradé
     const bw = 236, bx = W / 2 - bw / 2, by = top + hh + 12;
+    ctx.save(); ctx.globalAlpha *= hud.bossDim === undefined ? 1 : hud.bossDim;   // v0.10.01 : on voit le boss qui passe dessous
     pill(bx - 10, by - 3, bw + 20, 32);
     const phaseTag = boss.mode === 'ascent' ? 'Phase 2' : 'Phase ' + (boss.phase || 1);
     ctx.font = `700 12px ${FU}`;
@@ -245,6 +246,7 @@ function drawHUD(){
     }
     ctx.fillStyle = PAL.prune;
     for(let i = 1; i < boss.maxHp; i++) ctx.fillRect(bx + bw * i / boss.maxHp - 0.75, by + 15, 1.5, 8);
+    ctx.restore();
   }
 }
 

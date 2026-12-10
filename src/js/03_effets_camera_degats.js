@@ -144,6 +144,7 @@ function bossDamage(){
   addShake(6);
   SFX.bossHit();
   burst(b.x + b.w/2, b.y + b.h/2, 14, '#ffffff', 3, 24, 0.1, 3, 'star');
+  bossImpact(b);   // v0.10.01 : petit arrêt, éclat, grimace (09b_spectacle_boss.js)
   popup(b.x + b.w/2, b.y - 6, 'Touché !', '#ffd54a');
   if(b.hp <= 0) bossDefeated();
   else if(b.hp === b.enrage) showToast(b.name + ' enrage !', 90);
@@ -260,7 +261,8 @@ function drawBossShout(){
 function updateBossDeath(b){
   const k = ++b.dying, cx = b.x + b.w / 2, cy = b.y + b.h / 2;
   if(b.mode === 'ascent'){ updateAscentOutro(b, k); return; }
-  b.hitT = Math.floor(k / 4) % 2 ? 2 : 0;          // flashes white
+  b.hitT = k < 24 && Math.floor(k / 4) % 2 ? 2 : 0;          // flashes white (v0.10.01 : au début seulement, on voit sa chute)
+  dieTick(b, k);   // v0.10.01 : chaque boss a sa chute (09b)
   if(b.mode === 'magpie'){
     // dizzy, she spins in place, lets go of the ficelle, then flutters away for good
     b.state = 'hover';
@@ -285,11 +287,12 @@ function updateBossDeath(b){
   if(k >= BOSS_DIE) finishBoss(b);
 }
 function finishBoss(b){
-  const cx = b.x + b.w / 2, cy = b.y + b.h / 2, fx = DIE_FX[b.mode] || ['#ff6b6b', 'goo'];
+  const cx = b.x + b.w / 2 - (b.mode === 'yeti' ? (b.face || 1) * 34 : 0), cy = b.y + b.h / 2, fx = DIE_FX[b.mode] || ['#ff6b6b', 'goo'];
   b.alive = false; b.dying = 0;
   burst(cx, cy, 46, fx[0], 6, 60, 0.15, 4, fx[1]);
   burst(cx, cy, 20, '#ffffff', 3, 40, -0.02, 6, 'puff');
   ring(cx, cy, '#ffffff', 12, 100, 30);
+  if(b.mode === 'slime') particles.push({x:cx, y:cy, vx:1.6, vy:-7.5, life:110, max:110, color:'#ffcc33', grav:0.2, size:14, type:'crown', rot:0, vr:0.13, drag:1});
   confetti(cx, cy, 40);
   particles.push({x:cx, y:cy, vx:0, vy:-0.7, grav:-0.004, drag:1, life:120, max:120, color:fx[0], size:11, type:'soul', rot:0});
   addShake(12); SFX.stomp();
@@ -657,6 +660,7 @@ function updateCine(){
           }
         }
       } else {
+        if(c.t === CROWN_IN && !c.skip){ SFX.ting(); b.squash = 0.2; sparkle(b.x + b.w / 2, b.y - 8, 8, '#ffe066'); }   // v0.10.01 : sa couronne arrive après lui
         if(c.t === 150){ SFX.bossFlee(); addShake(6); }
         b.squash = c.t > 150 && c.t < 210 ? Math.sin((c.t - 150) * 0.5) * 0.2 * (1 - (c.t - 150) / 60) : b.squash + (0 - b.squash) * 0.12;
       }
@@ -700,7 +704,8 @@ function updateCine(){
     }
   } else if(b && b.alive && c.kind !== 'glue'){   // glue : le Roi Gluant crache sa gelée (updateGlue)
     // turning furious: the boss shudders and flashes, then the arena changes
-    b.hitT = c.t < 120 && c.t % 16 < 8 ? 2 : 0;
+    b.hitT = c.t < 120 && (c.t < 24 || c.kind !== 'phase2') && c.t % 16 < 8 ? 2 : 0;
+    if(c.kind === 'phase2') rageTick(b, c.t);   // v0.10.01 (09b)
     if(b.mode === 'swoop'){ b.x += (b.tx - b.x) * 0.04; b.y += (55 - b.y) * 0.06; b.state = 'hover'; }
     if(b.mode === 'slime') b.squash = c.t < 120 ? Math.sin(c.t * 0.4) * 0.12 : b.squash * 0.85;
     if(c.t === 2){ addShake(8); SFX.bossFlee(); }
