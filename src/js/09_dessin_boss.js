@@ -457,9 +457,10 @@ function drawWorld(){
   PL_M = ctx.getTransform(); plFrame();   // v63 (perf) : budget de cuisson de l'image (08_dessin_monde.js)
   drawConstellation();   // v64 : la trajectoire idéale dessinée en étoiles (salle `constellation`, 08_dessin_monde.js)
   for(const p of platforms) if(p.move && (p.move.axis === 'x' ? onView(p.move.min, p.y, p.move.max - p.move.min + p.w, p.h, 20) : onView(p.x, p.move.min, p.w, p.move.max - p.move.min + p.h, 20))) drawRail(p);
-  for(const s of signs) drawSign(s);
-  for(const c of checkpoints) drawCheckpoint(c);
-  if(door) drawDoor();
+  // v0.10 (perf) : panneaux, drapeaux, porte et personnages seulement s'ils sont à l'écran
+  for(const s of signs) if(onView(s.x, s.y - 40, 24, 80, 30)) drawSign(s);
+  for(const c of checkpoints) if(onView(c.x, c.y - 50, 30, 100, 30)) drawCheckpoint(c);
+  if(door && onView(door.x, door.y, door.w, door.h, 80)) drawDoor();
   // v64 : d'abord les blocs fixes et leurs raccords (blocs qui se touchent fondus en un seul, 08_dessin_monde.js),
   // puis tout ce qui bouge ou change (plateformes mobiles, fragiles, planches…) par-dessus : un raccord ne doit
   // jamais recouvrir une plateforme qui passe devant
@@ -477,7 +478,7 @@ function drawWorld(){
   }
   for(const f of fires) if(onView(f.x, FLOOR - 60, f.w, 70, 120)) drawFire(f);
   if(room.hotFloor && boss && boss.alive) drawHotFloor(room.hotFloor);
-  for(const n of npcs) drawNpc(n, n.x + 13, n.y, 1, !!(talk && talk.npc === n && talk.chars < talk.data.lines[talk.line].length), state === 'title' || player.x + player.w / 2 >= n.x + 13 ? 1 : -1);
+  for(const n of npcs) if(onView(n.x - 60, n.y - 90, 140, 140, 40)) drawNpc(n, n.x + 13, n.y, 1, !!(talk && talk.npc === n && talk.chars < talk.data.lines[talk.line].length), state === 'title' || player.x + player.w / 2 >= n.x + 13 ? 1 : -1);
   for(const c of coins) if(!c.got && onView(c.x, c.y, 0, 0, 40)) drawCoin(c);
   for(const p of powerUps) if(!p.got && onView(p.x, p.y, 20, 20, 80)) drawPowerUp(p);
   for(const o of flips) if(onView(o.x, o.y, o.w, o.h, 60)) drawFlip(o);
