@@ -51,8 +51,9 @@ const S1_SKY = {
   hills:[null, null, ['#58b8fb', '#a9e0ff', '#e6f7ff'], ['#5bb4f0', '#bfe3f2', '#fff0cf']],
   tower:[null, ['#5341a3', '#e87f90', '#ffc890'], ['#4a3a99', '#d9708c', '#ffb585'], ['#3a2f86', '#b95f8e', '#f79d7f'], ['#2f2873', '#97528c', '#e88a7c']],
 };
+const S1_DECO = new Set(['hills', 'cave', 'tower', 'fortress', 'ascent', 'night']);
+const S1_BACK_K = 2.4;   // pixels par unité du fond, au plus (le lointain reste à peine plus doux que la salle ; moins de pixels à remplir)
 function drawDecorS1(deco, cx, cy, by, th){
-  if(deco !== 'hills' && deco !== 'cave' && deco !== 'tower' && deco !== 'fortress' && deco !== 'ascent' && deco !== 'night') return false;
   S1_M = ctx.getTransform();
   const k = Math.hypot(S1_M.a, S1_M.b) || 1;
   if(k !== S1_K || S1_SPR.size > 90){ S1_SPR.clear(); S1_K = k; }
@@ -65,7 +66,6 @@ function drawDecorS1(deco, cx, cy, by, th){
   else if(deco === 'ascent') s1Fuite(cx, cy, th);
   else s1Forteresse(cx, by, th);
   if(deco === 'fortress' || deco === 'ascent') s1Lueur(cy);
-  return true;
 }
 
 // ---- nuages : quatre formes au ventre plat, éclairées par le haut ----

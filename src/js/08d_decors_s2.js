@@ -18,7 +18,14 @@ const S2D = {world:null, spr:new Map(), g:1, m:null, cv:null, cg:null, room:null
 const S2_PAD = 8;                           // marge : les secousses de l'écran ne montrent pas de bord
 function s2Background(deco, cx, cy, by){
   if(S2D.world !== deco){ S2D.world = deco; S2D.spr.clear(); }   // un seul monde gardé en mémoire
-  const m = ctx.getTransform(), k = Math.min(S2_K, Math.hypot(m.a, m.b) || 1), w = Math.ceil((W + 2 * S2_PAD) * k), h = Math.ceil((H + 2 * S2_PAD) * k);
+  smallBack(S2_K, cx, cy, by, t => {
+    ctx.fillStyle = skyGradient(theme().sky); ctx.fillRect(-S2_PAD, -S2_PAD, W + 2 * S2_PAD, H + 2 * S2_PAD);
+    S2_BG[deco](cx, cy, by, t);
+  });
+}
+// paint(t) dessine tout le fond ; kMax = pixels par unité au plus (aussi utilisé par la saison 1 : 08c)
+function smallBack(kMax, cx, cy, by, paint){
+  const m = ctx.getTransform(), k = Math.min(kMax, Math.hypot(m.a, m.b) || 1), w = Math.ceil((W + 2 * S2_PAD) * k), h = Math.ceil((H + 2 * S2_PAD) * k);
   if(!S2D.cv){ S2D.cv = document.createElement('canvas'); S2D.cg = S2D.cv.getContext('2d', {alpha:false}); }
   const t = REDUCED ? 0 : frame;
   if(S2D.cv.width !== w || S2D.cv.height !== h){ S2D.cv.width = w; S2D.cv.height = h; S2D.room = null; }
@@ -26,8 +33,7 @@ function s2Background(deco, cx, cy, by){
     const prev = ctx; ctx = S2D.cg;
     try{
       ctx.setTransform(k, 0, 0, k, S2_PAD * k, S2_PAD * k); S2D.m = ctx.getTransform();
-      ctx.globalAlpha = 1; ctx.fillStyle = skyGradient(theme().sky); ctx.fillRect(-S2_PAD, -S2_PAD, W + 2 * S2_PAD, H + 2 * S2_PAD);
-      S2_BG[deco](cx, cy, by, t);
+      ctx.globalAlpha = 1; paint(t);
     } finally { ctx = prev; }
     S2D.room = room; S2D.t = t; S2D.cx = cx; S2D.cy = cy; S2D.by = by;
   }

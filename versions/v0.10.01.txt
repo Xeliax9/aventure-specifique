@@ -103,6 +103,79 @@ Manette
 - Quand on joue à la manette, les flèches dessinées (page Commandes, aides en bas des menus) deviennent une petite
   croix de manette, la branche de la direction enfoncée.
 
+Fluidité
+- Menus 2 à 4 fois plus rapides à dessiner (accueil, Paramètres, couleurs, chapitres, crédits).
+- En jeu : 11 à 14 % plus rapide en moyenne ; 20 à 40 % dans les gorges, le glacier et le nid de la pie.
+- Exception : Les Plaines et quelques salles de la saison 1 sont un peu plus lourdes (1 à 2 millièmes de seconde par image,
+  à cause des nouveaux décors) ; elles restent bien au-dessus de 60 FPS sur ce PC.
+- Décors, piques, pièces et herbe : beaucoup moins de travail à chaque image.
+- Démarrage : plus de petit gel à la première touche (les sons se préparent pendant les crédits).
+
+Décors de la saison 1
+- Les Plaines : villages, moulins qui tournent, champs, montagnes enneigées, mer de nuages, montgolfière en altitude.
+- La grotte : colonnes, fils de vers luisants, cascade.
+- La Tour : une ville au loin, la grande Tour, et le soir qui tombe de salle en salle.
+- La Forteresse : volcan, château, bannières et torches ; cachots à grilles ; puits en feu pour la fuite.
+- Bonus Les Étoiles : voie lactée, lune, petites îles habitées.
+- L'herbe se couche au passage de XELIAX.
+
+Décors de la saison 2
+- Monde 1 : une mer de nuages en bas et une autre au plafond, des îles avec moulin et boulangerie.
+- Monde 2 : grandes buttes, arche de pierre, rayons de soleil, petit village dans la roche.
+- Monde 3 : aurore boréale, vraies montagnes, sapins sous la neige.
+- Monde 4 : forêt géante sous l'orage, éclairs, trésors volés pendus à des fils, yeux dans les troncs.
+- Pollen, poussière, neige, plumes et feuilles suivent le sens de la gravité.
+
+XELIAX et les ennemis
+- XELIAX court avec de vraies foulées, se penche avec l'élan, s'écrase et s'étire en sautant, serre les yeux quand il a mal.
+- La poussière prend la couleur du sol. La traînée du dash est un ruban effilé.
+- Quand la gravité change, il fait une culbute. Quand il attend, il s'étire, tape du pied ou bâille.
+- Les ennemis te regardent, ouvrent la bouche quand tu approches et se retournent vraiment.
+- Les ennemis battus ne disparaissent plus d'un coup : ils s'aplatissent ou s'envolent.
+- La tourelle se gonfle avant de tirer : on voit venir le tir.
+- Les portes s'ouvrent vraiment, le cadenas tombe. XELIAX montre l'objet qu'il vient de ramasser.
+
+Boss
+- Le sol montre où le boss va tomber ou passer.
+- Une flèche jaune montre quand et où frapper.
+- Chaque coup réussi se sent : petit arrêt, éclat, grimace.
+- Chaque attaque a sa pose, chaque boss a sa chute et une vraie transformation en phase 2.
+- Le Gardien prévient un peu plus longtemps avant de raser le sol.
+- La phase 3 de la pie n'a pas changé.
+
+Maniement (la hauteur de saut, la vitesse et la longueur du dash n'ont pas changé)
+- Saut appuyé juste avant le sol : vrai saut à l'atterrissage, le double saut n'est plus gâché.
+- Un angle accroché de quelques pixels n'arrête plus XELIAX (tête, pieds ou dash).
+- Dash lancé juste avant la flèche : il part quand même du bon côté. Collé à un mur, il part du mur.
+- Tir demandé un peu trop tôt : il part dès que l'arme est prête.
+- Gauche et droite ensemble : la dernière touche gagne.
+- La caméra descend plus vite dans les longues chutes et retourne au drapeau après une mort.
+- Manette : une direction à peine tenue ne « clignote » plus.
+
+Niveaux de la saison 1 : passages plus justes
+- 1-4 : la chauve-souris indispensable revient si on l'écrase (avant, on pouvait rester bloqué).
+- 2-1 : l'ennemi ne marche plus sur le drapeau.
+- 2-2 : le passage sous le mur, presque impossible, a une dalle de plus.
+- 2-3 : un rebord raccourci.
+- 3-3 : 5 s et 8 s pour passer les herses (avant : 4 s et 6,3 s).
+- 3-4 : 9 s pour remonter du puits (avant : 7 s) ; le monte-charge demande des sauts moins extrêmes.
+- 4-2 : un endroit à l'abri pour attendre la plateforme ; la coulée de lave s'arrête avant qu'elle passe.
+
+Niveaux de la saison 2 : passages plus justes
+- 1-2 : une chauve-souris et un ennemi déplacés, ils ne gênent plus l'atterrissage.
+- 1-4 Les Parachutes : planches plus larges, murs plus courts, ennemis loin des atterrissages.
+- 3-1, 3-2, 4-1 : panneaux plus clairs ou plus visibles. 3-3 : moins de piques à la sortie du puits.
+- 4-1 L'Orage : la cible est à la hauteur du saut, le pont est plus bas et reste ouvert 6 s (avant : 5 s).
+- 4-2 Le Grand Arbre : la cible se touche aussi en glissant, 9 s au lieu de 7 pour le pont, et une chute du balancier
+  ne fait plus redescendre tout l'arbre.
+
+Interface
+- Les messages sont dans des plaquettes nettes. Dans les menus, ils ne recouvrent plus le titre.
+- Les cœurs, les pièces et la barre du boss deviennent transparents quand quelqu'un passe dessous.
+- Les touches sont dessinées sur les panneaux du jeu.
+- Couleurs de XELIAX : la bobine choisie a un cadre jaune, et on voit combien de pièces il manque.
+- À la manette, les aides nomment le bon bouton au lieu de « clique ».
+
 Coulisses
 - Numéro de version : 0.10.xx à partir de cette version (avant : 0.9.NN).
 - Test : tests_mecanismes.js joue chaque mécanisme dans le vrai moteur.

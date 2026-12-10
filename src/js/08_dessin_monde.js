@@ -17,8 +17,11 @@ function drawBackground(cx, cy){
   const deco = decoOf(), th = theme();
   const by = (room.h - H - cy) * 0.35;
   if(S2_BG[deco]){ s2Background(deco, cx, cy, by); return; }   // v0.10 : décors de la saison 2 (08d_decors_s2.js)
+  if(S1_DECO.has(deco)){   // saison 1 et bonus : 08c_decors_s1.js, composé dans une petite toile (smallBack, 08d)
+    smallBack(S1_BACK_K, cx, cy, by, () => { skyFill(th.sky, th.sky); drawDecorS1(deco, cx, cy, by, th); });
+    return;
+  }
   skyFill(th.sky, th.sky);   // v0.10.01 (fluidité) : le ciel en bande étirée (13e_animations_menus.js)
-  if(drawDecorS1(deco, cx, cy, by, th)) return;   // saison 1 et bonus : 08c_decors_s1.js
   if(deco === 'hills') bgHills(cx, by, th);
   else if(deco === 'cave') bgCave(cx, by, th);
   else if(deco === 'tower') bgTower(cx, by, th);
