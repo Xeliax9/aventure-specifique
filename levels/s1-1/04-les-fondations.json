@@ -23,7 +23,7 @@
       {"on": 8, "from": 10, "to": 70, "speed": 0.9}
     ],
     "bats": [
-      {"x": 1260, "y": 225, "ax": 0, "ay": 62, "speed": 0.035}
+      {"x": 1260, "y": 225, "ax": 0, "ay": 62, "speed": 0.035, "back": 180, "note": "indispensable pour traverser : écrasée, elle revient (sinon, après une chute, on restait bloqué au drapeau)"}
     ],
     "signs": [
       {"x": 200, "y": 340, "text": "Plus de sol : reste en hauteur !"},
