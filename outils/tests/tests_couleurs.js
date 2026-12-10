@@ -66,7 +66,15 @@ const D = path.resolve(__dirname, '../../dist');
   await T(() => { menu.sel.look = SKINS.findIndex(s => s.id === 'lavande'); });
   await key(' ');
   ok(await T(() => !save.owned.lavande && save.bank === 50 && menu.page === 'look'), 'Espace sans assez de pièces : rien n\'est acheté');
-  // gemmes
+  ok(await T(() => toast.t > 0 && /250 pièces/.test(toast.text)), 'Espace sans assez de pièces : un message dit pourquoi');
+  // l'aide dit le bon geste : le bouton à la manette, le clic ou Espace sinon ; et combien il manque
+  ok(await T(() => { const s = SKINS.find(q => q.price === 400), b = save.bank, pad = PAD.on;
+    save.bank = 400; PAD.on = true; const m = skinHint(s); PAD.on = false; const c = skinHint(s); save.bank = 50; const n = skinHint(s); save.bank = b; PAD.on = pad;
+    return /Appuie sur A /.test(m) && !/lique/.test(m) && /Clique/.test(c) && /350 pièces/.test(n); }), 'aide : bouton A à la manette, clic ou Espace sinon, pièces qui manquent');
+  // gemmes : hors de portée, Espace explique sans quitter la page
+  await T(() => { toast.t = 0; save.gems = save.gems.map(() => false); menu.sel.look = SKINS.findIndex(s => s.gems); });
+  await key(' ');
+  ok(await T(() => menu.page === 'look' && toast.t > 0 && /gemmes/.test(toast.text)), 'Espace sans assez de gemmes : un message, on reste sur la page');
   await T(() => { save.gems = save.gems.map((g, i) => i < 3); });
   await click(slots[13].x, slots[13].y - 18);
   ok(await T(() => save.owned.emeraude && SET.skin === 'emeraude'), 'clic sur Émeraude avec 3 gemmes : débloquée');
