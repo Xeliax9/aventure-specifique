@@ -370,6 +370,8 @@ function drawParticles(){
     const x = ix(p), y = iy(p);
     if(x < viewX - 120 || x > viewX + W + 120 || y < viewY - 120 || y > viewY + H + 120) continue;
     switch(p.type){
+      case 'sol': break;   // déjà dessinée derrière XELIAX (drawDustBack)
+      case 'corpse': case 'trophy': case 'cadenas': drawAnimParticle(p, x, y, a); break;   // 07b_animations.js
       case 'star':
         ctx.globalAlpha = Math.min(1, a * 1.5); ctx.fillStyle = p.color; star(x, y, p.size * (0.4 + 0.6 * a), p.rot); break;
       case 'ring':

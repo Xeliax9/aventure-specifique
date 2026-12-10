@@ -734,19 +734,14 @@ function hitGate(g, s){
   if(player.standingOn === g){ player.standingOn = null; player.onGround = false; }
 }
 
-function killFx(e){
+// flat : écrasé (XELIAX dessus, une planche) ; sinon il s'envole (tir, dash) : corpseFx, 07b_animations.js
+function killFx(e, flat = false){
   const bat = e.ax !== undefined;
   const col = bat ? '#6b44a8' : (CRITTER[chIndex] || '#ff8a3d');
-  burst(e.x + e.w/2, e.y + e.h/2, 12, col, 3, 32, 0.18, 3, 'goo');
-  burst(e.x + e.w/2, e.y + e.h/2, 6, '#ffffff', 2, 22, 0.05, 2.5, 'star');
-  if(!bat) particles.push({type:'splat', x:e.x + e.w/2, y:e.y + e.h, vx:0, vy:0, life:40, max:40, color:col, grav:0, size:14});
+  burst(e.x + e.w/2, e.y + e.h/2, 7, col, 3, 28, 0.18, 2.6, 'goo');
+  burst(e.x + e.w/2, e.y + e.h/2, 5, '#ffffff', 2.4, 20, 0.05, 2.5, 'star');
+  corpseFx(e, flat);
   popup(e.x + e.w/2, e.y - 4, '+25', '#ffffff');
-}
-// v62 : abattu par un tir : un éclat en étoile et un anneau en plus de killFx (les étincelles sont déjà dans killFx)
-function shotFx(e){
-  const x = e.x + e.w / 2, y = e.y + e.h / 2;
-  particles.push({x, y, vx:0, vy:0, life:12, max:12, color:'#ffffff', grav:0, size:11, type:'star', rot:Math.random() * TAU, vr:0.12, drag:1});
-  ring(x, y, '#ffffff', 5, 24, 14);
 }
 
 function doJump(){
