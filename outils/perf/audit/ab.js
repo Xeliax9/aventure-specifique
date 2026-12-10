@@ -32,6 +32,7 @@ const [VW, VH] = size.split('x').map(Number), NPX = +(E.PIXELS || 8), RUNS = +(E
         window.__s0 = {x:room.start.x, y:room.start.y}; window.__d = door ? {x:door.x, y:door.y + door.h - player.h} : {x:room.w - 60, y:room.start.y};
       };
       window.__pas = (i, n) => {
+        __seed(i * 131 + 17);   // même hasard à chaque étape, même si une version en a tiré plus ou moins à l'image d'avant
         const t = i / n, s0 = __s0, d = __d;
         if(room.boss){
           player.x = room.w / 2 + Math.sin(i * 0.03) * 220; if(i % 50 === 0) input.jumpPressed = true; if(i % 24 === 5) input.shootPressed = true;
@@ -43,7 +44,7 @@ const [VW, VH] = size.split('x').map(Number), NPX = +(E.PIXELS || 8), RUNS = +(E
           if(i % 24 === 5) input.shootPressed = true;
         }
         player.dead = false; player.invuln = 60; lives = 99; talk = null; if(state !== 'play') setState('play'); fade = fadeDir = 0; pendingAction = null;
-        step();
+        step(); __seed(i * 77 + 5);
       };
     });
     pages.push(p);

@@ -637,7 +637,7 @@ function towersPaint(off, wx0, wx1, base, col, scale, seed, windows){
     const x = k * step - off + hash(k * 7 + seed) * 30, w = (24 + hash(k * 3 + seed) * 26) * scale, h = (60 + hash(k * 11 + seed) * 110) * scale;
     ctx.fillStyle = col;
     ctx.fillRect(x, base - h, w, h + 400);
-    if(hash(k * 5 + seed) < 0.5){ for(let i = 0; i < 3; i++) ctx.fillRect(x + i * w * 0.4, base - h - 6 * scale, w * 0.22, 6 * scale); }
+    if(hash(k * 5 + seed) < 0.5){ for(let i = 0; i < 3; i++) ctx.fillRect(x + i * w * 0.4, base - h - 6 * scale, w * 0.22, 6 * scale + 1); }
     else { ctx.beginPath(); ctx.moveTo(x - 4 * scale, base - h); ctx.lineTo(x + w / 2, base - h - 26 * scale); ctx.lineTo(x + w + 4 * scale, base - h); ctx.closePath(); ctx.fill(); }
     if(windows){
       ctx.fillStyle = '#ffd98a';
@@ -1966,7 +1966,7 @@ function spikeSprite(s, x0, y0, w, h, paint){
     if(!c){
       if(SPIKE_SPR.size > 60) SPIKE_SPR.clear();
       const im = document.createElement('canvas'), keep = ctx; im.width = Math.ceil(w * m.a); im.height = Math.ceil(h * m.a);
-      ctx = im.getContext('2d'); ctx.setTransform(m.a, 0, 0, m.a, -x0 * m.a, -y0 * m.a);
+      ctx = im.getContext('2d'); ctx.setTransform(m.a, 0, 0, m.a, -x0 * m.a, -y0 * m.a); ctx.lineJoin = 'round';
       try{ paint(); } finally { ctx = keep; }
       SPIKE_SPR.set(key, c = {im, k:m.a, w:s.w, h:s.h});
     }
