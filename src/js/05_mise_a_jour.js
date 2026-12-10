@@ -800,6 +800,7 @@ function updatePlayer(){
     return;
   }
   const G = gdir;          // 1: normal gravity, -1: upside down (feet on the ceiling)
+  trackFeet(G);
   // ride moving platforms
   if(player.standingOn){
     if(player.standingOn.gone) player.standingOn = null;
@@ -1394,7 +1395,7 @@ function startDash(d, dy = 0, aim = d){
 function setGravity(g){
   gdir = g;
   player.vy = g * 1.5;
-  player.onGround = false; player.standingOn = null; player.coyote = 0; player.buffer = 0; player.djWait = 0;
+  player.onGround = false; player.standingOn = null; player.coyote = 0; player.buffer = 0; player.djWait = 0; player.feetTop = 1e9;
   player.usedDJ = false; player.dashReady = true; player.noCut = true; player.sliding = false; player.wallT = 0;
   anim.wobV += 0.8; setFace(anim, 'o', 30);
   ring(player.x + player.w / 2, player.y + player.h / 2, POWER_COLORS.gravity, 6, 44, 22);

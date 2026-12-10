@@ -75,14 +75,21 @@ function landSoon(){
   return false;
 }
 
-// de côté : les pieds à 5 px au plus sous le dessus du bloc (en tombant ou en dash), il monte dessus au lieu de s'y cogner ;
+// le plus haut où ses pieds sont passés depuis qu'il a quitté le sol (G = sens de la gravité)
+function trackFeet(G){
+  const f = G > 0 ? player.y + player.h : -player.y;
+  player.feetTop = player.onGround ? f : Math.min(player.feetTop, f);
+}
+// de côté : les pieds à 5 px au plus sous le dessus du bloc (en tombant ou en dash), il monte dessus au lieu de s'y cogner,
+// mais seulement si ses pieds sont passés plus haut pendant ce saut : ça rattrape un saut trop court, jamais un saut trop bas
+// (sinon un double saut gagnerait 5 px et des marches prévues trop hautes s'ouvriraient) ;
 // en dash tout droit, pareil pour la tête qui accroche le bas d'un bloc
 function cornerSide(w){
   const G = gdir, up = w.y - player.h, under = w.y + w.h;
   if(player.vy * G < 0) return false;
   const feet = G > 0 ? player.y - up : under - player.y, head = G > 0 ? under - player.y : player.y - up;
   let y = null;
-  if(feet > 0 && feet <= CORNER) y = G > 0 ? up : under;
+  if(feet > 0 && feet <= CORNER && player.feetTop <= (G > 0 ? w.y : -under)) y = G > 0 ? up : under;
   else if(player.dashT > 0 && !player.dashDY && head > 0 && head <= CORNER) y = G > 0 ? under : up;
   if(y === null || !heroFits(player.x, y, 30)) return false;
   player.y = y; player.vy = 0;

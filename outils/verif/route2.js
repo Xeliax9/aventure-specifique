@@ -78,7 +78,7 @@ function cornerSide(geo, s, w, broken){
   if(s.vy * G < 0) return false;
   const feet = G > 0 ? s.y - up : under - s.y, head = G > 0 ? under - s.y : s.y - up;
   let y = null;
-  if(feet > 0 && feet <= CORNER) y = G > 0 ? up : under;
+  if(feet > 0 && feet <= CORNER && s.feetTop <= (G > 0 ? w.y : -under)) y = G > 0 ? up : under;
   else if(s.dashT > 0 && !s.dashDY && head > 0 && head <= CORNER) y = G > 0 ? under : up;
   if(y === null || !fits(geo, broken, s.x, y, 30)) return false;
   s.y = y; s.vy = 0; s.corner = (s.corner || 0) + 1; return true;
@@ -95,6 +95,7 @@ function cornerHead(geo, s, w, broken, prevTop, prevBottom){
 // dashDY : -1 / 0 / 1 = ▲ gardé, rien, ▼ gardé au moment du dash (haut / bas de l'écran)
 function frameStep(geo, s, dir, pressed, held, dashPress, broken, dashDY = 0){
   const A = geo.abil, G = s.g;
+  const ft = G > 0 ? s.y + C.PH : -s.y; s.feetTop = s.onGround || s.feetTop === undefined ? ft : Math.min(s.feetTop, ft);   // trackFeet
   if(dir && s.dashT <= 0) s.facing = dir;
   let accel = s.onGround ? (s.ice ? C.ICE : C.AG) : C.AA;
   if(s.wallLock > 0){ s.wallLock--; accel = s.wallLock > 3 ? 0 : C.AA * 0.4; }
@@ -199,7 +200,7 @@ function frameStep(geo, s, dir, pressed, held, dashPress, broken, dashDY = 0){
     if(hit && !s.disarmed.has(o.i)){
       s.disarmed.add(o.i);
       const want = o.set || -s.g;
-      if(want !== s.g){ s.g = want; s.vy = want * 1.5; s.onGround = false; s.coyote = 0; s.buffer = 0; s.usedDJ = false; s.dashReady = true; s.noCut = true; s.sliding = false; s.wallT = 0; s.flipped = true; }
+      if(want !== s.g){ s.g = want; s.vy = want * 1.5; s.onGround = false; s.coyote = 0; s.buffer = 0; s.feetTop = 1e9; s.usedDJ = false; s.dashReady = true; s.noCut = true; s.sliding = false; s.wallT = 0; s.flipped = true; }
     } else if(!hit) s.disarmed.delete(o.i);
   }
 }
