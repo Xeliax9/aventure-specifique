@@ -90,7 +90,7 @@ const { chromium } = require('playwright');
       const pieds = (dy) => { go(bloc, 700 - 22 - 11, 600 - 28 - (dy < 5 ? 2 : -dy), {set:{vx:3.6, vy:0}}); input.right = true; n(8); return player.onGround && player.y === 572; };
       ok(pieds(3), 'pieds 3 à 4 px sous le bord d\'un bloc : il monte dessus'); ok(!pieds(9), 'pieds 9 px trop bas : il tombe, comme avant');
       go(bloc, 700 - 22 - 11, 574, {set:{vx:3.6, vy:-0.4}}); input.right = true; n(10);
-      ok(!player.onGround && player.y > 572, 'saut trop bas de 2 px (pieds jamais passés au-dessus du bord) : refusé, aucune marche trop haute ne s'ouvre');
+      ok(!player.onGround && player.y > 572, 'saut trop bas de 2 px (pieds jamais passés au-dessus du bord) : refusé, les marches trop hautes le restent');
       go(bloc, 900 + 11, 660 + 2, {g:-1, set:{vx:-3.6, vy:0}}); input.left = true; n(8);
       ok(gdir < 0 && player.onGround && player.y === 660, 'tête en bas : même chose sous un bloc'); setGravity(1);
       const blocP = room1({platforms:[{x:0, y:840, w:1600, h:60}, {x:700, y:600, w:200, h:60, solid:true}], spikes:[{x:700, y:600, w:200}]});
