@@ -111,8 +111,10 @@ function heroPose(s){
 
 // ---------------------------------------------------------------- la traînée du dash
 // Un ruban effilé (large contre XELIAX, en pointe derrière) et deux traits de vitesse, au lieu d'une file de ronds.
-function dashBlade(L, r, y){
-  ctx.beginPath(); ctx.moveTo(-L, y); ctx.quadraticCurveTo(-L * 0.35, y - r, 0, y - r); ctx.lineTo(0, y + r); ctx.quadraticCurveTo(-L * 0.35, y + r, -L, y); ctx.fill();
+// e : demi-largeur du bout côté XELIAX (0 une fois le dash fini : la traînée détachée est pointue des deux côtés)
+function dashBlade(L, r, y, e){
+  const c = e ? r : r * 1.8;
+  ctx.beginPath(); ctx.moveTo(-L, y); ctx.quadraticCurveTo(-L * 0.35, y - c, 0, y - e); ctx.lineTo(0, y + e); ctx.quadraticCurveTo(-L * 0.35, y + c, -L, y); ctx.fill();
 }
 function drawDashTrail(){
   const G = player.ghosts, n = G.length;
@@ -128,8 +130,9 @@ function drawDashTrail(){
   const ux = (x1 - x0) / L, uy = (y1 - y0) / L, k = last.t / 16;   // k : 1 pendant le dash, puis s'éteint
   ctx.save(); ctx.transform(ux, uy, -uy, ux, x1 - ux * 10, y1 - uy * 10);   // le bout large est à l'origine (caché par le corps), la pointe en -L
   ctx.fillStyle = POWER_COLORS.dash;
-  ctx.globalAlpha = 0.5 * k; dashBlade(L, 8.5 * (0.35 + 0.65 * k), 0); dashBlade(L * 0.6, 1.4 * k, -9.5); dashBlade(L * 0.75, 1.4 * k, 9);
-  ctx.fillStyle = '#ffffff'; ctx.globalAlpha = 0.6 * k; dashBlade(L * 0.7, 4 * k, 0);
+  const r = 8.5 * (0.35 + 0.65 * k), on = dashing ? 1 : 0;
+  ctx.globalAlpha = 0.5 * k; dashBlade(L, r, 0, r * on); dashBlade(L * 0.6, 1.4 * k, -9.5, 1.4 * on); dashBlade(L * 0.75, 1.4 * k, 9, 1.4 * on);
+  ctx.fillStyle = '#ffffff'; ctx.globalAlpha = 0.6 * k; dashBlade(L * 0.7, 4 * k, 0, 4 * on);
   ctx.restore();
 }
 
