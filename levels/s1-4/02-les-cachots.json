@@ -13,7 +13,7 @@
     "platforms": [
       {"x": 0, "y": 340, "w": 1000, "h": 20, "note": "sol sûr sous les premiers mâchicoulis ; v0.10 : après le dernier bec, 64 px à l'abri pour attendre la plateforme (avant : 24 px, entre la coulée et la lave)"},
       {"x": 1560, "y": 340, "w": 360, "h": 20},
-      {"x": 1020, "y": 290, "w": 70, "move": {"axis": "x", "min": 1020, "max": 1470, "speed": 1.8}, "note": "passe sous le mâchicoulis de la lave ; tout au bout, juste devant la porte basse"},
+      {"x": 1010, "y": 290, "w": 70, "move": {"axis": "x", "min": 1010, "max": 1470, "speed": 1.6}, "note": "passe sous le mâchicoulis de la lave ; tout au bout, juste devant la porte basse"},
       {"x": 1680, "y": 90, "w": 60, "crumble": true, "note": "dans la fente : le ressort + double saut y mène, puis un double saut jusqu'à la gemme"}
     ],
     "walls": [
@@ -36,7 +36,7 @@
       {"x": 730, "y": 90, "h": 250, "period": 180, "on": 50, "phase": -30},
       {"x": 820, "y": 90, "h": 250, "period": 180, "on": 50, "phase": -60},
       {"x": 910, "y": 90, "h": 250, "period": 180, "on": 50, "phase": -90},
-      {"x": 1210, "y": 90, "h": 255, "period": 251, "on": 60, "phase": 50, "note": "au-dessus du trajet de la plateforme ; v0.10 : réglé sur son aller-retour (502 images = 2 × 251) : il verse quand elle part et s'arrête juste avant qu'elle passe, à l'aller comme au retour (changer la course ou la vitesse oblige à refaire ce calcul)"}
+      {"x": 1210, "y": 90, "h": 255, "period": 288, "on": 60, "phase": 50, "note": "au-dessus du trajet de la plateforme ; v0.10 : réglé sur son aller-retour (576 images = 2 × 288) : il verse quand elle part et s'arrête juste avant qu'elle passe, à l'aller comme au retour (changer la course ou la vitesse oblige à refaire ce calcul)"}
     ],
     "targets": [
       {"x": 1552, "y": 274, "link": "p", "time": 180, "note": "à hauteur d'un tir depuis la plateforme (debout sur le sol : trop bas) ; tirée de trop loin, la herse est refermée avant l'arrivée"}

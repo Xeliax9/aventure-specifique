@@ -81,7 +81,7 @@ module.exports = [
     ['walk', 395], ['until', POUR_DONE(0), 0], ['walk', 520], ['walk', 600], ['expect', 'checkpoint.x === 580', 'drapeau avant la vague'],
     ['until', POUR_DONE(1), 0], ['walk', 698], ['until', POUR_DONE(2), 0], ['walk', 788], ['until', POUR_DONE(3), 0], ['walk', 878],
     ['until', POUR_DONE(4), 0], ['walk', 965],
-    ['until', 'platforms[2].x < 1030 && platforms[2].move.dir > 0 && ' + POUR_FREE(5, 95, 165), 0, 3000], ['jump', 1], ['steerP', 2],
+    ['until', 'platforms[2].x < 1020 && platforms[2].move.dir > 0 && ' + POUR_FREE(5, 95, 165), 0, 3000], ['jump', 1], ['steerP', 2],
     ['until', 'platforms[2].x > 1440', 0], ['shoot', 1], ['wait', 12], ['expect', "linkOn('p')", 'cible touchée depuis la plateforme'],
     ['until', 'platforms[2].x > 1466', 0], ['hold', 1, 6], ['steer', 1640], ['walk', 1660], ['expect', 'checkpoint.x === 1650', 'passé la herse de la porte basse'],
     ['walk', 1688], ['jump', 0], ['hold', 1, 6], ['until', 'player.vy < -12', 0], ['dj', 0], ['steer', 1710], ['expect', 'player.y + player.h <= 91', 'sur la pierre fragile de la fente'],
@@ -148,7 +148,18 @@ module.exports = [
     ['expect', '!player.dead && checkpoint.x === 580', 'réapparu au drapeau d avant la vague'],
     ['walk', 600], ['until', POUR_DONE(1), 0], ['walk', 698], ['until', POUR_DONE(2), 0], ['walk', 788], ['until', POUR_DONE(3), 0], ['walk', 878],
     ['until', POUR_DONE(4), 0], ['walk', 965],
-    ['until', 'platforms[2].x < 1030 && platforms[2].move.dir > 0 && ' + POUR_FREE(5, 95, 165), 0, 3000], ['jump', 1], ['steerP', 2],
+    ['until', 'platforms[2].x < 1020 && platforms[2].move.dir > 0 && ' + POUR_FREE(5, 95, 165), 0, 3000], ['jump', 1], ['steerP', 2],
     ['until', 'platforms[2].x > 1440', 0], ['shoot', 1], ['wait', 12], ['until', 'platforms[2].x > 1466', 0], ['hold', 1, 6], ['steer', 1640], ['walk', 1660],
   ], expect:'checkpoint.x === 1650'},
+  // ---------------------------------------------------------------- chapitres 1 et 2 : équité (v0.10)
+  {room:'1-4', name:'la chauve-souris indispensable revient : on traverse même si elle a été écrasée avant de mourir', from:[1075, 290], setup:'bats[0].alive = false', cmds:[
+    ['walk', 1120], ['until', 'bats[0].alive && Math.sin(bats[0].t * 2 - 0.3) > 0.3', 0], ['jump', 1], ['dj', 1], ['bat', 0], ['dj', 1], ['steer', 1450],
+  ], expect:'player.onGround && player.x > 1400 && player.y + player.h === 170'},
+  {room:'2-2', name:'sous le mur à piques : un petit saut suffit, sans double saut', setup:'bats.length = 0; player.x = 668; player.y = 312', cmds:[
+    ['go', 707], ['jump', 1], ['hold', 1, 3], ['release'], ['steer', 840], ['expect', 'player.onGround && platforms.indexOf(player.standingOn) >= 9', 'posé sur les dalles sous le mur'],
+    ['go', 878], ['jump', 1], ['dj', 1], ['steer', 900],
+  ], expect:'player.onGround && player.y + player.h === 240'},
+  {room:'4-2', name:'la coulée s arrête toujours avant le passage de la plateforme (aller et retour, 4 tours)', setup:'player.invuln = 0; window.TCH = 0', expect:'window.TCH === 0', cmds:[
+    ['until', `(() => { const p = platforms[2], o = MECH.pours[5], q = pourSpan(o); if(q && p.x < o.x + o.w && p.x + p.w > o.x) window.TCH++; return MECH.t > 2400; })()`, 0, 2600],
+  ]},
 ];
