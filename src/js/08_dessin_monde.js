@@ -2020,7 +2020,12 @@ function drawSpikeRow(s){
   const ap = s.appear === undefined ? 1 : easeOutBack(s.appear);
   if(ap <= 0.01) return;
   // v63 (perf) : « pousse-t-elle sous un plafond de roche ? » calculé une fois (refait seulement si les blocs changent)
-  if(s.down && s._rockOf !== solids){ s._rockOf = solids; s._rock = solids.some(w => s.x + s.w / 2 > w.x && s.x + s.w / 2 < w.x + w.w && s.y - 4 > w.y && s.y - 4 < w.y + w.h); }
+  // v0.10.01 : accrochées sous n'importe quelle plateforme (glace, bois…), pas seulement sous un bloc plein, ou portées par une
+  // plateforme mobile : pas de poutre ni de chaînes (avant, les chaînes traversaient la plateforme). Dessin seulement.
+  if(s.down && (s._rockOf !== solids || s._rockP !== platforms)){
+    s._rockOf = solids; s._rockP = platforms; const cx = s.x + s.w / 2;
+    s._rock = !!s.ride || platforms.some(w => !w.fall && cx > w.x && cx < w.x + w.w && s.y - 4 > w.y && s.y - 4 < w.y + w.h);
+  }
   if(s.down && !s._rock){
     // a beam hanging from two chains holds ceiling spikes (unless they grow out of a rock ceiling)
     ctx.strokeStyle = 'rgba(30,22,30,0.85)'; ctx.lineWidth = 1.6; ctx.setLineDash([3, 2]);
