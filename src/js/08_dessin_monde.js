@@ -791,7 +791,11 @@ function drawLighting(hx, hy){
   const spr = vignetteSprite(r0, r1, col), k = spr.width / (2 * r1);
   const x0 = Math.max(0, hx - r1), y0 = Math.max(0, hy - r1), x1 = Math.min(W, hx + r1), y1 = Math.min(H, hy + r1);
   if(x1 > x0 && y1 > y0){
+    // v0.10.01 (petits PC) : effets légers : l'image du dégradé est agrandie sans lissage (le lissage d'une image plein
+    // écran coûte cher sans carte graphique ; sur un dégradé si doux, la différence ne se voit pas)
+    if(LITE) ctx.imageSmoothingEnabled = false;
     ctx.drawImage(spr, (x0 - hx + r1) * k, (y0 - hy + r1) * k, (x1 - x0) * k, (y1 - y0) * k, x0, y0, x1 - x0, y1 - y0);
+    if(LITE) ctx.imageSmoothingEnabled = true;
     ctx.fillStyle = col;
     if(y0 > 0) ctx.fillRect(0, 0, W, y0);
     if(y1 < H) ctx.fillRect(0, y1, W, H - y1);
@@ -1944,17 +1948,25 @@ function drawLavaPool(s){
   const bottom = room.h + 30;
   // v63 (perf) : seulement la partie du bassin qui est à l'écran (avant : toute sa largeur, un tableau neuf par image)
   const vx0 = Math.max(s.x, viewX - 20), vx1 = Math.min(s.x + s.w, viewX + W + 20);
-  ctx.fillStyle = '#2b0d0a'; ctx.fillRect(vx0, s.y - 3, vx1 - vx0, bottom - s.y + 3);
   const X0 = s.x + 2, X1 = s.x + s.w - 2;
   // les points de la vague restent sur la même grille de 5 px qu'avant (rien ne bouge quand la caméra avance)
   const x0 = Math.max(X0, X0 + Math.floor((vx0 - X0) / 5) * 5), x1 = Math.min(X1, X0 + Math.ceil((vx1 - X0) / 5) * 5);
+  // v0.10.01 (petits PC) : même image, deux fois moins de pixels peints. Le fond sombre ne se voit qu'au-dessus de la vague
+  // (elle ne descend jamais plus bas que top + 2,6) et sur les deux bords : il n'est plus peint sous toute la lave ; et le
+  // dégradé (43 px, puis sa dernière couleur) ne couvre plus que le haut : en dessous, un aplat de la même couleur
+  // (un dégradé coûte bien plus cher qu'un aplat sans carte graphique ; les deux se recouvrent de 4 px : pas de couture)
+  const yd = top + 3, yg = top + 40;
+  ctx.fillStyle = '#2b0d0a'; ctx.fillRect(vx0, s.y - 3, vx1 - vx0, yd - s.y + 3);
+  if(x0 > vx0) ctx.fillRect(vx0, yd - 1, x0 - vx0 + 1, bottom - yd + 1);   // (1 de plus : sous le bord adouci de la lave, comme avant)
+  if(vx1 > x1) ctx.fillRect(x1 - 1, yd - 1, vx1 - x1 + 1, bottom - yd + 1);
   const wave = x => top + Math.sin(x * 0.06 + frame * 0.08) * 1.6 + Math.sin(x * 0.13 - frame * 0.05) * 1;
   const surf = () => { for(let x = x0; x < x1; x += 5) ctx.lineTo(x, wave(x)); ctx.lineTo(x1, wave(x1)); };
-  ctx.beginPath(); ctx.moveTo(x0, bottom);
+  ctx.beginPath(); ctx.moveTo(x0, Math.min(bottom, yg + 4));
   surf();
-  ctx.lineTo(x1, bottom); ctx.closePath();
+  ctx.lineTo(x1, Math.min(bottom, yg + 4)); ctx.closePath();
   // le tracé est déjà posé : le dégradé (gardé une fois pour toutes, de 0 à 43 px) suit la transformation du remplissage
   ctx.save(); ctx.translate(0, top - 3); ctx.fillStyle = lavaPoolGrad(); ctx.fill(); ctx.restore();
+  if(bottom > yg){ ctx.fillStyle = '#8a1408'; ctx.fillRect(x0, yg, x1 - x0, bottom - yg); }
   // v63 : plaques de croûte refroidie qui dérivent lentement, veinées de lumière
   for(let i = 0; i < Math.floor(s.w / 70); i++){
     const span = s.w - 30, u = ((hash(i * 13 + (s.x | 0)) * span + frame * (0.08 + hash(i * 3) * 0.08)) % span + span) % span;

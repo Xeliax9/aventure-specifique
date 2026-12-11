@@ -185,6 +185,17 @@ Interface
 - La Tour, salle 1 (Le Pied de la Tour) : le 2e contrepoids est remplacé par un vrai passage de plateformes au-dessus d’un fossé de piques, sous la tourelle : on saute par-dessus le créneau entre deux tirs, sur une dalle qui s’effondre, puis sur un monte-charge qui traverse la ligne de tir ; tout en haut, on saute sur la tour de la porte.
 - Deux blocs de pierre posés l’un dans l’autre (par exemple une colonne qui descend presque jusqu’en bas d’un rempart) ne montrent plus un deuxième bas arrondi au milieu : ils forment un seul bloc.
 
+Petits ordinateurs (portable sans carte graphique)
+- Le jeu voit beaucoup plus vite quand l'ordinateur n'arrive pas à suivre (en moins d'une seconde, avant : plusieurs
+  secondes, et jamais en dessous de 10 images par seconde) et s'allège tout seul : fond un peu plus flou et redessiné
+  moins souvent, lumière plus simple, image un peu plus petite s'il le faut.
+- Ce réglage est gardé d'une salle à l'autre et pour la partie suivante ; il remonte tout seul quand l'ordinateur suit.
+- Sur un bon ordinateur, rien ne change.
+- Paramètres > Jeu > Qualité : Auto (le jeu choisit), Haute (jamais allégé), Économie (toujours allégé).
+- Menus : sur un petit ordinateur, la page des chapitres ne rame plus (le décor derrière les cartes ne bouge plus).
+- La lave se dessine plus vite (même image).
+
 Coulisses
 - Numéro de version : 0.10.xx à partir de cette version (avant : 0.9.NN).
 - Test : tests_mecanismes.js joue chaque mécanisme dans le vrai moteur.
+- Test : tests_petits_pc.js (qualité automatique et réglage Qualité, sur une machine normale et une machine ralentie).

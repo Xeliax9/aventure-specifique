@@ -46,6 +46,9 @@ let ctx = canvas.getContext('2d');      // swapped briefly to paint the chapter 
 const W = 640, H = 360;
 let SCALE = 1;
 let RES_K = 1;   // v54 : qualité automatique — baisse un peu la résolution si le PC n'arrive pas à suivre (en jeu seulement, v62)
+// v0.10.01 (petits PC) : « effets légers » : fond composé en plus petit et une image sur deux, éclairage sans lissage.
+// Mis par la qualité automatique (seulement sous ~45 img/s : jamais sur un bon PC) ou par Paramètres > Jeu > Qualité (14).
+let LITE = false;
 const MEDIA_REDUCED = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
 let REDUCED = MEDIA_REDUCED;      // also on when « Animations réduites » is ticked in the settings
 // v62 : texte net. Le canvas a exactement autant de pixels que l'écran lui en donne (un pixel du canvas = un pixel de l'écran,

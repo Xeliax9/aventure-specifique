@@ -527,6 +527,8 @@ function jeuRows(){
     {kind:'toggle', id:'shake', label:'L\'écran tremble', get:() => SET.shake, set:v => { setSetting('shake', v); if(v) addShake(5); }},
     {kind:'toggle', id:'reduced', label:'Animations réduites', get:() => SET.reduced, set:v => setSetting('reduced', v)},
     {kind:'toggle', id:'fps', label:'Afficher les images par seconde', get:() => !!SET.fps, set:v => setSetting('fps', v)},
+    // v0.10.01 (petits PC) : Auto = la qualité s'adapte au PC ; Haute = jamais baissée ; Économie = effets légers toujours (14)
+    {kind:'choice', id:'quality', label:'Qualité', options:QUAL_MODES, get:qualMode, set:v => { setSetting('quality', v); qualityStart(); }, fmt:v => ({auto:'Auto', haute:'Haute', eco:'Économie'})[v]},
     {kind:'toggle', id:'cap60', label:'Limiter à 60 images/s (si ça rame)', get:() => !!SET.cap60, set:v => setSetting('cap60', v)},
     {kind:'toggle', id:'autoJump', label:'Garder le saut appuyé : saute en boucle', get:() => !!SET.autoJump, set:v => setSetting('autoJump', v)},
   ];
@@ -1269,7 +1271,11 @@ function drawWorldPage(ox){
   ctx.translate(ox, 0);
   // v63 (vitesse) : le monde derrière les cartes ne change qu'à chaque étape de jeu : redessiné 60 fois par seconde, pas à
   // chaque image (cachedLayer, 14_cartes_controles_boucle.js)
-  cachedLayer('monde', `page|${menuSel}|${frame}`, drawWorldView);
+  // v0.10.01 (petits PC) : effets légers : ce monde, presque caché par le voile sombre, est peint une fois par chapitre
+  // choisi, à demi-résolution, puis reposé tel quel (sans carte graphique, le repeindre en pleine résolution à chaque
+  // étape prenait plus de 50 ms par image)
+  if(LITE) cachedLayer('monde', `page|${menuSel}`, drawWorldView, 0.5);
+  else cachedLayer('monde', `page|${menuSel}|${frame}`, drawWorldView);
   const f = 0.3 * menu.bgFlash;
   skyFill('chapitresVoile', [[0, 'rgba(10,6,28,0.86)'], [0.28, `rgba(10,6,28,${0.66 + f})`], [0.64, `rgba(10,6,28,${0.64 + f})`], [1, 'rgba(10,6,28,0.9)']], f, false);
   ctx.restore();

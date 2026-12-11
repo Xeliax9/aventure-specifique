@@ -397,15 +397,19 @@ function drawRisingLava(){
   const top = lavaY;
   if(top > camY + H + 20) return;
   const wave = x => top + Math.sin(x * 0.045 + frame * 0.08) * 4 + Math.sin(x * 0.11 - frame * 0.05) * 2;
-  ctx.beginPath(); ctx.moveTo(0, camY + H + 40);
+  // v0.10.01 (petits PC) : le dégradé ne couvre que ses 146 px (+ 4 de recouvrement) ; en dessous, un aplat de sa dernière
+  // couleur (même image ; un dégradé plein écran coûte cher sans carte graphique)
+  const yb = camY + H + 40, yg = Math.min(yb, top - 6 + 150);
+  ctx.beginPath(); ctx.moveTo(0, yg);
   for(let x = 0; x <= W; x += 8) ctx.lineTo(x, wave(x));
-  ctx.lineTo(W, camY + H + 40); ctx.closePath();
+  ctx.lineTo(W, yg); ctx.closePath();
   // v63 (perf) : le dégradé est créé une seule fois (de 0 à 146 px) et suit la lave par la transformation du remplissage
   if(!RISE_GRAD){
     RISE_GRAD = ctx.createLinearGradient(0, 0, 0, 146);
     RISE_GRAD.addColorStop(0, '#fff1a8'); RISE_GRAD.addColorStop(0.08, '#ffb03a'); RISE_GRAD.addColorStop(0.3, '#ff5a1f'); RISE_GRAD.addColorStop(1, '#6a0f08');
   }
   ctx.save(); ctx.translate(0, top - 6); ctx.fillStyle = RISE_GRAD; ctx.fill(); ctx.restore();
+  if(yb > top + 140){ ctx.fillStyle = '#6a0f08'; ctx.fillRect(0, top + 140, W, yb - top - 140); }
   ctx.strokeStyle = 'rgba(255,245,200,0.85)'; ctx.lineWidth = 2;
   ctx.beginPath(); for(let x = 0; x <= W; x += 8){ if(x === 0) ctx.moveTo(x, wave(x)); else ctx.lineTo(x, wave(x)); } ctx.stroke();
   lavaBubbles(12, i => { const bx = 10 + hash(i * 11) * (W - 20); return [bx, wave(bx) + 1]; }, 77);
