@@ -176,6 +176,17 @@ Interface
 - Couleurs de XELIAX : la bobine choisie a un cadre jaune, et on voit combien de pièces il manque.
 - À la manette, les aides nomment le bon bouton au lieu de « clique ».
 
+Petits ordinateurs (portable sans carte graphique)
+- Le jeu voit beaucoup plus vite quand l'ordinateur n'arrive pas à suivre (en moins d'une seconde, avant : plusieurs
+  secondes, et jamais en dessous de 10 images par seconde) et s'allège tout seul : fond un peu plus flou et redessiné
+  moins souvent, lumière plus simple, image un peu plus petite s'il le faut.
+- Ce réglage est gardé d'une salle à l'autre et pour la partie suivante ; il remonte tout seul quand l'ordinateur suit.
+- Sur un bon ordinateur, rien ne change.
+- Paramètres > Jeu > Qualité : Auto (le jeu choisit), Haute (jamais allégé), Économie (toujours allégé).
+- Menus : sur un petit ordinateur, la page des chapitres ne rame plus (le décor derrière les cartes ne bouge plus).
+- La lave se dessine plus vite (même image).
+
 Coulisses
 - Numéro de version : 0.10.xx à partir de cette version (avant : 0.9.NN).
 - Test : tests_mecanismes.js joue chaque mécanisme dans le vrai moteur.
+- Test : tests_petits_pc.js (qualité automatique et réglage Qualité, sur une machine normale et une machine ralentie).
