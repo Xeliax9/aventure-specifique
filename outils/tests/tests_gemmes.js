@@ -33,7 +33,7 @@ const { chromium } = require('playwright');
       // Chapitre 4, salle 2 « Les Cachots » (v64) : la fente du plafond, bien visible : ressort, double saut jusqu'à la
       // pierre fragile dans la fente (y 90), puis saut + double saut jusqu'à la gemme.
       enter(3, 1, 1650, 311); turrets.forEach(t => t.alive = false);   // la tourelle du sol n'est pas le sujet ici
-      centre(1688); run(1, () => { input.jumpPressed = true; input.jumpHeld = true; });
+      centre(1680); run(1, () => { input.jumpPressed = true; input.jumpHeld = true; });
       run(6, () => { input.right = true; }); stop(); input.jumpHeld = false;
       run(60, () => { if(P().vy < -12) return true; });       // le ressort lance XELIAX
       run(40, () => { if(P().vy * gdir >= -0.55 * early) return true; });
