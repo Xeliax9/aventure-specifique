@@ -1469,7 +1469,9 @@ function seamOverlap(W, L){
   const wL = W.x, wR = W.x + W.w, wT = W.y, wB = W.y + W.h, lL = L.x, lR = L.x + L.w, lT = L.y, lB = L.y + L.h;
   if(!(lL < wR - SEAM_IN && lR > wL + SEAM_IN && lT < wB - SEAM_IN && lB > wT + SEAM_IN)) return;
   const ly0 = lT + capT(L), ly1 = lB - capB(L), lx0 = lL + 2, lx1 = lR - 2;
-  const inLX = e => e > lL + SEAM_IN && e < lR - SEAM_IN, inLY = e => e > ly0 && e < lB - SEAM_IN;
+  // v0.10.01 : bas de W à 2 à 4 px au-dessus du bas de L : traité aussi (avant, seulement à plus de 4 px : le bas arrondi
+  // de W restait dessiné juste au-dessus du bas de L, « bloc dédoublé » de 3-3)
+  const inLX = e => e > lL + SEAM_IN && e < lR - SEAM_IN, inLY = e => e > ly0 && e < lB - 2;
   // de part et d'autre du bord de W : le corps de L dehors, le corps de W (sans contour, coins carrés) dedans ;
   // le contour et le coin rond de W disparaissent là où L le touche
   const bot = Math.abs(wB - lB) <= 2;
@@ -1485,9 +1487,15 @@ function seamOverlap(W, L){
     if(bot && !L.hang && !W.hang) seamLine(wR - 8, wR + 5, wB);
   }
   if(inLY(wB)){
-    const x0 = Math.max(lx0, wL - 5), x1 = Math.min(lx1, wR + 5);
+    // un côté de W aligné sur celui de L (à 2 px près) : la bande va jusqu'au bord de L, puis le contour de L est
+    // redessiné sur toute la hauteur du coin rond de W (sinon une encoche reste au coin)
+    const sl = Math.abs(wL - lL) <= 2, sr = Math.abs(wR - lR) <= 2;
+    const x0 = sl ? lL - 1 : Math.max(lx0, wL - 5), x1 = sr ? lR + 1 : Math.min(lx1, wR + 5);
     seamPatch(L, 0, 0, x0, wB - 1, x1, wB + 5);
-    seamBody(W, Math.max(x0, wL), wB - 8, Math.min(x1, wR), wB - 0.5);
+    seamBody(W, Math.max(x0, wL - 0.5), wB - 8, Math.min(x1, wR + 0.5), wB - 0.5);
+    const cy0 = Math.max(wB - 9, ly0);
+    if(sl) seamPatch(L, 0, 0, lL - 3, cy0, Math.max(wL, lL) + 3, wB + 5);
+    if(sr) seamPatch(L, 0, 0, Math.min(wR, lR) - 3, cy0, lR + 3, wB + 5);
   }
 }
 // collés côte à côte : B juste à droite de A ; chaque côté reçoit son propre corps pris SEAM_SHIFT plus loin
@@ -1504,6 +1512,16 @@ function seamSide(A, B){
   }
   // (posés l'un sur l'autre : laissé tel quel, le rebord du dessous reste visible ; les dégradés verticaux des deux
   //  corps ne se raccordent pas, surtout dans la glace)
+}
+// v0.10.01 : le bloc qui garde sa forme quand deux blocs se chevauchent : celui dont le dessus est le plus haut ;
+// dessus à la même hauteur (à 2 px près) : celui qui descend le plus bas, puis le plus large (avant : le dernier de la
+// liste, et un petit bloc posé dans un grand avec le même dessus y était dessiné en entier, son bas arrondi en plein
+// milieu du grand : le « bloc dédoublé »). Un bloc entièrement dans un autre n'est donc plus dessiné du tout.
+function seamTop(A, B){
+  if(Math.abs(A.y - B.y) > 2) return A.y < B.y ? A : B;
+  const a = A.y + A.h, b = B.y + B.h;
+  if(Math.abs(a - b) > 2) return a > b ? A : B;
+  return A.w > B.w ? A : B;
 }
 // côtés soudés (p._jn : 1 = gauche, 2 = droite), calculés quand les blocs changent (nouvelle salle, éditeur)
 const platFixed = p => !p.pulley && !p.mech && !p.bridge && !p.herse && !p.gate && !p.glass && !p.slick && !p.move && !p.crumble && !p.fall && !p.lift && !p.free;
@@ -1526,13 +1544,15 @@ function platJoins(){
       // collés côte à côte (Q à droite de P), sur plus de 4 px de haut
       if(Math.abs(Q.x - pR) <= 2 && Math.min(P.y + P.h, Q.y + Q.h) - Math.max(P.y, Q.y) > 4){ P._jn |= 2; Q._jn |= 1; P._grid = Q._grid = true; join(P, Q); }
     }
-    const W = A.y < B.y ? A : B, L = W === A ? B : A, wR = W.x + W.w, lR = L.x + L.w;
+    const W = seamTop(A, B), L = W === A ? B : A, wR = W.x + W.w, lR = L.x + L.w;
     if(!(L.x < wR - SEAM_IN && lR > W.x + SEAM_IN && L.y < W.y + W.h - SEAM_IN && L.y + L.h > W.y + SEAM_IN)) continue;
     if(W.x > L.x + SEAM_IN && W.x < lR - SEAM_IN){ W._jn |= 1; if(lR <= wR + 2) L._jn |= 2; }
     if(wR > L.x + SEAM_IN && wR < lR - SEAM_IN){ W._jn |= 2; if(L.x >= W.x - 2) L._jn |= 1; }
     W._grid = L._grid = true; join(W, L);
     // L n'est pas dessiné dans W (W garde sa forme et son contour) ; un bout de L qui finit dans W est coupé net à son bord
-    (L._cut || (L._cut = [])).push([L.x >= W.x - 2 ? W.x - 3 : W.x, W.y, lR <= wR + 2 ? wR + 3 : wR, W.y + W.h]);
+    // (même dessus ou même bas, à 2 px près : la coupe déborde un peu, pour que le rebord de L ne dépasse pas de W)
+    const lB = L.y + L.h, wB = W.y + W.h;
+    (L._cut || (L._cut = [])).push([L.x >= W.x - 2 ? W.x - 3 : W.x, Math.abs(L.y - W.y) <= 2 ? W.y - 4 : W.y, lR <= wR + 2 ? wR + 3 : wR, Math.abs(lB - wB) <= 2 ? wB + 4 : wB]);
   }
   // un groupe de blocs soudés partage un seul dégradé du haut vers le bas (_gy, _gh : haut et hauteur du groupe)
   const box = new Map();
@@ -1555,8 +1575,7 @@ function drawPlatSeams(){
   for(let i = 0; i < S.length; i++) for(let j = i + 1; j < S.length; j++){
     const A = S[i], B = S[j];
     if(B.x > A.x + A.w + 2 || B.x + B.w < A.x - 2 || B.y > A.y + A.h + 2 || B.y + B.h < A.y - 2) continue;
-    // à hauteur égale, celui dessiné en dernier (B) garde son corps
-    if(A.y < B.y) seamOverlap(A, B); else seamOverlap(B, A);
+    if(seamTop(A, B) === A) seamOverlap(A, B); else seamOverlap(B, A);
     seamSide(A, B); seamSide(B, A);
   }
 }
