@@ -66,6 +66,11 @@ Le coin de XELIAX (Nourrir XELIAX)
 - Il connaît les mécanismes : palette « Mécanismes » (contrepoids, herse + dalle, pont-levis + cible, mâchicoulis), un
   trait de couleur relie chaque interrupteur à ce qu'il ouvre, et le validateur prévient des oublis (herse sans
   interrupteur, contrepoids qui n'a pas deux plateformes, coulée qui ne touche aucun sol…).
+- Des piques posées tout près d'une plateforme s'y collent toutes seules (dessus, dessous ou sur le côté), et suivent
+  la plateforme quand on la déplace. Alt pendant le geste : pas d'aimant. Dans le jeu, des piques accrochées sous une
+  plateforme ne montrent plus de chaînes qui la traversent.
+- Les piques collées à un bloc ont l'air fixées dans la pierre : plus de barre sombre plate, les dents sortent du bloc,
+  et la rangée s'arrête avant les coins arrondis (plus de pique qui dépasse dans le vide). Elles blessent au même endroit qu'avant.
 
 La pie
 - La pie est maintenant la même partout : le boss de la saison 2, les menus, la révélation de la saison 2, l'écran
@@ -175,6 +180,8 @@ Interface
 - Les touches sont dessinées sur les panneaux du jeu.
 - Couleurs de XELIAX : la bobine choisie a un cadre jaune, et on voit combien de pièces il manque.
 - À la manette, les aides nomment le bon bouton au lieu de « clique ».
+- Un ressort posé sur une plateforme qui s'effondre disparaît avec elle (il ne fait plus rebondir) et revient quand elle revient ; sur une plateforme qui bouge ou qui tombe, il la suit.
+- La Tour, salle 1 (Le Pied de la Tour) : le 2e contrepoids est remplacé par un vrai passage de plateformes au-dessus d’un fossé de piques, sous la tourelle : on saute par-dessus le créneau entre deux tirs, sur une dalle qui s’effondre, puis sur un monte-charge qui traverse la ligne de tir ; tout en haut, on saute sur la tour de la porte.
 
 Petits ordinateurs (portable sans carte graphique)
 - Le jeu voit beaucoup plus vite quand l'ordinateur n'arrive pas à suivre (en moins d'une seconde, avant : plusieurs

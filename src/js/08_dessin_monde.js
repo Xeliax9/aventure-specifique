@@ -1399,13 +1399,18 @@ function drawGate(p, x, y, w, h){
   ctx.beginPath(); ctx.arc(x + w / 2, y + h / 2, 6 + pulse, 0, TAU); ctx.moveTo(x + w / 2 - 10, y + h / 2); ctx.lineTo(x + w / 2 + 10, y + h / 2); ctx.moveTo(x + w / 2, y + h / 2 - 10); ctx.lineTo(x + w / 2, y + h / 2 + 10); ctx.stroke();
 }
 
+// tremblement d'une plateforme fragile / d'une planche qui va lâcher (le ressort posé dessus tremble pareil)
+function platJitter(p){
+  if(p.crumble && p.cT > 0) return (hash(frame * 7 + (p.x | 0)) - 0.5) * (1 + p.cT / 14);
+  if(p.fall && !p.loose && p.fT > 0) return (hash(frame * 7 + (p.x | 0)) - 0.5) * (1.5 + p.fT / 8);
+  return 0;
+}
 function drawPlatform(p){
   if(p.gone) return;
   const th = theme();
   let x = ix(p);
   const y = iy(p), w = p.w, h = p.h;
-  if(p.crumble && p.cT > 0) x += (hash(frame * 7 + (p.x | 0)) - 0.5) * (1 + p.cT / 14);
-  if(p.fall && !p.loose && p.fT > 0) x += (hash(frame * 7 + (p.x | 0)) - 0.5) * (1.5 + p.fT / 8);
+  x += platJitter(p);
   if(p.appear >= 1 && !p.pulley && !p.gate && !p.glass && !p.slick && !p.move && !p.crumble && !p.fall && platCached(p, x, y, w, h, th)) return;
   ctx.save();
   if(p.appear < 1){
@@ -1979,15 +1984,16 @@ const SPIKE_SPR = new Map();
 function spikeSprite(s, x0, y0, w, h, paint){
   const m = PL_M;
   if(!m || s.ride || ctx.globalAlpha !== 1 || m.b || m.c || m.a !== m.d || Math.abs(m.a - SCALE) > 1e-6 || w * m.a > 8000 || h * m.a > 8000) return false;
-  if(!s._im || s._im.k !== m.a || s._im.w !== s.w || s._im.h !== s.h){
-    const key = `${s.side || (s.down ? 'bas' : 'haut')}|${s.w}|${s.h}|${m.a}`;
+  const fk = spikeFixKey(s);
+  if(!s._im || s._im.k !== m.a || s._im.w !== s.w || s._im.h !== s.h || s._im.f !== fk){
+    const key = `${s.side || (s.down ? 'bas' : 'haut')}|${s.w}|${s.h}|${m.a}|${fk}`;
     let c = SPIKE_SPR.get(key);
     if(!c){
       if(SPIKE_SPR.size > 60) SPIKE_SPR.clear();
       const im = document.createElement('canvas'), keep = ctx; im.width = Math.ceil(w * m.a); im.height = Math.ceil(h * m.a);
       ctx = im.getContext('2d'); ctx.setTransform(m.a, 0, 0, m.a, -x0 * m.a, -y0 * m.a); ctx.lineJoin = 'round';
       try{ paint(); } finally { ctx = keep; }
-      SPIKE_SPR.set(key, c = {im, k:m.a, w:s.w, h:s.h});
+      SPIKE_SPR.set(key, c = {im, k:m.a, w:s.w, h:s.h, f:fk});
     }
     s._im = c;
   }
@@ -1996,6 +2002,37 @@ function spikeSprite(s, x0, y0, w, h, paint){
   ctx.setTransform(m);
   return true;
 }
+// v0.10.01 : piques fixées à un bloc. Une rangée collée (à 2 px près) au dessus, au dessous ou à la face d'une plateforme
+// est dessinée « dans » la pierre : plus de barre sombre plate, la base des dents entre un peu dans le bloc, une ombre
+// le long de la rangée ; aux coins arrondis du bloc, le DESSIN de la rangée s'arrête là où la face est droite (aucune dent
+// dans le vide sous l'arrondi). Les boîtes de collision ne changent pas (spikeBox). Calculé une fois par salle / bloc cassé.
+const SPIKE_CORNER = 7;
+function spikeFix(s){
+  if(s.lava) return null;
+  if(s._fixOf === platforms && s._fixSol === solids) return s._fix;
+  s._fixOf = platforms; s._fixSol = solids;
+  const side = !!s.side, a = side ? s.y : s.x, b = a + (side ? s.h : s.w);
+  let host = null, best = 0;
+  for(const p of platforms){
+    if(p.gone || ((p.move || p.fall || p.free || p.lift || p.pulley || p.mech) && s.ride !== p)) continue;
+    const face = side ? (s.side === 'left' ? p.x : p.x + p.w) : (s.down ? p.y + p.h : p.y);
+    if(Math.abs((side ? s.x : s.y) - face) > 2) continue;
+    const lo = side ? p.y : p.x, hi = lo + (side ? p.h : p.w), over = Math.min(b, hi) - Math.max(a, lo);
+    if(over > best){ best = over; host = p; }
+  }
+  s._fk = '-';
+  if(!host || best < 6) return (s._fix = null);
+  const lo = side ? host.y : host.x, hi = lo + (side ? host.h : host.w), R = Math.min(SPIKE_CORNER, host.h / 2, host.w / 2);
+  // côté soudé à un autre bloc (platJoins) : pas d'arrondi de ce côté
+  const j0 = !side && (host._jn & 1), j1 = !side && (host._jn & 2);
+  let d0 = !j0 && a >= lo - 0.5 && a < lo + R ? lo + R - a : 0, d1 = !j1 && b <= hi + 0.5 && b > hi - R ? b - (hi - R) : 0;
+  const len = b - a;
+  if(len - d0 - d1 < 8){ const k = Math.max(0, len - 8) / Math.max(1e-6, d0 + d1); d0 *= Math.min(1, k); d1 *= Math.min(1, k); }
+  s._fix = {d0:Math.round(d0 * 2) / 2, d1:Math.round(d1 * 2) / 2};
+  s._fk = 'f' + s._fix.d0 + ',' + s._fix.d1;   // clé du sprite, gardée (rien d'alloué à chaque image)
+  return s._fix;
+}
+function spikeFixKey(s){ spikeFix(s); return s._fk || '-'; }
 function drawSpikes(s){
   if(s.lava){ drawLavaPool(s); return; }
   if(s.side){
@@ -2006,14 +2043,20 @@ function drawSpikes(s){
 }
 function drawSideSpikes(s){
     // spikes on the face of a wall, pointing sideways
-    const d = s.side === 'left' ? -1 : 1, n = Math.max(1, Math.round(s.h / 10)), sh = s.h / n;
-    ctx.fillStyle = '#4a4d6a'; rr(s.x - 1.5, s.y, 3, s.h, 1.5); ctx.fill();
+    const d = s.side === 'left' ? -1 : 1, f = spikeFix(s);
+    const y0 = s.y + (f ? f.d0 : 0), hh = s.h - (f ? f.d0 + f.d1 : 0), n = Math.max(1, Math.round(hh / 10)), sh = hh / n;
+    // fixées au bloc : une ombre dans la pierre le long de la rangée (pas de barre) ; sinon la barre de fer d'avant
+    if(f){ const bx = d > 0 ? s.x - 4 : s.x; ctx.fillStyle = 'rgba(0,0,0,0.13)'; ctx.fillRect(bx, y0, 4, hh); ctx.fillRect(d > 0 ? s.x - 2 : s.x, y0, 2, hh); }
+    else { ctx.fillStyle = '#4a4d6a'; rr(s.x - 1.5, s.y, 3, s.h, 1.5); ctx.fill(); }
+    const bx = f ? s.x - d * 2.5 : s.x;   // fixées : la base des dents entre dans le bloc
     for(let i = 0; i < n; i++){
-      const y = s.y + i * sh;
+      const y = y0 + i * sh;
       // v63 (perf) : un seul dégradé par taille de dent, gardé (avant : un dégradé neuf par dent et par image), posé par translate
       ctx.translate(0, y);
-      ctx.beginPath(); ctx.moveTo(s.x, 0.5); ctx.lineTo(s.x + d * 11, sh / 2); ctx.lineTo(s.x, sh - 0.5); ctx.closePath();
+      ctx.beginPath(); ctx.moveTo(bx, 0.5); ctx.lineTo(s.x + d * 11, sh / 2); ctx.lineTo(bx, sh - 0.5);
+      if(!f) ctx.closePath();
       ctx.fillStyle = spikeGrad(0, sh); ctx.fill(); ctx.strokeStyle = '#2b2d45'; ctx.lineWidth = 1.1; ctx.stroke();
+      if(f){ ctx.fillStyle = 'rgba(20,14,24,0.32)'; ctx.beginPath(); ctx.moveTo(bx, 0.5); ctx.lineTo(s.x + d * 1.5, sh * 0.3); ctx.lineTo(s.x + d * 1.5, sh * 0.7); ctx.lineTo(bx, sh - 0.5); ctx.fill(); }
       ctx.translate(0, -y);
     }
 }
@@ -2032,7 +2075,12 @@ function drawSpikeRow(s){
   const ap = s.appear === undefined ? 1 : easeOutBack(s.appear);
   if(ap <= 0.01) return;
   // v63 (perf) : « pousse-t-elle sous un plafond de roche ? » calculé une fois (refait seulement si les blocs changent)
-  if(s.down && s._rockOf !== solids){ s._rockOf = solids; s._rock = solids.some(w => s.x + s.w / 2 > w.x && s.x + s.w / 2 < w.x + w.w && s.y - 4 > w.y && s.y - 4 < w.y + w.h); }
+  // v0.10.01 : accrochées sous n'importe quelle plateforme (glace, bois…), pas seulement sous un bloc plein, ou portées par une
+  // plateforme mobile : pas de poutre ni de chaînes (avant, les chaînes traversaient la plateforme). Dessin seulement.
+  if(s.down && (s._rockOf !== solids || s._rockP !== platforms)){
+    s._rockOf = solids; s._rockP = platforms; const cx = s.x + s.w / 2;
+    s._rock = !!s.ride || platforms.some(w => !w.fall && cx > w.x && cx < w.x + w.w && s.y - 4 > w.y && s.y - 4 < w.y + w.h);
+  }
   if(s.down && !s._rock){
     // a beam hanging from two chains holds ceiling spikes (unless they grow out of a rock ceiling)
     ctx.strokeStyle = 'rgba(30,22,30,0.85)'; ctx.lineWidth = 1.6; ctx.setLineDash([3, 2]);
@@ -2044,22 +2092,31 @@ function drawSpikeRow(s){
   drawTeeth(s, ap);
 }
 function drawTeeth(s, ap){
-  const n = Math.max(1, Math.round(s.w / 10)), sw = s.w / n, len = 11 * ap;
-  // v63 : une ombre sous la rangée (elle se détache de tous les sols), un reflet net sur la face éclairée
-  ctx.fillStyle = 'rgba(0,0,0,0.22)'; rr(s.x - 1, s.down ? s.y - 3 : s.y - 1, s.w + 2, 4, 2); ctx.fill();
-  ctx.fillStyle = '#4a4d6a'; rr(s.x, s.y - 1.5, s.w, 3, 1.5); ctx.fill();
+  const f = spikeFix(s), x0 = s.x + (f ? f.d0 : 0), ww = s.w - (f ? f.d0 + f.d1 : 0);
+  const n = Math.max(1, Math.round(ww / 10)), sw = ww / n, len = 11 * ap, v = s.down ? 1 : -1;
+  if(f){
+    // v0.10.01 : fixées au bloc : une ombre dans la pierre le long de la rangée, pas de barre ; la base des dents y entre
+    ctx.fillStyle = 'rgba(0,0,0,0.13)'; ctx.fillRect(x0, s.down ? s.y - 4 : s.y, ww, 4); ctx.fillRect(x0, s.down ? s.y - 2 : s.y, ww, 2);
+  } else {
+    // v63 : une ombre sous la rangée (elle se détache de tous les sols), un reflet net sur la face éclairée
+    ctx.fillStyle = 'rgba(0,0,0,0.22)'; rr(s.x - 1, s.down ? s.y - 3 : s.y - 1, s.w + 2, 4, 2); ctx.fill();
+    ctx.fillStyle = '#4a4d6a'; rr(s.x, s.y - 1.5, s.w, 3, 1.5); ctx.fill();
+  }
+  const by = f ? s.y - v * 2.5 : s.y;
   for(let i = 0; i < n; i++){
-    const x = s.x + i * sw;
-    const tipY = s.down ? s.y + len : s.y - len;
+    const x = x0 + i * sw;
+    const tipY = s.y + v * len;
     ctx.translate(x, 0);
-    ctx.beginPath(); ctx.moveTo(0.5, s.y); ctx.lineTo(sw / 2, tipY); ctx.lineTo(sw - 0.5, s.y); ctx.closePath();
+    ctx.beginPath(); ctx.moveTo(0.5, by); ctx.lineTo(sw / 2, tipY); ctx.lineTo(sw - 0.5, by);
+    if(!f) ctx.closePath();
     ctx.fillStyle = spikeGrad(sw, 0); ctx.fill();
     ctx.strokeStyle = '#2b2d45'; ctx.lineWidth = 1.1; ctx.stroke();
+    if(f){ ctx.fillStyle = 'rgba(20,14,24,0.32)'; ctx.beginPath(); ctx.moveTo(0.5, by); ctx.lineTo(sw * 0.3, s.y + v * 1.5); ctx.lineTo(sw * 0.7, s.y + v * 1.5); ctx.lineTo(sw - 0.5, by); ctx.fill(); }
     ctx.translate(-x, 0);
   }
   if(ap > 0.6){
     ctx.strokeStyle = 'rgba(255,255,255,0.85)'; ctx.lineWidth = 0.9; ctx.beginPath();
-    for(let i = 0; i < n; i++){ const x = s.x + i * sw, tipY = s.down ? s.y + len : s.y - len; ctx.moveTo(x + sw * 0.22, s.y + (s.down ? 2 : -2)); ctx.lineTo(x + sw / 2 - 0.4, tipY + (s.down ? -1.5 : 1.5)); }
+    for(let i = 0; i < n; i++){ const x = x0 + i * sw, tipY = s.y + v * len; ctx.moveTo(x + sw * 0.22, s.y + v * 2); ctx.lineTo(x + sw / 2 - 0.4, tipY - v * 1.5); }
     ctx.stroke();
   }
 }
@@ -2076,6 +2133,17 @@ function drawSpring(s){
   rr(s.x - 2, topY - 1, s.w + 4, 5, 2.5); ctx.fillStyle = '#ff4f7b'; ctx.fill();
   ctx.strokeStyle = '#7a1230'; ctx.lineWidth = 1.2; ctx.stroke();
   ctx.fillStyle = 'rgba(255,255,255,0.55)'; ctx.fillRect(s.x + 1, topY, s.w - 2, 1);
+}
+
+// v0.10.01 : un ressort posé sur une plateforme, dessiné comme elle : position interpolée, tremblement, apparition
+function drawSpringOn(s){
+  const p = s.ride, x = s.x, y = s.y, base = s.base;
+  s.x = ix(p) + s.rdx + platJitter(p); s.base = iy(p) + s.rdy; s.y = s.base - s.h;
+  if(p.appear < 1){
+    const k = Math.max(0.01, easeOutBack(p.appear)), cx = ix(p) + p.w / 2, cy = iy(p) + p.h / 2;
+    ctx.save(); ctx.translate(cx, cy); ctx.scale(k, k); ctx.translate(-cx, -cy); drawSpring(s); ctx.restore();
+  } else drawSpring(s);
+  s.x = x; s.y = y; s.base = base;
 }
 
 function drawCheckpoint(c){

@@ -565,7 +565,12 @@ function drawWorld(){
   drawPlatSeams();
   for(const p of platforms) if(!p.mech && !platStill(p) && onView(ix(p), iy(p), p.w, p.h, 110)) drawPlatform(p);
   mechDrawFront();   // v64 : ponts-levis, dalles-boutons, cibles
-  for(const s of springs) if(onView(s.x, s.y, s.w, s.h, 60)) drawSpring(s);
+  for(const s of springs){
+    // ressort posé sur une plateforme : caché quand elle a disparu, dessiné à sa position interpolée, avec son tremblement
+    // et son apparition (08_dessin_monde.js, drawSpringOn)
+    if(s.ride){ if(!springOff(s) && onView(s.x, s.y, s.w, s.h, 60)) drawSpringOn(s); }
+    else if(onView(s.x, s.y, s.w, s.h, 60)) drawSpring(s);
+  }
   for(const s of spikes){
     // piques sur une plateforme mobile : dessinées à la position interpolée de la plateforme (pas de saccade à 120 Hz+)
     if(s.ride){ const x = s.x, y = s.y; s.x = ix(s.ride) + s.rdx; s.y = iy(s.ride) + s.rdy; if(spikesOnView(s)) drawSpikes(s); s.x = x; s.y = y; }
