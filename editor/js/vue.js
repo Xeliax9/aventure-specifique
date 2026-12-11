@@ -58,6 +58,51 @@ function edgeSnap(vals, axis, skip){
   for(const v of vals) for(const e of axis === 'x' ? [0, W] : [0, H]){ const d = e - v; if(Math.abs(d) < bd){ bd = Math.abs(d); best = d; } }
   return bd <= th ? best : 0;
 }
+// v0.10.01 : aimant des piques. Une rangée posée, déplacée ou étirée à 8 px (du monde) ou moins d'un bord de plateforme
+// ou de mur s'y colle : sur le dessus pour les piques normales, dessous pour celles du plafond (down), sur la face pour
+// celles de côté. Elle reste dans la largeur du support (blocs alignés qui se touchent = un seul support) quand elle y
+// tient. Renvoie {gx, gy} (décalage pour coller), {cx, cy} (pour rester dans la largeur), lo / hi (bornes du support).
+// Alt pendant le geste : pas d'aimant.
+const STICK = 8;
+function stickHosts(skip){
+  const out = [];
+  for(const l of ['platforms', 'walls']) (room()[l] || []).forEach((o, i) => { const ref = {l, i}; if(skip && skip(ref)) return; const b = ED.box(ref); if(b) out.push(Object.assign(b, {ref})); });
+  return out;
+}
+function spikeStick(o, skip, force){
+  if(!o || o.lava || (altFree() && !force)) return null;
+  const hosts = stickHosts(skip), side = !!o.side, len = side ? (o.h || 20) : (o.w || 20), p0 = side ? o.y : o.x, q0 = side ? o.x : o.y;
+  // pour un bloc : la face à coller (q) et l'étendue le long de cette face (a..b)
+  const face = b => side ? {q:o.side === 'left' ? b.x : b.x + b.w, a:b.y, b:b.y + b.h} : {q:o.down ? b.y + b.h : b.y, a:b.x, b:b.x + b.w};
+  let best = null;
+  for(const hb of hosts){
+    const f = face(hb), over = Math.min(p0 + len, f.b) - Math.max(p0, f.a), gap = f.q - q0;
+    if(over <= 0 || Math.abs(gap) > STICK) continue;
+    if(!best || Math.abs(gap) < best.d || (Math.abs(gap) === best.d && over > best.over)) best = {d:Math.abs(gap), over, gap, f, ref:hb.ref};
+  }
+  if(!best) return null;
+  // les blocs qui prolongent la même face (même hauteur, bords qui se touchent) agrandissent le support
+  let lo = best.f.a, hi = best.f.b, grew = true;
+  while(grew){ grew = false; for(const hb of hosts){ const f = face(hb); if(f.q === best.f.q && f.a <= hi && f.b >= lo && (f.a < lo || f.b > hi)){ lo = Math.min(lo, f.a); hi = Math.max(hi, f.b); grew = true; } } }
+  const c = len <= hi - lo ? Math.max(lo, Math.min(hi - len, p0)) - p0 : 0;
+  return side ? {gx:best.gap, gy:0, cx:0, cy:c, lo, hi, ref:best.ref} : {gx:0, gy:best.gap, cx:c, cy:0, lo, hi, ref:best.ref};
+}
+// applique l'aimant à un objet pique (placement) : collé et gardé dans la largeur
+function stickSpike(o, skip){ const s = spikeStick(o, skip); if(s){ o.x += s.gx + s.cx; o.y += s.gy + s.cy; } return o; }
+// les piques collées à un bloc (face exacte, milieu sur le bloc) : elles suivent le bloc qu'on déplace
+function spikesOn(ref){
+  const b = ED.box(ref), r = room(), out = [];
+  if(!b) return out;
+  (r.spikes || []).forEach((s, i) => {
+    if(s.lava) return;
+    let ok;
+    if(s.side){ const m = s.y + (s.h || 20) / 2; ok = m > b.y && m < b.y + b.h && s.x === (s.side === 'left' ? b.x : b.x + b.w); }
+    else { const m = s.x + (s.w || 20) / 2; ok = m > b.x && m < b.x + b.w && s.y === (s.down ? b.y + b.h : b.y); }
+    if(ok) out.push({l:'spikes', i});
+  });
+  return out;
+}
+V.spikeStick = spikeStick; V.spikesOn = spikesOn;
 
 // ---------------------------------------------------------------- recherche sous le curseur
 const PRIO = ['start', 'door', 'keySpot', 'coins', 'powerUps', 'targets', 'plates', 'enemies', 'bats', 'turrets', 'npcs', 'signs', 'checkpoints', 'flips', 'springs', 'spikes', 'pours', 'boss', 'walls', 'platforms', 'lava'];
@@ -350,6 +395,7 @@ function ghostBox(){
 }
 function previewRect(t, x, y, w, h){
   const o = Object.assign(ED.clone(t.o), {x, y}); if('w' in t.o || t.l !== 'spikes' || !o.side) o.w = w; if('h' in t.o) o.h = h;
+  if(t.l === 'spikes') stickSpike(o);   // le fantôme montre déjà où l'aimant collera la rangée
   return boxOfTemplate(t, o);
 }
 // la boîte qu'aurait un élément modèle (sans l'ajouter à la salle)
@@ -365,6 +411,18 @@ function boxOfTemplate(t, o){
 }
 // rectangle tracé à la souris (plateformes, murs, piques, rideaux, lave) : selon le genre, w et/ou h suivent le geste
 function drawRect(d){
+  const t = d.tpl;
+  if(t.l === 'spikes' && !t.o.lava) return boxOfTemplate(t, spikeOfDraw(d));   // piques : la boîte après l'aimant
+  return drawRect0(d);
+}
+// la rangée de piques tracée (côté : la hauteur suit le geste ; sinon la largeur), collée par l'aimant
+function spikeOfDraw(d){
+  const t = d.tpl, b = drawRect0(d), o = ED.clone(t.o);
+  if(o.side){ o.x = d.x0; o.y = b.y; o.h = b.h; }
+  else { o.x = b.x; o.y = d.y0; o.w = b.w; }
+  return stickSpike(o);
+}
+function drawRect0(d){
   const t = d.tpl, x0 = Math.min(d.x0, d.x1), x1 = Math.max(d.x0, d.x1), y0 = Math.min(d.y0, d.y1), y1 = Math.max(d.y0, d.y1);
   const g0 = ED.grid || 1, small = (x1 - x0 < 2 && y1 - y0 < 2);
   let w = Math.max(g0, x1 - x0), h = Math.max(g0, y1 - y0);
@@ -375,9 +433,9 @@ function drawRect(d){
   return {x:x0, y:y0, w, h};
 }
 function commitDraw(d){
-  const t = d.tpl, b = drawRect(d), o = ED.clone(t.o);
-  if(t.l === 'spikes' && o.side){ o.x = d.x0; o.y = b.y; o.h = b.h; }
-  else if(t.l === 'spikes' && !o.lava){ o.x = b.x; o.y = d.y0; o.w = b.w; }
+  const t = d.tpl, b = drawRect(d);
+  let o = ED.clone(t.o);
+  if(t.l === 'spikes' && !o.lava) o = spikeOfDraw(d);
   else {
     o.x = b.x; o.y = b.y; o.w = b.w;
     if(!(t.l === 'platforms' && !('h' in t.o) && b.h === (o.fall ? ED.S.fallH : ED.S.platformH))) o.h = b.h;
@@ -488,6 +546,8 @@ cv.addEventListener('pointerdown', ev => {
 });
 function startMove(sx, sy, wx, wy, before, primary){
   const refs = [...ED.sel];
+  // les piques collées à un bloc déplacé le suivent (comme un groupe), sauf avec Alt
+  if(!altFree()) for(const ref of ED.sel) if(ref.l === 'platforms' || ref.l === 'walls') for(const s of spikesOn(ref)) if(!refs.some(r => ED.same(r, s))) refs.push(s);
   const orig = refs.map(ref => { const o = ED.clone(ED.get(ref)); if(ref.l === 'enemies') o.box = ED.box(ref); return o; });
   const pi = Math.max(0, primary ? refs.findIndex(r => ED.same(r, primary)) : 0);
   V.drag = {kind:'move', refs, orig, pi, wx, wy, before, moved:false};
@@ -529,6 +589,11 @@ cv.addEventListener('pointermove', ev => {
       const skip = r => d.refs.some(s => ED.same(s, r));
       dx += edgeSnap([b0.x + dx, b0.x + b0.w + dx], 'x', skip);
       dy += edgeSnap([b0.y + dy, b0.y + b0.h + dy], 'y', skip);
+    }
+    if(ref.l === 'spikes' && !o.lava){   // aimant des piques : la rangée tenue se colle au bord proche (tout le groupe suit)
+      moveTo(ref, o, dx, dy);
+      const st = spikeStick(ED.get(ref), r => d.refs.some(s => ED.same(s, r)));
+      if(st){ dx += st.gx + st.cx; dy += st.gy + st.cy; }
     }
     d.refs.forEach((r, k) => moveTo(r, d.orig[k], dx, dy));
     ED.changed('live');
@@ -603,6 +668,17 @@ function resizeDrag(d, wx, wy){
   if(ref.l === 'spikes'){
     if(O.side){ o.y = y0; o.h = y1 - y0; }
     else { o.x = x0; o.w = x1 - x0; }
+    // aimant : la rangée se colle à la face proche, et le bord tiré s'arrête au bout du support s'il en est à 8 px ou moins
+    if(!O.lava){
+      const st = spikeStick(o, skip);
+      if(st){
+        const sd = !!O.side, k0 = sd ? 'y' : 'x', kl = sd ? 'h' : 'w', q = sd ? 'x' : 'y';
+        o[q] += sd ? st.gx : st.gy;
+        const lead = sd ? id[0] === 't' : id.includes('l'), trail = sd ? id[0] === 'b' : id.includes('r');
+        if(lead && Math.abs(o[k0] - st.lo) <= STICK){ o[kl] += o[k0] - st.lo; o[k0] = st.lo; }
+        if(trail && Math.abs(o[k0] + o[kl] - st.hi) <= STICK) o[kl] = st.hi - o[k0];
+      }
+    }
     return;
   }
   o.x = x0; o.w = x1 - x0;

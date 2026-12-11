@@ -110,6 +110,48 @@ const CAP = path.join(ROOT, 'perso', 'editeur', 'captures');
   for(let k = 0; k < 2; k++) await p.keyboard.press('Control+z');
   ok(await p.evaluate(t => ED.texte() === t, srcText), 'tout annulé : le texte est de nouveau identique au fichier');
 
+  // ---- 5b. aimant des piques (v0.10.01) : collées au bord d'une plateforme proche, elles suivent la plateforme ; Alt = libre
+  await p.evaluate(() => { ED.setTool('select'); ED.grid = 0; ED.sel = []; ED.selChanged(); ED.mutate(() => { ED.doc.room.platforms.push({x:200, y:1150, w:120}); }); ED.vue.centerOn(260, 1160, 2); });
+  await p.waitForTimeout(100);
+  const PI = await p.evaluate(() => ED.doc.room.platforms.length - 1), PH = await p.evaluate(() => ED.S.platformH);
+  const spk = () => p.evaluate(() => ED.doc.room.spikes.slice(-1)[0]);
+  const placeSpk = async (label, wx, wy, alt) => { await p.evaluate(l => ED.setTpl(ED.palette.find(t => t.label === l)), label); const [x, y] = await scr(wx, wy); await p.mouse.move(x, y); if(alt) await p.keyboard.down('Alt'); await p.mouse.down(); await p.mouse.up(); if(alt) await p.keyboard.up('Alt'); await p.waitForTimeout(60); };
+  await placeSpk('Piques au plafond', 230, 1150 + PH + 6);
+  let sp = await spk();
+  ok(sp.down && sp.y === 1150 + PH && sp.x === 230, 'aimant : des piques du plafond posées 6 px sous une plateforme se collent à son dessous (y ' + sp.y + ', bas de la plateforme ' + (1150 + PH) + ')');
+  await placeSpk('Piques au sol', 290, 1153);
+  sp = await spk();
+  ok(!sp.down && sp.y === 1150 && sp.x === 260, 'aimant : des piques au sol qui dépassent du bout se rangent dans la largeur de la plateforme (x ' + sp.x + ', y ' + sp.y + ')');
+  await placeSpk('Piques au plafond', 230, 1150 + PH + 6, true);
+  sp = await spk();
+  ok(sp.y === 1150 + PH + 6, 'Alt pendant le geste : pas d\'aimant (y ' + sp.y + ')');
+  ok(await p.evaluate(() => ED.validate().some(a => a.lvl === 'warn' && /à 6 px de Plateforme.*presque collées/.test(a.msg))), 'validateur : des piques à 6 px d\'une plateforme sont signalées (« presque collées »)');
+  await p.keyboard.press('Control+z');
+  await placeSpk('Piques côté gauche', 196, 1152);
+  sp = await spk();
+  ok(sp.side === 'left' && sp.x === 200 && sp.y === 1152, 'aimant : des piques de côté posées 4 px à côté se collent à la face de la plateforme (' + JSON.stringify(sp) + ')');
+  await p.keyboard.press('Control+z');
+  // la plateforme déplacée emmène ses piques collées
+  await p.keyboard.press('v');
+  await p.evaluate(i => { ED.sel = [{l:'platforms', i}]; ED.selChanged(); }, PI);
+  await drag(await scr(212, 1150 + PH / 2), await scr(252, 1170 + PH / 2));
+  const mv5 = await p.evaluate(i => ({pl:ED.doc.room.platforms[i], s:ED.doc.room.spikes.slice(-2)}), PI);
+  ok(mv5.pl.x === 240 && mv5.pl.y === 1170 && mv5.s[0].x === 270 && mv5.s[0].y === 1170 + PH && mv5.s[1].x === 300 && mv5.s[1].y === 1170,
+    'déplacer la plateforme : ses deux rangées de piques collées la suivent (' + JSON.stringify(mv5) + ')');
+  // étirer la rangée du dessous : le bord tiré s'arrête au bout de la plateforme
+  const si5 = await p.evaluate(() => ED.doc.room.spikes.length - 2);
+  await p.evaluate(i => { ED.sel = [{l:'spikes', i}]; ED.selChanged(); }, si5);
+  await drag(await scr(330, 1170 + PH + 6), await scr(365, 1170 + PH + 6));
+  sp = await p.evaluate(i => ED.doc.room.spikes[i], si5);
+  ok(sp.x === 270 && sp.x + sp.w === 360, 'étirer des piques collées : le bord s\'arrête au bout de la plateforme (x ' + sp.x + ', w ' + sp.w + ')');
+  // déplacer des piques tout près : elles se recollent
+  await drag(await scr(300, 1170 + PH + 6), await scr(300, 1170 + PH + 11));
+  sp = await p.evaluate(i => ED.doc.room.spikes[i], si5);
+  ok(sp.y === 1170 + PH, 'glisser des piques collées de 5 px vers le bas : elles restent collées (y ' + sp.y + ')');
+  await p.evaluate(() => { ED.grid = 10; });
+  for(let k = 0; k < 15 && !(await p.evaluate(t => ED.texte() === t, srcText)); k++) await p.keyboard.press('Control+z');
+  ok(await p.evaluate(t => ED.texte() === t, srcText), 'aimant : tout annulé, la salle est revenue');
+
   // ---- 6. validateur : erreurs, clic = caméra centrée sur l'élément
   await p.evaluate(() => ED.mutate(() => { ED.doc.room.enemies[1].on = 99; ED.doc.room.start = {x:0, y:600}; }));
   await p.waitForTimeout(100);

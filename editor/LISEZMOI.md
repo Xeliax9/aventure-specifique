@@ -32,6 +32,7 @@ rien de ce dossier n'est mis dans `aventure.html`.
 | Molette | Zoom (Ctrl + molette aussi) |
 | Se déplacer | Espace + glisser, bouton du milieu, Maj + molette (gauche/droite), Alt + molette (haut/bas), glisser à deux doigts sur le pavé tactile, ou les flèches quand rien n'est sélectionné |
 | G | Grille 10 px, 20 px ou libre (Alt pendant un geste = libre) |
+| Aimant des piques | Des piques posées, glissées ou étirées à 8 px ou moins d'un bord de plateforme ou de mur s'y collent (dessus, dessous pour celles du plafond, sur la face pour celles de côté) et restent dans sa largeur ; une plateforme déplacée emmène ses piques collées. Alt pendant le geste = pas d'aimant |
 | Flèches | Avec un élément choisi : le bouger d'1 px (Maj : d'un pas de grille). Sans rien de choisi : déplacer la vue |
 | Suppr | Supprimer ; Ctrl+D = dupliquer |
 | Ctrl+Z / Ctrl+Y | Annuler / rétablir |

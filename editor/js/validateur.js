@@ -145,6 +145,9 @@ ED.valider = function(){
         && (Math.abs(q.x - s.x) <= 2 || Math.abs(q.x + q.w - s.x) <= 2) && s.y < q.y + q.h && s.y + (s.h || 0) > q.y);
       if(face) add('info', `Piques #${i} sur la face d'un mur où l'on peut s'accrocher (${ED.nom(face.ref)}) : vérifier qu'on n'a pas à l'escalader de ce côté (CLAUDE.md).`, ref);
     }
+    // v0.10.01 : presque collées à un bord (1 à 8 px) : un écart sans doute involontaire (l'aimant les recolle si on les glisse)
+    const st = !s.lava && ED.vue && ED.vue.spikeStick ? ED.vue.spikeStick(s, null, true) : null;
+    if(st && (st.gx || st.gy)) add('warn', `Piques #${i} à ${Math.abs(st.gx || st.gy)} px de ${ED.nom(st.ref)} : presque collées. Glisse-les un peu, l'aimant les recolle (Alt = garder l'écart).`, ref);
   });
   (r.flips || []).forEach((f, i) => {
     if(!num(f.x) || !num(f.y)) add('error', `Orbe / rideau #${i} : x, y attendus.`, {l:'flips', i});
