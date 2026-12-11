@@ -162,8 +162,8 @@ function frameStep(geo, s, dir, pressed, held, dashPress, broken, dashDY = 0){
     if(G > 0 && s.vy < 0 && prevTop >= w.y + w.h - 0.5){ s.y = w.y + w.h; s.vy = 0; }
     else if(G < 0 && s.vy > 0 && prevBottom <= w.y + 0.5){ s.y = w.y - C.PH; s.vy = 0; }
   }
-  if(s.vy > 0 && G > 0) for(const sp of cell.springs){
-    if(s.x + C.PW > sp.x && s.x < sp.x + sp.w && prevBottom <= sp.y + 4 && s.y + C.PH >= sp.y){
+  if(s.vy >= 0 && G > 0) for(const sp of cell.springs){
+    if(s.x + C.PW > sp.x && s.x < sp.x + sp.w && prevBottom <= sp.y + 11 && s.y + C.PH >= sp.y){
       s.y = sp.y - C.PH; s.vy = C.SV; s.noCut = true; s.usedDJ = false; s.dashReady = true; s.dashT = 0; s.left = true; break;
     }
   }
