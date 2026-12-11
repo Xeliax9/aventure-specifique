@@ -916,10 +916,11 @@ function updatePlayer(){
     if(toast.t <= 0) showToast('Bats-le d\'abord.', 50);
   }
 
-  // springs
-  if(player.vy > 0 && G > 0){
+  // springs : dès que ses pieds sont dans le ressort, il part, même arrivé en marchant ou en dash depuis la plateforme
+  // (avant : seulement en tombant par le dessus, et on pouvait rester debout dedans sans être lancé)
+  if(player.vy >= 0 && G > 0){
     for(const s of springs){
-      if(player.x + player.w > s.x && player.x < s.x + s.w && prevBottom <= s.y + 4 && player.y + player.h >= s.y){
+      if(player.x + player.w > s.x && player.x < s.x + s.w && prevBottom <= s.base + 1 && player.y + player.h >= s.y){
         player.y = s.y - player.h;
         player.vy = SPRING_V; player.buffer = 0; player.djWait = 0; player.coyote = 0; player.noCut = true; player.usedDJ = false; player.dashReady = true; player.dashT = 0;
         player.sx = 0.7; player.sy = 1.35;

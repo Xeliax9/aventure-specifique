@@ -151,6 +151,7 @@ Maniement (la hauteur de saut, la vitesse et la longueur du dash n'ont pas chang
 - Gauche et droite ensemble : la dernière touche gagne.
 - La caméra descend plus vite dans les longues chutes et retourne au drapeau après une mort.
 - Manette : une direction à peine tenue ne « clignote » plus.
+- Ressorts : XELIAX ne peut plus rester debout sur un ressort ; arrivé en marchant, en dash ou sur le bord, il est toujours lancé.
 
 Niveaux de la saison 1 : passages plus justes
 - 1-4 : la chauve-souris indispensable revient si on l'écrase (avant, on pouvait rester bloqué).
