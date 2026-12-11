@@ -234,8 +234,10 @@ function drawVersion(){
 // l'opacité et la découpe en cours. Deux couches au plus : « monde » (jeu sous un écran d'interface, monde derrière les
 // cartes des chapitres) et « accueil » (le ciel de l'accueil et des pages du menu).
 const LAYERS = new Map();
-function cachedLayer(name, key, draw){
-  const m = ctx.getTransform(), cw = canvas.width, ch = canvas.height;
+// s < 1 (v0.10.01, petits PC) : le calque est peint en plus petit (s × la taille du canvas), puis agrandi
+function cachedLayer(name, key, draw, s = 1){
+  const m0 = ctx.getTransform(), m = s === 1 ? m0 : new DOMMatrix([m0.a * s, m0.b * s, m0.c * s, m0.d * s, m0.e * s, m0.f * s]);
+  const cw = Math.ceil(canvas.width * s), ch = Math.ceil(canvas.height * s);
   let L = LAYERS.get(name);
   if(!L){ L = {c:document.createElement('canvas'), k:null}; L.g = L.c.getContext('2d'); LAYERS.set(name, L); }
   const k = `${key}|${m.a},${m.b},${m.c},${m.d},${m.e},${m.f}|${cw}x${ch}`;
@@ -248,7 +250,9 @@ function cachedLayer(name, key, draw){
     finally{ ctx = prev; }
     L.k = k;
   }
-  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(L.c, 0, 0); ctx.restore();
+  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
+  if(s === 1) ctx.drawImage(L.c, 0, 0); else ctx.drawImage(L.c, 0, 0, canvas.width, canvas.height);
+  ctx.restore();
 }
 // le jeu sous la pause, le game over, les résultats ou la victoire : le monde est arrêté (seuls les particules et les
 // pétales bougent encore) ; on le redessine pendant que le voile s'installe (16 étapes), puis on le garde tel quel.
@@ -291,6 +295,7 @@ function drawScene(cx, cy){
   const ck = Math.max(cineBars(), finHudFade());   // v63 : le HUD s'efface aussi pendant la scène de fin (vol de la ficelle)
   if(ck < 0.99){ ctx.save(); ctx.globalAlpha = 1 - ck; drawHUD(); ctx.restore(); }
 }
+let LITE_DECK = 0;
 function render(alpha){
   if(alpha !== undefined) ALPHA = alpha;
   if(!room) return;
@@ -302,6 +307,10 @@ function render(alpha){
   if(state === 'opening'){ drawOpening(); if(OP.skippable && OP.t >= 30 && OP.t < OP_LEN) drawSkipHint(); drawIris(); return; }
   ctx.setTransform(SCALE, 0, 0, SCALE, 0, 0);
   if(state === 'intro'){ drawIntro(); return; }   // v63 : crédits et écran titre (13h_demarrage.js)
+  // v0.10.01 (petits PC) : effets légers, page des chapitres posée (pas de changement de page) : le canvas sous les cartes
+  // n'est repeint qu'une image sur trois. Sans carte graphique, chaque image où il change oblige à recomposer les cartes en
+  // 3D par-dessus (plus de 25 ms) ; les cartes, elles, bougent toujours à chaque image (syncDeck, plus haut)
+  if(state === 'title' && LITE && menu.page === 'chapters' && !menu.from && menu.t >= 1 && fadeDir === 0 && (++LITE_DECK % 3)) return;
   if(state === 'title'){ drawMenu(); drawMenuToast(); drawVersion(); drawIris(); return; }
   const cx = lerp(prevCamX, camX, ALPHA), cy = lerp(prevCamY, camY, ALPHA);
   viewX = cx; viewY = cy;
@@ -555,7 +564,16 @@ function qualitySet(k, lite){
 function autoQuality(dt){
   // v62 : les menus restent toujours nets. v0.10.01 : les images de 100 à 250 ms comptent aussi (avant, un PC à moins de
   // 10 img/s n'était jamais vu comme lent : la qualité ne baissait pas du tout)
-  if(dt > 240 || document.hidden || CANVAS_UI || state === 'pause') return;
+  if(dt > 240 || document.hidden || state === 'pause') return;
+  // v0.10.01 : dans les menus (toujours en pleine résolution), seuls les effets légers peuvent s'allumer, si le PC est
+  // vraiment lent (moins de 40 img/s pendant 0,6 s) : le monde derrière les cartes des chapitres est alors allégé (13)
+  if(CANVAS_UI){
+    if(state !== 'title' || LITE || qualMode() !== 'auto' || PERF_GRACE > 0){ if(PERF_GRACE > 0) PERF_GRACE -= Math.max(1, dt / 16.7); perfQ.slow = 0; return; }
+    perfQ.avg = perfQ.avg * 0.95 + dt * 0.05;
+    if(perfQ.avg > SLOW_ABS){ perfQ.slow += dt; if(perfQ.slow > 600){ perfQ.slow = 0; perfQ.drops++; qualitySet(Math.min(RES_K, 0.85), true); } }
+    else perfQ.slow = 0;
+    return;
+  }
   // v63 (perf) : nouvelle salle → quelques images de grâce (cuissons des plateformes et du décor de la salle)
   if(perfQ.room !== room){ perfQ.room = room; PERF_GRACE = Math.max(PERF_GRACE, 30); perfQ.slow = perfQ.fast = 0; }
   // retour d'onglet, canvas redimensionné, salle neuve : images pas représentatives. v0.10.01 : la grâce se compte
