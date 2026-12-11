@@ -7,20 +7,24 @@ const POUR_DONE = k => `pourC(MECH.pours[${k}]) === 100`;
 // la coulée k ne verse pas pendant les images d0 … d1 à venir
 const POUR_FREE = (k, d0, d1) => `(() => { const o = MECH.pours[${k}], c = pourC(o); for(let d = ${d0}; d <= ${d1}; d++){ const q = (c + d) % o.period - MECH_WARN; if(q >= 0 && q < o.on) return false; } return true; })()`;
 const NO_SHOT = (x0, x1) => `!bullets.some(b => !b.dead && b.x > ${x0} && b.x < ${x1})`;
+// 3-1 : du rempart (derrière le merlon) à la porte : dalle fragile, monte-charge (plateformes 5 et 6) qui traverse la ligne de tir
+const LIFT = [
+  ['until', 'platforms[6].move.dir === 1 && platforms[6].y > 215 && platforms[6].y < 255 && turrets[0].t > 35 && turrets[0].t < 53 && ' + NO_SHOT(1090, 1260), 0, 1700],
+  ['jump', 1], ['steer', 1214], ['expect', 'player.standingOn === platforms[5]', 'sur la dalle fragile'],
+  ['until', 'platforms[6].y > 290', 0, 30], ['jump', 1], ['hold', 1, 11], ['release'], ['steerP', 6], ['expect', 'player.standingOn === platforms[6]', 'sur le monte-charge'],
+  ['until', 'platforms[6].y < 170 && player.standingOn === platforms[6]', 0, 400],
+  ['jump', 1], ['dj', 1], ['steer', 1500], ['walk', 1624],
+];
 module.exports = [
   // ---------------------------------------------------------------- 3-1 Le Pied de la Tour
-  {room:'3-1', name:'de la porte à la sortie (contrepoids 1, puis le 2e sous la tourelle)', cmds:[
+  {room:'3-1', name:'de la porte à la sortie (contrepoids, puis dalle fragile et monte-charge sous la tourelle)', dodge:true, cmds:[
     ['walk', 430], ['jump', 1], ['dj', 1], ['steer', 505],
     ['until', 'MECH.pairs[0].t > 80'],
     ['jump', 1], ['dj', 1], ['steer', 680],
     ['jump', 1], ['dj', 1], ['steer', 800], ['walk', 806],
     ['expect', 'checkpoint.x === 800', 'drapeau du haut de la tour'],
     ['walk', 860], ['jump', 1], ['steer', 1040], ['walk', 1110],
-    ['until', 'turrets[0].t === 2'], ['until', NO_SHOT(1060, 1260)],
-    ['jump', 1], ['steer', 1215],
-    ['until', 'MECH.pairs[1].t > 80 && ' + NO_SHOT(1200, 1440) + ' && turrets[0].t < 90'],
-    ['jump', 1], ['dj', 1], ['steer', 1365],
-    ['jump', 1], ['steer', 1500], ['walk', 1624],
+    ...LIFT,
   ]},
   // ---------------------------------------------------------------- 3-2 L'Escalier
   {room:'3-2', name:'de la porte à la sortie (monte-charge, ressort)', dodge:true, cmds:[
@@ -95,14 +99,12 @@ module.exports = [
     ['walk', 1500], ['jump', 0], ['dj', 0], ['until', 'player.onGround', 0],
   ]},
   // ---------------------------------------------------------------- morts au pire moment : jamais bloqué
-  {room:'3-1', name:'mort sur le plateau descendu sous la tourelle, puis on repart du drapeau', from:[800, 50], dodge:true, cmds:[
-    ['walk', 860], ['jump', 1], ['steer', 1040], ['walk', 1110], ['jump', 1], ['steer', 1215], ['until', 'MECH.pairs[1].t > 60'],
+  {room:'3-1', name:'mort sur le monte-charge après la dalle fragile, puis on repart du drapeau', from:[800, 50], dodge:true, cmds:[
+    ['walk', 860], ['jump', 1], ['steer', 1040], ['walk', 1110], ...LIFT.slice(0, 4), ['until', 'platforms[5].gone', 0, 120],
     ['die'], ['wait', 70], ['expect', 'Math.abs(player.x + player.w / 2 - checkpoint.x - player.w / 2) < 30 && !player.dead', 'réapparu au drapeau'],
-    ['until', 'Math.abs(MECH.pairs[1].t) < 1', 0, 300], ['expect', 'true', 'le contrepoids revient à l équilibre'],
     ['walk', 860], ['jump', 1], ['steer', 1040], ['walk', 1110],
-    ['until', 'turrets[0].t === 85'], ['jump', 1], ['steer', 1215],
-    ['until', 'MECH.pairs[1].t > 80 && ' + NO_SHOT(1200, 1440) + ' && turrets[0].t < 90'],
-    ['jump', 1], ['dj', 1], ['steer', 1365], ['jump', 1], ['steer', 1500], ['walk', 1624],
+    ['until', '!platforms[5].gone', 0, 300], ['expect', 'true', 'la dalle fragile est revenue'],
+    ...LIFT,
   ]},
   {room:'3-2', name:'mort sur les piques près du monte-charge, puis on repart du drapeau', from:[360, 800], dodge:true, cmds:[
     ['walk', 330], ['js', 'player.x = 258; player.y = 760; player.vy = 2'], ['until', 'player.dead', 0, 60],
