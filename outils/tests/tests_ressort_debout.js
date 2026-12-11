@@ -50,9 +50,9 @@ const { chromium } = require('playwright');
           ok(launched(40, i => { if(i) input.dashPressed = false; }), `${name} : dash au sol vers ${dir > 0 ? 'la droite' : 'la gauche'}, il rebondit`);
         }
       }
-      // 3. atterrir sur son bord (2 px de recouvrement), de chaque côté
-      go(ci, ri, s0.x - 20, top - 60); ok(launched(40), `${name} : atterrit sur son bord gauche, il rebondit`);
-      go(ci, ri, s0.x + 18, top - 60); ok(launched(40), `${name} : atterrit sur son bord droit, il rebondit`);
+      // 3. atterrir sur son bord (2 px de recouvrement), de chaque côté   (lâché 24 px au-dessus : plus haut, une plateforme voisine peut le rattraper avant, comme la dalle de 3-1)
+      go(ci, ri, s0.x - 20, top - 24); ok(launched(40), `${name} : atterrit sur son bord gauche, il rebondit`);
+      go(ci, ri, s0.x + 18, top - 24); ok(launched(40), `${name} : atterrit sur son bord droit, il rebondit`);
       // 5. dash en l'air à la hauteur du ressort, qui finit dessus
       for(const dir of [1, -1]){
         const x = dir > 0 ? s0.x - 88 : s0.x + 88;
