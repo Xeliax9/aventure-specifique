@@ -1933,8 +1933,8 @@ function drawLavaPool(s){
   // (un dégradé coûte bien plus cher qu'un aplat sans carte graphique ; les deux se recouvrent de 4 px : pas de couture)
   const yd = top + 3, yg = top + 40;
   ctx.fillStyle = '#2b0d0a'; ctx.fillRect(vx0, s.y - 3, vx1 - vx0, yd - s.y + 3);
-  if(x0 > vx0) ctx.fillRect(vx0, yd, x0 - vx0, bottom - yd);
-  if(vx1 > x1) ctx.fillRect(x1, yd, vx1 - x1, bottom - yd);
+  if(x0 > vx0) ctx.fillRect(vx0, yd - 1, x0 - vx0 + 1, bottom - yd + 1);   // (1 de plus : sous le bord adouci de la lave, comme avant)
+  if(vx1 > x1) ctx.fillRect(x1 - 1, yd - 1, vx1 - x1 + 1, bottom - yd + 1);
   const wave = x => top + Math.sin(x * 0.06 + frame * 0.08) * 1.6 + Math.sin(x * 0.13 - frame * 0.05) * 1;
   const surf = () => { for(let x = x0; x < x1; x += 5) ctx.lineTo(x, wave(x)); ctx.lineTo(x1, wave(x1)); };
   ctx.beginPath(); ctx.moveTo(x0, Math.min(bottom, yg + 4));
