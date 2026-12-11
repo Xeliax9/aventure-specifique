@@ -252,6 +252,18 @@ function spikeRiders(){
   }
 }
 function rideSpikes(){ for(const s of spikes) if(s.ride){ s.x = s.ride.x + s.rdx; s.y = s.ride.y + s.rdy; } }
+// v0.10.01 : un ressort suit la plateforme sur laquelle il est posé (fragile, planche qui tombe, mobile, pont…) :
+// il bouge avec elle, disparaît quand elle disparaît (plus de rebond) et revient avec elle. Si deux plateformes se
+// touchent sous le ressort, on prend celle qui peut bouger ou disparaître.
+function springRiders(){
+  for(const s of springs){
+    const cx = s.x + s.w / 2, under = platforms.filter(q => cx > q.x && cx < q.x + q.w && Math.abs(q.y - s.base) <= 3);
+    const p = under.find(q => q.move || q.pulley || q.crumble || q.fall || q.free || q.lift || q.mech || q.glass || q.gate || q.lock || q.gone) || under[0];
+    if(p){ s.ride = p; s.rdx = s.x - p.x; s.rdy = s.base - p.y; }
+  }
+}
+function rideSprings(){ for(const s of springs) if(s.ride){ s.x = s.ride.x + s.rdx; s.base = s.ride.y + s.rdy; s.y = s.base - s.h; } }
+const springOff = s => !!(s.ride && s.ride.gone);
 // moving scenery without the player (title preview)
 function updateDecor(){
   for(const p of platforms){
@@ -262,7 +274,7 @@ function updateDecor(){
     if(p[a] < p.move.min){ p[a] = p.move.min; p.move.dir = 1; }
     if(p[a] > p.move.max){ p[a] = p.move.max; p.move.dir = -1; }
   }
-  rideSpikes();
+  rideSpikes(); rideSprings();
   updateWalkers();
   updateBats();
 }
@@ -457,8 +469,8 @@ function updateWorld(){
     if(a === 'x') p.dx = p[a] - prev; else p.dy = p[a] - prev;
   }
   mechUpdate();   // v64 : les mécanismes (05g_mecanismes.js)
-  rideSpikes();
-  for(const s of springs){ if(s.t > 0) s.t--; if(s.anim > 0) s.anim = Math.max(0, s.anim - 0.035); }
+  rideSpikes(); rideSprings();
+  for(const s of springs){ if(springOff(s)){ s.t = 0; s.anim = 0; } if(s.t > 0) s.t--; if(s.anim > 0) s.anim = Math.max(0, s.anim - 0.035); }
   for(const g of solids){ if(g.flash > 0) g.flash--; if(g.shake > 0) g.shake--; }   // v63 : shake = le cadenas qui tremble
   for(const c of checkpoints) c.raise = c.active ? Math.min(1, c.raise + 0.05) : Math.max(0, c.raise - 0.05);
   for(const s of spikes) if(s.appear !== undefined && s.appear < 1 && !s.pending) s.appear = Math.min(1, s.appear + 0.05);
@@ -919,6 +931,7 @@ function updatePlayer(){
   // springs
   if(player.vy > 0 && G > 0){
     for(const s of springs){
+      if(springOff(s)) continue;   // sa plateforme s'est effondrée : plus de ressort
       if(player.x + player.w > s.x && player.x < s.x + s.w && prevBottom <= s.y + 4 && player.y + player.h >= s.y){
         player.y = s.y - player.h;
         player.vy = SPRING_V; player.buffer = 0; player.djWait = 0; player.coyote = 0; player.noCut = true; player.usedDJ = false; player.dashReady = true; player.dashT = 0;
