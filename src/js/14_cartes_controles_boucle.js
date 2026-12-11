@@ -526,28 +526,74 @@ function rafLoop(){ RAF_LIVE++; requestAnimationFrame(loop); }
 // v63 (perf) : room = la salle où l'on mesure ; down = salle de la dernière baisse ; up = salle de la dernière remontée
 const perfQ = {avg:16.7, slow:0, ref:16.7, fast:0, drops:0, room:null, down:null, up:null};
 const UI_STATES = new Set(['intro', 'title', 'pause', 'chapter', 'win', 'over', 'pet']);   // v62 : écrans d'interface, toujours nets
+// v0.10.01 (petits PC) : deux leviers. RES_K (résolution du jeu) et LITE (« effets légers », 00_bases.js). Le temps se
+// compte en millisecondes et non plus en images (à 8 img/s, « 60 images » faisaient 7 s avant la première baisse) :
+// - un peu lent (images > 1,45 × l'écran pendant ~0,9 s) : résolution × 0,85, jusqu'à 0,6 (comme avant) ;
+// - vraiment lent (sous ~40 img/s pendant 0,3 s, une durée absolue : un bon PC n'y descend jamais) : effets légers
+//   tout de suite, puis la résolution baisse plus vite, jusqu'à 0,45.
+// Le niveau trouvé est gardé d'une salle à l'autre et noté dans les réglages (SET.qAuto) pour la partie suivante.
+// Paramètres > Jeu > Qualité (SET.quality) : 'auto' (défaut), 'haute' (rien ne baisse), 'eco' (effets légers toujours).
+const QUAL_MODES = ['auto', 'haute', 'eco'];
+const qualMode = () => QUAL_MODES.includes(SET.quality) ? SET.quality : 'auto';
+const SLOW_ABS = 25;   // ms : une image plus longue que ça en moyenne (moins de 40 img/s), le PC n'arrive vraiment pas à suivre
+function qualityStart(){
+  const m = qualMode(), q = SET.qAuto;
+  if(m === 'haute'){ RES_K = 1; LITE = false; }
+  else if(m === 'eco'){ LITE = true; RES_K = q && q.k > 0 ? clamp(q.k, 0.45, 0.85) : 0.85; }
+  else if(q && q.k > 0){ RES_K = clamp(q.k, 0.45, 1); LITE = !!q.lite; }
+  else { RES_K = 1; LITE = false; }
+  perfQ.slow = perfQ.fast = 0; perfQ.down = perfQ.up = null;
+  fitCanvas();
+}
+function qualitySet(k, lite){
+  k = Math.round(k * 1000) / 1000; if(k > 0.97) k = 1;
+  if(k === RES_K && lite === LITE) return;
+  RES_K = k; LITE = lite; perfQ.avg = Math.min(perfQ.avg, perfQ.ref * 1.2); fitCanvas();
+  if(qualMode() === 'auto'){ SET.qAuto = {k:RES_K, lite:LITE}; persist(); }
+  else if(qualMode() === 'eco'){ SET.qAuto = {k:RES_K, lite:!!(SET.qAuto && SET.qAuto.lite)}; persist(); }
+}
 function autoQuality(dt){
-  if(dt > 100 || document.hidden || CANVAS_UI || state === 'pause') return;   // v62 : les menus restent toujours nets
+  // v62 : les menus restent toujours nets. v0.10.01 : les images de 100 à 250 ms comptent aussi (avant, un PC à moins de
+  // 10 img/s n'était jamais vu comme lent : la qualité ne baissait pas du tout)
+  if(dt > 240 || document.hidden || CANVAS_UI || state === 'pause') return;
   // v63 (perf) : nouvelle salle → quelques images de grâce (cuissons des plateformes et du décor de la salle)
   if(perfQ.room !== room){ perfQ.room = room; PERF_GRACE = Math.max(PERF_GRACE, 30); perfQ.slow = perfQ.fast = 0; }
-  if(PERF_GRACE > 0){ PERF_GRACE--; return; }   // retour d'onglet, canvas redimensionné, salle neuve : images pas représentatives
+  // retour d'onglet, canvas redimensionné, salle neuve : images pas représentatives. v0.10.01 : la grâce se compte
+  // en temps (30 images de 60 Hz ≈ 0,5 s) : à 8 img/s, 30 images duraient presque 4 s
+  if(PERF_GRACE > 0){ PERF_GRACE -= Math.max(1, dt / 16.7); return; }
   if(dt > 2.5) perfQ.ref = Math.min(perfQ.ref + 0.002, dt);   // le plus court intervalle vu = la fréquence de l'écran
   perfQ.avg = perfQ.avg * 0.95 + dt * 0.05;
+  const mode = qualMode();
+  if(mode === 'haute') return;
   // v63 : avec la limite à 60 images/s, l'intervalle normal est ~16,7 ms même sur un écran 240 Hz : ne pas le prendre pour de la lenteur
   const ref = SET.cap60 ? Math.max(perfQ.ref, 15.5) : perfQ.ref;
-  if(perfQ.avg > ref * 1.45 && RES_K > 0.6){
+  const eco = mode === 'eco', kMax = eco ? 0.85 : 1;
+  const verySlow = perfQ.avg > Math.max(SLOW_ABS, ref * 1.45);
+  const kMin = verySlow || LITE ? 0.45 : 0.6;
+  if(perfQ.avg > ref * 1.45 && (RES_K > kMin + 0.001 || (verySlow && !LITE))){
     perfQ.fast = 0;
-    if(++perfQ.slow > Math.round(1000 / ref)){ RES_K = Math.max(0.6, RES_K * 0.85); perfQ.drops++; perfQ.slow = 0; perfQ.avg = ref; perfQ.down = room; fitCanvas(); }
+    perfQ.slow += dt;
+    if(perfQ.slow > (verySlow ? 300 : 900)){
+      perfQ.drops++; perfQ.slow = 0; perfQ.down = room;
+      if(verySlow && !LITE) qualitySet(Math.min(RES_K, 0.85), true);   // d'abord les effets légers (le plus gros gain)
+      else qualitySet(Math.max(kMin, RES_K * (verySlow ? 0.8 : 0.85)), LITE);
+      perfQ.avg = ref;
+    }
   } else {
     perfQ.slow = 0;
     // v63 : la qualité REMONTE quand le PC suit de nouveau (avant, elle ne faisait que baisser : un seul moment lent
     // — chargement, autre programme, onglet en arrière-plan — laissait le jeu flou jusqu'au rechargement de la page).
     // Il faut ~3 s d'images rapides pour remonter d'un cran (plus longtemps après plusieurs baisses).
     // v63 (perf) : jamais dans la salle où elle vient de baisser, et une seule fois par salle : chaque changement de
-    // résolution recuit tout le décor, un va-et-vient baisse / remonte faisait une saccade toutes les quelques secondes
-    if(RES_K < 1 && perfQ.avg < ref * 1.15 && perfQ.down !== room && perfQ.up !== room){
-      if(++perfQ.fast > Math.round(3000 * Math.min(5, 1 + perfQ.drops) / ref)){   // attente plus longue si ça a déjà ramé (pas de va-et-vient)
-        RES_K = Math.min(1, RES_K / 0.85); if(RES_K > 0.97) RES_K = 1; perfQ.fast = 0; perfQ.up = room; fitCanvas(); }
+    // résolution recuit tout le décor, un va-et-vient baisse / remonte faisait une saccade toutes les quelques secondes.
+    // v0.10.01 : la résolution remonte d'abord ; les effets légers s'en vont en dernier (jamais en mode Économie)
+    const canUp = RES_K < kMax || (LITE && !eco);
+    if(canUp && perfQ.avg < ref * 1.15 && perfQ.down !== room && perfQ.up !== room){
+      perfQ.fast += dt;
+      if(perfQ.fast > 3000 * Math.min(5, 1 + perfQ.drops)){   // attente plus longue si ça a déjà ramé (pas de va-et-vient)
+        perfQ.fast = 0; perfQ.up = room;
+        if(RES_K < kMax) qualitySet(Math.min(kMax, RES_K / 0.85), LITE); else qualitySet(RES_K, false);
+      }
     } else perfQ.fast = 0;
   }
 }
@@ -631,6 +677,7 @@ function restoreFrom(d){
 }
 function start(data){
   if(MOBILE){ showMobileScreen(); return; }   // v63 : téléphone ou tablette : pas de jeu, l'écran « Ouvre cette page sur un PC » (13f_ecran_mobile.js)
+  qualityStart();   // v0.10.01 : la qualité trouvée à la partie précédente (ou choisie dans Paramètres > Jeu)
   menuSel = defaultChapter();
   menu.page = 'home'; menu.t = 1; menu.from = null; menu.introT = 0; menu.splash = null;
   menu.scroll = appPos(appIndex(menuSel));

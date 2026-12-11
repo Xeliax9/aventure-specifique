@@ -527,6 +527,8 @@ function jeuRows(){
     {kind:'toggle', id:'shake', label:'L\'écran tremble', get:() => SET.shake, set:v => { setSetting('shake', v); if(v) addShake(5); }},
     {kind:'toggle', id:'reduced', label:'Animations réduites', get:() => SET.reduced, set:v => setSetting('reduced', v)},
     {kind:'toggle', id:'fps', label:'Afficher les images par seconde', get:() => !!SET.fps, set:v => setSetting('fps', v)},
+    // v0.10.01 (petits PC) : Auto = la qualité s'adapte au PC ; Haute = jamais baissée ; Économie = effets légers toujours (14)
+    {kind:'choice', id:'quality', label:'Qualité', options:QUAL_MODES, get:qualMode, set:v => { setSetting('quality', v); qualityStart(); }, fmt:v => ({auto:'Auto', haute:'Haute', eco:'Économie'})[v]},
     {kind:'toggle', id:'cap60', label:'Limiter à 60 images/s (si ça rame)', get:() => !!SET.cap60, set:v => setSetting('cap60', v)},
     {kind:'toggle', id:'autoJump', label:'Garder le saut appuyé : saute en boucle', get:() => !!SET.autoJump, set:v => setSetting('autoJump', v)},
   ];

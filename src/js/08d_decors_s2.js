@@ -9,7 +9,7 @@
 // Branchements : drawBackground / drawAmbient (08), makeAmbient / updateAmbient (06).
 const S2_BG = {sky:s2Sky, canyon:s2Canyon, ice:s2Ice, nest:s2Nest};
 const S2_W = 960, S2_K = 2;                 // largeur d'une bande, pixels par unité (le lointain reste un peu doux)
-const S2D = {world:null, spr:new Map(), g:1, m:null, cv:null, cg:null, room:null, t:-1, cx:0, cy:0, by:0};
+const S2D = {world:null, spr:new Map(), g:1, m:null, cv:null, cg:null, room:null, t:-1, cx:0, cy:0, by:0, age:0};
 
 // ---- outils
 // Le fond est composé dans une petite toile (2 pixels par unité au plus, la finesse des bandes : rien à gagner au-delà),
@@ -19,28 +19,36 @@ const S2_PAD = 8;                           // marge : les secousses de l'écran
 function s2Background(deco, cx, cy, by){
   if(S2D.world !== deco){ S2D.world = deco; S2D.spr.clear(); }   // un seul monde gardé en mémoire
   smallBack(S2_K, cx, cy, by, t => {
-    ctx.fillStyle = skyGradient(theme().sky); ctx.fillRect(-S2_PAD, -S2_PAD, W + 2 * S2_PAD, H + 2 * S2_PAD);
+    skyFill(theme().sky, theme().sky);   // v0.10.01 (petits PC) : le même dégradé, en bande d'un pixel étirée (13e) : 1 à 4 ms de moins sans carte graphique
     S2_BG[deco](cx, cy, by, t);
   });
 }
 // paint(t) dessine tout le fond ; kMax = pixels par unité au plus (aussi utilisé par la saison 1 : 08c)
 function smallBack(kMax, cx, cy, by, paint){
-  const m = ctx.getTransform(), k = Math.min(kMax, Math.hypot(m.a, m.b) || 1), w = Math.ceil((W + 2 * S2_PAD) * k), h = Math.ceil((H + 2 * S2_PAD) * k);
+  // v0.10.01 (petits PC) : effets légers (LITE) : toile deux fois plus petite (le fond est flou de toute façon, quatre fois
+  // moins de pixels à peindre) et recomposée une image sur deux au plus (la précédente est reposée telle quelle entre-temps) ;
+  // caméra immobile : une sur quatre (les nuages et les oiseaux n'avancent que d'une fraction de pixel par image)
+  const lite = LITE && !CANVAS_UI, m = ctx.getTransform(), sc = Math.hypot(m.a, m.b) || 1, k = lite ? Math.min(kMax, sc * 0.5) : Math.min(kMax, sc), w = Math.ceil((W + 2 * S2_PAD) * k), h = Math.ceil((H + 2 * S2_PAD) * k);
   if(!S2D.cv){ S2D.cv = document.createElement('canvas'); S2D.cg = S2D.cv.getContext('2d', {alpha:false}); }
   const t = REDUCED ? 0 : frame;
   if(S2D.cv.width !== w || S2D.cv.height !== h){ S2D.cv.width = w; S2D.cv.height = h; S2D.room = null; }
-  if(S2D.room !== room || S2D.t !== t || S2D.cx !== cx || S2D.cy !== cy || S2D.by !== by){
+  const moved = S2D.cx !== cx || S2D.cy !== cy || S2D.by !== by;
+  const skip = lite && S2D.room === room && ++S2D.age < (moved ? 2 : 4);
+  if(!skip && (S2D.room !== room || S2D.t !== t || S2D.cx !== cx || S2D.cy !== cy || S2D.by !== by)){
     const prev = ctx; ctx = S2D.cg;
     try{
       ctx.setTransform(k, 0, 0, k, S2_PAD * k, S2_PAD * k); S2D.m = ctx.getTransform();
       ctx.globalAlpha = 1; paint(t);
     } finally { ctx = prev; }
-    S2D.room = room; S2D.t = t; S2D.cx = cx; S2D.cy = cy; S2D.by = by;
+    S2D.room = room; S2D.t = t; S2D.cx = cx; S2D.cy = cy; S2D.by = by; S2D.age = 0;
   }
   ctx.drawImage(S2D.cv, -S2_PAD, -S2_PAD, w / k, h / k);
 }
 // une image gardée : w × h unités, peinte par paint(g) à k pixels par unité
 function s2Sprite(key, w, h, paint, k = S2_K){
+  // v0.10.01 (petits PC) : effets légers : l'image est faite à la finesse de la petite toile du fond. Réduire une bande
+  // de 1920 pixels à chaque image coûtait plus d'une milliseconde par plan sans carte graphique.
+  if(LITE && !CANVAS_UI && S2D.m && S2D.m.a < k){ k = Math.round(S2D.m.a * 100) / 100; key += '@' + k; if(S2D.spr.size > 80) S2D.spr.clear(); }
   let c = S2D.spr.get(key);
   if(c) return c;
   c = document.createElement('canvas'); c.width = Math.ceil(w * k); c.height = Math.ceil(h * k);
@@ -58,8 +66,11 @@ function s2Strip(c, off, y, a = 1){
   const X0 = Math.round(m.e - 8 * k), Xc = Math.round(m.e + cut * k), X1 = Math.round(m.e + (W + 8) * k);
   const Y0 = m.f + y * k, Y1 = m.f + (y + c.uh) * k;
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = a;
+  const near = LITE && !CANVAS_UI;   // v0.10.01 (petits PC) : effets légers : copie sans lissage (l'image est déjà à la bonne finesse : s2Sprite)
+  if(near) ctx.imageSmoothingEnabled = false;
   if(Xc > X0) ctx.drawImage(c, p * c.k, 0, (cut + 8) * c.k, c.height, X0, Y0, Xc - X0, Y1 - Y0);
   if(X1 > Xc) ctx.drawImage(c, 0, 0, (W + 8 - cut) * c.k, c.height, Xc, Y0, X1 - Xc, Y1 - Y0);
+  if(near) ctx.imageSmoothingEnabled = true;
   ctx.globalAlpha = 1; ctx.setTransform(m);
 }
 // un élément peint dans une bande : répété à gauche et à droite pour que la bande se raccorde
