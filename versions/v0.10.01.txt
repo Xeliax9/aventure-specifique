@@ -183,6 +183,7 @@ Interface
 - À la manette, les aides nomment le bon bouton au lieu de « clique ».
 - Un ressort posé sur une plateforme qui s'effondre disparaît avec elle (il ne fait plus rebondir) et revient quand elle revient ; sur une plateforme qui bouge ou qui tombe, il la suit.
 - La Tour, salle 1 (Le Pied de la Tour) : le 2e contrepoids est remplacé par un vrai passage de plateformes au-dessus d’un fossé de piques, sous la tourelle : on saute par-dessus le créneau entre deux tirs, sur une dalle qui s’effondre, puis sur un monte-charge qui traverse la ligne de tir ; tout en haut, on saute sur la tour de la porte.
+- Deux blocs de pierre posés l’un dans l’autre (par exemple une colonne qui descend presque jusqu’en bas d’un rempart) ne montrent plus un deuxième bas arrondi au milieu : ils forment un seul bloc.
 
 Coulisses
 - Numéro de version : 0.10.xx à partir de cette version (avant : 0.9.NN).
