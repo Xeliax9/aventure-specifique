@@ -16,30 +16,35 @@
       {"x": 340, "y": 980, "w": 90},
       {"x": 480, "y": 880, "w": 90},
       {"x": 0, "y": 800, "w": 400, "h": 24, "solid": true},
-      {"x": 20, "y": 690, "w": 70, "pulley": "m", "drop": 100, "top": 318, "note": "monte-charge : posé dessus, il descend jusqu'au sol (y 790)"},
-      {"x": 110, "y": 710, "w": 70, "pulley": "m", "note": "…et celui-ci monte à y 610 : de là, un double saut vers l'étage de la tourelle"},
       {"x": 240, "y": 520, "w": 400, "h": 24, "solid": true},
-      {"x": 0, "y": 280, "w": 440, "h": 24, "solid": true},
-      {"x": 40, "y": 195, "w": 70, "crumble": true},
-      {"x": 0, "y": 110, "w": 200}
+      {"x": 0, "y": 280, "w": 450, "h": 100, "solid": true},
+      {"x": 40, "y": 170, "w": 70, "crumble": true},
+      {"x": 290, "y": 110, "w": 200},
+      {"x": 140, "y": 680, "w": 80, "h": 20, "crumble": true},
+      {"x": 30, "y": 544, "w": 80, "h": 20, "crumble": true}
+    ],
+    "walls": [
+      {"x": 640, "y": -60, "w": 30, "h": 290}
     ],
     "springs": [
       {"x": 520, "y": 520}
     ],
     "spikes": [
-      {"x": 240, "y": 800, "w": 60}
+      {"x": 240, "y": 800, "w": 60},
+      {"x": 450, "y": 280, "h": 100, "side": "right"}
     ],
     "turrets": [
-      {"x": 612, "y": 496, "dir": "left", "rate": 150, "note": "au bout de l'étage, elle tire vers l'arrivée du monte-charge : on saute ses tirs en allant au ressort"}
+      {"x": 616, "y": 171, "dir": "left", "rate": 150, "note": "au bout de l'étage, elle tire vers l'arrivée du monte-charge : on saute ses tirs en allant au ressort"},
+      {"x": 20, "y": 260, "dir": "aim", "rate": 120}
     ],
     "enemies": [
-      {"on": 8, "from": 90, "to": 300, "speed": 1.1}
+      {"on": 5, "from": 120, "to": 210, "speed": 1, "spiky": true}
     ],
     "signs": [],
     "checkpoints": [
       {"x": 360, "y": 800}
     ],
-    "coins": [[245, 1030], [385, 950], [525, 850], [320, 770], [55, 660], [165, 600], [300, 470], [430, 490], [530, 400], [330, 250], [200, 250], [75, 165], [120, 80]],
-    "door": {"x": 40, "y": 70}
+    "coins": [[245, 1030], [385, 950], [525, 850], [320, 770], [70, 528], [180, 660], [300, 470], [380, 430], [458, 430], [330, 250], [200, 250], [148, 102], [232, 70]],
+    "door": {"x": 374, "y": 70}
   }
 }
