@@ -175,6 +175,7 @@ Interface
 - Les touches sont dessinées sur les panneaux du jeu.
 - Couleurs de XELIAX : la bobine choisie a un cadre jaune, et on voit combien de pièces il manque.
 - À la manette, les aides nomment le bon bouton au lieu de « clique ».
+- Un ressort posé sur une plateforme qui s'effondre disparaît avec elle (il ne fait plus rebondir) et revient quand elle revient ; sur une plateforme qui bouge ou qui tombe, il la suit.
 
 Coulisses
 - Numéro de version : 0.10.xx à partir de cette version (avant : 0.9.NN).

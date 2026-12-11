@@ -1395,13 +1395,18 @@ function drawGate(p, x, y, w, h){
   ctx.beginPath(); ctx.arc(x + w / 2, y + h / 2, 6 + pulse, 0, TAU); ctx.moveTo(x + w / 2 - 10, y + h / 2); ctx.lineTo(x + w / 2 + 10, y + h / 2); ctx.moveTo(x + w / 2, y + h / 2 - 10); ctx.lineTo(x + w / 2, y + h / 2 + 10); ctx.stroke();
 }
 
+// tremblement d'une plateforme fragile / d'une planche qui va lâcher (le ressort posé dessus tremble pareil)
+function platJitter(p){
+  if(p.crumble && p.cT > 0) return (hash(frame * 7 + (p.x | 0)) - 0.5) * (1 + p.cT / 14);
+  if(p.fall && !p.loose && p.fT > 0) return (hash(frame * 7 + (p.x | 0)) - 0.5) * (1.5 + p.fT / 8);
+  return 0;
+}
 function drawPlatform(p){
   if(p.gone) return;
   const th = theme();
   let x = ix(p);
   const y = iy(p), w = p.w, h = p.h;
-  if(p.crumble && p.cT > 0) x += (hash(frame * 7 + (p.x | 0)) - 0.5) * (1 + p.cT / 14);
-  if(p.fall && !p.loose && p.fT > 0) x += (hash(frame * 7 + (p.x | 0)) - 0.5) * (1.5 + p.fT / 8);
+  x += platJitter(p);
   if(p.appear >= 1 && !p.pulley && !p.gate && !p.glass && !p.slick && !p.move && !p.crumble && !p.fall && platCached(p, x, y, w, h, th)) return;
   ctx.save();
   if(p.appear < 1){
@@ -2064,6 +2069,17 @@ function drawSpring(s){
   rr(s.x - 2, topY - 1, s.w + 4, 5, 2.5); ctx.fillStyle = '#ff4f7b'; ctx.fill();
   ctx.strokeStyle = '#7a1230'; ctx.lineWidth = 1.2; ctx.stroke();
   ctx.fillStyle = 'rgba(255,255,255,0.55)'; ctx.fillRect(s.x + 1, topY, s.w - 2, 1);
+}
+
+// v0.10.01 : un ressort posé sur une plateforme, dessiné comme elle : position interpolée, tremblement, apparition
+function drawSpringOn(s){
+  const p = s.ride, x = s.x, y = s.y, base = s.base;
+  s.x = ix(p) + s.rdx + platJitter(p); s.base = iy(p) + s.rdy; s.y = s.base - s.h;
+  if(p.appear < 1){
+    const k = Math.max(0.01, easeOutBack(p.appear)), cx = ix(p) + p.w / 2, cy = iy(p) + p.h / 2;
+    ctx.save(); ctx.translate(cx, cy); ctx.scale(k, k); ctx.translate(-cx, -cy); drawSpring(s); ctx.restore();
+  } else drawSpring(s);
+  s.x = x; s.y = y; s.base = base;
 }
 
 function drawCheckpoint(c){
