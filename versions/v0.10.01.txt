@@ -182,6 +182,7 @@ Interface
 - À la manette, les aides nomment le bon bouton au lieu de « clique ».
 - Un ressort posé sur une plateforme qui s'effondre disparaît avec elle (il ne fait plus rebondir) et revient quand elle revient ; sur une plateforme qui bouge ou qui tombe, il la suit.
 - La Tour, salle 1 (Le Pied de la Tour) : le 2e contrepoids est remplacé par un vrai passage de plateformes au-dessus d’un fossé de piques, sous la tourelle : on saute par-dessus le créneau entre deux tirs, sur une dalle qui s’effondre, puis sur un monte-charge qui traverse la ligne de tir ; tout en haut, on saute sur la tour de la porte.
+- La Tour : les salles 1 à 3 ont été refaites par toi dans l’éditeur ; la salle 4 (Le Chemin de Ronde) est améliorée : une brèche à franchir sur des dalles fragiles au-dessus des piques, puis une 2e dalle qui ouvre la herse de la porte pour 7 secondes, sous les tirs de la tourelle (un drapeau en plus avant cette course).
 
 Coulisses
 - Numéro de version : 0.10.xx à partir de cette version (avant : 0.9.NN).
