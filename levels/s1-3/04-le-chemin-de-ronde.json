@@ -5,7 +5,8 @@
   "chapter": "s1-3",
   "room": {
     "notes": [
-      "v64 : combinaison des mécanismes de la tour, autrement que dans Les Remparts : on DESCEND dans le rempart pour remonter.\n  1. le chemin de ronde est coupé par une herse ; sa dalle est tout en bas, au fond du puits (la descente est sans danger) ;\n  2. pour remonter à temps : le monte-charge du puits ; un garde fait le tour du plateau de gauche (son poids le fait pencher) : on l'écrase, on se pose, le plateau de droite monte ; vite dessus, puis sur le chemin de ronde, et on court à la herse ;\n  3. la gemme : une chauve-souris qui ne monte et descend qu'à la verticale (colonne de pièces) ; on la prend au plus haut de sa course pour rebondir jusqu'à la gemme ; ratée, elle revient (back) ;\n  4. la sortie : une plateforme qui va et vient sous les tirs de la tourelle (acquis du chapitre 1)."
+      "v64 : combinaison des mécanismes de la tour, autrement que dans Les Remparts : on DESCEND dans le rempart pour remonter.\n  1. le chemin de ronde est coupé par une herse ; sa dalle est tout en bas, au fond du puits (la descente est sans danger) ;\n  2. pour remonter à temps : le monte-charge du puits ; un garde fait le tour du plateau de gauche (son poids le fait pencher) : on l'écrase, on se pose, le plateau de droite monte ; vite dessus, puis sur le chemin de ronde, et on court à la herse ;\n  3. la gemme : une chauve-souris qui ne monte et descend qu'à la verticale (colonne de pièces) ; on la prend au plus haut de sa course pour rebondir jusqu'à la gemme ; ratée, elle revient (back) ;\n  4. la sortie : une plateforme qui va et vient sous les tirs de la tourelle (acquis du chapitre 1).",
+      "v0.10.01 (crescendo avant le Gardien, dans l'esprit des salles 3-1 à 3-3 refaites par l'utilisateur) :\n  5. après la 1re herse, le chemin de ronde est effondré : une brèche au-dessus d'un fossé de piques, franchie sur deux dalles fragiles (acquis des chapitres 1 et 2) ;\n  6. au bout du pilier de la gemme, une 2e dalle ouvre la herse de la porte pour 7 s (tenue, elle reste ouverte : on peut y attendre la plateforme) : course finale, plateforme qui va et vient, puis on saute les tirs de la tourelle, qui passent par la herse ouverte (fermée, elle les arrête) ;\n  7. un drapeau sur le pilier de la gemme : une mort pendant la course finale ne renvoie pas au puits."
     ],
     "name": "Le Chemin de Ronde",
     "width": 2200,
@@ -16,20 +17,28 @@
       {"x": 520, "y": 520, "w": 460, "h": 20, "note": "fond du puits"},
       {"x": 640, "y": 400, "w": 70, "pulley": "e", "drop": 84, "top": 118, "note": "monte-charge, plateau du garde"},
       {"x": 800, "y": 390, "w": 70, "pulley": "e", "note": "monté (y 306), le chemin de ronde est à un double saut ; au repos (y 390), hors de portée (190 px) ; v0.10 : course de 84 px au lieu de 100, les deux doubles sauts ont la même marge (avant, le premier était au maximum)"},
-      {"x": 980, "y": 200, "w": 720, "h": 340, "solid": true, "note": "chemin de ronde, après le puits : herse, puis la chauve-souris de la gemme"},
-      {"x": 1730, "y": 226, "w": 70, "move": {"axis": "x", "min": 1720, "max": 1820, "speed": 1.2}},
-      {"x": 1900, "y": 200, "w": 300, "h": 340, "solid": true}
+      {"x": 980, "y": 200, "w": 260, "h": 340, "solid": true, "note": "chemin de ronde, après le puits : la herse, puis la brèche (v0.10.01 : il s'arrêtait à 1700)"},
+      {"x": 1730, "y": 226, "w": 70, "move": {"axis": "x", "min": 1720, "max": 1820, "speed": 1.2}, "note": "sous la ligne de tir de la tourelle (tirs à y 183-193) : debout dessus, on est à l'abri"},
+      {"x": 1900, "y": 200, "w": 300, "h": 340, "solid": true, "note": "tour de la porte : la 2e herse, la porte, la tourelle"},
+      {"x": 1440, "y": 200, "w": 260, "h": 340, "solid": true, "note": "v0.10.01 : pilier de la gemme (la chauve-souris), la 2e dalle au bout"},
+      {"x": 1240, "y": 520, "w": 200, "h": 20, "note": "fond de la brèche (piques)"},
+      {"x": 1272, "y": 200, "w": 44, "crumble": true, "note": "brèche : deux dalles fragiles ; elles reviennent"},
+      {"x": 1360, "y": 200, "w": 44, "crumble": true}
     ],
     "walls": [
       {"x": 600, "y": 96, "w": 310, "h": 14, "note": "potence du monte-charge (hors de portée d'un saut depuis les plateaux)"},
       {"x": 1100, "y": -200, "w": 60, "h": 320, "note": "tour de la herse"},
-      {"x": 1120, "y": 120, "w": 20, "h": 80, "herse": "h"}
+      {"x": 1120, "y": 120, "w": 20, "h": 80, "herse": "h"},
+      {"x": 1950, "y": -200, "w": 60, "h": 320, "note": "v0.10.01 : tour de la 2e herse (devant la porte)"},
+      {"x": 1970, "y": 120, "w": 20, "h": 80, "herse": "g", "note": "fermée, elle arrête les tirs de la tourelle ; ouverte, ils passent"}
     ],
     "spikes": [
-      {"x": 880, "y": 520, "w": 100, "note": "au pied du rempart de droite : il faut le monte-charge"}
+      {"x": 880, "y": 520, "w": 100, "note": "au pied du rempart de droite : il faut le monte-charge"},
+      {"x": 1240, "y": 520, "w": 200, "note": "v0.10.01 : au fond de la brèche (pas de mur à escalader)"}
     ],
     "plates": [
-      {"x": 556, "y": 520, "w": 40, "link": "h", "time": 540, "note": "au fond du puits : 9 s pour remonter et passer la herse"}
+      {"x": 556, "y": 520, "w": 40, "link": "h", "time": 540, "note": "au fond du puits : 9 s pour remonter et passer la herse"},
+      {"x": 1640, "y": 200, "w": 40, "link": "g", "time": 420, "note": "v0.10.01 : au bout du pilier : 7 s pour la plateforme, les tirs et la 2e herse"}
     ],
     "turrets": [
       {"x": 2160, "y": 176, "dir": "left", "rate": 120, "hp": 3}
@@ -46,9 +55,10 @@
     ],
     "checkpoints": [
       {"x": 530, "y": 520},
-      {"x": 1190, "y": 200}
+      {"x": 1190, "y": 200},
+      {"x": 1458, "y": 200}
     ],
-    "coins": [[150, 170], [330, 170], [470, 170], [560, 380], [660, 470], [675, 360], [835, 270], [935, 230], [1030, 170], [1300, 170], [1512, 150], [1512, 90], [1512, 30], [1512, -20], [1765, 190]],
+    "coins": [[150, 170], [330, 170], [470, 170], [560, 380], [660, 470], [675, 360], [835, 270], [935, 230], [1030, 170], [1300, 170], [1512, 150], [1512, 90], [1512, 30], [1512, -20], [1765, 190], [1382, 170], [1660, 150], [1930, 170]],
     "door": {"x": 2080, "y": 160}
   }
 }
