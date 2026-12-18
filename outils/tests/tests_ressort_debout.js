@@ -13,7 +13,7 @@ const { chromium } = require('playwright');
     const o = []; const ok = (c, m) => o.push((c ? 'PASS ' : 'FAIL ') + m);
     const keys = {left:false, right:false, up:false, down:false, jumpHeld:false, jumpPressed:false, dashPressed:false, shootPressed:false, shootHeld:false};
     const go = (ci, ri, x, y, pw = {}) => {
-      newRun(ci); fade = 0; fadeDir = 0; pendingAction = null; loadRoom(ci, ri); setState('play'); cine = null; lives = 99;
+      newRun(ci); fade = 0; fadeDir = 0; pendingAction = null; loadRoom(ci, ri); setState('play'); cine = null; lives = 99; if(typeof boss !== 'undefined' && boss) boss.alive = false;   // la barrière du boss renvoie XELIAX en bas tant qu'il vit : hors sujet ici
       hasDJ = true; hasWall = true; hasDash = !!pw.dash; canShoot = false;
       Object.assign(input, keys);
       if(gdir < 0) setGravity(1);
