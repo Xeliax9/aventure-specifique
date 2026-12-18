@@ -154,7 +154,7 @@ const { chromium } = require('playwright');
     for(let i=0;i<40;i++) step();
     ok(rIndex === 3 && cine && cine.kind === 'intro', 'ascent room starts with its own entrance');
     run(320 + READY_DUR + 10);
-    ok(cine === null && Math.abs(boss.y - 880) < 60, `ascent intro done, boss at y ${boss.y.toFixed(0)}`);
+    ok(cine === null && Math.abs(boss.y - (room.barrierY + 110)) < 60, `ascent intro done, boss at y ${boss.y.toFixed(0)}`);
     ok(Math.abs(player.x - 309) < 40 && player.y > 950 && room.hotFloor.x0 === 0 && room.hotFloor.lava, 'phase 2: XELIAX starts on the small central ledge, the whole floor is lava (x ' + Math.round(player.x) + ')');
     lives=99; for(let i=0;i<30 && boss.alive && !boss.dying;i++){ boss.inv=0; bossDamage(); step(); }
     // v55 : sa fin : gros plan, « Nonnnn, tu vas le payerrr !! », la lave monte, XELIAX ne bouge pas, puis l'envol
@@ -168,7 +168,7 @@ const { chromium } = require('playwright');
       ok(seen.lava < room.hotFloor.y - 10, 'the lava starts rising during the scene (y ' + Math.round(seen.lava) + ')');
       ok(!seen.moved, 'XELIAX cannot move during the scene');
       ok(camZoom.z === 1, 'the camera is back to normal');
-      run(10); ok(launched && player.onGround && Math.abs(player.y + player.h - 805) < 3, 'escape: the lava throws XELIAX onto a ledge (y ' + Math.round(player.y + player.h) + ')');
+      run(10); ok(launched && player.onGround && Math.abs(player.y + player.h - room.launchTo.y) < 3, 'escape: the lava throws XELIAX onto a ledge (y ' + Math.round(player.y + player.h) + ')');
       const lv = lavaY; run(60); ok(lv - lavaY > 35, 'the lava rises fast (' + (lv - lavaY).toFixed(0) + ' px in 1 s)'); }
     // v55 : mort pendant la fuite : on reprend au début de la fuite (pas le boss), cœurs pleins, pas de « Prêt ? »
     // v61 : toucher la lave pendant la fuite = tous les cœurs perdus ; on reprend à son cri, puis la fuite repart
@@ -179,7 +179,7 @@ const { chromium } = require('playwright');
       for(let i = 0; i < 260 + ASCENT_OUTRO && !(launched && !launch); i++){ if(boss.shout) shout = true; step(); if(launch) launched = true; }
       run(10);
       ok(shout && launched && !boss.alive && camZoom.z === 1, 'escape retry: the shout plays, then the lava throws XELIAX');
-      ok(Math.abs(player.y + player.h - 805) < 3, 'escape retry: thrown onto the ledge again'); }
+      ok(Math.abs(player.y + player.h - room.launchTo.y) < 3, 'escape retry: thrown onto the ledge again'); }
     run(130); ok(!boss.alive, 'the death scene ends'); ok(key && key.kind === 'ficelle', 'escape: ficelle waits at the top');
     player.x = key.x + 6; player.y = key.y - 10; player.vy = 0; run(3);
     ok(finaleT > 0, 'finale started');
