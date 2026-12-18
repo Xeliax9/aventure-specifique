@@ -200,3 +200,4 @@ Coulisses
 - Numéro de version : 0.10.xx à partir de cette version (avant : 0.9.NN).
 - Test : tests_mecanismes.js joue chaque mécanisme dans le vrai moteur.
 - Test : tests_petits_pc.js (qualité automatique et réglage Qualité, sur une machine normale et une machine ralentie).
+- Boss final (L'Ascension, refaite en plus haute) : le Seigneur Pourpre revient dans la zone du combat, en bas près du départ, au lieu de rester hors de l'écran ; l'envol de la lave te dépose sur la première plateforme sous la herse de bois (tire vers le haut depuis le bord gauche pour la casser).

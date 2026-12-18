@@ -706,7 +706,7 @@ function updateCine(){
       if(c.t === 165){ SFX.warn(); addShake(5); sparkle(b.x + b.w + 10, b.y + b.h / 2 - 4, 12, '#ffe066'); }
     } else if(b.mode === 'ascent'){
       const k = easeOutCubic(clamp((c.t - 30) / 110, 0, 1));
-      b.y = lerp(room.h + 80, 880, k);
+      b.y = lerp(room.h + 80, room.barrierY ? room.barrierY + 110 : 880, k);
       b.x += (W / 2 - b.w / 2 - b.x) * 0.05;
       if(c.t % 4 === 0 && k < 1) burst(b.x + b.w / 2, b.y + b.h, 3, '#ff8a3c', 1.5, 22, 0.05, 3);
       if(c.t === 150){ SFX.bossFlee(); addShake(8); ring(b.x + b.w / 2, b.y + b.h / 2, '#ff5c9a', 8, 90, 30); }
@@ -744,7 +744,7 @@ function finishCine(){
       if(b.mode === 'slime'){ b.y = FLOOR - b.h; b.onGround = true; b.vx = 0; b.vy = 0; b.squash = 0; b.hopT = 50; }
       else if(b.mode === 'swoop'){ b.x = b.tx; b.y = 55; b.state = 'hover'; b.stT = 200; b.fireT = 70; }
       else if(b.mode === 'arena'){ b.fireT = 80; }
-      else if(b.mode === 'ascent'){ b.y = 880; b.fireT = 100; }
+      else if(b.mode === 'ascent'){ b.y = room.barrierY ? room.barrierY + 110 : 880; b.fireT = 100; }
       else if(b.mode === 'gecko'){ b.y = 150; b.x = geckoWallX(b, -1); b.side = -1; b.state = 'crawl'; b.stT = 130; b.fireT = 50; }
       else if(b.mode === 'yeti') yetiGround(b, 150, 70);
       else if(b.mode === 'magpie'){ b.x = b.tx; b.y = 150; b.state = 'hover'; b.stT = 80; b.fireT = 60; }

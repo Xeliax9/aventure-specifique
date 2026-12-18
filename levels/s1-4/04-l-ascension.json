@@ -14,9 +14,9 @@
     "shootUp": true,
     "finale": true,
     "lava": {"start": 2350, "speed": 1.35, "min": 1360, "delay": 0, "surge": 3.4, "surgeT": 24, "note": "v63 : plus de calme au départ (delay 20 → 0) : la lave part à 3,4 px/image et retombe à 1,35 en ~1 s"},
-    "barrierY": 770,
+    "barrierY": 1970,
     "hotFloor": {"y": 2280, "x0": 0, "x1": 640, "lava": true},
-    "launchTo": {"x": 365, "y": 2005},
+    "launchTo": {"x": 175, "y": 1750},
     "keySpot": {"x": 333, "y": 380},
     "start": {"x": 309, "y": 2182},
     "platforms": [

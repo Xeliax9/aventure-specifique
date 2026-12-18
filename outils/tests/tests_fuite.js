@@ -11,10 +11,10 @@ const { playEscape } = require('../robot/fuite.js');
   const ok = (c, msg) => o.push((c ? 'PASS ' : 'FAIL ') + msg);
   // ---- 1) le robot finit la fuite, avec de la marge, et la lave est loin dans la première seconde
   const r = await p.evaluate(`(${playEscape.toString()})({})`);
-  ok(r.ok, `le robot attrape la ficelle (${r.frames} images, ${(r.frames / 60).toFixed(1)} s)`);
-  ok(r.margin >= 40, `marge la plus faible entre ses pieds et la lave : ${r.margin} px (au moins 40)`);
+  ok(r.ok, `le robot monte jusqu'à la grande plateforme sous laquelle la lave s'arrête (${r.frames} images, ${(r.frames / 60).toFixed(1)} s)`);
+  ok(r.margin >= 55, `marge la plus faible entre ses pieds et la lave : ${r.margin} px (au moins 55)`);
   ok(r.firstSec >= 100, `première seconde : la lave reste à ${r.firstSec} px sous ses pieds au plus près (au moins 100)`);
-  ok(r.lives === 5, `aucun cœur perdu (${r.lives})`);
+  ok(r.lives >= 4, `au plus un cœur perdu : l'ennemi du bord gauche de la grande plateforme (${r.lives} cœurs)`);
   const late = await p.evaluate(`(${playEscape.toString()})({wait:30})`);
   ok(late.ok, `en partant une demi-seconde en retard, ça passe encore (marge ${late.margin} px)`);
   // ---- 2) la lave : pas de calme au départ, croisière inchangée, et immobile sur la corniche on tient > 2 s
@@ -34,7 +34,7 @@ const { playEscape } = require('../robot/fuite.js');
   ok(lv.v0 > 2 * lv.cruise && lv.v60 < lv.cruise + 0.4 && Math.abs(lv.v180 - lv.cruise) < 0.01, `poussée du départ : ${lv.v0.toFixed(2)} px/image, puis ${lv.v60.toFixed(2)} à 1 s et ${lv.v180.toFixed(2)} à 3 s (croisière ${lv.cruise})`);
   ok(lv.cruise <= 1.5, `vitesse de croisière ${lv.cruise} px/image (le robot ne tient plus vers 1,5 avec la poussée)`);
   ok(lv.rise30 > 60, `la lave monte de ${lv.rise30.toFixed(0)} px dans la première demi-seconde`);
-  ok(lv.alive >= 120 && lv.alive < 200, `sans bouger sur la corniche : touché au bout de ${(lv.alive / 60).toFixed(1)} s (avant : 3,5 s)`);
+  ok(lv.alive >= 240 && lv.alive < 480, `sans bouger sur la première corniche (la salle fait 2300 px, la corniche est à 530 px de la lave) : touché au bout de ${(lv.alive / 60).toFixed(1)} s`);
   // ---- 3) la musique : combat → silence pendant son cri → fuite (dès que la lave monte) → reprise après une mort → fin
   const mu = await p.evaluate(() => {
     const res = {};
