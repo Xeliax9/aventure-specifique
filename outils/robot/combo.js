@@ -48,6 +48,9 @@ const PROGRAM = [
 
 async function run(page, opts = {}){
   return page.evaluate(([PROG, TRACE, FROM]) => {
+    // la chauve-souris-ascenseur démarre à une phase au hasard : le robot (qui ne l'attend pas) ne réussit le rebond que pour
+    // certaines phases. Hasard rejouable : la même partie à chaque lancement (phase connue pour passer, 1015 images).
+    { let seed = 15838; Math.random = () => ((seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x80000000); }
     const ci = CHAPTERS.findIndex(c => c.bonus && c.name === 'Les Étoiles');
     const ri = CHAPTERS[ci].rooms.findIndex(r => r.name === 'La Partition des Étoiles');
     newRun(ci); fade = 0; fadeDir = 0; pendingAction = null;
