@@ -24,14 +24,20 @@ function playEscape(opt){
   if(!launched) return {ok:false, log:['pas d envol'], frames:0, margin:0, firstSec:0, lives};
   if(opt.wait) for(let i = 0; i < opt.wait; i++) step();   // un joueur qui réagit en retard
   // ---- la montée : liste des plateformes visées (indices de room.platforms)
-  const route = [3, 4, 5, 6, 7, 8, 9, 10, 11];
+  // v10 (salle refaite par l'utilisateur, 2300 px) : la lave s'arrête à `min` sous la grande plateforme 9 ; au-dessus, c'est
+  // le casse-tête (herse, cible, dalles fragiles) sans lave : le robot s'arrête donc sur la plateforme 9.
+  const drop = opt.drop || {12:true}, hop = {};
+  const route = opt.route || [4, 5, 6, 7, 12, 8, 9];
   const P = player, cx = () => P.x + P.w / 2, feet = () => P.y + P.h;
-  let idx = 0, phase = 'ground', dir = 0, djDone = false, f = 0, margin = 1e9, firstSec = 1e9, hit = false;
+  let idx = 0, phase = 'ground', dir = 0, djDone = false, f = 0, margin = 1e9, firstSec = 1e9, hit = false, reached = false, jumpF = 0, airT = 0;
   const L0 = lives, steps = [];
   for(f = 0; f < 3000; f++){
     input.jumpPressed = false; input.shootPressed = false;
     if(finaleT > 0){ log.push('FICELLE @' + f); break; }
+    if(idx >= route.length && !opt.toKey){ reached = true; log.push('FIN DE LA LAVE @' + f); break; }
     if(state !== 'play'){ log.push('ÉTAT ' + state + ' @' + f); break; }
+    // 8 : le ressort (x 10) la lance bien au-dessus : on vise alors la grande plateforme 9
+    if(route[idx] === 8 && P.x < 80 && P.vy < -13){ steps.push(Math.round(lavaY - feet())); if(V) log.push('ressort @' + f + ', lave ' + Math.round(lavaY - feet())); idx++; phase = 'air'; djDone = false; }
     const tgt = idx < route.length ? platforms[route[idx]] : null;
     if(!tgt){
       // sur la dernière plateforme : on court vers la ficelle (et on tire devant, au cas où)
@@ -40,6 +46,28 @@ function playEscape(opt){
       // un ennemi devant, tout près : il lui saute dessus, comme un joueur
       if(P.onGround && enemies.some(e => e.alive && Math.abs(e.y + e.h - feet()) < 12 && (e.x - P.x) * dir > 0 && Math.abs(e.x + e.w / 2 - cx()) < 62)){ input.jumpPressed = true; input.jumpHeld = true; }
     } else {
+      // la herse de bois (x 151, sur la plateforme 12) ne se casse que d'un tir vers le haut, depuis le bord gauche de la
+      // plateforme 4 (le tir est tiré tout droit au-dessus de XELIAX) : 3 tirs
+      const gate = solids.find(w => w.gate && !w.gone);
+      if(gate && route[idx] === 5 && P.onGround && P.standingOn === platforms[4]){
+        const d = 160 - P.x; input.left = d < -2; input.right = d > 2;
+        if(Math.abs(d) <= 3 && f % 6 === 0) input.shootPressed = true;
+        if(opt.trace) log.push('herse f' + f + ' x' + Math.round(P.x) + ' pv' + gate.hp);
+        step(); { const m = lavaY - feet(); margin = Math.min(margin, m); if(f < 60) firstSec = Math.min(firstSec, m); }
+        continue;
+      }
+      if(drop[route[idx]]){
+        // 7 -> 12 : des piques pendent au-dessus du vide ; on marche dans le vide, on tombe dessous et on saute en l'air
+        // (fenêtre de ~9 images : le saut part 11 à 19 images après avoir quitté le bord)
+        dir = -1;
+        if(!P.onGround){ airT++; input.jumpPressed = airT === (opt.dropT || 12); input.jumpHeld = airT >= (opt.dropT || 12) && airT < 55; } else airT = 0;
+        if(P.onGround && P.standingOn === tgt){ steps.push(Math.round(lavaY - feet())); if(V) log.push('sur ' + route[idx] + ' (chute) @' + f + ', lave ' + Math.round(lavaY - feet())); idx++; airT = 0; phase = 'ground'; }
+        if(opt.trace) log.push('drop f'+f+' x'+Math.round(P.x)+' y'+Math.round(P.y)+' vy'+P.vy.toFixed(1)+' air'+airT);
+        input.left = true; input.right = false;
+        step(); { const m = lavaY - feet(); margin = Math.min(margin, m); if(f < 60) firstSec = Math.min(firstSec, m); }
+        if(lives < L0 && !hit){ hit = true; log.push('TOUCHÉ @' + f + ' (' + Math.round(P.x) + ', ' + Math.round(P.y) + ')'); }
+        continue;
+      }
       const lo = tgt.x + 12, hi = tgt.x + tgt.w - 12;
       const vx = tgt.dx || 0, lead = vx * 18;   // une plateforme qui bouge : on vise où elle sera
       // v0.10 (maniement) : saut appuyé juste avant le sol = un vrai saut à l'atterrissage, double saut gardé : il est déjà reparti
@@ -53,13 +81,16 @@ function playEscape(opt){
         // on saute quand la cible est assez proche à l'horizontale (on se dirige ensuite en l'air)
         const gap = cx() < lo + lead ? lo + lead - cx() : cx() > hi + lead ? cx() - hi - lead : 0;
         const stuck = on && Math.abs(d) <= 2 && gap > 0;   // au bord de sa plateforme : on ne peut pas s'approcher plus
-        if(P.onGround && (gap < (opt.reach || 90) || (stuck && gap < (opt.reachEdge || 150)))){ input.jumpPressed = true; input.jumpHeld = true; phase = 'air'; djDone = false; }
+        const comes = !tgt.move || (tgt.x + tgt.w / 2 - cx()) * (tgt.dx || 0) <= 0;   // une plateforme qui bouge : on saute quand elle vient vers nous
+        if(P.onGround && (gap < (opt.reach || 90) || (stuck && gap < (opt.reachEdge || 175)))){ input.jumpPressed = true; input.jumpHeld = true; phase = 'air'; djDone = false; jumpF = f; }
         if(f % 10 === 0) input.shootPressed = true;
       } else {
-        const d = (tgt.x + tgt.w / 2 + vx * 6) - cx();
+        const d = (tgt.x + tgt.w / 2 + vx * 6 + (route[idx] === 9 ? (opt.aim9 || 0) : 0)) - cx();
         dir = Math.abs(d) > 3 ? Math.sign(d) : 0;
         // double saut si l'on n'arrive pas assez haut pour passer au-dessus de la cible
         const over = cx() > tgt.x + 3 && cx() < tgt.x + tgt.w - 3;
+        // saut bas : sous les piques suspendus, un joueur lâche vite la touche (pas de double saut)
+        if(hop[route[idx]]){ djDone = true; input.jumpHeld = (f - jumpF) < (opt.hopT || 5); }
         if(!djDone && P.vy > -1 && feet() > tgt.y - 8 && !(over && feet() <= tgt.y)){ input.jumpPressed = true; input.jumpHeld = true; djDone = true; }
         if(P.onGround){
           if(P.standingOn === tgt){ steps.push(Math.round(lavaY - feet())); if(V) log.push('sur ' + route[idx] + ' @' + f + ', lave ' + Math.round(lavaY - feet()) + ' px sous les pieds'); idx++; }
@@ -68,14 +99,14 @@ function playEscape(opt){
       }
     }
     input.left = dir < 0; input.right = dir > 0;
-    if(opt.trace && f % 4 === 0) log.push(`f${f} ${phase} cible ${route[idx]} x${Math.round(P.x)} pieds ${Math.round(feet())} vy ${P.vy.toFixed(1)} sol ${P.onGround ? platforms.indexOf(P.standingOn) : '-'} dir ${dir} lave ${Math.round(lavaY)}`);
+    if(opt.trace && f % 4 === 0) log.push(`W${solids.filter(w=>w.gate).map(w=>w.hp)} sh${shots.length} fc${P.facing} ammo${typeof ammo!=='undefined'?ammo:''} f${f} ${phase} cible ${route[idx]} x${Math.round(P.x)} pieds ${Math.round(feet())} vy ${P.vy.toFixed(1)} sol ${P.onGround ? platforms.indexOf(P.standingOn) : '-'} dir ${dir} lave ${Math.round(lavaY)}`);
     step();
     const m = lavaY - feet();
     margin = Math.min(margin, m); if(f < 60) firstSec = Math.min(firstSec, m);
     if(lives < L0 && !hit){ hit = true; log.push('TOUCHÉ @' + f + ' (' + Math.round(P.x) + ', ' + Math.round(P.y) + ')'); }
   }
   input.left = input.right = input.jumpHeld = false;
-  return {ok:finaleT > 0, frames:f, margin:Math.round(margin), firstSec:Math.round(firstSec), lives, steps, log};
+  return {ok:finaleT > 0 || reached, frames:f, margin:Math.round(margin), firstSec:Math.round(firstSec), lives, steps, log};
 }
 module.exports = {playEscape};
 
