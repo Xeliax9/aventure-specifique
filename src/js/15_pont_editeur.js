@@ -98,6 +98,7 @@ function pontVueLoad(doc, chapterId, roomId){
     loadRoom(ci, ri);
     pontQuiet();
     pontPlaceWalkers();
+    if(room.finale && room.keySpot && !key) key = {x:room.keySpot.x - 17, y:room.keySpot.y - 8, w:34, h:16, got:false, kind:'ficelle', gold:room.gold || false};   // la ficelle de la salle finale, même quand un boss la garde (elle ne sort qu après lui dans le jeu)
     PONT.ok = true; PONT.err = null;
   }catch(e){ PONT.ok = false; PONT.err = String(e && e.message || e); pontSend({moteur:'error', message:PONT.err}); }
 }
