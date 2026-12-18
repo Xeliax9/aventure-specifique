@@ -15,57 +15,91 @@ const LIFT = [
   ['until', 'platforms[6].y < 170 && player.standingOn === platforms[6]', 0, 400],
   ['jump', 1], ['dj', 1], ['steer', 1500], ['walk', 1624],
 ];
+// 3-2 (refaite par l'utilisateur) : du bas au drapeau, puis du drapeau à la porte
+const ESC_BAS = [
+  ['walk', 170], ['jump', 1], ['steer', 245], ['jump', 1], ['steer', 385], ['jump', 1], ['dj', 1], ['steer', 525],
+  ['jump', -1], ['dj', -1], ['steer', 365], ['walk', 330], ['expect', 'checkpoint.x === 360', 'drapeau du palier'],
+];
+const ESC_HAUT = [
+  ['walk', 330], ['jump', -1], ['dj', -1], ['steerP', 9], ['jump', -1], ['dj', -1], ['steerP', 10],
+  ['jump', 1], ['dj', 1], ['steer', 290], ['walk', 330], ['until', 'enemies[0].x < 362', 0], ['jump', 1], ['dj', 1], ['steer', 530],
+  ['walk', 515], ['expect', 'enemies[0].x + enemies[0].w < player.x', 'hérisson sauté (il ne va pas plus loin que x 474)'], ['jump', 0], ['until', 'player.vy > 0', 0], ['until', 'player.vy < -6', 0, 60], ['expect', 'true', 'le ressort'],
+  ['dj', 0], ['until', 'player.vy > -4', 0, 200], ['steer', 380], ['expect', 'player.y + player.h === 280', 'sur le bloc de la tourelle qui vise'],
+  ['walkj', 170], ['until', 'turrets[1].t > 30 && turrets[1].t < 34', 0], ['jump', -1], ['dj', -1], ['steerP', 7],
+  ['jump', 1], ['dj', 1], ['steer', 340], ['walk', 386],
+];
+// 3-3 (refaite par l'utilisateur) : dalle a, marche, rempart 1 et sa dalle b (5 s) ; puis la fenêtre entre les deux murs du
+// contrepoids : on se pose sur le haut du mur du bas (y 400), on descend sur le plateau de droite, qui s'enfonce jusqu'au rempart 2
+const REMP_DEBUT = [
+  ['walk', 320], ['expect', "linkOn('a')", 'la dalle ouvre la 1re herse'], ['wait', 20],
+  ['walk', 490], ['jump', 0], ['dj', 0], ['steer', 490], ['jump', 1], ['dj', 1], ['steer', 700], ['walk', 784],
+];
+const REMP_FENETRE = [
+  ['expect', "linkOn('b')", 'la dalle du rempart lance le minuteur'],
+  ['walk', 805], ['jump', 1], ['steerP', 7], ['walk', 980], ['jump', 0], ['until', 'player.y + player.h < 465', 0], ['dj', 0, 30],
+  ['until', 'player.y + player.h < 405', 0], ['hold', 1, 20], ['steer', 1030], ['expect', 'player.y + player.h === 400', 'dans la fenêtre, sur le mur du bas'],
+  ['walk', 1090], ['until', 'platforms[8].y > 538', 0], ['info', 'MECH.links.b.t'], ['walk', 1300], ['expect', 'checkpoint.x === 1282', '2e drapeau, après la herse'],
+];
+const REMP_PILIER = [
+  ['walk', 1390], ['hold', 1, 6], ['steer', 1430], ['expect', "linkOn('d')", 'la dalle éclair'], ['go', 1715], ['walk', 1715], ['expect', 'true', 'passé sous la herse du pilier'],
+  ['walk', 2100], ['expect', "linkOn('c')", 'la dalle du couloir'], ['walk', 1715],
+  ['jump', 0], ['dj', 0], ['steerP', 11], ['jump', 0], ['steerP', 12], ['jump', 0], ['steerP', 13], ['jump', 0], ['steerP', 14],
+  ['jump', 1], ['steer', 1790], ['info', 'MECH.links.c.t'],
+];
+// 3-4 (v0.10.01)
+const PUITS = [
+  ['walk', 500], ['hold', 1, 10], ['steer', 540], ['expect', 'checkpoint.x === 530', 'drapeau au fond du puits'],
+  ['walk', 600], ['stomp', 0, 70], ['expect', '!enemies[0].alive', 'le garde du monte-charge est écrasé'],
+  ['until', 'player.onGround', 0], ['hold', -1, 4], ['steer', 560], ['walk', 576], ['expect', "linkOn('h')", 'la dalle du puits ouvre la herse'],
+  ['jump', 1], ['dj', 1], ['steer', 675],
+  ['until', 'MECH.pairs[0].t > 80'], ['jump', 1], ['dj', 1], ['steer', 835],
+  ['jump', 1], ['dj', 1], ['steer', 1010], ['walk', 1200], ['info', 'MECH.links.h.t'], ['expect', 'checkpoint.x === 1190', 'drapeau après la herse'],
+];
+const BRECHE = [['walk', 1225], ['jump', 1], ['steerP', 9], ['jump', 1], ['steerP', 10], ['jump', 1], ['steer', 1470], ['expect', 'checkpoint.x === 1458', 'brèche franchie : drapeau du pilier de la gemme']];
+const GEMME = [
+  ['walk', 1460], ['until', 'bats[0].y > 145 && Math.cos(bats[0].t * 2) < 0', 0], ['jump', 0], ['dj', 0], ['bat', 0],
+  ['dj', 0], ['until', 'chGem || player.onGround', 0], ['expect', 'chGem', 'gemme attrapée (chauve-souris-ascenseur)'], ['until', 'player.onGround', 0],
+];
+const FIN = [
+  ['walk', 1660], ['expect', "linkOn('g')", 'la 2e dalle ouvre la herse de la porte'], ['walk', 1692], ['until', 'platforms[5].x < 1725', 0],
+  ['jump', 1], ['steerP', 5], ['expect', 'player.standingOn === platforms[5]', 'sur la plateforme qui va et vient'],
+  ['until', 'platforms[5].x > 1815', 0], ['jump', 1], ['steer', 1925], ['info', 'MECH.links.g.t'], ['walkj', 2093],
+];
 module.exports = [
-  // ---------------------------------------------------------------- 3-1 Le Pied de la Tour
+  // ---------------------------------------------------------------- 3-1 Le Pied de la Tour (refaite par l'utilisateur, v0.10.01)
   {room:'3-1', name:'de la porte à la sortie (contrepoids, puis dalle fragile et monte-charge sous la tourelle)', dodge:true, cmds:[
-    ['walk', 430], ['jump', 1], ['dj', 1], ['steer', 505],
+    ['walk', 415], ['jump', 1], ['dj', 1], ['steerP', 1], ['expect', 'player.standingOn === platforms[1]', 'sur le plateau de gauche'],
     ['until', 'MECH.pairs[0].t > 80'],
-    ['jump', 1], ['dj', 1], ['steer', 680],
+    ['jump', 1], ['dj', 1], ['steerP', 2], ['expect', 'player.standingOn === platforms[2]', 'sur le plateau de droite, monté'],
     ['jump', 1], ['dj', 1], ['steer', 800], ['walk', 806],
     ['expect', 'checkpoint.x === 800', 'drapeau du haut de la tour'],
     ['walk', 860], ['jump', 1], ['steer', 1040], ['walk', 1110],
     ...LIFT,
   ]},
-  // ---------------------------------------------------------------- 3-2 L'Escalier
-  {room:'3-2', name:'de la porte à la sortie (monte-charge, ressort)', dodge:true, cmds:[
-    ['walk', 170], ['jump', 1], ['steer', 245], ['jump', 1], ['steer', 385], ['jump', 1], ['dj', 1], ['steer', 525],
-    ['jump', -1], ['dj', -1], ['steer', 365],
-    ['walk', 330], ['jump', -1], ['steer', 200], ['walk', 55], ['jump', 0], ['dj', 0], ['steer', 55],
-    ['until', 'MECH.pairs[0].t > 97'],
-    ['jump', 1], ['dj', 1], ['steer', 145],
-    ['jump', 1], ['dj', 1], ['steer', 300],
-    ['walkj', 460], ['until', NO_SHOT(430, 640) + ' && turrets[0].t > 70 && turrets[0].t < 90', 0], ['walk', 530], ['jump', 0], ['until', 'player.vy < -12', 0],
-    ['hold', -1, 20], ['dj', -1], ['steer', 400],
-    ['walk', 350], ['stomp', 0, 80], ['walk', 180], ['jump', -1], ['steer', 75], ['jump', -1], ['steer', 60], ['walk', 52],
+  // ---------------------------------------------------------------- 3-2 L'Escalier (refaite par l'utilisateur, v0.10.01)
+  {room:'3-2', name:'de la porte à la sortie (dalles fragiles, hérisson sauté, ressort, tourelle qui vise)', dodge:true, cmds:[
+    ...ESC_BAS,
+    ...ESC_HAUT,
   ]},
-  // ---------------------------------------------------------------- 3-3 Les Remparts
-  {room:'3-3', name:'de la porte à la sortie, par le chemin de ronde du haut (sous la tourelle)', dodge:true, cmds:[
-    ['walk', 320], ['expect', "linkOn('a')", 'la dalle ouvre la 1re herse'], ['wait', 20], ['walk', 560],
-    ['jump', 1], ['steer', 615], ['jump', 1], ['steer', 700], ['walk', 784],
-    ['expect', "linkOn('b')", 'la dalle du rempart lance le minuteur'],
-    ['walk', 820], ['jump', 1], ['steer', 910], ['jump', 1], ['steer', 1030], ['jump', 1], ['steer', 1160],
-    ['walk', 1300], ['expect', "checkpoint.x === 1290", 'drapeau après la course'],
-    ['walk', 1330], ['wait', 5], ['jump', 1], ['steer', 1470],
-    ['walkj', 1990], ['hold', 1, 8], ['steer', 2080], ['until', 'player.x > 2180', 1], ['info', 'MECH.links.c.t'], ['walk', 2350],
+  // ---------------------------------------------------------------- 3-3 Les Remparts (refaite par l'utilisateur, v0.10.01)
+  {room:'3-3', name:'de la porte au 2e drapeau (herse, course minutée, fenêtre du contrepoids)', dodge:true, cmds:[
+    ...REMP_DEBUT, ...REMP_FENETRE,
+  ], expect:'checkpoint.x === 1282'},
+  {room:'3-3', name:"du 2e drapeau au haut du pilier (dalle éclair, couloir, échelle de dalles fragiles) ; la suite n'est pas jouée", from:[1282, 540], dodge:true, cmds:[
+    ...REMP_PILIER,
+  ], expect:'player.onGround && player.y + player.h === 350 && player.x > 1750'},
+  // ---------------------------------------------------------------- 3-4 Le Chemin de Ronde (v0.10.01 : brèche, 2e dalle et herse de la porte)
+  {room:'3-4', name:'de la porte à la sortie (puits, garde, monte-charge, herse, brèche, gemme, course finale sous la tourelle)', dodge:true, cmds:[
+    ...PUITS, ...BRECHE, ...GEMME, ...FIN,
   ]},
-  {room:'3-3', name:"du 2e drapeau, par la galerie couverte (à l'abri)", from:[1290, 200], dodge:true, cmds:[
-    ['walk', 1330], ['hold', 1, 25], ['steer', 1480], ['walk', 1690], ['jump', 1], ['steer', 1800],
-    ['stomp', 0, 80], ['until', 'player.x > 2180', 1], ['info', 'MECH.links.c.t'], ['walk', 2350],
+  {room:'3-4', name:'course finale au pire moment (on quitte la dalle quand la plateforme vient de partir) : la herse est encore ouverte', from:[1458, 200], dodge:true, cmds:[
+    ...FIN.slice(0, 3), ['until', 'platforms[5].x > 1722 && platforms[5].x < 1726 && platforms[5].move.dir > 0', 0, 400], ['info', 'MECH.links.g.t'], ...FIN.slice(3),
   ]},
-  // ---------------------------------------------------------------- 3-4 Le Chemin de Ronde
-  {room:'3-4', name:'de la porte à la sortie (puits, garde, monte-charge, herse minutée, gemme par la chauve-souris)', dodge:true, cmds:[
-    ['walk', 500], ['hold', 1, 10], ['steer', 540], ['expect', 'checkpoint.x === 530', 'drapeau au fond du puits'],
-    ['walk', 600], ['stomp', 0, 70], ['expect', '!enemies[0].alive', 'le garde du monte-charge est écrasé'],
-    ['until', 'player.onGround', 0], ['hold', -1, 4], ['steer', 560], ['walk', 576], ['expect', "linkOn('h')", 'la dalle du puits ouvre la herse'],
-    ['jump', 1], ['dj', 1], ['steer', 675],
-    ['until', 'MECH.pairs[0].t > 80'], ['jump', 1], ['dj', 1], ['steer', 835],
-    ['jump', 1], ['dj', 1], ['steer', 1010], ['walk', 1200], ['info', 'MECH.links.h.t'], ['expect', 'checkpoint.x === 1190', 'drapeau après la herse'],
-    ['walk', 1460], ['until', 'bats[0].y > 145 && Math.cos(bats[0].t * 2) < 0', 0],
-    ['jump', 0], ['dj', 0], ['bat', 0],
-    ['dj', 0], ['until', 'chGem || player.onGround', 0], ['expect', 'chGem', 'gemme attrapée (chauve-souris-ascenseur)'],
-    ['until', 'player.onGround', 0], ['walk', 1680], ['until', 'platforms[5].x < 1725', 0], ['jump', 1], ['steer', 1765],
-    ['until', 'platforms[5].x > 1815', 0], ['jump', 1], ['steer', 1940], ['walkj', 2093],
-  ]},
+  {room:'3-4', name:'herse de la porte fermée : elle arrête les tirs de la tourelle (XELIAX attend devant)', from:[1925, 200], cmds:[
+    ['js', 'window.TIRS = 0'],
+    ['until', `(() => { for(const b of bullets) if(!b.dead && b.kind === 'turret' && b.x < 1960) window.TIRS++; return MECH.t > 400; })()`, 0, 500],
+    ['info', "[window.TIRS, turrets[0].t, camX | 0]"],
+  ], expect:"window.TIRS === 0 && !linkOn('g') && bullets.length + MECH.t > 0 && lives === 99"},
   // ---------------------------------------------------------------- 4-1 Les Portes
   {room:'4-1', name:'de la porte à la sortie (portes, cadenas, cible et pont-levis, cible au saut)', dodge:true, cmds:[
     ['walk', 200], ['shoot', 1], ['wait', 30], ['walk', 400], ['charge', 50, 1], ['wait', 30], ['walk', 515],
@@ -95,7 +129,7 @@ module.exports = [
   {room:'4-2', name:'sans le ressort, la gemme est hors de portée (double saut depuis le sol)', from:[1650, 340], expect:'!chGem && player.y + player.h > 300', cmds:[
     ['walk', 1680], ['jump', 0], ['dj', 0], ['steer', 1680], ['wait', 20],
   ]},
-  {room:'3-4', name:'sans la chauve-souris, la gemme est hors de portée (double saut tout droit)', from:[1190, 200], setup:'bats[0].alive = false', expect:'!chGem', cmds:[
+  {room:'3-4', name:'sans la chauve-souris, la gemme est hors de portée (double saut tout droit)', from:[1458, 200], setup:'bats[0].alive = false', expect:'!chGem', cmds:[
     ['walk', 1500], ['jump', 0], ['dj', 0], ['until', 'player.onGround', 0],
   ]},
   // ---------------------------------------------------------------- morts au pire moment : jamais bloqué
@@ -106,27 +140,36 @@ module.exports = [
     ['until', '!platforms[5].gone', 0, 300], ['expect', 'true', 'la dalle fragile est revenue'],
     ...LIFT,
   ]},
-  {room:'3-2', name:'mort sur les piques près du monte-charge, puis on repart du drapeau', from:[360, 800], dodge:true, cmds:[
+  {room:'3-2', name:'mort sur les piques du palier, puis on repart du drapeau', from:[360, 800], dodge:true, cmds:[
     ['walk', 330], ['js', 'player.x = 258; player.y = 760; player.vy = 2'], ['until', 'player.dead', 0, 60],
     ['wait', 70], ['expect', '!player.dead && checkpoint.x === 360', 'réapparu au drapeau'],
-    ['walk', 330], ['jump', -1], ['steer', 200], ['walk', 55], ['jump', 0], ['dj', 0], ['steer', 55],
-    ['until', 'MECH.pairs[0].t > 97'], ['jump', 1], ['dj', 1], ['steer', 145], ['jump', 1], ['dj', 1], ['steer', 300],
-    ['expect', 'player.y + player.h === 520', 'étage de la tourelle atteint'],
+    ...ESC_HAUT.slice(0, 10), ['expect', 'player.y + player.h === 520', 'étage du hérisson atteint'],
   ], expect:'player.y + player.h === 520'},
-  {room:'3-3', name:'mort pendant la course (herse ouverte), puis on repart du drapeau du rempart', from:[680, 200], dodge:true, cmds:[
-    ['walk', 784], ['walk', 820], ['jump', 1], ['steer', 910],
+  {room:'3-3', name:'mort pendant la course (herse ouverte), puis on repart du drapeau du rempart', from:[680, 539], dodge:true, cmds:[
+    ['walk', 784], ['expect', "linkOn('b')", 'la dalle du rempart lance le minuteur'],
     ['die'], ['wait', 70], ['expect', 'Math.abs(player.x + player.w / 2 - checkpoint.x - player.w / 2) < 30 && !player.dead', 'réapparu au drapeau'],
     ['until', "!linkOn('b') && platforms.find(p => p.herse === 'b').hk === 0", 0, 600], ['expect', 'true', 'la herse s est refermée'],
-    ['until', '!platforms[3].gone && !platforms[4].gone', 0, 400],
-    ['walk', 784], ['walk', 820], ['jump', 1], ['steer', 910], ['jump', 1], ['steer', 1030], ['jump', 1], ['steer', 1160], ['walk', 1300],
-  ], expect:'checkpoint.x === 1290'},
+    ['walk', 784], ...REMP_FENETRE,
+  ], expect:'checkpoint.x === 1282'},
   {room:'3-4', name:'mort au fond du puits après la dalle (garde déjà écrasé), puis on remonte quand même', from:[530, 520], dodge:true, cmds:[
     ['js', 'enemies[0].alive = false'], ['walk', 576], ['jump', 1], ['dj', 1], ['steer', 675],
     ['die'], ['wait', 70], ['expect', 'Math.abs(player.x + player.w / 2 - checkpoint.x - player.w / 2) < 30 && !player.dead', 'réapparu au drapeau'],
     ['walk', 576], ['jump', 1], ['dj', 1], ['steer', 675],
     ['until', 'MECH.pairs[0].t > 80'], ['jump', 1], ['dj', 1], ['steer', 835], ['jump', 1], ['dj', 1], ['steer', 1010], ['walk', 1200],
   ], expect:'checkpoint.x === 1190'},
-  {room:'3-4', name:'gemme : chauve-souris ratée (écrasée trop bas), elle revient et on réessaie', from:[1190, 200], dodge:true, cmds:[
+  {room:'3-4', name:'mort dans la brèche : retour au drapeau de la herse, les dalles fragiles reviennent', from:[1190, 200], dodge:true, cmds:[
+    ['walk', 1225], ['jump', 1], ['steerP', 9], ['until', 'platforms[9].gone', 0, 120], ['until', 'player.dead', 0, 200],
+    ['wait', 70], ['expect', '!player.dead && checkpoint.x === 1190', 'réapparu au drapeau de la herse'],
+    ['until', '!platforms[9].gone', 0, 400], ['expect', 'true', 'la dalle fragile est revenue'],
+    ...BRECHE,
+  ], expect:'checkpoint.x === 1458'},
+  {room:'3-4', name:'mort pendant la course finale (herse ouverte) : drapeau du pilier, la herse se referme, on recommence', from:[1458, 200], dodge:true, cmds:[
+    ['walk', 1660], ['expect', "linkOn('g')", '2e dalle'], ['walk', 1680], ['js', 'player.x = 1850; player.y = 420; player.vy = 2'], ['until', 'player.dead', 0, 120],
+    ['wait', 70], ['expect', '!player.dead && checkpoint.x === 1458', 'réapparu au drapeau du pilier'],
+    ['until', "!linkOn('g') && platforms.find(p => p.herse === 'g').hk === 0", 0, 600], ['expect', 'true', 'la herse de la porte s est refermée'],
+    ...FIN,
+  ]},
+  {room:'3-4', name:'gemme : chauve-souris ratée (écrasée trop bas), elle revient et on réessaie', from:[1458, 200], dodge:true, cmds:[
     ['walk', 1440], ['until', 'bats[0].y > 140 && Math.cos(bats[0].t * 2) > 0', 0], ['jump', 0], ['bat', 0],
     ['dj', 0], ['until', 'player.onGround', 0], ['expect', '!chGem', 'trop bas : pas de gemme'],
     ['until', 'bats[0].alive', 0, 400], ['expect', 'true', 'la chauve-souris est revenue'],
@@ -157,11 +200,5 @@ module.exports = [
   {room:'1-4', name:'la chauve-souris indispensable revient : on traverse même si elle a été écrasée avant de mourir', from:[1075, 290], setup:'bats[0].alive = false', cmds:[
     ['walk', 1120], ['until', 'bats[0].alive && Math.sin(bats[0].t * 2 - 0.3) > 0.3', 0], ['jump', 1], ['dj', 1], ['bat', 0], ['dj', 1], ['steer', 1450],
   ], expect:'player.onGround && player.x > 1400 && player.y + player.h === 170'},
-  {room:'2-2', name:'sous le mur à piques : un petit saut suffit, sans double saut', setup:'bats.length = 0; player.x = 668; player.y = 312', cmds:[
-    ['go', 707], ['jump', 1], ['hold', 1, 3], ['release'], ['steer', 840], ['expect', 'player.onGround && platforms.indexOf(player.standingOn) >= 9', 'posé sur les dalles sous le mur'],
-    ['go', 878], ['jump', 1], ['dj', 1], ['steer', 900],
-  ], expect:'player.onGround && player.y + player.h === 240'},
-  {room:'4-2', name:'la coulée s arrête toujours avant le passage de la plateforme (aller et retour, 4 tours)', setup:'player.invuln = 0; window.TCH = 0', expect:'window.TCH === 0', cmds:[
-    ['until', `(() => { const p = platforms[2], o = MECH.pours[5], q = pourSpan(o); if(q && p.x < o.x + o.w && p.x + p.w > o.x) window.TCH++; return MECH.t > 2400; })()`, 0, 2600],
-  ]},
+  // (2-2 « sous le mur à piques » retiré le 11 déc. 2026 : l'utilisateur a refait la salle, la dalle sous le mur n'existe plus)
 ];

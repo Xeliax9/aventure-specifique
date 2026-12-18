@@ -194,6 +194,7 @@ Petits ordinateurs (portable sans carte graphique)
 - Paramètres > Jeu > Qualité : Auto (le jeu choisit), Haute (jamais allégé), Économie (toujours allégé).
 - Menus : sur un petit ordinateur, la page des chapitres ne rame plus (le décor derrière les cartes ne bouge plus).
 - La lave se dessine plus vite (même image).
+- La Tour : les salles 1 à 3 ont été refaites par toi dans l’éditeur ; la salle 4 (Le Chemin de Ronde) est améliorée : une brèche à franchir sur des dalles fragiles au-dessus des piques, puis une 2e dalle qui ouvre la herse de la porte pour 7 secondes, sous les tirs de la tourelle (un drapeau en plus avant cette course).
 
 Coulisses
 - Numéro de version : 0.10.xx à partir de cette version (avant : 0.9.NN).
