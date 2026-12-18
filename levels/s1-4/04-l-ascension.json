@@ -6,44 +6,69 @@
   "room": {
     "name": "L'Ascension",
     "label": "Boss, phase 2",
-    "height": 1100,
+    "height": 2300,
     "sky": ["#1a0505", "#4a120c"],
     "deco": "ascent",
     "tint": "#2a0a08",
     "armed": true,
     "shootUp": true,
     "finale": true,
-    "lava": {"start": 1150, "speed": 1.35, "min": 160, "delay": 0, "surge": 3.4, "surgeT": 24, "note": "v63 : plus de calme au départ (delay 20 → 0) : la lave part à 3,4 px/image et retombe à 1,35 en ~1 s"},
+    "lava": {"start": 2350, "speed": 1.35, "min": 1360, "delay": 0, "surge": 3.4, "surgeT": 24, "note": "v63 : plus de calme au départ (delay 20 → 0) : la lave part à 3,4 px/image et retombe à 1,35 en ~1 s"},
     "barrierY": 770,
-    "hotFloor": {"y": 1080, "x0": 0, "x1": 640, "lava": true},
-    "launchTo": {"x": 365, "y": 805},
-    "keySpot": {"x": 300, "y": 84},
-    "start": {"x": 309, "y": 982},
+    "hotFloor": {"y": 2280, "x0": 0, "x1": 640, "lava": true},
+    "launchTo": {"x": 365, "y": 2005},
+    "keySpot": {"x": 333, "y": 380},
+    "start": {"x": 309, "y": 2182},
     "platforms": [
-      {"x": 0, "y": 1080, "w": 640, "h": 20},
-      {"x": 80, "y": 985, "w": 90},
-      {"x": 330, "y": 805, "w": 70, "note": "v48 : pendant le combat, seulement gauche / milieu / droite (plus de plateformes en l'air) ;\ncelle-ci (y 805) est l'endroit où la lave propulse XELIAX après la victoire (launchTo)"},
-      {"x": 150, "y": 700, "w": 90, "move": {"axis": "x", "min": 100, "max": 260, "speed": 1.3}},
-      {"x": 20, "y": 625, "w": 80},
-      {"x": 170, "y": 550, "w": 80},
-      {"x": 300, "y": 475, "w": 90, "move": {"axis": "x", "min": 300, "max": 420, "speed": 1.5}},
-      {"x": 540, "y": 400, "w": 80},
-      {"x": 400, "y": 325, "w": 80},
-      {"x": 150, "y": 250, "w": 90, "move": {"axis": "x", "min": 120, "max": 260, "speed": 1.4}},
-      {"x": 20, "y": 175, "w": 90},
-      {"x": 180, "y": 100, "w": 240},
-      {"x": 470, "y": 985, "w": 90},
-      {"x": 290, "y": 1010, "w": 60}
+      {"x": 0, "y": 2280, "w": 640, "h": 20},
+      {"x": 80, "y": 2185, "w": 90},
+      {"x": 150, "y": 1900, "w": 90, "move": {"axis": "x", "min": 100, "max": 260, "speed": 1.3}},
+      {"x": 20, "y": 1825, "w": 80},
+      {"x": 170, "y": 1750, "w": 80},
+      {"x": 300, "y": 1675, "w": 90, "move": {"axis": "x", "min": 300, "max": 420, "speed": 1.5}},
+      {"x": 540, "y": 1600, "w": 80},
+      {"x": 370, "y": 1510, "w": 80},
+      {"x": -50, "y": 1400, "w": 90},
+      {"x": 150, "y": 1260, "w": 260},
+      {"x": 470, "y": 2185, "w": 90},
+      {"x": 290, "y": 2210, "w": 60},
+      {"x": 150, "y": 1496, "w": 80, "h": 14},
+      {"x": 0, "y": 1110, "w": 470, "h": 20},
+      {"x": 420, "y": 760, "w": 220, "h": 190, "solid": true},
+      {"x": 130, "y": 930, "w": 290, "bridge": "left", "link": "b", "h": 18},
+      {"x": 0, "y": 930, "w": 120, "h": 15, "crumble": true},
+      {"x": 230, "y": 810, "w": 120, "h": 15, "crumble": true},
+      {"x": 490, "y": 650, "w": 80, "h": 20, "crumble": true},
+      {"x": 290, "y": 550, "w": 80, "h": 20, "crumble": true},
+      {"x": 160, "y": 420, "w": 340, "h": 20}
+    ],
+    "walls": [
+      {"x": 420, "y": 950, "w": 50, "h": 160, "herse": "a"},
+      {"x": 151, "y": 1274, "w": 24, "h": 220, "hp": 3}
+    ],
+    "springs": [
+      {"x": 10, "y": 1400}
+    ],
+    "spikes": [
+      {"x": 250, "y": 1410, "w": 90, "down": true, "h": 90},
+      {"x": 350, "y": 1260, "w": 60},
+      {"x": 350, "y": 1130, "w": 60, "down": true}
     ],
     "enemies": [
-      {"on": 7, "from": 0, "to": 80, "speed": 1.5},
-      {"on": 11, "from": 0, "to": 150, "speed": 1.8}
+      {"on": 6, "from": 0, "to": 80, "speed": 1.5},
+      {"on": 9, "from": 0, "to": 150, "speed": 1.8},
+      {"on": 13, "from": 280, "to": 400, "speed": 1.2},
+      {"on": 13, "from": 170, "to": 290, "speed": 1.2}
     ],
-    "powerUps": [
-      {"x": 50, "y": 598, "type": "life"}
+    "powerUps": [],
+    "coins": [[165, 2170], [515, 2155], [210, 1720], [580, 1570], [270, 1480], [308, 1518], [100, 1220], [170, 1170]],
+    "plates": [
+      {"x": 540, "y": 950, "w": 40, "link": "a", "ceil": true}
     ],
-    "coins": [[165, 970], [515, 955], [210, 520], [580, 370], [440, 295], [60, 145]],
-    "boss": {"mode": "ascent", "name": "Le Seigneur Pourpre", "hp": 12, "x": 300, "y": 900, "w": 40, "h": 40},
+    "targets": [
+      {"x": 20, "y": 1020, "link": "b", "time": 360}
+    ],
+    "boss": {"mode": "ascent", "name": "Le Seigneur Pourpre", "hp": 12, "x": 300, "y": 2100, "w": 40, "h": 40},
     "door": null
   }
 }
