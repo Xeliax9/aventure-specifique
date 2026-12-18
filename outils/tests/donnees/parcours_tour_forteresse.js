@@ -22,9 +22,9 @@ const ESC_BAS = [
 ];
 const ESC_HAUT = [
   ['walk', 330], ['jump', -1], ['dj', -1], ['steerP', 9], ['jump', -1], ['dj', -1], ['steerP', 10],
-  ['jump', 1], ['dj', 1], ['steer', 290], ['walk', 330], ['until', 'enemies[0].x < 362', 0], ['jump', 1], ['dj', 1], ['steer', 530],
-  ['walk', 515], ['expect', 'enemies[0].x + enemies[0].w < player.x', 'hérisson sauté (il ne va pas plus loin que x 474)'], ['jump', 0], ['until', 'player.vy > 0', 0], ['until', 'player.vy < -6', 0, 60], ['expect', 'true', 'le ressort'],
-  ['dj', 0], ['until', 'player.vy > -4', 0, 200], ['steer', 380], ['expect', 'player.y + player.h === 280', 'sur le bloc de la tourelle qui vise'],
+  ['jump', 1], ['dj', 1], ['steer', 290], ['walk', 330], ['until', 'enemies[0].x < 362', 0], ['jump', 1], ['dj', 1], ['steer', 495],
+  ['expect', 'enemies[0].x + enemies[0].w < player.x', 'hérisson sauté (il ne va pas plus loin que x 474)'], ['until', 'player.vy < -6', 1, 60], ['expect', 'player.vy < -6', 'le ressort lance dès qu\'on le touche en marchant'],
+  ['until', 'player.vy >= 0', 0, 100], ['dj', -1], ['steer', 380], ['expect', 'player.y + player.h === 280', 'sur le bloc de la tourelle qui vise'],
   ['walkj', 170], ['until', 'turrets[1].t > 30 && turrets[1].t < 34', 0], ['jump', -1], ['dj', -1], ['steerP', 7],
   ['jump', 1], ['dj', 1], ['steer', 340], ['walk', 386],
 ];
@@ -120,9 +120,10 @@ module.exports = [
     ['until', POUR_DONE(1), 0], ['walk', 698], ['until', POUR_DONE(2), 0], ['walk', 788], ['until', POUR_DONE(3), 0], ['walk', 878],
     ['until', POUR_DONE(4), 0], ['walk', 965],
     ['until', 'platforms[2].x < 1020 && platforms[2].move.dir > 0 && ' + POUR_FREE(5, 95, 165), 0, 3000], ['jump', 1], ['steerP', 2],
-    ['until', 'platforms[2].x > 1440', 0], ['shoot', 1], ['wait', 12], ['expect', "linkOn('p')", 'cible touchée depuis la plateforme'],
-    ['until', 'platforms[2].x > 1466', 0], ['hold', 1, 6], ['steer', 1640], ['walk', 1660], ['expect', 'checkpoint.x === 1650', 'passé la herse de la porte basse'],
-    ['walk', 1688], ['jump', 0], ['hold', 1, 6], ['until', 'player.vy < -12', 0], ['dj', 0], ['steer', 1710], ['expect', 'player.y + player.h <= 91', 'sur la pierre fragile de la fente'],
+    ['until', 'platforms[2].x > 1330', 0], ['expect', "!linkOn('p')", 'la cible est trop haute pour un tir debout'], ['shoot', 1], ['wait', 12], ['expect', "!linkOn('p')", 'tir debout sur la plateforme : sous la cible'],
+    ['jump', 1], ['until', 'player.vy < 0 && player.y + player.h < 222', 1], ['shoot', 1], ['wait', 24], ['expect', "linkOn('p')", 'cible touchée en sautant depuis la plateforme'],
+    ['steerP', 2], ['until', 'platforms[2].x > 1466', 0], ['hold', 1, 6], ['steer', 1640], ['walk', 1660], ['expect', 'checkpoint.x === 1650', 'passé la herse de la porte basse'],
+    ['until', 'player.vy < -12', 1, 60], ['dj', 0], ['steer', 1710], ['expect', 'player.y + player.h <= 91', 'sur la pierre fragile de la fente'],
     ['jump', 0], ['dj', 0], ['until', 'chGem || player.onGround', 0], ['expect', 'chGem', 'gemme de la fente attrapée'],
     ['until', 'player.y > 150 && player.vy > 0', 0, 400], ['steer', 1760], ['walkj', 1803],
   ]},
@@ -194,7 +195,7 @@ module.exports = [
     ['walk', 600], ['until', POUR_DONE(1), 0], ['walk', 698], ['until', POUR_DONE(2), 0], ['walk', 788], ['until', POUR_DONE(3), 0], ['walk', 878],
     ['until', POUR_DONE(4), 0], ['walk', 965],
     ['until', 'platforms[2].x < 1020 && platforms[2].move.dir > 0 && ' + POUR_FREE(5, 95, 165), 0, 3000], ['jump', 1], ['steerP', 2],
-    ['until', 'platforms[2].x > 1440', 0], ['shoot', 1], ['wait', 12], ['until', 'platforms[2].x > 1466', 0], ['hold', 1, 6], ['steer', 1640], ['walk', 1660],
+    ['until', 'platforms[2].x > 1330', 0], ['jump', 1], ['until', 'player.vy < 0 && player.y + player.h < 222', 1], ['shoot', 1], ['wait', 24], ['steerP', 2], ['until', 'platforms[2].x > 1466', 0], ['hold', 1, 6], ['steer', 1640], ['walk', 1660],
   ], expect:'checkpoint.x === 1650'},
   // ---------------------------------------------------------------- chapitres 1 et 2 : équité (v0.10)
   {room:'1-4', name:'la chauve-souris indispensable revient : on traverse même si elle a été écrasée avant de mourir', from:[1075, 290], setup:'bats[0].alive = false', cmds:[
