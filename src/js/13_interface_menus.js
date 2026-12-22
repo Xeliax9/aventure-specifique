@@ -1294,6 +1294,7 @@ function drawWorldView(poussiere = true){
   // v0.10.01 (fluidité) : la lumière ne bouge pas sur cette page : cuite une fois par chapitre, comme le voile
   bakedBack('chapitresLumiere', 0, 0, W, H, 0, 0, 0, () => drawLighting(W / 2, H / 2), String(menuSel));
 }
+let PAGE_K = null;   // le monde affiché derrière les cartes (r : sa salle)
 function drawWorldPage(ox){
   ctx.save();
   ctx.beginPath(); ctx.rect(ox, 0, W, H); ctx.clip();
@@ -1306,11 +1307,16 @@ function drawWorldPage(ox){
   // v0.10.01 : sur un écran où les images n'arrivent pas à temps (plus de 19 ms en moyenne, sans être un « petit PC »),
   // ce monde est peint une fois, en pleine résolution et voile compris ; la poussière continue de flotter devant
   if(!LITE && !menu.lourd && menu.t >= 1 && menu.page === 'chapters' && perfQ.avg > Math.max(perfQ.ref, 16.7) * 1.15 && PERF_GRACE <= 0) menu.lourd = true;
-  const f = 0.3 * menu.bgFlash;
-  if(LITE) cachedLayer('monde', `page|${menuSel}`, () => { drawWorldView(); worldVeil(0); }, 0.5);
-  else if(menu.lourd) cachedLayer('monde', `pose|${menuSel}`, () => { drawWorldView(false); worldVeil(0); });
-  else { cachedLayer('monde', `page|${menuSel}|${frame}`, drawWorldView); worldVeil(f); }
-  if(LITE || menu.lourd){
+  // monde tout juste choisi : l'ancien reste affiché (même clé : rien n'est repeint) tant que le nouveau n'est pas prêt (08f)
+  if(!PAGE_K || PAGE_K.r === room || decorPage()){
+    if(PAGE_K && PAGE_K.r !== room) menu.bgFlash = 1;
+    const pose = LITE || !!menu.lourd;   // pose : peint une seule fois, voile compris
+    PAGE_K = {r:room, pose, k:LITE ? `page|${menuSel}` : pose ? `pose|${menuSel}` : `page|${menuSel}|${frame}`, s:LITE ? 0.5 : 1};
+  }
+  const f = 0.3 * menu.bgFlash, K = PAGE_K;
+  cachedLayer('monde', K.k, K.pose ? () => { drawWorldView(K.s < 1 ? undefined : false); worldVeil(0); } : drawWorldView, K.s);
+  if(!K.pose) worldVeil(f);
+  else {
     if(f > 0.003){ ctx.fillStyle = `rgba(10,6,28,${f})`; ctx.fillRect(0, 0, W, H); }
     if(!LITE){ ctx.save(); ctx.globalAlpha *= 0.35; drawAmbient(camX, camY); ctx.restore(); }
   }

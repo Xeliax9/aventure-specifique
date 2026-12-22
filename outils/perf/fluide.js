@@ -23,7 +23,7 @@ const [fa, fb, rs, tours = 3, k = 0.45] = process.argv.slice(2);
       }, [ci, ri, +k]);
     }
     for(let t = 0; t < +tours; t++) for(const j of t % 2 ? [1, 0] : [0, 1]){
-      const {p, c} = P[j]; await p.bringToFront(); await c.send('Emulation.setCPUThrottlingRate', {rate:4});
+      const {p, c} = P[j]; await p.bringToFront(); await c.send('Emulation.setCPUThrottlingRate', {rate:+(process.env.R||4)});
       await p.evaluate(() => { __on = true; loopReset(); __raf(__f); }); await p.waitForTimeout(700);
       const n0 = await p.evaluate(() => { window.__n = 0; if(!window.__r0){ __r0 = render; render = a => { __n++; __r0(a); }; } __n = 0; return performance.now(); }), m0 = await met(c);
       await p.waitForTimeout(1500);

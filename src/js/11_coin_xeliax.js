@@ -1437,10 +1437,4 @@ function drawPetTray(){
     }
   }
 }
-// mix two #rrggbb colours
-function mixHex(a, b, k){
-  const A = hexRGB(a), B = hexRGB(b);
-  const c = A.map((v, i) => Math.round(v + (B[i] - v) * k));
-  return '#' + c.map(v => v.toString(16).padStart(2, '0')).join('');
-}
 

@@ -296,6 +296,7 @@ function drawScene(cx, cy){
   drawLighting(hx, hy);
   if(!LITE || CANVAS_UI || !theme().dark) drawLavaHeat(cy);   // effets légers : la carte de lumière éclaire déjà la lave (08e)
   drawSkinGlowOver();
+  worldCam(cx, cy); drawBulles();   // après l'éclairage (09)
   ctx.restore();
 
   // the HUD steps aside while a boss makes its entrance
@@ -311,7 +312,8 @@ function hudLeger(){
   if(!B.c){ B.c = document.createElement('canvas'); B.g = B.c.getContext('2d'); }
   updateHudFade();   // une plaquette qui s'efface au passage de XELIAX : suivie à chaque étape
   const F = HUD_FADE.k, k = `${w}|${state}|${F[0]}|${F[1]}|${F[2]}|${lives}|${heartFill}|${chCoins}|${chGem}|${hasKey}|${gdir}|${chIndex}|${rIndex}|${boss && boss.alive ? boss.hp : ''}|${player.dashReady && player.dashCD <= 0}`;
-  if(k !== B.k || ++B.age >= 4){
+  // pas dans la même image qu'un morceau du fond (S2D.fait, 08d), sauf s'il a déjà trop attendu
+  if(k !== B.k || (++B.age >= 4 && (!S2D.fait || B.age >= 7))){
     B.k = k; B.age = 0;
     if(B.c.width !== w || B.c.height !== h){ B.c.width = w; B.c.height = h; }
     else { B.g.setTransform(1, 0, 0, 1, 0, 0); B.g.clearRect(0, 0, w, h); }
@@ -599,6 +601,7 @@ function autoQuality(dt){
     else perfQ.slow = 0;
     return;
   }
+  if(DECOR.N && DECOR.room === room){ perfQ.slow = perfQ.fast = 0; return; }   // un fond d'une autre finesse se prépare (08f) : images pas représentatives
   // v63 (perf) : nouvelle salle → quelques images de grâce (cuissons des plateformes et du décor de la salle)
   if(perfQ.room !== room){ perfQ.room = room; PERF_GRACE = Math.max(PERF_GRACE, 30); perfQ.slow = perfQ.fast = 0; }
   // retour d'onglet, canvas redimensionné, salle neuve : images pas représentatives. v0.10.01 : la grâce se compte
@@ -664,12 +667,14 @@ function loop(ts){
   // v63 (perf) : onglet caché (si le navigateur appelle encore la boucle) : la partie est en pause, rien ne s'accumule
   if(document.hidden){ last = null; lastDraw = null; rafLoop(); return; }
   if(last === null) last = ts;
+  if(decorNoir(ts)){ last = ts; lastDraw = null; rafLoop(); return; }   // v0.10.01 : le noir du fondu attend que le décor soit peint (08f)
   acc += Math.min(ts - last, 100);
   last = ts;
   const d0 = DIAG.on ? performance.now() : 0;
   let nSteps = 0;
-  while(acc >= STEP){ step(); acc -= STEP; nSteps++; }
+  while(acc >= STEP){ step(); acc -= STEP; nSteps++; if(platforms !== DECOR.noir && fade >= 0.9) break; }   // nouvelle salle, écran noir : la suite attend
   visSteps += nSteps;
+  if(platforms !== DECOR.noir && decorNoir(ts)){ acc = 0; lastDraw = null; rafLoop(); return; }
   if(DIAG.on) diagStep(performance.now() - d0, nSteps);
   // v63 : correction du bouton « Limiter à 60 images/s ». Avant, nextDraw avançait de 16,7 ms à CHAQUE image dessinée,
   // même sans la limite : sur un écran 144 ou 240 Hz il filait 2,4 à 4 fois plus vite que l'horloge, et en activant
@@ -689,6 +694,7 @@ function loop(ts){
   lastDraw = ts;
   canvasModeSync(uiCanvas());   // v62 : menus en pleine résolution, jeu avec la qualité automatique
   const r0 = DIAG.on ? performance.now() : 0;
+  decorPompe();   // une tranche de décor à l'avance (08f)
   render(acc / STEP);
   if(DIAG.on){ diagRender(performance.now() - r0); drawDiag(); }
   else if(SET.fps){ ctx.setTransform(SCALE, 0, 0, SCALE, 0, 0); cartouche(W - 74, H - 24, 66, 18, {r:4, d:2, fill:PAL.prune}); txt(`${fpsShown} img/s`, W - 41, H - 11, 11, fpsShown >= 58 ? PAL.oliveClair : PAL.mie, 700); }   // passe 2 : cartouche plein (F3 : le diagnostic le remplace)

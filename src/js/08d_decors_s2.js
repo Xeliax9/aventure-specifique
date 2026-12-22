@@ -9,7 +9,7 @@
 // Branchements : drawBackground / drawAmbient (08), makeAmbient / updateAmbient (06).
 const S2_BG = {sky:s2Sky, canyon:s2Canyon, ice:s2Ice, nest:s2Nest};
 const S2_W = 960, S2_K = 2;                 // largeur d'une bande, pixels par unité (le lointain reste un peu doux)
-const S2D = {world:null, spr:new Map(), g:1, m:null, cv:null, cg:null, room:null, t:-1, cx:0, cy:0, by:0, age:0};
+const S2D = {world:null, spr:new Map(), g:1, m:null, cv:null, cg:null, room:null, t:-1, cx:0, cy:0, by:0, age:0, cv2:null, cg2:null, demi:null, fait:false};
 
 // ---- outils
 // Le fond est composé dans une petite toile (2 pixels par unité au plus, la finesse des bandes : rien à gagner au-delà),
@@ -17,7 +17,6 @@ const S2D = {world:null, spr:new Map(), g:1, m:null, cv:null, cg:null, room:null
 // caméra (écran à plus de 60 Hz, XELIAX arrêté) : la toile est reposée telle quelle.
 const S2_PAD = 8;                           // marge : les secousses de l'écran ne montrent pas de bord
 function s2Background(deco, cx, cy, by){
-  if(S2D.world !== deco){ S2D.world = deco; S2D.spr.clear(); }   // un seul monde gardé en mémoire
   smallBack(S2_K, cx, cy, by, t => {
     skyFill(theme().sky, theme().sky);   // v0.10.01 (petits PC) : le même dégradé, en bande d'un pixel étirée (13e) : 1 à 4 ms de moins sans carte graphique
     S2_BG[deco](cx, cy, by, t);
@@ -29,19 +28,35 @@ function smallBack(kMax, cx, cy, by, paint){
   // quelle entre-temps) ; caméra immobile : une sur quatre (les nuages n'avancent que d'une fraction de pixel par image).
   // La toile a alors EXACTEMENT la finesse du canvas et se pose pixel pour pixel (une simple copie : 0,07 ms) ; avant, elle
   // était deux fois plus petite et l'agrandir avec lissage coûtait 1,1 ms par image, plus que tout ce qu'elle épargnait
-  const lite = LITE && !CANVAS_UI, m = ctx.getTransform(), sc = Math.hypot(m.a, m.b) || 1, k = Math.min(kMax, sc);
+  const m = ctx.getTransform(), sc = Math.hypot(m.a, m.b) || 1, S = decorSert(sc), lite = S.lite, k = S.k;   // S : les images de ce monde à cette finesse (08f)
   const net = k === sc && m.b === 0 && m.c === 0, pad = net ? Math.ceil(S2_PAD * k) : S2_PAD * k, w = Math.ceil(W * k + 2 * pad), h = Math.ceil(H * k + 2 * pad);
   if(!S2D.cv){ S2D.cv = document.createElement('canvas'); S2D.cg = S2D.cv.getContext('2d', {alpha:false}); }
   const t = REDUCED ? 0 : frame;
   if(S2D.cv.width !== w || S2D.cv.height !== h){ S2D.cv.width = w; S2D.cv.height = h; S2D.room = null; }
-  const moved = S2D.cx !== cx || S2D.cy !== cy || S2D.by !== by;
-  const skip = lite && S2D.room === room && ++S2D.age < (moved ? 2 : 4);
-  if(!skip && (S2D.room !== room || S2D.t !== t || S2D.cx !== cx || S2D.cy !== cy || S2D.by !== by)){
-    const prev = ctx; ctx = S2D.cg;
+  const compose = (g, t, x0, x1) => {   // peint le fond dans la toile de g, entre les pixels x0 et x1 (ou en entier)
+    const prev = ctx; ctx = g;
     try{
+      ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
+      if(x1){ ctx.beginPath(); ctx.rect(x0, 0, x1 - x0, h); ctx.clip(); }
       ctx.setTransform(k, 0, 0, k, pad, pad); S2D.m = ctx.getTransform();
       ctx.globalAlpha = 1; ctx.imageSmoothingEnabled = !lite; paint(t);
-    } finally { ctx = prev; }
+    } finally { ctx.restore(); ctx = prev; }
+  };
+  const moved = S2D.cx !== cx || S2D.cy !== cy || S2D.by !== by;
+  S2D.fait = false;
+  if(DECOR.N && DECOR.N.lite && S2D.room === room){ S2D.demi = null; }   // effets légers en préparation (08f) : le dernier fond, tel quel
+  else if(lite && S2D.room === room){
+    // effets légers : la moitié gauche dans une image, la moitié droite dans la suivante, dans une seconde toile qui prend
+    // alors la place de la première : le travail est égal d'une image à l'autre (avant : tout, puis rien, puis tout…)
+    const D = S2D.demi, x = w >> 1;
+    if(D){ S2D.demi = null; S2D.fait = true; paint = D.paint; const f0 = frame; frame = D.f; try{ compose(S2D.cg2, D.t, x, w); } finally { frame = f0; } [S2D.cv, S2D.cv2] = [S2D.cv2, S2D.cv]; [S2D.cg, S2D.cg2] = [S2D.cg2, S2D.cg]; S2D.t = D.t; S2D.cx = D.cx; S2D.cy = D.cy; S2D.by = D.by; S2D.age = 0; }
+    else if(++S2D.age >= (moved ? 1 : 3) && (moved || S2D.t !== t)){
+      if(!S2D.cv2){ S2D.cv2 = document.createElement('canvas'); S2D.cg2 = S2D.cv2.getContext('2d', {alpha:false}); }
+      if(S2D.cv2.width !== w || S2D.cv2.height !== h){ S2D.cv2.width = w; S2D.cv2.height = h; }
+      S2D.demi = {paint, t, f:frame, cx, cy, by}; S2D.fait = true; compose(S2D.cg2, t, 0, x);
+    }
+  } else if(S2D.room !== room || S2D.t !== t || moved){
+    S2D.demi = null; compose(S2D.cg, t);
     S2D.room = room; S2D.t = t; S2D.cx = cx; S2D.cy = cy; S2D.by = by; S2D.age = 0;
   }
   if(net){ ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(S2D.cv, Math.round(m.e) - pad, Math.round(m.f) - pad); ctx.setTransform(m); }
@@ -51,14 +66,10 @@ function smallBack(kMax, cx, cy, by, paint){
 function s2Sprite(key, w, h, paint, k = S2_K){
   // v0.10.01 (petits PC) : effets légers : l'image est faite à la finesse de la petite toile du fond. Réduire une bande
   // de 1920 pixels à chaque image coûtait plus d'une milliseconde par plan sans carte graphique.
-  if(LITE && !CANVAS_UI && S2D.m && S2D.m.a < k){ k = Math.round(S2D.m.a * 100) / 100; key += '@' + k; if(S2D.spr.size > 80) S2D.spr.clear(); }
+  if(DECOR.M.lite && S2D.m && S2D.m.a < k) k = Math.round(S2D.m.a * 100) / 100;
   let c = S2D.spr.get(key);
-  if(c) return c;
-  c = document.createElement('canvas'); c.width = Math.ceil(w * k); c.height = Math.ceil(h * k);
-  const g = c.getContext('2d'); g.scale(k, k);
-  paint(g);
-  c.uw = w; c.uh = h; c.k = k;
-  S2D.spr.set(key, c);
+  if(!c){ c = decorToile(w * k, h * k); c.uw = w; c.uh = h; c.k = k; S2D.spr.set(key, c); }
+  if(c.fait < c.tr) decorCuit(c, g => { g.setTransform(k, 0, 0, k, 0, 0); paint(g); });   // par tranches (08f)
   return c;
 }
 // pose une bande qui se répète : off = décalage de parallaxe, y = haut de la bande. Le raccord tombe pile sur un pixel
@@ -71,7 +82,7 @@ function s2Strip(c, off, y, a = 1, cut0 = -S2_PAD, cut1 = H + S2_PAD){
   const v0 = Math.max(0, cut0 - y), v1 = Math.min(c.uh, cut1 - y), s0 = v0 * c.k, sh = (v1 - v0) * c.k, Y0 = m.f + (y + v0) * k, Y1 = m.f + (y + v1) * k;
   if(v1 - v0 < 1) return;
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = a;
-  const near = LITE && !CANVAS_UI;   // v0.10.01 (petits PC) : effets légers : copie sans lissage (l'image est déjà à la bonne finesse : s2Sprite)
+  const near = DECOR.M.lite;   // v0.10.01 (petits PC) : effets légers : copie sans lissage (l'image est déjà à la bonne finesse : s2Sprite)
   if(near) ctx.imageSmoothingEnabled = false;
   if(Xc > X0) ctx.drawImage(c, p * c.k, s0, (cut + 8) * c.k, sh, X0, Y0, Xc - X0, Y1 - Y0);
   if(X1 > Xc) ctx.drawImage(c, 0, s0, (W + 8 - cut) * c.k, sh, Xc, Y0, X1 - Xc, Y1 - Y0);
