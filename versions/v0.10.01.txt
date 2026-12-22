@@ -213,3 +213,7 @@ Graphismes et lumière (22 décembre 2026)
 - La Forteresse : le volcan éclaire la fumée, les torches éclairent les briques autour d'elles.
 - L'Ascension : vitraux colorés qui teintent le mur, pierres chauffées par la lave.
 - Les Étoiles : une voie lactée plus riche ; la lune éclaire les nuages et les îles.
+- Le Ciel : des nuages en volume, dorés dessus et violets dessous ; des îles éclairées par le soleil.
+- Le Canyon : des parois en relief, une face au soleil et une face à l'ombre ; de la poussière chaude au loin.
+- Le Glacier : un fond plus sombre et plus bleu, pour bien voir les blocs de glace ; l'aurore éclaire la neige.
+- Le Nid de la Pie : des arbres à contre-jour devant le couchant, de la brume, des éclairs lointains plus discrets.
