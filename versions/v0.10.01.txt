@@ -205,3 +205,11 @@ Coulisses
 - Importer des salles n’envoie plus rien sur GitHub : tout reste sur le PC jusqu’à la sortie du jeu.
 - Lumière : chaque monde a maintenant une source de lumière définie (soleil, lune, lave, cristaux…), la même pour le décor, les blocs et les ombres.
 - Tests : une seule commande lance tout (node outils/tests/tout.js ou npm test) et montre chaque échec ; tests15 et tests16 sont de retour.
+
+Graphismes et lumière (22 décembre 2026)
+- Les Plaines : le soleil éclaire vraiment les montagnes, les arbres et les maisons ; une rivière, des ombres de nuages sur les champs.
+- Les Grottes : une grande salle au fond, avec des rayons de jour et un lac dans la brume ; les champignons éclairent la roche.
+- La Tour : lumière du soir, bord doré sur les tours et les nuages.
+- La Forteresse : le volcan éclaire la fumée, les torches éclairent les briques autour d'elles.
+- L'Ascension : vitraux colorés qui teintent le mur, pierres chauffées par la lave.
+- Les Étoiles : une voie lactée plus riche ; la lune éclaire les nuages et les îles.
