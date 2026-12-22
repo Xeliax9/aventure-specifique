@@ -270,6 +270,22 @@ function drawSwoop(b){
   }
 }
 
+// v0.10.01 (petits PC) : effets légers : le Seigneur Pourpre (une vingtaine de tracés lissés) est peint dans une petite image,
+// une fois sur deux, puis posé à sa place exacte à chaque image. Entrée, mort et gros plan (échelle) : comme d'habitude
+const BOSS_IMG = {c:null, g:null, R:96, age:0, S:0, k:''};
+function bossLeger(b){
+  const m = ctx.getTransform(), S = m.a, B = BOSS_IMG, R = B.R;
+  if(!LITE || CANVAS_UI || m.b || m.c || Math.abs(S - SCALE) > 1e-6 || m.d !== S || ctx.globalAlpha !== 1 || cine || b.dying){ drawEyeBoss(b); return; }
+  const cx = ix(b) + b.w / 2, cy = iy(b) + b.h / 2, n = Math.ceil(R * 2 * S), k = b.hitT > 0 ? 'touché' : '';
+  if(!B.c){ B.c = document.createElement('canvas'); B.g = B.c.getContext('2d'); }
+  if(++B.age >= 2 || B.S !== S || B.k !== k){
+    if(B.c.width !== n){ B.c.width = B.c.height = n; } else { B.g.setTransform(1, 0, 0, 1, 0, 0); B.g.clearRect(0, 0, n, n); }
+    const g = ctx; ctx = B.g; ctx.setTransform(S, 0, 0, S, (R - cx) * S, (R - cy) * S);
+    try{ drawEyeBoss(b); } finally { ctx = g; }
+    B.age = 0; B.S = S; B.k = k;
+  }
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(B.c, Math.round(m.e + (cx - R) * S), Math.round(m.f + (cy - R) * S)); ctx.setTransform(m);
+}
 function drawBoss(){
   if(!boss || !boss.alive) return;
   const ap = boss.appear === undefined ? 1 : boss.appear;
@@ -321,7 +337,7 @@ function drawBoss(){
     drawYeti(boss);
   }
   else if(boss.mode === 'magpie') drawMagpie(boss);
-  else drawEyeBoss(boss);
+  else bossLeger(boss);
   boss.phase = ph; boss.inv = inv;
   ctx.restore();
   drawBossWeak(boss);
@@ -570,7 +586,7 @@ function spikesOnView(s){
 const CALQUES = new WeakMap(), CALQUE_M = 24;
 function calqueLent(o, x, y, w, draw){
   const m = ctx.getTransform(), S = m.a;
-  if(!LITE || CANVAS_UI || m.b || m.c || m.a !== m.d || ctx.globalAlpha !== 1){ draw(o); return; }
+  if(!LITE || CANVAS_UI || m.b || m.c || m.a !== m.d || Math.abs(S - SCALE) > 1e-6 || ctx.globalAlpha !== 1){ draw(o); return; }
   let L = CALQUES.get(o);
   if(!L){ L = {c:document.createElement('canvas'), age:9, S:0, vx:0, vy:0}; L.g = L.c.getContext('2d'); CALQUES.set(o, L); }
   if(++L.age >= 3 || L.S !== S || L.lava !== o.lava || Math.abs(viewX - L.vx) > 20 || Math.abs(viewY - L.vy) > 20){

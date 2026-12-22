@@ -872,7 +872,7 @@ function decoPick(p, memo, under, n, ok){
 const HERBE_T = 126 / 8;
 function herbeLegere(p, x, y, w, th){
   const m = ctx.getTransform(), S = m.a;
-  if(m.b || m.c || m.a !== m.d || w * S > 4000) return false;
+  if(m.b || m.c || m.a !== m.d || Math.abs(S - SCALE) > 1e-6 || w * S > 4000) return false;
   let c = p._herbe;
   if(!c || c.S !== S || c.w !== w) c = p._herbe = {S, w, im:[]};
   const j = REDUCED ? 0 : Math.floor(frame / HERBE_T) % 8;
@@ -1759,11 +1759,6 @@ function platCached(p, x, y, w, h, th, warm){
     } else { if(!q.a) return false; vis = null; }
     src = q;
   }
-  const blit = k => plBlit(src, k, vis, dx, dy, r);
-  ctx.save();
-  ctx.setTransform(1, 0, 0, 1, 0, 0);
-  blit('a');
-  ctx.setTransform(m);
   const flip = p.solid && p.hang;
   const dyn = pass => {
     PL_PASS = pass;
@@ -1772,14 +1767,36 @@ function platCached(p, x, y, w, h, th, warm){
     if(flip) ctx.restore();
     PL_PASS = 0;
   };
-  if(src.mid){
-    dyn(2);
-    ctx.setTransform(1, 0, 0, 1, 0, 0); blit('b'); ctx.setTransform(m);
-  }
-  dyn(4);
-  if(p.ice) iceTop(sx, sy, w);
-  ctx.restore();
+  // le bloc complet : son image, ce qui vit dedans, l'image du dessus, ce qui vit dessus ; (X, Y) = son coin dans le canvas
+  const tout = (m, X, Y) => {
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0); plBlit(src, 'a', vis, X, Y, r); ctx.setTransform(m);
+    if(src.mid){
+      dyn(2);
+      ctx.setTransform(1, 0, 0, 1, 0, 0); plBlit(src, 'b', vis, X, Y, r); ctx.setTransform(m);
+    }
+    dyn(4);
+    if(p.ice) iceTop(sx, sy, w);
+    ctx.restore();
+  };
+  if(LITE && !CANVAS_UI && (deco === 'fortress' || deco === 'ascent') && src === c && !c.big && cw * ch < BLOC_PX) blocLeger(p, c, dx, dy, m, tout);
+  else tout(m, dx, dy);
   return true;
+}
+// v0.10.01 (petits PC) : effets légers, Forteresse et Ascension : un bloc et ses fissures qui rougeoient tiennent
+// en une seule image, refaite une image sur huit (pas tous les blocs en même temps ; aussitôt si la vue a glissé de plus de
+// 20 unités : ce qui est hors de l'écran n'y est pas peint), puis posée d'un coup. Au-delà de BLOC_PX pixels : comme avant
+const BLOC_AGE = 8, BLOC_PX = 700000;
+function blocLeger(p, c, dx, dy, m, tout){
+  const t = Math.floor((frame + (p.seed | 0) % BLOC_AGE) / BLOC_AGE);
+  if(!c.tot || c.totT !== t || Math.abs(c.totX - viewX) > 20 || Math.abs(c.totY - viewY) > 20){
+    if(!c.tot){ c.tot = document.createElement('canvas'); c.tot.width = c.a.width; c.tot.height = c.a.height; c.totG = c.tot.getContext('2d'); }
+    else { c.totG.setTransform(1, 0, 0, 1, 0, 0); c.totG.clearRect(0, 0, c.tot.width, c.tot.height); }
+    const g = ctx; ctx = c.totG;
+    try{ tout(new DOMMatrix([m.a, 0, 0, m.d, m.e - dx, m.f - dy]), 0, 0); } finally { ctx = g; }
+    c.totT = t; c.totX = viewX; c.totY = viewY;
+  }
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(c.tot, dx, dy); ctx.setTransform(m);
 }
 // v63 (perf) : précuisson, à la fin de drawWorld, avec ce qui reste du budget de l'image : les plateformes fixes à moins
 // d'un écran de la caméra (et, en entrant dans une salle, celles autour du départ) sont cuites avant d'arriver à l'écran
@@ -2327,7 +2344,7 @@ const PIECES = {S:0, im:[]}, PIECE_R = 18;
 let pieceCuit = false;
 function pieceLegere(c){
   const m = ctx.getTransform(), S = m.a;
-  if(m.b || m.c || m.a !== m.d || ctx.globalAlpha !== 1) return false;
+  if(m.b || m.c || m.a !== m.d || Math.abs(S - SCALE) > 1e-6 || ctx.globalAlpha !== 1) return false;
   if(PIECES.S !== S){ PIECES.S = S; PIECES.im = []; }
   const j = Math.floor(((frame + c.t / 0.07) / 3 % 30 + 30) % 30);
   let im = PIECES.im[j];
