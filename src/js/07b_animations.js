@@ -6,35 +6,31 @@
 
 // ---------------------------------------------------------------- la poussière, aux couleurs du sol
 // c : les deux teintes du nuage, b : les petits débris (brins d'herbe, éclats, paille…) des gros appuis
+// v0.10.01 : k : la forme de ces débris (07c_effets.js, fxBits), s : l'ampleur du nuage (le sable vole, la pierre à peine)
 const SOLS = {
-  hills:{c:['#f4e4c2', '#e2c795'], b:['#5fbf46', '#3f9f3a']},   cave:{c:['#a9c3cb', '#7f9fab'], b:['#63e6c4', '#706e9b']},
-  tower:{c:['#f3d9c4', '#d9b49c'], b:['#c48a6a', '#8f5f52']},   fortress:{c:['#cdbfc6', '#a3929d'], b:['#8a7683', '#5f4d5a']},
-  ascent:{c:['#d8b7a8', '#a88478'], b:['#ff8a3c', '#5f4d5a']},  night:{c:['#c9c3ee', '#9c94cf'], b:['#8f86d8', '#ffffff']},
-  sky:{c:['#ffffff', '#dcebff'], b:['#ffffff', '#cfe2ff']},     canyon:{c:['#f2c79a', '#d99a68'], b:['#c9744a', '#8f4a30']},
-  ice:{c:['#ffffff', '#d8efff'], b:['#ffffff', '#a9dcff']},     nest:{c:['#f0dcae', '#d2b47a'], b:['#e3c069', '#b98f3e']},
+  hills:{c:['#e6d2a6', '#cfae78'], b:['#5fbf46', '#3f9f3a', '#8a6238'], k:['blade', 'blade', 'chip'], s:1},
+  cave:{c:['#a9c3cb', '#7f9fab'], b:['#63e6c4', '#706e9b'], k:['chip', 'sand'], s:0.9},
+  tower:{c:['#f3d9c4', '#d9b49c'], b:['#c48a6a', '#8f5f52'], k:['chip', 'sand'], s:1},
+  fortress:{c:['#a8959f', '#83707d'], b:['#ff9a3c', '#6d5a67', '#8a7683'], k:['chip', 'dot', 'chip'], s:0.9},
+  ascent:{c:['#b8968a', '#8f7068'], b:['#ff8a3c', '#5f4d5a', '#ffb347'], k:['dot', 'chip', 'dot'], s:0.9},
+  night:{c:['#c9c3ee', '#9c94cf'], b:['#8f86d8', '#ffffff'], k:['chip', 'star'], s:0.9},
+  sky:{c:['#ffffff', '#dcebff'], b:['#ffffff', '#cfe2ff'], k:['flake'], s:1.2},
+  canyon:{c:['#f2c79a', '#dfa572'], b:['#c9744a', '#e8b27c', '#d99a68'], k:['sand', 'sand', 'chip'], s:1.35},
+  ice:{c:['#ffffff', '#d8efff'], b:['#ffffff', '#c4e8ff'], k:['flake', 'flake', 'shard'], s:1.15},
+  nest:{c:['#e2cc9c', '#c4a56c'], b:['#e3c069', '#b98f3e', '#8f6a34'], k:['straw', 'straw', 'chip'], s:0.95},
 };
 const solOf = () => SOLS[decoOf()] || SOLS.hills;
 // un petit nuage rond, dessiné DERRIÈRE XELIAX (drawDustBack) : il ne cache jamais ses pattes
 function solPuff(x, y, vx, vy, size, life){
-  particles.push({x, y, vx, vy, life, max:life, color:solOf().c[Math.random() < 0.6 ? 0 : 1], grav:0, size, type:'sol', drag:0.9});
+  fxAdd('sol', x, y, vx, vy, life, solOf().c[Math.random() < 0.6 ? 0 : 1], size, 0, 0, 0, 0.9);
 }
 function solBits(x, y, n, g){
   const b = solOf().b;
   for(let i = 0; i < n; i++) particles.push({x:x + (Math.random() - 0.5) * 16, y:y - g * 2, vx:(Math.random() - 0.5) * 2.6, vy:-g * (1.2 + Math.random() * 1.6),
     life:24 + Math.random() * 8, max:32, color:b[i % b.length], grav:0.16 * g, size:1.6 + Math.random() * 1.3, type:'crumb', rot:Math.random() * TAU, vr:(Math.random() - 0.5) * 0.5});
 }
-function drawDustBack(){
-  let on = false;
-  for(const p of particles){
-    if(p.type !== 'sol') continue;
-    const x = ix(p), y = iy(p);
-    if(x < viewX - 20 || x > viewX + W + 20 || y < viewY - 20 || y > viewY + H + 20) continue;
-    const a = p.life / p.max, u = 1 - a;
-    ctx.globalAlpha = Math.min(0.85, a * 1.7); ctx.fillStyle = p.color; on = true;
-    ctx.beginPath(); ctx.arc(x, y, p.size * (u < 0.25 ? 0.6 + u * 2.4 : 1.2 * Math.sqrt(a / 0.75)), 0, TAU); ctx.fill();   // gonfle vite, puis se résorbe
-  }
-  if(on) ctx.globalAlpha = 1;
-}
+// tout ce qui passe derrière XELIAX : poussière, fumée, morceaux de blocs (fxPass, 07c_effets.js)
+function drawDustBack(){ fxPass(true); }
 const heroFeet = () => gdir > 0 ? player.y + player.h : player.y;
 // l'atterrissage : deux gerbes rasantes qui s'écartent, d'autant plus larges que la chute était haute
 function heroLand(impact){
@@ -42,6 +38,7 @@ function heroLand(impact){
   for(const s of [-1, 1]) for(let i = 0; i < n; i++)
     solPuff(x + s * (6 + i * 3 * Math.random()), y - gdir * (1 + Math.random() * 2), s * (0.5 + i * 0.6 + Math.random() * 0.5) * (0.7 + impact / 20), -gdir * (0.1 + Math.random() * 0.7) * (i ? 1 : 1.6), [3.4, 2.4, 1.7, 1.3][i] * (0.8 + Math.random() * 0.4) + impact * 0.06, 15 + i * 3 + Math.random() * 5);   // le plus gros près des pattes, les petits partent loin
   if(impact > 8) solBits(x, y, 4, gdir);
+  if(impact > 5) for(const s of [-1, 1]) fxBits(x + s * 8, y, impact > 9 ? 4 : 2, gdir, s * 0.9);   // v0.10.01 : la matière du sol jaillit
 }
 // la course : un petit nuage à chaque foulée ; dérapage quand il change de sens
 let heroStepN = 0;
@@ -51,6 +48,7 @@ function heroRun(dir){
   if(dir && dir === -s && Math.abs(v) > 1.4){
     if(frame % 2 === 0) solPuff(x + s * 9, y - gdir * 1.5, s * (0.8 + Math.random()), -gdir * Math.random() * 0.6, 2.4 + Math.random() * 1.2, 18);
   } else if(n !== heroStepN && Math.abs(v) > 1) solPuff(x - s * 7, y - gdir * 1.5, -v * 0.16, -gdir * (0.15 + Math.random() * 0.35), 1.7 + Math.random() * 1.1, 17);
+  if(n !== heroStepN && Math.abs(v) > 2) fxBits(x - s * 6, y, 1, gdir, -v * 0.18, 0.7);   // v0.10.01 : une foulée = un brin, un grain, un flocon…
   heroStepN = n;
 }
 
@@ -111,11 +109,9 @@ function heroPose(s){
 
 // ---------------------------------------------------------------- la traînée du dash
 // Un ruban effilé (large contre XELIAX, en pointe derrière) et deux traits de vitesse, au lieu d'une file de ronds.
-// e : demi-largeur du bout côté XELIAX (0 une fois le dash fini : la traînée détachée est pointue des deux côtés)
-function dashBlade(L, r, y, e){
-  const c = e ? r : r * 1.8;
-  ctx.beginPath(); ctx.moveTo(-L, y); ctx.quadraticCurveTo(-L * 0.35, y - c, 0, y - e); ctx.lineTo(0, y + e); ctx.quadraticCurveTo(-L * 0.35, y + c, -L, y); ctx.fill();
-}
+// e : 1 pendant le dash (bout large contre XELIAX), 0 une fois fini ( la traînée détachée est pointue des deux côtés)
+// v0.10.01 : image cuite (fxSpr 'dash') : la traînée s'efface vers la queue au lieu de s'arrêter net
+function dashBlade(L, r, y, e, col){ const o = fxSpr('dash', col, e ? 0 : 1); ctx.drawImage(o.c, o.sx, o.sy, o.sw, o.sh, -L, y - r, L, r * 2); }
 function drawDashTrail(){
   const G = player.ghosts, n = G.length;
   if(!n) return;
@@ -129,10 +125,9 @@ function drawDashTrail(){
   if(L < 6) return;
   const ux = (x1 - x0) / L, uy = (y1 - y0) / L, k = last.t / 16;   // k : 1 pendant le dash, puis s'éteint
   ctx.save(); ctx.transform(ux, uy, -uy, ux, x1 - ux * 10, y1 - uy * 10);   // le bout large est à l'origine (caché par le corps), la pointe en -L
-  ctx.fillStyle = POWER_COLORS.dash;
   const r = 8.5 * (0.35 + 0.65 * k), on = dashing ? 1 : 0;
-  ctx.globalAlpha = 0.5 * k; dashBlade(L, r, 0, r * on); dashBlade(L * 0.6, 1.4 * k, -9.5, 1.4 * on); dashBlade(L * 0.75, 1.4 * k, 9, 1.4 * on);
-  ctx.fillStyle = '#ffffff'; ctx.globalAlpha = 0.6 * k; dashBlade(L * 0.7, 4 * k, 0, 4 * on);
+  ctx.globalAlpha = 0.72 * k; dashBlade(L, r, 0, on, POWER_COLORS.dash); dashBlade(L * 0.6, 1.4 * k, -9.5, on, POWER_COLORS.dash); dashBlade(L * 0.75, 1.4 * k, 9, on, POWER_COLORS.dash);
+  ctx.globalAlpha = 0.8 * k; dashBlade(L * 0.7, 4 * k, 0, on, '#ffffff');
   ctx.restore();
 }
 
@@ -145,15 +140,23 @@ function shotHit(s, back = true, wall = null){
   ring(x, y, col, 3, big ? 26 : 14, 12);
   if(back) for(let i = 0; i < (big ? 9 : 5); i++){
     const a = (Math.random() - 0.5) * 2, f = 1.4 + Math.random() * (big ? 3 : 2), b = -d * Math.cos(a) * f, t = Math.sin(a) * f;
-    particles.push({x, y, vx:s.vx ? b : t, vy:s.vx ? t : b, life:16, max:16, color:i & 1 ? col : '#ffffff', grav:0.06, size:2.6, type:'star', rot:a, vr:0.2, drag:0.93});
+    fxAdd('star', x, y, s.vx ? b : t, s.vx ? t : b, 16, i & 1 ? col : '#ffffff', 2.6, 0.06, a, 0.2, 0.93);
   }
+  // v0.10.01 : le mur s'effrite (sa matière), la vitre s'écaille ; un super tir jette un éclair et des étincelles
+  const ux = s.vx ? -d : 0, uy = s.vx ? 0 : -d;
+  if(wall && wall.glass) for(let i = 0; i < fxN(4) && fxPlace(); i++) fxAdd('shard', x, y, ux * (0.6 + fxR() * 1.4) + fxS() * 0.5, uy - fxR() * 1.4, 26, '#cfefff', 2.6 + fxR() * 2.4, 0.2, fxR() * TAU, fxS() * 0.3);
+  else if(wall && !wall.gate) for(let i = 0, S = solOf(); i < fxN(big ? 7 : 4) && fxPlace(); i++)
+    if(i % 4 === 0) fxAdd('puff', x + ux * 3, y + uy * 3, ux * 0.5 + fxS() * 0.2, uy * 0.5 - 0.15, 20, S.c[1], big ? 5 : 3.4, 0, 0, 0, 0.9);
+    else fxAdd('chip', x, y, ux * (0.6 + fxR() * 1.6) + fxS() * 0.4, uy - 0.3 - fxR() * 1.5, 24 + fxR() * 8, S.c[i & 1], 1.8 + fxR() * 1.8, 0.2 * gdir, fxR() * TAU, fxS() * 0.3);
+  if(big){ fxFlash(x, y, 34, '255,226,150'); fxSparks(x, y, 7, '#ffd54a', 3.4, ux * 0.6, uy * 0.6); }
 }
 // une pièce : un petit éclat rond et quatre étincelles en croix
 function coinFx(x, y){
-  ring(x, y, '#ffe066', 5, 17, 13);
+  ring(x, y, '#ffe066', 4, 15, 12);
+  fxAdd('star', x, y, 0, 0, 10, '#fff3b0', 9, 0, 0, 0.05, 1);
   for(let i = 0; i < 4; i++){
-    const a = Math.PI / 4 + i * Math.PI / 2;
-    particles.push({x:x + Math.cos(a) * 5, y:y + Math.sin(a) * 5, vx:Math.cos(a) * 1.9, vy:Math.sin(a) * 1.9, life:20, max:20, color:i & 1 ? '#ffffff' : '#ffe066', grav:0, size:3.2, type:'star', rot:0, vr:0.12, drag:0.9});
+    const a = Math.PI / 4 + i * Math.PI / 2, u = Math.cos(a), v = Math.sin(a);
+    fxAdd('spark', x + u * 5, y + v * 5, u * 2.1, v * 2.1, 15, '#ffe066', 2.2, 0, 0, 0, 0.88);
   }
 }
 // pouvoir, gemme, cœur ou clé : l'objet monte au-dessus de la tête de XELIAX, qui lève les bras
@@ -175,6 +178,8 @@ function drawTrophy(p){
 // flat : écrasé (galette qui rebondit, puis s'efface) ; sinon il s'envole en tournant, les yeux en croix, et retombe
 function corpseFx(e, flat){
   const bat = e.ax !== undefined, d = Math.sign(e.x + e.w / 2 - player.x - player.w / 2) || 1, c = {...e, ko:true, px:undefined, py:undefined};
+  // v0.10.01 : écrasé, l'air et la poussière filent de chaque côté
+  if(flat && !bat) for(const s of [-1, 1]) for(let i = 0; i < fxN(2); i++) fxAdd('sol', e.x + e.w / 2 + s * e.w * 0.4, e.ceil ? e.y + 2 : e.y + e.h - 2, s * (1.6 + i + fxR() * 0.6), (e.ceil ? 1 : -1) * (0.1 + fxR() * 0.4), 18 + i * 3, solOf().c[i & 1], 3.4 - i, 0, 0, 0, 0.88);
   if(flat && !bat) particles.push({type:'corpse', e:c, flat:true, x:e.x + e.w / 2, y:e.ceil ? e.y : e.y + e.h, vx:0, vy:0, grav:0, life:26, max:26, color:'', size:1, rot:0});
   else particles.push({type:'corpse', e:c, bat, x:e.x + e.w / 2, y:e.y + e.h / 2, vx:flat ? d * 0.5 : d * 2.2, vy:flat ? 1.5 : -3.4, grav:0.32, life:44, max:44, color:'', size:1, rot:0, vr:REDUCED ? 0 : d * (flat ? 0.12 : 0.2), drag:0.99});
 }
@@ -209,6 +214,7 @@ function turretFx(t){
     particles.push({x:x + Math.cos(a) * 6, y:y + Math.sin(a) * 5, vx:Math.cos(a) * f, vy:Math.sin(a) * f, life:42, max:42, color:i % 3 === 2 ? '#2b2d45' : th[i % 3 ? 1 : 0], grav:0.24, size:3.5 + Math.random() * 4, type:'crumb', rot:a, vr:(Math.random() - 0.5) * 0.6, drag:0.99});
   }
   burst(x, y, 7, '#ffffff', 1.8, 30, -0.02, 5, 'puff');
+  fxBoom(x, y, 1);
 }
 // le cadenas d'une porte qui s'ouvre tombe, quelques maillons sautent
 function doorUnlockFx(d){

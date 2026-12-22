@@ -785,6 +785,7 @@ function hitGate(g, s){
   for(let i = 0; i < 14; i++) particles.push({x:g.x + Math.random() * g.w, y:g.y + Math.random() * g.h, vx:(Math.random() - 0.5) * 4, vy:-2 - Math.random() * 3,
     life:50, max:50, color:i % 3 ? '#a8692e' : '#5e3517', grav:0.25, size:3 + Math.random() * 3, type:'crumb', rot:Math.random() * TAU, vr:(Math.random() - 0.5) * 0.5});
   burst(g.x + g.w / 2, g.y + g.h / 2, 10, '#ffffff', 2, 26, -0.01, 4, 'puff');
+  fxBreak(g, Math.sign(s.vx || 1));   // v0.10.01 : les vrais morceaux de la porte (07c_effets.js)
   addShake(7); SFX.crumble(); SFX.door();
   score += 50; popup(g.x + g.w / 2, g.y + 10, '+50', '#ffd54a');
   if(player.standingOn === g){ player.standingOn = null; player.onGround = false; }
@@ -816,11 +817,22 @@ function updateParticles(){
     p.x += p.vx; p.y += p.vy; p.vy += p.grav;
     p.vx *= p.drag || 0.97;
     if(p.vr) p.rot += p.vr;
+    if(p.y > p.fl && p.vy > 0){   // v0.10.01 : un morceau de bloc se pose (petit rebond, puis il reste là)
+      p.y = p.fl; p.vx *= 0.55; p.vr *= 0.35;
+      if(p.vy > 1.4) p.vy *= -0.32; else { p.vy = p.grav = p.vr = 0; }
+    }
     p.life--;
   }
-  keepIf(particles, p => p.life > 0);   // v63 (perf) : sur place, sans nouveau tableau à chaque étape
-  // v63 (perf) : plafond (des morts à répétition en crachaient jusqu'à 1 300) : au-delà, les plus vieilles s'en vont
-  if(particles.length > PART_MAX) particles.splice(0, particles.length - PART_MAX);
+  // v63 (perf) : sur place, sans nouveau tableau à chaque étape ; v0.10.01 : les particules finies resservent (07c_effets.js)
+  // plafond (des morts à répétition en crachaient jusqu'à 1 300) : au-delà, les plus vieilles s'en vont
+  let n = 0, trop = -PART_MAX;
+  for(const p of particles) if(p.life > 0) trop++;
+  for(let i = 0; i < particles.length; i++){
+    const p = particles[i];
+    if(p.life > 0 && trop-- <= 0) particles[n++] = p; else fxFree(p);
+  }
+  particles.length = n;
+  fxAlive();
 }
 const PART_MAX = 600;
 
