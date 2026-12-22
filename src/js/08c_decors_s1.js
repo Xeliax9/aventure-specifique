@@ -283,7 +283,7 @@ function s1Plaines(cx, by, th){
     s1Crete(g, S1_MID, x0, x1, 92); g.fillStyle = s1Grad(g, -24, 84, shade(th.mid, 0.02), mixHex(th.mid, '#6cbf78', 0.4), '#a9dc98'); g.fill();
     g.globalCompositeOperation = 'source-atop';
     s1Pente(g, S1_MID, x0, x1, -30, 92, '#fff08a', '#1f6a78', 0.7);
-    for(let i = Math.floor(x0 / 260) - 1; i * 260 < x1 + 200; i++){ const x = i * 260 + hash(i * 3) * 110; s1Halo(g, x, S1_MID(x) + 26 + hash(i * 7) * 22, 120, 20, '24,92,104', 0.36); s1Halo(g, x + 140, S1_MID(x + 140) + 16, 90, 16, '255,250,170', 0.42); }   // l'ombre d'un nuage passe, puis le soleil revient
+    for(let i = Math.floor(x0 / 260) - 2; i * 260 < x1 + 200; i++){ const x = i * 260 + hash(i * 3) * 110; s1Halo(g, x, S1_MID(x) + 26 + hash(i * 7) * 22, 120, 20, '24,92,104', 0.36); s1Halo(g, x + 140, S1_MID(x + 140) + 16, 90, 16, '255,250,170', 0.42); }   // l'ombre d'un nuage passe, puis le soleil revient
     g.strokeStyle = 'rgba(255,255,205,0.5)'; g.lineWidth = 2.4; g.beginPath(); for(let x = Math.floor(x0 / 4) * 4; x <= x1; x += 4) g.lineTo(x, S1_MID(x) + 1); g.stroke();
     g.lineWidth = 1; g.lineCap = 'round';   // touffes : le brin de gauche à l'ombre, celui de droite au soleil
     for(const [c, d] of [['rgba(38,116,74,0.42)', -2], ['rgba(236,250,150,0.6)', 2]]){ g.strokeStyle = c; g.beginPath(); for(let i = Math.floor(x0 / 13); i * 13 < x1; i++){ const q = hash(i * 5 + 1), x = i * 13 + q * 9, y = S1_MID(x) + 8 + hash(i * 9) * 50; g.moveTo(x + d, y - 3.4); g.lineTo(x, y); } g.stroke(); }
@@ -361,7 +361,7 @@ function s1Colonnes(key, f, cx, yb, col, light, seed, th){
       const lum0 = hexRGB(light).join(',');
       for(let j = 0; j < 20; j++){   // bosses de la roche : un dessus éclairé, un creux d'ombre dessous (des taches douces, aucun bord net)
         const u = -0.85 + hash(k * 7 + j * 3) * 1.6, y = -30 + j * 20 + hash(k + j * 11) * 14, a = bord(u, y), L = w * (0.24 + hash(k * 3 + j * 5) * 0.26), h = 9 + hash(j * 9 + k) * 9;
-        s1Halo(g, a, y + h * 0.9, L * 1.1, h, '4,16,24', 0.5); s1Halo(g, a, y, L, h * 0.8, lum0, 0.2 + hash(j * 13 + k) * 0.16);
+        s1Halo(g, a, y + h * 0.9, L * 1.1, h * 1.5, '4,16,24', 0.34); s1Halo(g, a, y, L, h * 1.2, lum0, 0.2 + hash(j * 13 + k) * 0.16);
       }
       g.globalAlpha = 1; g.lineCap = 'round';
       g.fillStyle = s1Grad(g, 30, H, rgba(omb, 0.75), rgba(omb, 0), rgba(omb, 0), rgba(omb, 0.5)); g.fillRect(x - w * 2.4, -52, w * 4.8, H + 60);
@@ -592,7 +592,7 @@ function s1Forteresse(cx, by, th){
       const x = i * 86 + hash(i * 5) * 50, y = -262 + hash(i * 7) * 74, r = 56 + hash(i * 3) * 46;
       s1Halo(g, x, y, r * 1.7, r * 0.5, '34,12,26', 0.62); s1Halo(g, x + 8, y + r * 0.26, r * 1.35, r * 0.2, '226,84,48', 0.34);
     }
-    for(let k = Math.floor(x0 / vs) - 1; k * vs < x1 + vs; k++){
+    for(let k = Math.floor(x0 / vs) - 2; k * vs < x1 + vs; k++){
       const x = k * vs + 400, h = 168 + hash(k * 7) * 24;
       s1Halo(g, x, -h, 250, 170, '255,112,48', 0.42);
       for(let i = 0; i < 11; i++){   // le panache : volutes sombres, ventre rouge près du cratère
@@ -605,7 +605,7 @@ function s1Forteresse(cx, by, th){
     for(let i = Math.floor(x0 / 90) - 2; i * 90 < x1 + 120; i++){   // crêtes au loin, dans la brume rouge
       const x = i * 90 + hash(i * 3) * 40, h = 34 + hash(i * 7) * 40; g.fillStyle = s1Grad(g, -h, 30, '#5a1d2a', '#8a3030'); g.beginPath(); g.moveTo(x - 80, 62); g.quadraticCurveTo(x - 26, -h * 0.5, x, -h); g.quadraticCurveTo(x + 22, -h * 0.6, x + 80, 62); g.fill();
     }
-    for(let k = Math.floor(x0 / vs) - 1; k * vs < x1 + vs; k++){
+    for(let k = Math.floor(x0 / vs) - 2; k * vs < x1 + vs; k++){
       const x = k * vs + 400, h = 168 + hash(k * 7) * 24;
       g.fillStyle = s1Grad(g, -h, 40, '#8a3228', '#6a2430', '#8a3030'); g.beginPath(); g.moveTo(x - 190, 62); g.bezierCurveTo(x - 110, 10, x - 52, -h * 0.6, x - 27, -h); g.quadraticCurveTo(x - 12, -h + 9, x, -h + 5); g.quadraticCurveTo(x + 12, -h + 8, x + 25, -h - 4); g.bezierCurveTo(x + 56, -h * 0.6, x + 120, 10, x + 200, 62); g.fill();
       g.save(); g.clip();
@@ -666,7 +666,7 @@ function s1Briques(g, x0, x1, y0, y1, bw, bh, seed, lampes = []){
     let lx = 0, ly = 0, a = 0;
     for(const [u, v, R] of lampes){ const dx = u - x - bw / 2, dy = v - y - bh / 2, d = Math.hypot(dx, dy * 1.1); if(d < R && 1 - d / R > a){ a = 1 - d / R; lx = dx; ly = dy; } }
     if(a > 0){
-      g.fillStyle = `rgba(255,${132 + a * 50 | 0},${62 + a * 40 | 0},${(0.1 + a * 0.46) * a * (0.72 + q * 0.5)})`; g.fillRect(x + 1, y + 1, bw - 1, bh - 1);
+      g.fillStyle = `rgba(255,${132 + a * 50 | 0},${62 + a * 40 | 0},${(0.1 + a * 0.38) * a * (0.72 + q * 0.5)})`; g.fillRect(x + 1, y + 1, bw - 1, bh - 1);
       g.fillStyle = `rgba(255,206,140,${a * 0.42})`; g.fillRect(x + 1.5, ly < 0 ? y + 1 : y + bh - 1.6, bw - 2, 1.1); g.fillRect(lx < 0 ? x + 1 : x + bw - 1.2, y + 1.5, 1.1, bh - 2);
     } else { g.fillStyle = 'rgba(255,170,130,0.05)'; g.fillRect(x + 1.5, y + 1, bw - 2, 1); }
   }
@@ -675,7 +675,7 @@ function s1Briques(g, x0, x1, y0, y1, bw, bh, seed, lampes = []){
   g.stroke();
 }
 // lumière d'une torche sur un rectangle de mur (coupée à ses bords)
-function s1HaloMur(g, x, y, w, h, u, v, R){ g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip(); s1Halo(g, u, v, R, R, '255,150,74', 0.72); g.restore(); }
+function s1HaloMur(g, x, y, w, h, u, v, R){ g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip(); s1Halo(g, u, v, R, R, '255,140,70', 0.42); g.restore(); }
 // bannière : l'œil du Seigneur Pourpre sur un drap violet sombre
 function s1Banniere(g, x, y, w, h){
   g.fillStyle = '#12050a'; g.fillRect(x - 3, y - 2.5, w + 6, 2.5);
@@ -748,7 +748,7 @@ function s1Fuite(cx, cy, th){
   const t = s1T(), P = 270;
   for(let y = s1Mod(-cy * 0.4, P) - P; y < H; y += P) s1Put('puits', 0, y, [0, 0, W, P], g => {
     const VX = [[109, 20], [320, 34], [532, 20]], verres = [['#ffb347', '#ff7a2a', '#e0452c', '#ffd27a'], ['#c0508a', '#ff8a3a', '#ffc45e', '#8a4ab0'], ['#ff7a2a', '#ffd27a', '#c23a3a', '#ff9a4a']];
-    g.globalAlpha = 0.66; g.fillStyle = '#481416'; g.fillRect(0, 0, W, P); g.globalAlpha = 0.9;
+    g.globalAlpha = 0.68; g.fillStyle = '#3e1016'; g.fillRect(0, 0, W, P); g.globalAlpha = 0.9;
     s1Briques(g, 0, W, 0, P, 32, 15, 21, VX.map(([x, w]) => [x, 124, w * 3 + 56])); g.globalAlpha = 1;
     VX.forEach(([wx, w], n) => {   // vitraux en ogive devant la fournaise : ils teintent le mur autour d'eux
       const og = e => { g.beginPath(); g.moveTo(wx - w - e, 196 + e); g.lineTo(wx - w - e, 96); g.quadraticCurveTo(wx - w - e, 52 - e, wx, 30 - e * 1.4); g.quadraticCurveTo(wx + w + e, 52 - e, wx + w + e, 96); g.lineTo(wx + w + e, 196 + e); g.closePath(); };
@@ -756,7 +756,7 @@ function s1Fuite(cx, cy, th){
       og(8); g.fillStyle = s1Grad(g, 30, 206, '#3a1016', '#5a1c1a', '#a5441f'); g.fill(); g.strokeStyle = 'rgba(255,170,100,0.34)'; g.lineWidth = 1.2; g.stroke();
       og(0); g.fillStyle = '#7a2418'; g.fill(); g.save(); g.clip();
       const c = verres[n], pas = w / 2;
-      for(let r = 0; r * 17 < 176; r++) for(let j = 0; j < 4; j++){ const q = hash(r * 5 + (j < 2 ? j : 3 - j) * 7 + n * 3); g.globalAlpha = 0.4 + 0.3 * r / 10; g.fillStyle = c[Math.floor(q * 4)]; g.fillRect(wx - w + j * pas, 28 + r * 17, pas, 17); }
+      for(let r = 0; r * 17 < 176; r++) for(let j = 0; j < 4; j++){ const q = hash(r * 5 + (j < 2 ? j : 3 - j) * 7 + n * 3); g.globalAlpha = 0.24 + 0.34 * r / 10; g.fillStyle = c[Math.floor(q * 4)]; g.fillRect(wx - w + j * pas, 28 + r * 17, pas, 17); }
       g.globalAlpha = 1; g.strokeStyle = '#2a0a0e'; g.lineWidth = 1.2; g.beginPath(); for(let r = 1; r * 17 < 176; r++){ g.moveTo(wx - w, 28 + r * 17); g.lineTo(wx, 28 + r * 17 - 5); g.lineTo(wx + w, 28 + r * 17); } for(const j of [1, 3]){ g.moveTo(wx - w + j * pas, 28); g.lineTo(wx - w + j * pas, 200); } g.stroke();
       s1Halo(g, wx, 190, w * 1.8, 90, '255,206,120', 0.6);   // la fournaise, plus vive en bas
       g.fillStyle = '#2a0a0e'; g.fillRect(wx - 1.5, 20, 3, 190); g.fillRect(wx - w, 92, 2 * w, 3); g.fillRect(wx - w, 146, 2 * w, 3); g.restore();
@@ -774,20 +774,26 @@ function s1Fuite(cx, cy, th){
 let S1_LUEUR = null;
 function s1Lueur(cy){   // la lave éclaire le bas de l'écran
   const lvl = room.lava ? clamp(lavaY - cy, 0, H) : H;
-  if(!S1_LUEUR) S1_LUEUR = s1Grad(ctx, -230, 0, 'rgba(255,106,42,0)', 'rgba(255,110,44,0.1)', 'rgba(255,124,48,0.42)');
-  ctx.save(); ctx.translate(0, lvl); ctx.fillStyle = S1_LUEUR; ctx.fillRect(0, -230, W, 230); ctx.restore();
+  if(!S1_LUEUR) S1_LUEUR = s1Grad(ctx, -180, 0, 'rgba(255,106,42,0)', 'rgba(255,120,48,0.38)');
+  ctx.save(); ctx.translate(0, lvl); ctx.fillStyle = S1_LUEUR; ctx.fillRect(0, -180, W, 180); ctx.restore();
 }
 
 // =====================================================================
 //  BONUS. LES ÉTOILES
 // =====================================================================
 function s1Etoiles(cx, cy, by, th){
-  const t = s1T(), ga = ctx.globalAlpha, haut = clamp(by / 900, 0, 1);   // haut : on grimpe, la voie lactée devient plus nette
+  const t = s1T(), ga = ctx.globalAlpha;
+  if(!S1_SPR.has('ile|0|1.2')){   // les dix îles sont peintes à l'entrée (écran noir) : pas de saccade quand l'une d'elles apparaît
+    ctx.globalAlpha = 0; for(let n = 0; n < 5; n++){ s1Ile(n, 320, 180, 0.72, '#373078', '#9a92e0'); s1Ile(n, 320, 180, 1.2, '#221c5a', '#8d86d8'); } ctx.globalAlpha = ga;
+  }
+  const haut = clamp(by / 900, 0, 1);   // haut : on grimpe, la voie lactée devient plus nette
   s1Put('lactee', -cx * 0.008, -20 + by * 0.03, [0, 0, 760, 420], g => {
-    const yv = u => 330 - u * 270 + Math.sin(u * 9) * 14;
-    for(let i = 0; i < 46; i++){ const u = i / 45, r = 40 + hash(i * 3) * 46; g.globalAlpha = 0.07 + hash(i) * 0.05; g.drawImage(glowSprite(i % 3 ? '150,130,230' : '235,170,220', true), u * 780 - 10 - r * 1.5, yv(u) - r, r * 3, r * 2); }
-    for(let i = 0; i < 420; i++){ const u = hash(i * 3 + 1), d = (hash(i * 5 + 2) + hash(i * 7 + 3) - 1) * 80; g.globalAlpha = 0.2 + hash(i * 11) * 0.5; g.fillStyle = i % 5 ? '#fff4de' : '#cfd8ff'; g.beginPath(); g.arc(u * 780, yv(u) + d, 0.35 + hash(i * 13) * 0.55, 0, TAU); g.fill(); }
-  }, 0.7 + 0.3 * haut);
+    const yv = u => 330 - u * 270 + Math.sin(u * 9) * 14, coeur = u => Math.exp(-(((u - 0.42) / 0.26) ** 2));   // coeur : le bulbe, plus large et plus chaud
+    for(let i = 0; i < 90; i++){ const u = i / 89, c = coeur(u), r = 30 + hash(i * 3) * 40 + c * 26; s1Halo(g, u * 780 - 10, yv(u) + (hash(i * 7) - 0.5) * 34, r * 1.7, r, ['120,120,235', '178,120,226', '236,150,206', '255,206,170'][Math.min(3, Math.floor(hash(i * 5) * 2.2 + c * 1.9))], 0.09 + c * 0.1); }
+    for(let i = 0; i < 34; i++){ const u = i / 33, d = Math.sin(u * 13) * 9 - 2; s1Halo(g, u * 780, yv(u) + d, 52 + hash(i) * 26, 7 + hash(i * 3) * 8, '14,10,50', 0.24); if(hash(i * 11) < 0.45) s1Halo(g, u * 780, yv(u) + d + (hash(i) < 0.5 ? -22 : 22), 36, 9, '14,10,50', 0.2); }   // bandes de poussière sombre
+    for(const [x, y, r, c] of [[210, 268, 24, '255,120,180'], [420, 150, 18, '110,190,255'], [600, 118, 20, '200,130,255'], [330, 214, 12, '255,170,130']]){ s1Halo(g, x, y, r * 1.5, r, c, 0.4); s1Halo(g, x + 3, y - 1, r * 0.5, r * 0.36, '255,240,240', 0.5); }   // nébuleuses
+    for(let i = 0; i < 1100; i++){ const u = hash(i * 3 + 1), d = (hash(i * 5 + 2) + hash(i * 7 + 3) - 1) * (62 + coeur(u) * 26); g.globalAlpha = 0.2 + hash(i * 11) * 0.6; g.fillStyle = ['#fff4de', '#cfd8ff', '#ffffff', '#ffd9c0'][i % 4]; g.beginPath(); g.arc(u * 780, yv(u) + d, 0.28 + hash(i * 13) ** 3 * 0.95, 0, TAU); g.fill(); }
+  }, 0.78 + 0.22 * haut);
   // aurores : deux rideaux cuits, plissés, qui glissent l'un sur l'autre
   const AW = 1280;
   for(let k = 0; k < 2; k++){
@@ -817,17 +823,19 @@ function s1Etoiles(cx, cy, by, th){
   }
   // la lune
   const mx = 500 - cx * 0.015, my = 84 + by * 0.1;
-  softGlow(mx, my, 104, 104, '255,236,190', 0.24);
-  s1Put('lune', mx, my, [-30, -30, 60, 60], g => {
-    g.fillStyle = '#fff3d2'; g.beginPath(); g.arc(0, 0, 27, 0, TAU); g.fill(); g.globalCompositeOperation = 'source-atop';
+  s1Put('lune', mx, my, [-130, -130, 260, 260], g => {
+    s1Halo(g, 0, 0, 130, 130, '176,190,255', 0.34); s1Halo(g, 0, 0, 62, 62, '255,240,206', 0.5);
+    g.beginPath(); g.arc(0, 0, 27, 0, TAU); g.save(); g.clip();
+    const q = g.createRadialGradient(8, -9, 4, 0, 0, 29); q.addColorStop(0, '#fffdf0'); q.addColorStop(0.65, '#fff0cc'); q.addColorStop(1, '#d9c6b4'); g.fillStyle = q; g.fillRect(-28, -28, 56, 56);
     for(const [dx, dy, r] of [[-9, -6, 6], [7, 8, 4.6], [10, -10, 3], [-4, 13, 2.6], [-17, 6, 3], [1, -18, 2.4]]){ g.fillStyle = 'rgba(206,186,150,0.5)'; g.beginPath(); g.arc(dx, dy, r, 0, TAU); g.fill(); g.fillStyle = 'rgba(255,250,232,0.7)'; g.beginPath(); g.arc(dx + r * 0.2, dy + r * 0.24, r * 0.78, 0, TAU); g.fill(); }
-    g.fillStyle = 'rgba(120,100,170,0.28)'; g.beginPath(); g.arc(0, 0, 40, 0, TAU); g.arc(-9, -7, 30, 0, TAU, true); g.fill();
+    s1Halo(g, -30, 26, 40, 40, '96,80,160', 0.6); g.restore();   // le bord dans l'ombre
   });
   // mer de nuages au clair de lune (deux plans), et les îles habitées qui flottent au-dessus
-  s1Mer('nuit1', 0.05, cx, 304 + by * 0.3, '#54479c', '#3a2f7c', 3, 20);
-  s1Iles(0.09, 270, 196, 0.42, 0.72, '#2c2569', '#5a4fa8', 2.5, cx, by, t);
-  s1Mer('nuit2', 0.16, cx, 342 + by * 0.5, '#37307c', '#251f5c', 13, 24);
-  s1Iles(0.22, 430, 288, 0.7, 1.2, '#1d1850', '#463c8e', 3.5, cx, by, t);
+  s1Mer('nuit1', 0.05, cx, 304 + by * 0.3, '#6358ae', '#372c7a', 3, 20, '#b9b6f2');
+  s1Put('reflet', mx - 10, 290 + by * 0.3, [-170, -34, 340, 90], g => { s1Halo(g, 0, 0, 170, 34, '214,216,255', 0.42); s1Halo(g, 0, 8, 80, 22, '255,244,220', 0.4); });   // la lune se pose sur les nuages
+  s1Iles(0.09, 270, 196, 0.42, 0.72, '#373078', '#9a92e0', 2.5, cx, by, t);
+  s1Mer('nuit2', 0.16, cx, 342 + by * 0.5, '#383080', '#211b56', 13, 24, '#7069bc');
+  s1Iles(0.22, 430, 288, 0.7, 1.2, '#221c5a', '#8d86d8', 3.5, cx, by, t);
 }
 // un plan d'îles ; dans les salles très hautes (Le Grand Sommet), d'autres rangées flottent plus haut
 function s1Iles(f, step, yb, fy, s, col, rim, bob, cx, by, t){
@@ -844,23 +852,28 @@ function s1Iles(f, step, yb, fy, s, col, rim, bob, cx, by, t){
 function s1Ile(n, x, y, s, col, rim){
   s1Put(`ile|${n}|${s}`, x, y, [-62 * s, -62 * s, 124 * s, 122 * s], g => {
     g.scale(s, s);
-    const dk = mixHex(col, rim, 0.22), lampe = (a, b, w = 3.4, h = 4.4) => { g.globalAlpha = 0.5; g.drawImage(glowSprite('255,206,120', true), a - 13, b - 13, 26, 26); g.globalAlpha = 1; g.fillStyle = '#ffd98a'; g.fillRect(a - w / 2, b - h / 2, w, h); };
-    const pin = (a, h) => { g.fillStyle = dk; for(let i = 0; i < 3; i++){ g.beginPath(); g.moveTo(a, -8 - h); g.lineTo(a + 3 + i * 1.6, -8 - h + (i + 1) * h / 3); g.lineTo(a - 3 - i * 1.6, -8 - h + (i + 1) * h / 3); g.fill(); } };
-    const hutte = (a, w, h) => { g.fillStyle = dk; g.fillRect(a - w / 2, -8 - h, w, h + 2); g.beginPath(); g.moveTo(a - w / 2 - 3, -8 - h); g.lineTo(a, -17 - h); g.lineTo(a + w / 2 + 3, -8 - h); g.fill(); g.strokeStyle = rim; g.lineWidth = 0.9; g.beginPath(); g.moveTo(a, -17 - h); g.lineTo(a + w / 2 + 3, -8 - h); g.stroke(); };
+    const dk = mixHex(col, rim, 0.2), pale = mixHex(col, rim, 0.5), lampe = (a, b, w = 3.4, h = 4.4) => { s1Halo(g, a, b, 17, 17, '255,190,100', 0.62); g.fillStyle = '#ffdf96'; g.fillRect(a - w / 2, b - h / 2, w, h); g.fillStyle = '#fff6d8'; g.fillRect(a - w / 2, b, w, h / 2); sols.push(a); }, sols = [];
+    const pin = (a, h) => { g.fillStyle = dk; for(let i = 0; i < 3; i++){ g.beginPath(); g.moveTo(a, -8 - h); g.lineTo(a + 3 + i * 1.6, -8 - h + (i + 1) * h / 3); g.lineTo(a - 3 - i * 1.6, -8 - h + (i + 1) * h / 3); g.fill(); } g.fillStyle = pale; for(let i = 0; i < 3; i++){ g.beginPath(); g.moveTo(a, -8 - h); g.lineTo(a + 3 + i * 1.6, -8 - h + (i + 1) * h / 3); g.lineTo(a + 0.6, -8 - h + (i + 1) * h / 3); g.fill(); } };
+    const hutte = (a, w, h) => { g.fillStyle = dk; g.fillRect(a - w / 2, -8 - h, w, h + 2); g.beginPath(); g.moveTo(a - w / 2 - 3, -8 - h); g.lineTo(a, -17 - h); g.lineTo(a + w / 2 + 3, -8 - h); g.fill(); g.fillStyle = pale; g.fillRect(a + w / 2 - 1.6, -8 - h, 1.6, h); g.beginPath(); g.moveTo(a, -17 - h); g.lineTo(a + w / 2 + 3, -8 - h); g.lineTo(a + 1, -8 - h); g.fill(); g.strokeStyle = rim; g.lineWidth = 0.9; g.beginPath(); g.moveTo(a, -17 - h); g.lineTo(a + w / 2 + 3, -8 - h); g.stroke(); };
     if(n === 0){ hutte(-12, 14, 10); hutte(9, 12, 13); hutte(25, 9, 8); pin(-33, 18); pin(-26, 13); lampe(-12, -13); lampe(9, -15); lampe(25, -12, 2.6, 3.4); }
     else if(n === 1){ g.fillStyle = dk; g.beginPath(); g.moveTo(-3, -8); g.lineTo(-1, -42); g.lineTo(9, -42); g.lineTo(12, -8); g.fill(); g.fillRect(-3, -44, 14, 3); g.beginPath(); g.moveTo(-2, -51); g.lineTo(4, -59); g.lineTo(10, -51); g.fill(); hutte(-19, 15, 8); pin(28, 15); lampe(4, -47.5, 8, 5); lampe(-19, -12); }
     else if(n === 2){
       g.fillStyle = dk; g.beginPath(); g.moveTo(-4, -7); g.quadraticCurveTo(0, -20, -2, -30); g.lineTo(5, -30); g.quadraticCurveTo(4, -18, 9, -7); g.fill();
-      for(const [a, b, r] of [[-13, -34, 11], [2, -42, 14], [17, -33, 11], [3, -31, 11]]){ g.beginPath(); g.arc(a, b, r, 0, TAU); g.fill(); }
+      for(const [a, b, r] of [[-13, -34, 11], [2, -42, 14], [17, -33, 11], [3, -31, 11]]){ const q = g.createRadialGradient(a + r * 0.45, b - r * 0.55, 1, a, b, r); q.addColorStop(0, pale); q.addColorStop(1, dk); g.fillStyle = q; g.beginPath(); g.arc(a, b, r, 0, TAU); g.fill(); }
       g.strokeStyle = rim; g.lineWidth = 1; g.beginPath(); g.arc(2, -42, 13.4, -1.5, -0.1); g.moveTo(26, -38); g.arc(17, -33, 10.4, -0.5, 0.5); g.stroke();
       for(const [a, b] of [[-14, -20], [-6, -24], [16, -19]]){ g.strokeStyle = rim; g.lineWidth = 0.6; g.beginPath(); g.moveTo(a, b - 6); g.lineTo(a, b); g.stroke(); lampe(a, b, 2.6, 3.4); }   // lanternes aux branches
     }
     else if(n === 3){ g.fillStyle = dk; g.beginPath(); g.moveTo(-7, -8); g.lineTo(-4, -33); g.lineTo(6, -33); g.lineTo(9, -8); g.fill(); g.beginPath(); g.moveTo(-6, -33); g.quadraticCurveTo(1, -43, 8, -33); g.fill(); g.strokeStyle = rim; g.lineWidth = 1.6; g.beginPath(); for(let i = 0; i < 4; i++){ const a = 0.5 + i * TAU / 4; g.moveTo(1, -33); g.lineTo(1 + Math.cos(a) * 19, -33 + Math.sin(a) * 19); } g.stroke(); pin(27, 16); pin(-28, 14); lampe(1, -17); }
     else { g.fillStyle = dk; for(const [a, h] of [[-22, 26], [-8, 18], [8, 28], [22, 28]]) g.fillRect(a - 2.5, -8 - h, 5, h + 2); g.fillRect(4, -40, 22, 5); g.strokeStyle = rim; g.lineWidth = 0.9; g.beginPath(); g.moveTo(4, -40); g.lineTo(26, -40); g.moveTo(25, -35); g.lineTo(25, -9); g.stroke(); pin(36, 10); lampe(15, -11, 3, 3); }
-    // la roche, son bord éclairé par la lune
-    g.fillStyle = col; g.beginPath(); g.moveTo(-48, -2); g.quadraticCurveTo(-32, -9, 0, -10); g.quadraticCurveTo(34, -9, 48, -2); g.quadraticCurveTo(38, 10, 25, 17); g.quadraticCurveTo(20, 34, 8, 52); g.quadraticCurveTo(2, 34, -8, 34); g.quadraticCurveTo(-16, 22, -26, 20); g.quadraticCurveTo(-40, 10, -48, -2); g.fill();
-    g.save(); g.clip(); g.fillStyle = shade(col, -0.2); g.beginPath(); g.moveTo(-48, 4); g.quadraticCurveTo(-10, 8, 4, 54); g.lineTo(-60, 54); g.fill(); g.restore();
-    g.strokeStyle = rim; g.lineWidth = 1.2; g.lineCap = 'round'; g.beginPath(); g.moveTo(-46, -2.6); g.quadraticCurveTo(-32, -8.4, 0, -9.4); g.quadraticCurveTo(34, -8.4, 46, -2.6); g.stroke();
+    // la roche : herbe pâle sous la lune, flanc droit éclairé, flanc gauche dans l'ombre, lueur des fenêtres sur l'herbe
+    const roche = () => { g.beginPath(); g.moveTo(-48, -2); g.quadraticCurveTo(-32, -9, 0, -10); g.quadraticCurveTo(34, -9, 48, -2); g.quadraticCurveTo(38, 10, 25, 17); g.quadraticCurveTo(20, 34, 8, 52); g.quadraticCurveTo(2, 34, -8, 34); g.quadraticCurveTo(-16, 22, -26, 20); g.quadraticCurveTo(-40, 10, -48, -2); };
+    roche(); g.fillStyle = s1GradX(g, -44, 46, shade(col, -0.28), col, mixHex(col, rim, 0.34)); g.fill();
+    g.save(); g.clip(); g.fillStyle = s1Grad(g, 0, 50, rgba(col, 0), 'rgba(10,8,40,0.55)'); g.fillRect(-60, 0, 120, 60);
+    for(let i = 0; i < 9; i++){ const a = -36 + i * 9, b = 5 + hash(i * 3 + n) * 9; g.strokeStyle = 'rgba(8,6,36,0.34)'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(a, 0); g.lineTo(a * 0.7 + 1, b + 14); g.stroke(); g.strokeStyle = rgba(rim, 0.2); g.lineWidth = 0.9; g.beginPath(); g.moveTo(a + 1.6, 2); g.lineTo(a * 0.7 + 2.4, b + 12); g.stroke(); }   // failles
+    g.fillStyle = mixHex(col, rim, 0.42); g.beginPath(); g.moveTo(-50, -12); g.lineTo(50, -12); g.lineTo(50, -1); for(let i = 10; i >= 0; i--) g.quadraticCurveTo(-45 + i * 9, 1.5 + hash(i * 5 + n) * 4, -50 + i * 9, -1.6); g.fill();   // l'herbe qui retombe
+    for(const a of sols) s1Halo(g, a, -6, 15, 6, '255,190,100', 0.6);
+    g.restore();
+    g.strokeStyle = mixHex(rim, '#ffffff', 0.3); g.lineWidth = 1.2; g.lineCap = 'round'; g.beginPath(); g.moveTo(-20, -9); g.quadraticCurveTo(-10, -9.6, 0, -9.6); g.quadraticCurveTo(34, -8.6, 47, -2.2); g.quadraticCurveTo(40, 7, 33, 12); g.stroke();
   });
 }
 
