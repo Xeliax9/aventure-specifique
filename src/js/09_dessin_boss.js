@@ -270,6 +270,22 @@ function drawSwoop(b){
   }
 }
 
+// v0.10.01 (petits PC) : effets légers : le Seigneur Pourpre (une vingtaine de tracés lissés) est peint dans une petite image,
+// une fois sur deux, puis posé à sa place exacte à chaque image. Entrée, mort et gros plan (échelle) : comme d'habitude
+const BOSS_IMG = {c:null, g:null, R:96, age:0, S:0, k:''};
+function bossLeger(b){
+  const m = ctx.getTransform(), S = m.a, B = BOSS_IMG, R = B.R;
+  if(!LITE || CANVAS_UI || m.b || m.c || Math.abs(S - SCALE) > 1e-6 || m.d !== S || ctx.globalAlpha !== 1 || cine || b.dying){ drawEyeBoss(b); return; }
+  const cx = ix(b) + b.w / 2, cy = iy(b) + b.h / 2, n = Math.ceil(R * 2 * S), k = b.hitT > 0 ? 'touché' : '';
+  if(!B.c){ B.c = document.createElement('canvas'); B.g = B.c.getContext('2d'); }
+  if(++B.age >= 2 || B.S !== S || B.k !== k){
+    if(B.c.width !== n){ B.c.width = B.c.height = n; } else { B.g.setTransform(1, 0, 0, 1, 0, 0); B.g.clearRect(0, 0, n, n); }
+    const g = ctx; ctx = B.g; ctx.setTransform(S, 0, 0, S, (R - cx) * S, (R - cy) * S);
+    try{ drawEyeBoss(b); } finally { ctx = g; }
+    B.age = 0; B.S = S; B.k = k;
+  }
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(B.c, Math.round(m.e + (cx - R) * S), Math.round(m.f + (cy - R) * S)); ctx.setTransform(m);
+}
 function drawBoss(){
   if(!boss || !boss.alive) return;
   const ap = boss.appear === undefined ? 1 : boss.appear;
@@ -321,7 +337,7 @@ function drawBoss(){
     drawYeti(boss);
   }
   else if(boss.mode === 'magpie') drawMagpie(boss);
-  else drawEyeBoss(boss);
+  else bossLeger(boss);
   boss.phase = ph; boss.inv = inv;
   ctx.restore();
   drawBossWeak(boss);
@@ -392,7 +408,7 @@ function drawFire(f){
   }
 }
 
-let RISE_GRAD = null, BARRIER_GRAD = null;
+let RISE_GRAD = null;
 function drawRisingLava(){
   const top = lavaY;
   if(top > camY + H + 20) return;
@@ -429,23 +445,38 @@ function drawLavaHeat(cy){
   ctx.globalCompositeOperation = 'source-over';
 }
 
+// v0.10.01 (fluidité) : l'éclair est dessiné une fois en quatre images (de la largeur de l'écran), montrées tour à tour, trois
+// étapes chacune comme avant ; la lueur qui pulse est une colonne étirée. Deux drawImage au lieu de deux tracés de 65 points
+const BARRIERE = {k:0, img:[], lueur:null};
+function barriereImages(k){
+  BARRIERE.k = k; BARRIERE.img = [];
+  for(let v = 0; v < 4; v++){
+    const c = document.createElement('canvas'); c.width = Math.ceil((W + 40) * k); c.height = Math.ceil(28 * k);
+    const g = c.getContext('2d'); g.setTransform(k, 0, 0, k, 0, 14 * k);
+    for(const [col, lw, amp] of [['rgba(255,120,180,0.9)', 3, 4], ['#ffffff', 1.2, 2.5]]){
+      g.strokeStyle = col; g.lineWidth = lw; g.beginPath();
+      for(let x = 0; x <= W + 50; x += 10) g.lineTo(x, (hash(x * 3 + v * 101) - 0.5) * amp * 2);
+      g.stroke();
+    }
+    BARRIERE.img.push(c);
+  }
+  const c = BARRIERE.lueur = document.createElement('canvas'), h = Math.ceil(28 * k); c.width = 1; c.height = h;
+  const g = c.getContext('2d'), q = g.createLinearGradient(0, 0, 0, h);
+  q.addColorStop(0, 'rgba(255,60,120,0)'); q.addColorStop(0.5, 'rgba(255,60,120,1)'); q.addColorStop(1, 'rgba(255,60,120,0)');
+  g.fillStyle = q; g.fillRect(0, 0, 1, h);
+}
 function drawBarrier(){
-  const y = room.barrierY;
-  // v63 (perf) : seulement la largeur de l'écran (avant : toute la salle), dégradé gardé (l'éclat qui pulse passe par
-  // globalAlpha : même image qu'avant, où le milieu du dégradé valait 0,4 + 0,15 sin)
-  const xa = Math.max(0, Math.floor((viewX - 20) / 10) * 10), xb = Math.min(room.w, viewX + W + 20);
-  if(!BARRIER_GRAD){
-    BARRIER_GRAD = ctx.createLinearGradient(0, -14, 0, 14);
-    BARRIER_GRAD.addColorStop(0, 'rgba(255,60,120,0)'); BARRIER_GRAD.addColorStop(0.5, 'rgba(255,60,120,1)'); BARRIER_GRAD.addColorStop(1, 'rgba(255,60,120,0)');
-  }
-  ctx.save(); ctx.translate(0, y); ctx.globalAlpha *= 0.4 + 0.15 * Math.sin(frame * 0.3);
-  ctx.fillStyle = BARRIER_GRAD; ctx.fillRect(xa, -14, xb - xa, 28);
-  ctx.restore();
-  for(const [col, lw, amp] of [['rgba(255,120,180,0.9)', 3, 4], ['#ffffff', 1.2, 2.5]]){
-    ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.beginPath();
-    for(let x = xa, xe = Math.min(room.w, xb + 10); x <= xe; x += 10) ctx.lineTo(x, y + (hash(x * 3 + Math.floor(frame / 3) * 101) - 0.5) * amp * 2);
-    ctx.stroke();
-  }
+  const m = ctx.getTransform(), k = m.a, xa = Math.max(0, viewX - 20), xb = Math.min(room.w, viewX + W + 20);
+  if(xb <= xa) return;
+  if(Math.abs(BARRIERE.k - SCALE) > 1e-6) barriereImages(SCALE);
+  const im = BARRIERE.img[Math.floor(frame / 3) % 4], h = im.height, r = k / SCALE;   // r > 1 : gros plan de la fin
+  const X = Math.round(m.e + xa * k), Y = Math.round(m.f + room.barrierY * m.d - h * r / 2), w = Math.min(im.width, Math.round((xb - xa) * SCALE)), ga = ctx.globalAlpha;
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.globalAlpha = ga * (0.4 + 0.15 * Math.sin(frame * 0.3));
+  const li = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = false; ctx.drawImage(BARRIERE.lueur, X, Y, w * r, h * r); ctx.imageSmoothingEnabled = li;
+  ctx.globalAlpha = ga;
+  ctx.drawImage(im, 0, 0, w, h, X, Y, w * r, h * r);
+  ctx.setTransform(m);
 }
 
 function drawParticles(){
@@ -530,12 +561,13 @@ function drawPopups(){
   }
 }
 
+let HOT_GRAD = null;
 function drawHotFloor(hf){
   if(hf.lava) drawLavaPool({x:hf.x0, y:hf.y - 4, w:hf.x1 - hf.x0, lava:true});
   const y = hf.y, w = hf.x1 - hf.x0, pulse = 0.55 + 0.25 * Math.sin(frame * 0.12);
-  const g = ctx.createLinearGradient(0, y - 18, 0, y + 6);
-  g.addColorStop(0, 'rgba(255,90,40,0)'); g.addColorStop(1, `rgba(255,120,40,${pulse})`);
-  ctx.fillStyle = g; ctx.fillRect(hf.x0, y - 18, w, 24);
+  if(!HOT_GRAD){ HOT_GRAD = ctx.createLinearGradient(0, 0, 0, 24); HOT_GRAD.addColorStop(0, 'rgba(255,90,40,0)'); HOT_GRAD.addColorStop(1, 'rgba(255,120,40,1)'); }
+  const ga = ctx.globalAlpha;   // le même dégradé d'une image à l'autre : il pulse par globalAlpha
+  ctx.save(); ctx.translate(hf.x0, y - 18); ctx.globalAlpha = ga * pulse; ctx.fillStyle = HOT_GRAD; ctx.fillRect(0, 0, w, 24); ctx.restore();
   ctx.fillStyle = `rgba(255,200,90,${pulse})`; ctx.fillRect(hf.x0, y, w, 3);
   if(fxTick && frame % 4 === 0) particles.push({x:hf.x0 + Math.random() * w, y:y - 2, vx:(Math.random() - 0.5) * 0.4, vy:-0.7 - Math.random(), life:28, max:28, color:Math.random() < 0.5 ? '#ffb347' : '#ff6a3c', grav:-0.01, size:2.4, type:'dot'});
 }
@@ -547,6 +579,26 @@ function spikesOnView(s){
   if(s.side) return onView(s.x - 12, s.y, 24, s.h, 40);
   if(s.lava) return onView(s.x - 40, s.y - 60, s.w + 80, room.h + 90 - s.y, 40);
   return onView(s.x - 3, s.y - 145, s.w + 6, 165, 40);
+}
+// v0.10.01 (petits PC) : effets légers : un bassin de lave (vagues, croûte, bulles : une cinquantaine de tracés) est peint dans
+// un calque un peu plus large que l'écran, refait une image sur trois (la vague avance à 20 images par seconde), ou dès que
+// la vue a glissé de plus de 20 unités ; le reste du temps, une simple copie. draw(o) le dessine comme d'habitude
+const CALQUES = new WeakMap(), CALQUE_M = 24;
+function calqueLent(o, x, y, w, draw){
+  const m = ctx.getTransform(), S = m.a;
+  if(!LITE || CANVAS_UI || m.b || m.c || m.a !== m.d || Math.abs(S - SCALE) > 1e-6 || ctx.globalAlpha !== 1){ draw(o); return; }
+  let L = CALQUES.get(o);
+  if(!L){ L = {c:document.createElement('canvas'), age:9, S:0, vx:0, vy:0}; L.g = L.c.getContext('2d'); CALQUES.set(o, L); }
+  if(++L.age >= 3 || L.S !== S || L.lava !== o.lava || Math.abs(viewX - L.vx) > 20 || Math.abs(viewY - L.vy) > 20){
+    L.x = Math.max(x - 40, viewX - CALQUE_M); L.y = Math.max(y - 60, viewY - CALQUE_M);
+    const cw = Math.ceil((Math.min(x + w + 40, viewX + W + CALQUE_M) - L.x) * S), ch = Math.ceil((viewY + H + CALQUE_M - L.y) * S);
+    if(cw < 1 || ch < 1) return;
+    if(L.c.width !== cw || L.c.height !== ch){ L.c.width = cw; L.c.height = ch; } else { L.g.setTransform(1, 0, 0, 1, 0, 0); L.g.clearRect(0, 0, cw, ch); }
+    const g = ctx; ctx = L.g; ctx.setTransform(S, 0, 0, S, -L.x * S, -L.y * S);
+    try{ draw(o); } finally { ctx = g; }
+    L.age = 0; L.S = S; L.lava = o.lava; L.vx = viewX; L.vy = viewY;
+  }
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(L.c, Math.round(m.e + L.x * S), Math.round(m.f + L.y * S)); ctx.setTransform(m);
 }
 function drawWorld(){
   PL_M = ctx.getTransform(); plFrame();   // v63 (perf) : budget de cuisson de l'image (08_dessin_monde.js)
@@ -574,17 +626,17 @@ function drawWorld(){
   for(const s of spikes){
     // piques sur une plateforme mobile : dessinées à la position interpolée de la plateforme (pas de saccade à 120 Hz+)
     if(s.ride){ const x = s.x, y = s.y; s.x = ix(s.ride) + s.rdx; s.y = iy(s.ride) + s.rdy; if(spikesOnView(s)) drawSpikes(s); s.x = x; s.y = y; }
-    else if(spikesOnView(s)) drawSpikes(s);
+    else if(spikesOnView(s)){ if(s.lava) calqueLent(s, s.x, s.y, s.w, drawSpikes); else drawSpikes(s); }
   }
   for(const f of fires) if(onView(f.x, FLOOR - 60, f.w, 70, 120)) drawFire(f);
-  if(room.hotFloor && boss && boss.alive) drawHotFloor(room.hotFloor);
+  if(room.hotFloor && boss && boss.alive) calqueLent(room.hotFloor, room.hotFloor.x0, room.hotFloor.y, room.hotFloor.x1 - room.hotFloor.x0, drawHotFloor);
   for(const n of npcs) if(onView(n.x - 60, n.y - 90, 140, 140, 40)) drawNpc(n, n.x + 13, n.y, 1, !!(talk && talk.npc === n && talk.chars < talk.data.lines[talk.line].length), state === 'title' || player.x + player.w / 2 >= n.x + 13 ? 1 : -1);
   for(const c of coins) if(!c.got && onView(c.x, c.y, 0, 0, 40)) drawCoin(c);
   for(const p of powerUps) if(!p.got && onView(p.x, p.y, 20, 20, 80)) drawPowerUp(p);
   for(const o of flips) if(onView(o.x, o.y, o.w, o.h, 60)) drawFlip(o);
   if(key && !key.got) drawKey(key);
   for(const t of turrets) if(t.alive && onView(t.x, t.y, t.w, t.h, 100)) drawTurret(t);
-  for(const e of enemies) if(e.alive && onView(ix(e), iy(e), e.w, e.h, 100)) drawEnemy(e);
+  for(const e of enemies) if(e.alive && onView(ix(e), iy(e), e.w, e.h, 100)){ ombreEnnemi(e); drawEnemy(e); }
   for(const b of bats) if(b.alive && onView(ix(b), iy(b), b.w, b.h, 100)) drawBat(b);
   drawBoss();
   for(const s of shots) drawShot(s);

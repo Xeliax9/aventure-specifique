@@ -64,12 +64,12 @@ const S1_SKY = {
 };
 const S1_DECO = new Set(['hills', 'cave', 'tower', 'fortress', 'ascent', 'night']);
 const S1_BACK_K = 2.4;   // pixels par unité du fond, au plus (le lointain reste à peine plus doux que la salle ; moins de pixels à remplir)
+const s1Ciel = deco => S1_SKY[deco] && chIndex === (deco === 'hills' ? 0 : 2) ? S1_SKY[deco][rIndex] || null : null;   // le ciel propre à la salle
 function drawDecorS1(deco, cx, cy, by, th){
   S1_M = ctx.getTransform();
   const k = Math.hypot(S1_M.a, S1_M.b) || 1;
   if(k !== S1_K || S1_SPR.size > 90){ S1_SPR.clear(); S1_K = k; }
-  const sky = S1_SKY[deco] && chIndex === (deco === 'hills' ? 0 : 2) ? S1_SKY[deco][rIndex] : null;
-  if(sky){ ctx.fillStyle = skyGradient(sky); ctx.fillRect(0, 0, W, H); }
+  const sky = s1Ciel(deco);   // (peint par drawBackground, 08)
   if(deco === 'hills') s1Plaines(cx, by, th);
   else if(deco === 'cave') s1Grottes(cx, by, th);
   else if(deco === 'tower') s1Tour(cx, by, th, sky || th.sky);

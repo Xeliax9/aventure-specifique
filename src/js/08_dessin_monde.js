@@ -18,7 +18,10 @@ function drawBackground(cx, cy){
   const by = (room.h - H - cy) * 0.35;
   if(S2_BG[deco]){ s2Background(deco, cx, cy, by); return; }   // v0.10 : décors de la saison 2 (08d_decors_s2.js)
   if(S1_DECO.has(deco)){   // saison 1 et bonus : 08c_decors_s1.js, composé dans une petite toile (smallBack, 08d)
-    smallBack(S1_BACK_K, cx, cy, by, () => { skyFill(th.sky, th.sky); drawDecorS1(deco, cx, cy, by, th); });
+    smallBack(S1_BACK_K, cx, cy, by, () => {
+      const ciel = s1Ciel(deco) || th.sky; skyFill('s1', ciel, ciel.join());   // un seul ciel, en bande étirée (avant : celui du thème, puis un dégradé plein écran par-dessus)
+      drawDecorS1(deco, cx, cy, by, th);
+    });
     return;
   }
   skyFill(th.sky, th.sky);   // v0.10.01 (fluidité) : le ciel en bande étirée (13e_animations_menus.js)
@@ -733,7 +736,28 @@ function bgFortress(cx, cy, by, th, ascent){
   ctx.fillStyle = gl; ctx.fillRect(0, lvl - 180, W, 180);
 }
 
+// un point brillant et son petit halo (grotte, nuit), gardés en une image : un drawImage au lieu de deux tracés chacun
+const LUEURS = new Map();
+function lueurVolante(x, y, s, a, halo, coeur){
+  if(a <= 0.01) return;
+  let c = LUEURS.get(halo);
+  if(!c){
+    c = document.createElement('canvas'); c.width = c.height = 40;
+    const g = c.getContext('2d'), gr = g.createRadialGradient(20, 20, 0, 20, 20, 20);
+    gr.addColorStop(0, `rgba(${coeur},1)`); gr.addColorStop(0.2, `rgba(${coeur},1)`); gr.addColorStop(0.28, `rgba(${halo},0.4)`); gr.addColorStop(1, `rgba(${halo},0)`);
+    g.fillStyle = gr; g.fillRect(0, 0, 40, 40);
+    LUEURS.set(halo, c);
+  }
+  const r = 5 * s;
+  ctx.globalAlpha = Math.min(1, a); ctx.drawImage(c, x - r, y - r, r * 2, r * 2); ctx.globalAlpha = 1;
+}
+const AMB_LITE = [];
 function drawAmbient(cx, cy){
+  if(LITE && !CANVAS_UI && ambient !== AMB_LITE){   // effets légers : une poussière, une goutte ou une feuille sur deux
+    const tout = ambient; AMB_LITE.length = 0; for(let i = 0; i < tout.length; i += 2) AMB_LITE.push(tout[i]);
+    ambient = AMB_LITE; try{ drawAmbient(cx, cy); } finally { ambient = tout; }
+    return;
+  }
   const deco = decoOf();
   if(S2_BG[deco]){ s2Ambient(deco, cx, cy); return; }   // v0.10 : 08d_decors_s2.js
   for(const p of ambient){
@@ -744,13 +768,9 @@ function drawAmbient(cx, cy){
       ctx.beginPath(); ctx.ellipse(0, 0, 2.6 * p.s, 1.3 * p.s, 0, 0, TAU); ctx.fill();
       ctx.restore();
     } else if(deco === 'cave'){
-      const a = 0.4 + 0.4 * Math.sin(p.ph * 2);
-      ctx.fillStyle = `rgba(160,255,240,${a * 0.25})`; ctx.beginPath(); ctx.arc(x, y, 3.5 * p.s, 0, TAU); ctx.fill();
-      ctx.fillStyle = `rgba(200,255,248,${a})`; ctx.beginPath(); ctx.arc(x, y, 1.1 * p.s, 0, TAU); ctx.fill();
+      lueurVolante(x, y, p.s, 0.4 + 0.4 * Math.sin(p.ph * 2), '160,255,240', '200,255,248');
     } else if(deco === 'night'){
-      const a = 0.45 + 0.45 * Math.sin(p.ph * 1.7);
-      ctx.fillStyle = `rgba(255,214,120,${a * 0.22})`; ctx.beginPath(); ctx.arc(x, y, 3.6 * p.s, 0, TAU); ctx.fill();
-      ctx.fillStyle = `rgba(255,236,170,${a})`; ctx.beginPath(); ctx.arc(x, y, 1 * p.s, 0, TAU); ctx.fill();
+      lueurVolante(x, y, p.s, 0.45 + 0.45 * Math.sin(p.ph * 1.7), '255,214,120', '255,236,170');
     } else if(deco === 'fortress' || deco === 'ascent'){
       ctx.fillStyle = `rgba(255,${150 + (p.s * 60 | 0)},70,${0.5 + 0.4 * Math.sin(p.ph * 3)})`;
       ctx.fillRect(x, y, 1.6 * p.s, 1.6 * p.s);
@@ -782,32 +802,7 @@ function vignetteSprite(r0, r1, col){
   VIG_SPR.set(key, c);
   return c;
 }
-function drawLighting(hx, hy){
-  const th = theme();
-  // a soft vignette around XELIAX: no visible spotlight edge
-  // v54 : le dégradé est gardé dans une image (le disque de rayon r1), posée sur le héros et coupée au bord de l'écran ;
-  // au-delà du disque, la couleur finale en aplats
-  const r0 = th.dark ? 110 : 200, r1 = th.dark ? 430 : 560, col = th.dark ? th.darkness : 'rgba(20,10,60,0.12)';
-  const spr = vignetteSprite(r0, r1, col), k = spr.width / (2 * r1);
-  const x0 = Math.max(0, hx - r1), y0 = Math.max(0, hy - r1), x1 = Math.min(W, hx + r1), y1 = Math.min(H, hy + r1);
-  if(x1 > x0 && y1 > y0){
-    // v0.10.01 (petits PC) : effets légers : l'image du dégradé est agrandie sans lissage (le lissage d'une image plein
-    // écran coûte cher sans carte graphique ; sur un dégradé si doux, la différence ne se voit pas)
-    if(LITE) ctx.imageSmoothingEnabled = false;
-    ctx.drawImage(spr, (x0 - hx + r1) * k, (y0 - hy + r1) * k, (x1 - x0) * k, (y1 - y0) * k, x0, y0, x1 - x0, y1 - y0);
-    if(LITE) ctx.imageSmoothingEnabled = true;
-    ctx.fillStyle = col;
-    if(y0 > 0) ctx.fillRect(0, 0, W, y0);
-    if(y1 < H) ctx.fillRect(0, y1, W, H - y1);
-    if(x0 > 0) ctx.fillRect(0, y0, x0, y1 - y0);
-    if(x1 < W) ctx.fillRect(x1, y0, W - x1, y1 - y0);
-  } else { ctx.fillStyle = col; ctx.fillRect(0, 0, W, H); }
-  if(hud.flash > 0){
-    const f = ctx.createRadialGradient(W/2, H/2, 120, W/2, H/2, 420);
-    f.addColorStop(0, 'rgba(255,40,80,0)'); f.addColorStop(1, `rgba(255,40,80,${0.4 * hud.flash})`);
-    ctx.fillStyle = f; ctx.fillRect(0, 0, W, H);
-  }
-}
+// drawLighting (l'éclairage) : 08e_lumiere.js
 
 // =====================================================================
 //  DRAW: LEVEL PIECES
@@ -872,17 +867,38 @@ function decoPick(p, memo, under, n, ok){
   p[memo] = {spans, n, list};
   return list;
 }
-function grassTufts(p, x, y, w, th){
+// effets légers : l'herbe d'une plateforme en huit images (une par moment du balancement), posées au pixel près ; elle ne se
+// couche plus au passage de XELIAX. Sans carte graphique, tracer 50 touffes coûtait plus cher que tout le reste du bloc
+const HERBE_T = 126 / 8;
+function herbeLegere(p, x, y, w, th){
+  const m = ctx.getTransform(), S = m.a;
+  if(m.b || m.c || m.a !== m.d || Math.abs(S - SCALE) > 1e-6 || w * S > 4000) return false;
+  let c = p._herbe;
+  if(!c || c.S !== S || c.w !== w) c = p._herbe = {S, w, im:[]};
+  const j = REDUCED ? 0 : Math.floor(frame / HERBE_T) % 8;
+  let im = c.im[j];
+  if(!im){
+    im = c.im[j] = document.createElement('canvas'); im.width = Math.ceil((w + 8) * S); im.height = Math.ceil(16 * S);
+    const prev = ctx; ctx = im.getContext('2d'); ctx.setTransform(S, 0, 0, S, (4 - x) * S, (14 - y) * S);
+    try{ grassTufts(p, x, y, w, th, j * HERBE_T); } finally { ctx = prev; }
+  }
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(im, Math.round(m.e + (x - 4) * S), Math.round(m.f + (y - 14) * S)); ctx.setTransform(m);
+  return true;
+}
+// t : seulement pour herbeLegere, le moment du balancement à peindre (toute la plateforme)
+function grassTufts(p, x, y, w, th, t){
+  const cuit = t !== undefined;
+  if(!cuit && LITE && !CANVAS_UI && herbeLegere(p, x, y, w, th)) return;
   ctx.strokeStyle = th.topDark; ctx.lineWidth = 1.2; ctx.lineCap = 'round';
   const list = decoPick(p, '_tufts', false, w / 10, i => {
     const r = hash(p.seed + i * 7), bx = x + 5 + i * 10 + r * 4;
     return r <= 0.55 && bx - 4 >= x + 2 && bx + 5 <= x + w - 2 && decoFree(p, x, bx - 4, bx + 4);   // never past the edge of the ledge
   });
-  const sway = i => Math.sin(frame * 0.05 + (p.x + i * 10) * 0.05) * 1.2, vis = bx => bx > viewX - 25 && bx < viewX + W + 25;
+  const sway = i => Math.sin((cuit ? t : frame) * 0.05 + (p.x + i * 10) * 0.05) * 1.2, vis = bx => cuit || bx > viewX - 25 && bx < viewX + W + 25;
   // v0.10 (perf) : toutes les touffes à l'écran en un seul tracé
   ctx.beginPath();
   for(const i of list){
-    const bx = x + 5 + i * 10 + hash(p.seed + i * 7) * 4, sw = sway(i) + herbePenche(bx, y);   // couchée au passage de XELIAX (08c)
+    const bx = x + 5 + i * 10 + hash(p.seed + i * 7) * 4, sw = sway(i) + (cuit ? 0 : herbePenche(bx, y));   // couchée au passage de XELIAX (08c)
     if(!vis(bx)) continue;
     ctx.moveTo(bx - 2, y - 1); ctx.quadraticCurveTo(bx - 2.5, y - 4, bx - 3.5 + sw, y - 6);
     ctx.moveTo(bx, y - 1); ctx.quadraticCurveTo(bx, y - 5, bx + sw, y - 8);
@@ -892,7 +908,7 @@ function grassTufts(p, x, y, w, th){
   for(const i of list){
     const r = hash(p.seed + i * 7), bx = x + 5 + i * 10 + r * 4;
     if(r >= 0.1 || !vis(bx)) continue;
-    const sw = sway(i) + herbePenche(bx, y);
+    const sw = sway(i) + (cuit ? 0 : herbePenche(bx, y));
     ctx.fillStyle = r < 0.05 ? '#ffffff' : '#ff9ad0';
     ctx.beginPath(); ctx.arc(bx + sw, y - 9, 2, 0, TAU); ctx.fill();
     ctx.fillStyle = '#ffd54a'; ctx.beginPath(); ctx.arc(bx + sw, y - 9, 0.8, 0, TAU); ctx.fill();
@@ -1743,11 +1759,6 @@ function platCached(p, x, y, w, h, th, warm){
     } else { if(!q.a) return false; vis = null; }
     src = q;
   }
-  const blit = k => plBlit(src, k, vis, dx, dy, r);
-  ctx.save();
-  ctx.setTransform(1, 0, 0, 1, 0, 0);
-  blit('a');
-  ctx.setTransform(m);
   const flip = p.solid && p.hang;
   const dyn = pass => {
     PL_PASS = pass;
@@ -1756,14 +1767,36 @@ function platCached(p, x, y, w, h, th, warm){
     if(flip) ctx.restore();
     PL_PASS = 0;
   };
-  if(src.mid){
-    dyn(2);
-    ctx.setTransform(1, 0, 0, 1, 0, 0); blit('b'); ctx.setTransform(m);
-  }
-  dyn(4);
-  if(p.ice) iceTop(sx, sy, w);
-  ctx.restore();
+  // le bloc complet : son image, ce qui vit dedans, l'image du dessus, ce qui vit dessus ; (X, Y) = son coin dans le canvas
+  const tout = (m, X, Y) => {
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0); plBlit(src, 'a', vis, X, Y, r); ctx.setTransform(m);
+    if(src.mid){
+      dyn(2);
+      ctx.setTransform(1, 0, 0, 1, 0, 0); plBlit(src, 'b', vis, X, Y, r); ctx.setTransform(m);
+    }
+    dyn(4);
+    if(p.ice) iceTop(sx, sy, w);
+    ctx.restore();
+  };
+  if(LITE && !CANVAS_UI && (deco === 'fortress' || deco === 'ascent') && src === c && !c.big && cw * ch < BLOC_PX) blocLeger(p, c, dx, dy, m, tout);
+  else tout(m, dx, dy);
   return true;
+}
+// v0.10.01 (petits PC) : effets légers, Forteresse et Ascension : un bloc et ses fissures qui rougeoient tiennent
+// en une seule image, refaite une image sur huit (pas tous les blocs en même temps ; aussitôt si la vue a glissé de plus de
+// 20 unités : ce qui est hors de l'écran n'y est pas peint), puis posée d'un coup. Au-delà de BLOC_PX pixels : comme avant
+const BLOC_AGE = 8, BLOC_PX = 700000;
+function blocLeger(p, c, dx, dy, m, tout){
+  const t = Math.floor((frame + (p.seed | 0) % BLOC_AGE) / BLOC_AGE);
+  if(!c.tot || c.totT !== t || Math.abs(c.totX - viewX) > 20 || Math.abs(c.totY - viewY) > 20){
+    if(!c.tot){ c.tot = document.createElement('canvas'); c.tot.width = c.a.width; c.tot.height = c.a.height; c.totG = c.tot.getContext('2d'); }
+    else { c.totG.setTransform(1, 0, 0, 1, 0, 0); c.totG.clearRect(0, 0, c.tot.width, c.tot.height); }
+    const g = ctx; ctx = c.totG;
+    try{ tout(new DOMMatrix([m.a, 0, 0, m.d, m.e - dx, m.f - dy]), 0, 0); } finally { ctx = g; }
+    c.totT = t; c.totX = viewX; c.totY = viewY;
+  }
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(c.tot, dx, dy); ctx.setTransform(m);
 }
 // v63 (perf) : précuisson, à la fin de drawWorld, avec ce qui reste du budget de l'image : les plateformes fixes à moins
 // d'un écran de la caméra (et, en entrant dans une salle, celles autour du départ) sont cuites avant d'arriver à l'écran
@@ -1897,10 +1930,15 @@ function glowSprite(rgb, lin){
 }
 function softGlow(cx, cy, rx, ry, rgb, a){
   if(a <= 0.003) return;
+  if(LITE && rx > 160 && !CANVAS_UI && theme().dark) return;   // effets légers : les très larges lueurs (lave) sont déjà dans la carte de lumière (08e)
   if(a <= 1 && rx > 0 && ry > 0){
     const ga = ctx.globalAlpha;
     ctx.globalAlpha = ga * a;
+    // effets légers : l'image du dégradé est posée sans lissage (cinq à dix fois moins cher sans carte graphique ; un dégradé
+    // aussi doux n'a pas de détail à lisser)
+    const li = ctx.imageSmoothingEnabled; if(LITE) ctx.imageSmoothingEnabled = false;
     ctx.drawImage(glowSprite(rgb), cx - rx, cy - ry, rx * 2, ry * 2);
+    ctx.imageSmoothingEnabled = li;
     ctx.globalAlpha = ga;
     return;
   }
@@ -1914,6 +1952,7 @@ function softGlow(cx, cy, rx, ry, rgb, a){
 
 // lava bubbles swell on the surface, then pop into two droplets
 function lavaBubbles(n, at, seed){
+  if(LITE && !CANVAS_UI) n = Math.ceil(n / 2);   // effets légers : une bulle sur deux
   for(let i = 0; i < n; i++){
     const ph = (frame * 0.012 + hash(i * 31 + seed)) % 1;
     const [bx, by] = at(i);
@@ -2299,7 +2338,29 @@ function drawDoorBody(){
   }
 }
 
+// effets légers : la pièce qui tourne en 30 images (un tour), peintes par drawCoin lui-même à la demande, puis posées : une
+// copie au lieu d'une dizaine de tracés. Le balancement reste libre
+const PIECES = {S:0, im:[]}, PIECE_R = 18;
+let pieceCuit = false;
+function pieceLegere(c){
+  const m = ctx.getTransform(), S = m.a;
+  if(m.b || m.c || m.a !== m.d || Math.abs(S - SCALE) > 1e-6 || ctx.globalAlpha !== 1) return false;
+  if(PIECES.S !== S){ PIECES.S = S; PIECES.im = []; }
+  const j = Math.floor(((frame + c.t / 0.07) / 3 % 30 + 30) % 30);
+  let im = PIECES.im[j];
+  if(!im){
+    im = PIECES.im[j] = document.createElement('canvas'); im.width = im.height = Math.ceil(PIECE_R * 2 * S);
+    const prev = ctx, f = frame; ctx = im.getContext('2d'); ctx.setTransform(S, 0, 0, S, PIECE_R * S, (PIECE_R - Math.sin(j * 3 * 0.06) * 1.5) * S);
+    frame = j * 3; pieceCuit = true;
+    try{ drawCoin({x:0, y:0, t:0}); } finally { ctx = prev; frame = f; pieceCuit = false; }
+  }
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.drawImage(im, Math.round(m.e + (c.x - PIECE_R) * S), Math.round(m.f + (c.y + Math.sin(frame * 0.06 + c.t) * 1.5 - PIECE_R) * S));
+  ctx.setTransform(m);
+  return true;
+}
 function drawCoin(c){
+  if(LITE && !CANVAS_UI && !pieceCuit && pieceLegere(c)) return;
   const bob = Math.sin(frame * 0.06 + c.t) * 1.5;
   const x = c.x, y = c.y + bob;
   const R = 8.4, sp = Math.cos(frame * 0.07 + c.t);
