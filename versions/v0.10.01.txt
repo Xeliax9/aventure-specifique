@@ -220,3 +220,6 @@ Graphismes et lumière (22 décembre 2026)
 - Lumière en jeu : la lave, les tirs, les orbes, les drapeaux allumés, la porte et les boss éclairent vraiment ce qui les entoure.
 - XELIAX et les ennemis ont une ombre douce, à l'opposé de la lumière du monde.
 - Petits ordinateurs : le jeu est nettement plus fluide et le décor plus net.
+- Blocs, murs, objets, ennemis, boss et XELIAX : du relief et un côté éclairé, selon la lumière de chaque monde.
+- Des matières propres à chaque monde : terre, pierre taillée, roche des grottes, grès, glace à facettes, écorce.
+- La lave a une croûte sombre et des coulées claires ; les piques ont deux facettes nettes (même place, même taille).
