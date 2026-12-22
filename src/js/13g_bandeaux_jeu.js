@@ -14,6 +14,9 @@ function cartouche(x, y, w, h, o = {}){
   const r = o.r == null ? 6 : o.r, d = o.d == null ? 4 : o.d;
   if(d){ rr(x + d, y + d, w, h, r); ctx.fillStyle = o.shadow || CART.shadow; ctx.fill(); }
   rr(x, y, w, h, r); ctx.fillStyle = o.fill || CART.night; ctx.fill();
+  // v0.10.01 : l'arête du haut prend la lumière, celle du bas est à l'ombre (deux filets nets, sans dégradé)
+  ctx.fillStyle = o.fill ? 'rgba(255,248,224,0.32)' : 'rgba(243,234,214,0.17)'; ctx.fillRect(x + r, y + 0.8, w - r * 2, 1.2);
+  ctx.fillStyle = 'rgba(11,7,22,0.3)'; ctx.fillRect(x + r, y + h - 1.8, w - r * 2, 1.4);
   if(o.tab){ ctx.save(); rr(x, y, w, h, r); ctx.clip(); ctx.fillStyle = o.tab; ctx.fillRect(x, y, o.tabW || 5, h); ctx.restore(); }
   if(o.edge){ rr(x, y, w, h, r); ctx.strokeStyle = o.edge; ctx.lineWidth = o.lw || 2; ctx.stroke(); }
 }
