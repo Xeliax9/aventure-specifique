@@ -668,10 +668,14 @@ function drawWorld(){
   if(barrierOn()) drawBarrier();
   drawParticles();
   drawPopups();
+  platWarm();   // v63 (perf) : précuisson avec le reste du budget
+  PL_M = null;
+}
+// v0.10.01 : tout ce qui se lit dans le monde (bulles des panneaux, « Parler », cadenas, pensées de XELIAX, cri du boss) : posé
+// après l'éclairage, à la même place, pour rester blanc et net (drawScene, 14)
+function drawBulles(){
   if(state === 'play'){ for(const s of signs) drawSignBubble(s); for(const n of npcs) drawNpcPrompt(n); drawLockHints(); }
   drawIdleBubble();
   drawBossShout();   // v55 : « Nonnnn, tu vas le payerrr !! »
-  platWarm();   // v63 (perf) : précuisson avec le reste du budget
-  PL_M = null;
 }
 

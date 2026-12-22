@@ -289,6 +289,7 @@ function drawScene(cx, cy){
   drawLighting(hx, hy);
   if(!LITE || CANVAS_UI || !theme().dark) drawLavaHeat(cy);   // effets légers : la carte de lumière éclaire déjà la lave (08e)
   drawSkinGlowOver();
+  worldCam(cx, cy); drawBulles();   // après l'éclairage (09)
   ctx.restore();
 
   // the HUD steps aside while a boss makes its entrance
