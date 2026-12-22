@@ -57,7 +57,9 @@ Saison 1 (4 chapitres + bonus) et saison 2 (4 mondes : 1 gravité, 2 gorges/murs
 
 ## Commandes
 - Construire : `node outils/build.js` (relit `levels/`, réécrit `outils/cache/chapters2.js` pour route2) ; `--editeur` = moteur de l'éditeur
-- Tests (Playwright, `npm install` une fois) : `node outils/tests/tests19.js`, `tests_s2.js`, `tests14.js`, `tests_lave.js`, `tests_nettete.js`, `tests_ouverture.js` (a besoin de `dist/demo.html` : `node outils/build.js --demo --out dist/demo.html`)
+- **Tous les tests : `npm test`** = `node outils/tests/tout.js` (trois builds, puis toutes les suites à plusieurs, mesures de vitesse seules à la fin ; ~5 min ;
+  toutes les lignes d'échec affichées, code de sortie honnête ; journaux dans `outils/tmp/log/`). Une partie : `tout.js tests14 tests_lave --sans-build --jobs 3` ; `--sans-mesures` si le PC est chargé.
+- Suites une par une (Playwright, `npm install` une fois) : `node outils/tests/tests19.js`, `tests_s2.js`, `tests14.js`, `tests_lave.js`, `tests_nettete.js`, `tests_ouverture.js` (a besoin de `dist/demo.html` : `node outils/build.js --demo --out dist/demo.html`)
 - Vérifier qu'une salle saison 2 est faisable (copie exacte de la physique) :
   `node outils/verif/route2.js outils/cache/chapters2.js 2-3 --gates` (avec la variable `NOLONE=1` pour interdire
   l'escalade d'un seul mur). `--gates` dit quels éléments sont obligatoires / évitables, `--verbose` liste les étapes.
@@ -75,6 +77,22 @@ ennemis. `again:true` : reviennent après s'être posées. `lift:true` : planche
 XELIAX ; tête en bas, elle monte). `free:true` : libre dès le début, suit la gravité à chaque orbe.
 Hérisson (`spiky:true`) : ni saut dessus, ni dash, ni tir — seule une planche qui tombe le bat.
 Sortir par le haut de l'écran la tête en bas = mort ; passer sous le bas de l'écran la tête en bas = mort.
+
+## État v0.10.01 (22 décembre 2026, en local, rien de poussé)
+- **Lumière** : `01c_lumiere_themes.js` = `LUMIERE` (direction, couleur, ombre, rebond de chaque monde), `lumiere()`. `08b_lumiere_objets.js` : volume des blocs,
+  objets et personnages (`ombreSol`, `objSpr`). `08e_lumiere.js` : carte de lumière en petite résolution des mondes sombres (un trou par source, `overlay` local), ombres portées
+  (`ombrePortee`, `ombreEnnemi`). Les couleurs de 08c et 08d sont écrites en dur : changer `LUMIERE` ne change pas les décors du fond.
+- **Décors** : saison 1 et bonus dans `08c_decors_s1.js`, saison 2 dans `08d_decors_s2.js` (`smallBack` : fond peint dans une petite toile). Les fonctions `bg…` de 08 sont l'ancien dessin.
+- **Cartes de chapitres** : `src/vignettes/*.webp`, embarquées par le build (`13i_vignettes.js`). Si 01c, 08c ou 08d changent (le build le signale) :
+  `node outils/build.js && node outils/vignettes.js && node outils/build.js`.
+- **Effets** : `07c_effets.js` (`fxBoom`, `fxBreak`, `fxGlass`, `fxBits`…), hasard à part (`fxR`) : ne jamais prendre `Math.random` pour du décoratif, les robots rejouent la partie.
+- **Petits PC** : `LITE` (effets légers), `RES_K`, `SET.quality`. Le gros du temps n'est pas dans `render()` mais dans la peinture du navigateur juste après :
+  mesurer avec `outils/perf/fluide.js` (deux versions en alternance), `outils/perf/alterne.js`. Une image plein écran agrandie avec lissage coûte 10 fois plus que posée pixel pour pixel.
+- **Autres fichiers récents** : `02b_pouvoirs_vus.js`, `05f_cadeau_pouvoirs.js` (`giftAll`, `giftHold` : la lave et le chrono attendent le premier mouvement), `05g_mecanismes.js` (contrepoids,
+  dalles, herses, cibles, ponts-levis, mâchicoulis), `05h_maniement.js`, `07b_animations.js`, `09b_spectacle_boss.js`, `12d_annonce_saison2.js`, `13h_demarrage.js`.
+- Un game over (sans boss) recommence le chapitre ; la nourriture du coin de XELIAX s'achète (`save.food`).
+- `route2` est lent sur les salles à dash (84 à 123 s, bien plus avec `--gates`) et ne simule ni les planches qui tombent ni les ponts-levis : 1-3 et 4-2 y sont « UNREACHABLE »
+  alors que le robot de `tests_nid_final` finit 4-2.
 
 ## État (v63 = v0.9.63, 29 novembre 2026, en cours, poussée sur main ; dernière publiée : v0.9.60)
 - v63 : contre-la-montre retiré ; manette (`13e_manette.js`, `PAD`, `capKey`) ; plus de tactile (`TOUCH` n'existe plus), écran mobile (`13f_ecran_mobile.js`) ; animations de menus (`13e_animations_menus.js`, `UIA`, `uiBoing`, `uiSelAge` : un seul appel par clé et par image) ; son refait + 16 musiques (`01b_son.js`) ; dash diagonal (▲/▼ + dash, route2 le simule, `--nodiag`) ; Roi Gluant englue le double saut (`glueDJ`, `05d_gelee_gluant.js`) ; cadenas du tir chargé en S1 4-1 (`05e_cadenas.js`) ; fuite : `lavaSpeed()`, `surge`, musique `escape` ; carton de fin S1 refait (`drawFinCard`) ; moins de drapeaux ; `outils/verif/ennemis_murs.js`.
