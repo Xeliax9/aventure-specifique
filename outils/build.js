@@ -88,6 +88,17 @@ if(sons.length){
   js = js.replace('/*@SONS*/null', () => JSON.stringify(obj));
   if(js === before) throw new Error('marque /*@SONS*/null introuvable dans 01b_son.js');
 }
+// v0.10.01 : décors des cartes de chapitres, peints à l'avance par outils/vignettes.js (sans eux, le jeu les peint lui-même)
+const VIG = require('./vignettes.js');
+const vigs = fs.existsSync(VIG.DIR) ? fs.readdirSync(VIG.DIR).filter(f => /^\d+\.webp$/.test(f)) : [];
+if(vigs.length){
+  const obj = {}, before = js;
+  for(const f of vigs) obj[parseInt(f, 10)] = fs.readFileSync(path.join(VIG.DIR, f)).toString('base64');
+  js = js.replace('/*@VIGNETTES*/null', () => JSON.stringify(obj));
+  if(js === before) throw new Error('marque /*@VIGNETTES*/null introuvable dans 13i_vignettes.js');
+  const e = path.join(VIG.DIR, 'empreinte.txt');
+  if(!fs.existsSync(e) || fs.readFileSync(e, 'utf8').trim() !== VIG.empreinte()) console.warn('attention : les décors ont changé, les cartes de chapitres montrent les anciens → node outils/vignettes.js puis reconstruire');
+}
 const css = fs.readFileSync(path.join(SRC, 'style.css'), 'utf8');
 const page = fs.readFileSync(path.join(SRC, 'page.html'), 'utf8');
 // polices intégrées (base64) : le titre et le texte du jeu gardent leur police hors ligne ; licences dans src/polices/OFL-*.txt

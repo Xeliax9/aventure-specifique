@@ -26,7 +26,7 @@ function startAnnonce(test = false){
 function endAnnonce(){
   if(ANN.done) return;
   ANN.done = true; SFX.menu();
-  transition(() => { bakedFree('annonceVignette'); if(ANN.test || !clearInfo) toMenu(); else setState('win'); });
+  transition(() => { for(const k of ['annonceVignette', 'annonceS1', 'annonceS2']) bakedFree(k); if(ANN.test || !clearInfo) toMenu(); else setState('win'); });
 }
 function replayAnnonce(){ SFX.menu(); ANN.t = 0; ANN.flow = 0; ANN.sel = 1; if(REDUCED) ANN.t = ANN_END; }
 function skipAnnonce(){
@@ -124,9 +124,21 @@ function annSeason1(dy, a){
   if(a <= 0) return;
   ctx.save(); ctx.globalAlpha *= a; ctx.translate(0, dy);
   const col = i => (CHAPTERS[i] && CHAPTERS[i].color) || '#ffffff';
-  const fillRim = (path, fill, rim) => { path(); ctx.fillStyle = fill; ctx.fill(); ctx.strokeStyle = rim; ctx.lineWidth = 1.3; ctx.stroke(); };
   // lueur chaude de la lave, derrière la forteresse
   softGlow(520, 268, 180, 60, '255,110,40', 0.45);
+  bakedBack('annonceS1', 0, 156, W, 226, 14, 0, 0, () => annMondes1(col));
+  ctx.restore();
+}
+// v0.10.01 (lumière) : une silhouette à contre-jour : elle prend un peu de la couleur de son monde vers le haut, se fond dans
+// la nuit vers le bas, et sa lumière déborde vers l'intérieur depuis le contour
+function annForme(path, fill, rim, y0, y1){
+  path(); const g = ctx.createLinearGradient(0, y0, 0, y1); g.addColorStop(0, mixHex(fill, rim, 0.3)); g.addColorStop(0.55, mixHex(fill, rim, 0.08)); g.addColorStop(1, mixHex(fill, '#05030c', 0.5)); ctx.fillStyle = g; ctx.fill();
+  ctx.save(); path(); ctx.clip(); ctx.strokeStyle = rim; ctx.globalAlpha *= 0.07; for(const w of [20, 14, 9, 5]){ ctx.lineWidth = w; ctx.stroke(); } ctx.restore();
+  path(); ctx.save(); ctx.globalAlpha *= 0.85; ctx.strokeStyle = rim; ctx.lineWidth = 1.2; ctx.stroke(); ctx.restore();
+}
+function annMondes1(col){   // rien n'y bouge : une seule image (13e)
+  ctx.save();
+  const fillRim = (path, fill, rim) => annForme(path, fill, rim, 170, 306);
   // la Tour (au fond, au milieu)
   fillRim(() => { ctx.beginPath(); ctx.moveTo(352, 300); ctx.lineTo(356, 170); for(let i = 0; i < 5; i++){ ctx.lineTo(356 + i * 8, 164); ctx.lineTo(360 + i * 8, 164); ctx.lineTo(360 + i * 8, 170); ctx.lineTo(364 + i * 8, 170); } ctx.lineTo(396, 300); ctx.closePath(); }, '#1a1030', col(2));
   ctx.fillStyle = 'rgba(255,214,120,0.7)'; ctx.fillRect(372, 200, 4, 7); ctx.fillRect(368, 236, 4, 7);
@@ -144,32 +156,46 @@ function annSeason1(dy, a){
 // la saison 2 qui sort de l'ombre : île tête en bas, gorges, pics de glace, le Grand Arbre et le nid
 function annSeason2(dy, a, t){
   if(a <= 0) return;
-  ctx.save(); ctx.globalAlpha *= a; ctx.translate(0, dy);
   const col = i => ['#ff8ae6', '#ffa34a', '#7df9ff', '#c9a6ff'][i];   // ciel rose, gorges, glacier, nid
-  const rim = (fill, c) => { ctx.fillStyle = fill; ctx.fill(); ctx.strokeStyle = c; ctx.lineWidth = 1.3; ctx.stroke(); };
-  const bob = REDUCED ? 0 : Math.sin(frame * 0.03) * 3;
+  ctx.save(); ctx.globalAlpha *= a; ctx.translate(0, dy);
+  bakedBack('annonceS2', 0, 136, W, 226, 14, 0, 0, () => annMondes2(col));   // v0.10.01 : gorges, glacier et Grand Arbre en une image
   // monde 1 : une île qui flotte tête en bas, son orbe rose
-  ctx.beginPath(); ctx.moveTo(62, 150 + bob); ctx.lineTo(150, 150 + bob); ctx.lineTo(132, 170 + bob); ctx.lineTo(112, 196 + bob); ctx.lineTo(96, 174 + bob); ctx.lineTo(76, 166 + bob); ctx.closePath(); rim('#1a1236', col(0));
-  ctx.beginPath(); ctx.moveTo(62, 150 + bob); for(let x = 62; x <= 150; x += 11) ctx.lineTo(x + 5, 143 + bob - (x % 22 ? 4 : 0)); ctx.lineTo(150, 150 + bob); rim('#22183f', col(0));
+  const bob = REDUCED ? 0 : Math.sin(frame * 0.03) * 3;
+  ctx.save(); ctx.translate(0, bob);
+  cachedSkin('annonceIle', '', 58, 134, 96, 66, 2, () => {
+    annForme(() => { ctx.beginPath(); ctx.moveTo(62, 150); ctx.lineTo(150, 150); ctx.lineTo(132, 170); ctx.lineTo(112, 196); ctx.lineTo(96, 174); ctx.lineTo(76, 166); ctx.closePath(); }, '#1a1236', col(0), 146, 196);
+    ctx.fillStyle = 'rgba(255,138,230,0.12)'; ctx.beginPath(); ctx.moveTo(74, 151); ctx.lineTo(104, 151); ctx.lineTo(96, 173); ctx.lineTo(80, 165); ctx.fill();
+    annForme(() => { ctx.beginPath(); ctx.moveTo(62, 150); for(let x = 62; x <= 150; x += 11) ctx.lineTo(x + 5, 143 - (x % 22 ? 4 : 0)); ctx.lineTo(150, 150); ctx.closePath(); }, '#2a1c4c', col(0), 138, 156);
+  }, true);
+  ctx.restore();
   softGlow(106, 128 + bob, 14, 14, '255,120,230', 0.7);
-  ctx.fillStyle = '#ff8ae6'; ctx.beginPath(); ctx.arc(106, 128 + bob, 4, 0, TAU); ctx.fill();
-  // monde 2 : les gorges, deux hautes falaises
-  ctx.beginPath(); ctx.moveTo(150, 360); ctx.lineTo(160, 230); ctx.lineTo(178, 222); ctx.lineTo(186, 250); ctx.lineTo(196, 360); ctx.closePath(); rim('#1c1426', col(1));
-  ctx.beginPath(); ctx.moveTo(222, 360); ctx.lineTo(230, 244); ctx.lineTo(246, 236); ctx.lineTo(258, 262); ctx.lineTo(262, 360); ctx.closePath(); rim('#1c1426', col(1));
+  ctx.fillStyle = '#ff8ae6'; ctx.beginPath(); ctx.arc(106, 128 + bob, 4, 0, TAU); ctx.fill(); ctx.fillStyle = '#ffd9f6'; ctx.beginPath(); ctx.arc(105, 126.8 + bob, 1.5, 0, TAU); ctx.fill();
+  // un éclat doré dans le nid : la ficelle volée est là-haut
+  softGlow(578, 174, 10, 8, '255,214,120', 0.6 * (REDUCED ? 0.7 : 0.5 + 0.5 * Math.sin(frame * 0.08)));
+  ctx.restore();
+}
+function annMondes2(col){
+  const f = (fill, c, y0, ...p) => annForme(() => { ctx.beginPath(); for(let i = 0; i < p.length; i += 2) ctx.lineTo(p[i], p[i + 1]); ctx.closePath(); }, fill, c, y0, 350);
+  // monde 2 : les gorges, deux hautes falaises (une face à l'ombre)
+  f('#1c1426', col(1), 222, 150, 360, 160, 230, 178, 222, 186, 250, 196, 360);
+  f('#1c1426', col(1), 236, 222, 360, 230, 244, 246, 236, 258, 262, 262, 360);
+  ctx.fillStyle = 'rgba(8,4,16,0.34)'; for(const p of [[178, 224, 185, 250, 195, 360, 176, 360], [246, 238, 257, 262, 261, 360, 243, 360]]){ ctx.beginPath(); for(let i = 0; i < 8; i += 2) ctx.lineTo(p[i], p[i + 1]); ctx.fill(); }
+  ctx.fillStyle = 'rgba(255,163,74,0.10)'; for(const [x, y, w] of [[159, 262, 24], [157, 288, 32], [230, 276, 26], [229, 304, 28]]) ctx.fillRect(x, y, w, 2);
   // monde 3 : les pics du glacier
-  ctx.beginPath(); ctx.moveTo(270, 360); ctx.lineTo(318, 236); ctx.lineTo(336, 262); ctx.lineTo(360, 214); ctx.lineTo(404, 300); ctx.lineTo(420, 360); ctx.closePath(); rim('#16223a', col(2));
-  ctx.fillStyle = 'rgba(220,240,255,0.55)'; ctx.beginPath(); ctx.moveTo(360, 214); ctx.lineTo(352, 232); ctx.lineTo(362, 228); ctx.lineTo(370, 234); ctx.closePath(); ctx.fill();
+  f('#16223a', col(2), 214, 270, 360, 318, 236, 336, 262, 360, 214, 404, 300, 420, 360);
+  ctx.fillStyle = 'rgba(6,8,24,0.34)'; ctx.beginPath(); ctx.moveTo(318, 238); ctx.lineTo(334, 262); ctx.lineTo(344, 300); ctx.lineTo(330, 360); ctx.lineTo(312, 300); ctx.fill(); ctx.beginPath(); ctx.moveTo(360, 216); ctx.lineTo(402, 300); ctx.lineTo(418, 360); ctx.lineTo(374, 360); ctx.lineTo(368, 270); ctx.fill();
+  ctx.fillStyle = 'rgba(220,240,255,0.6)'; ctx.beginPath(); ctx.moveTo(360, 214); ctx.lineTo(352, 232); ctx.lineTo(362, 228); ctx.lineTo(370, 234); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = 'rgba(220,240,255,0.35)'; ctx.beginPath(); ctx.moveTo(318, 236); ctx.lineTo(311, 253); ctx.lineTo(319, 249); ctx.lineTo(326, 249); ctx.closePath(); ctx.fill();
   // monde 4 : le Grand Arbre, le nid tout en haut (à droite, hors du titre)
   ctx.save(); ctx.translate(84, 30);
-  ctx.beginPath(); ctx.moveTo(470, 360); ctx.quadraticCurveTo(486, 300, 484, 230); ctx.lineTo(500, 230); ctx.quadraticCurveTo(500, 300, 520, 360); ctx.closePath(); rim('#1a1222', col(3));
-  for(const [cx, cy, r] of [[492, 206, 46], [452, 226, 30], [536, 222, 32], [494, 176, 30]]){ ctx.beginPath(); ctx.arc(cx, cy, r, 0, TAU); ctx.fillStyle = '#1a1830'; ctx.fill(); }
+  annForme(() => { ctx.beginPath(); ctx.moveTo(470, 360); ctx.quadraticCurveTo(486, 300, 484, 230); ctx.lineTo(500, 230); ctx.quadraticCurveTo(500, 300, 520, 360); ctx.closePath(); }, '#1a1222', col(3), 230, 340);
+  for(const [cx, cy, r] of [[492, 206, 46], [452, 226, 30], [536, 222, 32], [494, 176, 30]]){   // chaque boule de feuillage : le dos au clair de lune
+    const g = ctx.createRadialGradient(cx - r * 0.3, cy - r * 0.55, r * 0.1, cx, cy, r); g.addColorStop(0, '#3c3466'); g.addColorStop(0.55, '#231e40'); g.addColorStop(1, '#15112a');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, cy, r, 0, TAU); ctx.fill();
+  }
   ctx.strokeStyle = col(3); ctx.lineWidth = 1.3; ctx.beginPath(); ctx.arc(494, 176, 30, Math.PI * 1.05, Math.PI * 1.95); ctx.stroke();
-  ctx.fillStyle = '#3a2616'; ctx.beginPath(); ctx.ellipse(494, 148, 16, 6, 0, 0, TAU); ctx.fill();
-  ctx.strokeStyle = '#7a5532'; ctx.lineWidth = 1; for(let i = 0; i < 5; i++){ ctx.beginPath(); ctx.moveTo(480 + i * 7, 144); ctx.lineTo(486 + i * 6, 152); ctx.stroke(); }
-  // un éclat doré dans le nid : la ficelle volée est là-haut
-  const gl = REDUCED ? 0.7 : 0.5 + 0.5 * Math.sin(frame * 0.08);
-  softGlow(494, 144, 10, 8, '255,214,120', 0.6 * gl);
-  ctx.restore();
+  ctx.fillStyle = '#24140c'; ctx.beginPath(); ctx.ellipse(494, 149.5, 16.5, 6.4, 0, 0, TAU); ctx.fill(); ctx.fillStyle = '#5a3a20'; ctx.beginPath(); ctx.ellipse(494, 148, 16, 6, 0, 0, TAU); ctx.fill();
+  ctx.strokeStyle = '#a87a48'; ctx.lineWidth = 1; for(let i = 0; i < 5; i++){ ctx.beginPath(); ctx.moveTo(480 + i * 7, 144); ctx.lineTo(486 + i * 6, 152); ctx.stroke(); }
   ctx.restore();
 }
 
@@ -269,6 +295,9 @@ function annMedals(t, a){
     ctx.fillStyle = PAL.ombre; ctx.beginPath(); ctx.arc(2, 3, 19, 0, TAU); ctx.fill();          // ombre dure
     ctx.fillStyle = q > 0 ? c : '#3a3350'; ctx.beginPath(); ctx.arc(0, 0, 19, 0, TAU); ctx.fill();
     ctx.globalAlpha *= q; ctx.fillStyle = c; ctx.beginPath(); ctx.arc(0, 0, 19, 0, TAU); ctx.fill(); ctx.globalAlpha /= q || 1;
+    // frappés comme une pièce : croissant d'ombre en bas, éclat en haut
+    ctx.fillStyle = 'rgba(20,8,50,0.24)'; ctx.beginPath(); ctx.arc(0, 0, 19, 0.25, Math.PI - 0.25); ctx.quadraticCurveTo(0, 17, 18.4, 4.7); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,0.55)'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.arc(0, 0, 17, Math.PI * 1.15, Math.PI * 1.8); ctx.stroke();
     ctx.strokeStyle = '#1d1442'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(0, 0, 19, 0, TAU); ctx.stroke();
     ctx.strokeStyle = 'rgba(255,255,255,0.35)'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(0, 0, 14.5, 0, TAU); ctx.stroke();
     txt(String(i + 1), 0, 7.5, 21, q > 0.5 ? '#1d1442' : '#7a7090', 400, 'center', FD);
@@ -346,7 +375,7 @@ function drawAnnonce(){
   ctx.save(); ctx.translate(-A.px * 16, -A.py * 8);
   const ry = 360 - 46 * easeOutCubic(hq);
   ctx.beginPath(); ctx.moveTo(-20, H + 10); ctx.lineTo(-20, ry + 8); ctx.quadraticCurveTo(40, ry - 6, 120, ry + 4); ctx.quadraticCurveTo(150, ry + 10, 160, H + 10); ctx.closePath();
-  ctx.fillStyle = '#080512'; ctx.fill(); ctx.strokeStyle = 'rgba(160,190,255,0.5)'; ctx.lineWidth = 1.2; ctx.stroke();
+  ctx.fillStyle = '#0d0a1e'; ctx.fill(); ctx.strokeStyle = 'rgba(160,190,255,0.12)'; ctx.lineWidth = 7; ctx.stroke(); ctx.strokeStyle = 'rgba(176,202,255,0.6)'; ctx.lineWidth = 1.2; ctx.stroke();
   if(hq > 0 && A.hero){ ctx.fillStyle = 'rgba(0,0,0,0.5)'; ctx.beginPath(); ctx.ellipse(74, ry + 0.5, 15, 3, 0, 0, TAU); ctx.fill(); drawHero(A.hero, 74, ry + 0.5, 1.3, {}); }
   ctx.restore();
   // ---- les braises, par-dessus le décor

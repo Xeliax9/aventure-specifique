@@ -24,7 +24,7 @@ function startOpening(){
 function endOpening(){
   if(OP.done) return;
   OP.done = true; END.parts = [];
-  transition(() => { anim.appear = 0; setState('play'); });
+  transition(() => { opFree(); bakedFree('ouvertureSoleil'); anim.appear = 0; setState('play'); });
 }
 
 function updateOpening(){
@@ -89,19 +89,49 @@ function opSky(top, mid, low){
 }
 function opSun(x, y, r){
   softGlow(x, y, r * 4, r * 3, '255,214,150', 0.6);
-  ctx.fillStyle = '#ffe9a8'; ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill();
+  // v0.10.01 : le disque a du volume (plus clair au cœur), gardé en image
+  const d = r * 2;
+  cachedSkin('ouvertureSoleil', r + '', x - r, y - r, d, d, 2, () => {
+    const g = ctx.createRadialGradient(x, y - r * 0.15, r * 0.1, x, y, r); g.addColorStop(0, '#fffbe2'); g.addColorStop(0.6, '#ffeaa6'); g.addColorStop(1, '#ffc873');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill();
+  }, true);
 }
-function opHills(off, far, mid, near, base=296){
-  const th = {tree:shade(near, -0.12)};
-  hillsLayer(off * 0.25, 216, 18, 0.008, 0.019, far, false, th);
-  hillsLayer(off * 0.55, 254, 13, 0.011, 0.026, mid, true, th);
-  hillsLayer(off, base, 2, 0.01, 0.023, near, false, th);
+// v0.10.01 (lumière) : une rangée de collines éclairée d'un côté. sens = 1 : soleil à droite, -1 : à gauche ; le versant qui le
+// regarde s'éclaire, l'autre passe à l'ombre, la brume monte du creux, un liseré court sur la crête ; arbres = couleur ou
+// null. Une bande gardée en image (drawBand, 08), comme avant : seul le défilement a lieu à chaque image
+function opColline(key, off, base, amp, f1, f2, col, o, f = 0){
+  const fn = x => hillY(x, 0, amp, f1, f2), lo = -amp * 1.45 - (o.arbres ? 34 : 4), hi = 96;
+  drawBand('op|' + key + col, f, off, base, lo, hi, (g, x0, x1) => {
+    const crete = () => { g.beginPath(); for(let x = Math.floor(x0 / 4) * 4; x <= x1 + 4; x += 4) g.lineTo(x, fn(x)); };
+    if(o.arbres) for(let k = Math.floor(x0 / 90) - 1; k * 90 < x1 + 60; k++){   // mêmes arbres, mêmes places que hillsLayer
+      if(hash(k * 31) < 0.45) continue;
+      const x = k * 90 + hash(k * 7) * 40, s = 0.8 + hash(k * 3) * 0.6;
+      g.save(); g.translate(x, fn(x) + 2); g.scale(o.sens, 1); s1Arbre(g, 0, 0, s, 0.22 + hash(k * 13) * 0.75, o.arbres); g.restore();
+    }
+    if(o.nuit){ g.globalCompositeOperation = 'source-atop'; g.fillStyle = rgba(o.omb, o.nuit); g.fillRect(x0, lo, x1 - x0, hi - lo); g.globalCompositeOperation = 'source-over'; }   // les arbres dans la pénombre
+    crete(); g.lineTo(x1 + 4, hi); g.lineTo(x0 - 4, hi); g.closePath(); g.fillStyle = col; g.fill();
+    g.save(); g.clip();
+    s1Pente(g, fn, x0, x1, lo, hi, o.lum, o.omb, o.force * o.sens);
+    g.fillStyle = s1Grad(g, 4, hi, rgba(o.bas, 0), rgba(o.bas, 1)); g.fillRect(x0, lo, x1 - x0, hi - lo);
+    crete(); g.strokeStyle = o.lum; if(!LITE){ g.globalAlpha = 0.12; g.lineWidth = 9; g.stroke(); } g.globalAlpha = 0.75; g.lineWidth = 1.8; g.stroke();
+    g.restore();
+  }, o.bas);
 }
+function opFree(){ for(const k of [...BANDS.keys()]) if(k.startsWith('op|')) BANDS.delete(k); }   // rend la mémoire
+function opHills(off, far, mid, near, base = 296, L = OP_AUBE){
+  const o = {lum:L.lum, omb:L.omb, sens:L.sens, force:1.1};
+  opColline('loin', off * 0.25, 216, 18, 0.008, 0.019, far, {...o, bas:mixHex(far, L.brume, 0.5)});
+  opColline('milieu', off * 0.55, 254, 13, 0.011, 0.026, mid, {...o, bas:mixHex(mid, L.brume, 0.4), arbres:L.arbre, nuit:L.nuit});
+  opColline('sol', off, base, 2, 0.01, 0.023, near, {...o, force:3, bas:mixHex(near, L.omb, 0.42)});
+}
+const OP_AUBE = {lum:'#ffc890', omb:'#2a1650', brume:'#e58a86', sens:-1, arbre:'#35705a', nuit:0.36}, OP_MATIN = {lum:'#ffd9a0', omb:'#3a2468', brume:'#ffb890', sens:-1, arbre:'#3f8a5c', nuit:0.2}, OP_JOUR = {lum:'#f8ffc4', omb:'#2b5a73', brume:'#eefbe0', sens:1, arbre:'#4a9c56', nuit:0};
 // le coussin rouge (avec la ficelle tant qu'elle n'est pas volée)
 function opBed(x, y, s, full, glow = true){   // glow = false : la ficelle sans halo (écran titre)
   ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
   ctx.fillStyle = 'rgba(16,0,40,0.28)'; ctx.beginPath(); ctx.ellipse(0, 3, 30, 5, 0, 0, TAU); ctx.fill();
-  rr(-27, -11, 54, 13, 6); ctx.fillStyle = '#d8434f'; ctx.fill(); ctx.strokeStyle = '#6a1422'; ctx.lineWidth = 1.5; ctx.stroke();
+  rr(-27, -11, 54, 13, 6); ctx.fillStyle = '#c23646'; ctx.fill();
+  rr(-25, -10.4, 50, 7, 4); ctx.fillStyle = '#e25a5c'; ctx.fill(); ctx.fillStyle = 'rgba(255,214,190,0.6)'; ctx.fillRect(-20, -10, 40, 1.1);   // le dessus bombé prend la lumière
+  rr(-27, -11, 54, 13, 6); ctx.strokeStyle = '#6a1422'; ctx.lineWidth = 1.5; ctx.stroke();
   ctx.fillStyle = '#ffd54a'; for(const dx of [-27, 27]){ ctx.beginPath(); ctx.arc(dx, -4, 2.6, 0, TAU); ctx.fill(); }
   if(full) drawFicelle(0, -15, 40, -0.05, glow, 6.5);
   else { ctx.fillStyle = 'rgba(106,20,34,0.55)'; ctx.beginPath(); ctx.ellipse(0, -8, 19, 2.6, 0, 0, TAU); ctx.fill(); }
@@ -136,6 +166,7 @@ function drawOpening(){
     cloud(40 + t * 0.08, 112, 0.6, {cloud:'rgba(255,214,232,0.55)', cloudShade:'rgba(214,150,200,0.5)'});
     opHills(0, '#6a3f86', '#3f6a6a', '#2f7a4a');
     opBed(OP_BED.x, OP_BED.y, 1, t < OP_THEFT);
+    ctx.fillStyle = 'rgba(26,10,56,0.34)'; ctx.beginPath(); ctx.ellipse(292, 299, 46, 4.5, 0, 0, TAU); ctx.fill();   // le soleil est bas, à gauche : l'ombre s'étire à droite
     drawHero(h, 262, 298, 1.7, {rot:-1.5, rest:true});
     if(t < OP_THEFT + 20) for(let i = 0; i < 3; i++){
       const q = (t * 0.011 + i / 3) % 1;
@@ -159,10 +190,11 @@ function drawOpening(){
     const k = t - OP_SHOTS.B;
     opSky('#3f4fa8', '#e8859a', '#ffcf8a');
     opSun(96, 150, 42);
-    opHills(40, '#7a5a9a', '#4f8a6a', '#3a9a58', 268);
+    opHills(40, '#7a5a9a', '#4f8a6a', '#3a9a58', 268, OP_MATIN);
     const z = 1 + 0.08 * easeInOutCubic(clamp(k / 90, 0, 1));
     ctx.save(); ctx.translate(W / 2, 270); ctx.scale(z, z); ctx.translate(-W / 2, -270);
     opBed(470, 276, 2.2, false);
+    ctx.fillStyle = 'rgba(30,14,60,0.32)'; ctx.beginPath(); ctx.ellipse(258, 277, 78, 7, 0, 0, TAU); ctx.fill();
     drawHero(h, 216, 274, 3.2, {});
     ctx.restore();
     endBars(1);
@@ -200,12 +232,13 @@ function drawOpening(){
     const off = k * (REDUCED ? 4 : 12);
     cloud(W - ((off * 0.2 + 120) % (W + 120)), 70, 0.9, {cloud:'#ffffff', cloudShade:'#d6ecff'});
     cloud(W - ((off * 0.14 + 420) % (W + 120)), 112, 0.65, {cloud:'#ffffff', cloudShade:'#d6ecff'});
-    opHills(off, '#b7e6a8', '#88d07e', '#4fb35a', 292);
+    opHills(off, '#a6dca0', '#79c672', '#4fb35a', 292, OP_JOUR);
     if(!REDUCED) for(let i = 0; i < 9; i++){
       const lx = W - ((off * 1.6 + hash(i * 5) * W) % (W + 90)), ly = 196 + hash(i * 11) * 92;
       ctx.fillStyle = 'rgba(255,255,255,0.55)'; ctx.fillRect(lx, ly, 34 + hash(i * 3) * 40, 1.6);
     }
     const q = easeOutCubic(clamp(k / 26, 0, 1)), out = easeInCubic(clamp((k - 62) / 26, 0, 1));
+    ctx.fillStyle = 'rgba(20,70,70,0.32)'; ctx.beginPath(); ctx.ellipse(lerp(-50, 250, q) + out * 460 - 14, 294, 34, 4.5, 0, 0, TAU); ctx.fill();
     drawHero(h, lerp(-50, 250, q) + out * 460, 292, 2.2, {});
     endBars(1);
     opCaption('En route !', 66, OP_SHOTS.D + 12, OP_SHOTS.E - 4, 30, '#ffffff');

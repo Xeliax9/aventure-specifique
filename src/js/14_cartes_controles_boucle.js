@@ -186,7 +186,9 @@ function syncDeck(){
   const h = deckHint();
   if(deck.hintKey !== h){ deck.hintKey = h; deck.hint.innerHTML = h; }
   deck.head.classList.toggle('dim', toast.t > 0);
-  let paints = 0;   // v54 : au plus 3 cartes redessinées par image (sinon à-coup quand la page s'ouvre)
+  let paints = 0, vig = 0;
+  if(deck.pw !== vigPouvoirs()){ deck.pw = vigPouvoirs(); for(const c of deck.cards) c.painted = -99; }   // un pouvoir reçu apparaît sur sa carte
+  // v54 : au plus 3 cartes redessinées par image (sinon à-coup quand la page s'ouvre)
   for(const c of deck.cards){
     const k = appIndex(c.i), d = (appPos(k) - menu.scroll) / APP.step, a = Math.abs(d), sg = Math.sign(d), n = Math.min(a, 1);
     if(k < 0 || a > 3.4){ setCss(c.el, 'visibility', 'hidden'); continue; }
@@ -199,9 +201,9 @@ function syncDeck(){
     // v63 (menus) : plus de « respiration » continue de la carte choisie : son seul signal est le bord jaune (+ le rebond au changement)
     const sc = (1.1 * (1 - n) + 0.85 * n - Math.max(0, a - 1) * 0.04) * pop;
     setCss(c.el, 'transform', `translateX(${x.toFixed(2)}px) translateZ(${z.toFixed(1)}px) rotateY(${ry.toFixed(2)}deg) rotateZ(${rz.toFixed(2)}deg) scale(${sc.toFixed(4)})`);
-    setCss(c.el, 'opacity', (a <= 1 ? 1 - 0.4 * n : Math.max(0, 0.6 - (a - 1) * 0.3)).toFixed(3));
+    setCss(c.el, 'opacity', clamp(3.2 - a, 0, 1).toFixed(3));   // v0.10.01 : des cartes opaques, l'une sur l'autre (avant : on lisait à travers)
     setCss(c.el, 'zIndex', String(100 - Math.round(a * 10)));
-    setCss(c.shade, 'opacity', (0.42 * n).toFixed(3));
+    setCss(c.shade, 'opacity', (0.5 * n + 0.16 * clamp(a - 1, 0, 1)).toFixed(3));   // plus loin de la lampe, plus à l'ombre
     c.el.classList.toggle('active', c.i === menuSel && a < 0.5);
     if(!c.fit) fitCardName(c);
     const info = cardInfo(c.i), key = info.badge[0] + info.badge[1] + info.stat + info.locked + info.gem;
@@ -211,7 +213,12 @@ function syncDeck(){
     }
     setText(c.tag, tagline(c.i));   // v54 : la phrase change quand le pouvoir du monde est reçu
     // v54 : la carte du milieu est redessinée 1 image sur 3, ses voisines 1 sur 8, les autres presque jamais
-    if(frame - c.painted >= (a < 0.5 ? 3 : a < 1.5 ? 8 : 30) && (paints < 3 || a < 0.5)){ paintCard(c); paints++; }
+    // v0.10.01 : une image où rien ne bouge n'est peinte qu'une fois (petits PC : aucune ne l'est plus d'une fois)
+    if(c.painted >= 0 && (LITE || !vigAnime(c.i))) continue;
+    if(frame - c.painted >= (a < 0.5 ? 3 : a < 1.5 ? 8 : 30) && (paints < 3 || a < 0.5)){
+      if(vigManque(c.i, c.cv.width / 1.36) && vig++) continue;   // un seul décor neuf par image (13i_vignettes.js)
+      paintCard(c); paints++;
+    }
   }
   deckAnims();   // v63 : JOUER rebondit au changement de carte, le badge secoue la tête sur un refus (13e)
   const locked = !isUnlocked(menuSel);
