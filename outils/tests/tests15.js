@@ -57,11 +57,12 @@ const { chromium } = require('playwright');
 
     // ---- bonus chapter
     save.unlocked = 5; save.bestCh[3] = 60000; save.s2Done = true;   // v62 : le bonus s'ouvre à la fin de la saison 2
-    for(let ri = 0; ri < 4; ri++){ go(4, ri); run(30); render(1); }
+    for(let ri = 0; ri < CHAPTERS[4].rooms.length; ri++){ go(4, ri); run(30); render(1); }
     ok(true, 'bonus rooms load and draw');
-    go(4, 3);
-    ok(key && key.kind === 'ficelle' && key.gold, 'Le Sommet: the golden ficelle waits at the top');
-    const lv0 = lavaY; run(400); ok(lavaY < lv0, 'the lava rises in Le Sommet');
+    go(4, 1); const lv0 = lavaY; input.right = true; run(4); input.right = false; run(200);   // la lave attend le premier mouvement (giftHold)
+    ok(lavaY < lv0, 'the lava rises in Le Grand Sommet');
+    go(4, 2);
+    ok(key && key.kind === 'ficelle' && key.gold, 'La Partition des Étoiles: the golden ficelle waits at the end');
     player.x = key.x + 6; player.y = key.y - 10; player.vy = 0; run(3);
     ok(finaleT > 0, 'grabbing the golden ficelle starts the finale');
     run(170); render(1);
@@ -69,15 +70,16 @@ const { chromium } = require('playwright');
     ok(state === 'chapter' && clearInfo.bonus && save.goldFicelle, 'bonus cleared, golden ficelle saved');
     confirmAction(); for(let i = 0; i < 80; i++) step();
     ok(state === 'title', 'back to the title after the bonus');
-    // game over in a bonus room restarts that room only
-    go(4, 2); lives = 1; player.invuln = 0; hurt(0); ok(state === 'over', 'game over in B-3');
+    // game over (no boss) restarts the chapter; the bonus is a speedrun, no hearts there
+    go(0, 2); lives = 1; player.invuln = 0; hurt(0); ok(state === 'over', 'game over in 1-3');
     confirmAction(); for(let i = 0; i < 80; i++) step();
-    ok(chIndex === 4 && rIndex === 2 && state === 'play' && lives === startLives(), 'retry restarts B-3 with full lives');
+    ok(chIndex === 0 && rIndex === 0 && state === 'play' && lives === startLives(), 'retry restarts the chapter with full lives');
     // old saves that finished chapter 4 have the bonus unlocked
     ok(CHAPTERS.length === 9 && CHAPTERS[4].bonus && CHAPTERS[8].season === 2, 'season 1 + bonus + season 2 (v62 : no bonus 2)');
 
     // ---- XELIAX's corner (easter egg)
     toMenu(); fade = 0; fadeDir = 0; for(let i = 0; i < 30; i++) step();
+    save.food = {ficelle:true, croissant:true, olive:true, piment:true, brocoli:true};   // v0.10 : la nourriture s'achète d'abord
     openPet(); ok(state === 'pet', 'pet mode opens');
     const feed = (i, n = 120) => { petGive(i); for(let f = 0; f < n; f++) step(); render(1); };
     pet.full = 0;
@@ -112,5 +114,6 @@ const { chromium } = require('playwright');
   await p.evaluate(()=>{ for(let i = 0; i < 100; i++) step(); });
   console.log('click on the ficelle -> belly', await p.evaluate(() => pet.full));
   console.log('errors', errs);
+  if(errs.length || out.some(l => l.startsWith("FAIL"))) process.exitCode = 1;   // un échec se voit aussi au code de sortie
   await b.close();
 })();

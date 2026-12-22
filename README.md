@@ -49,7 +49,7 @@ Il faut [Node.js](https://nodejs.org). Le dossier `dist/` n'est pas versionné :
 
 ```
 npm install                    # une fois
-npm test
+npm test                       # les trois builds puis toutes les suites (outils/tests/tout.js)
 ```
 
 ### Publier

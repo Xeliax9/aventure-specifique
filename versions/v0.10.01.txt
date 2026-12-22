@@ -204,3 +204,4 @@ Coulisses
 - Boss final (L'Ascension, refaite en plus haute) : le Seigneur Pourpre revient dans la zone du combat, en bas près du départ, au lieu de rester hors de l'écran ; l'envol de la lave te dépose sur la première plateforme sous la herse de bois (tire vers le haut depuis le bord gauche pour la casser).
 - Importer des salles n’envoie plus rien sur GitHub : tout reste sur le PC jusqu’à la sortie du jeu.
 - Lumière : chaque monde a maintenant une source de lumière définie (soleil, lune, lave, cristaux…), la même pour le décor, les blocs et les ombres.
+- Tests : une seule commande lance tout (node outils/tests/tout.js ou npm test) et montre chaque échec ; tests15 et tests16 sont de retour.

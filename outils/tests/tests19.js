@@ -340,5 +340,6 @@ const { chromium } = require('playwright');
     return shown && !bossDemo && player.x > x0; }), 'boss tutorial left open, back to the menu: the next chapter is not frozen');
   console.log(out.join('\n'));
   console.log('fails', out.filter(l => l.startsWith('FAIL')).length, 'errors', errs);
+  if(errs.length || out.some(l => l.startsWith("FAIL"))) process.exitCode = 1;   // un échec se voit aussi au code de sortie
   await b.close();
 })();

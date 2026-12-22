@@ -81,7 +81,7 @@ try{ const s = JSON.parse(localStorage.getItem(SAVE_KEY)); if(s) save = Object.a
 // par « v1. », « v2. »…). Tant que le jeu est en 0.9.x (démo), rien ne change. On efface toute la progression
 // (chapitres, records, gemmes, pièces, couleurs achetées, reprises, cinématiques vues…) ; on ne garde que le confort
 // (volume, son, musique, touches, tremblements, animations réduites, chrono affiché). `save.resetV1` évite de recommencer.
-const isV1 = v => /^v?([1-9]d*)./.test(v || '');
+const isV1 = v => /^v?([1-9]\d*)\./.test(v || '');
 if(isV1(VERSION) && !save.resetV1){
   const old = save.settings || {}, keep = {};
   for(const k of ['vol', 'sound', 'music', 'shake', 'reduced', 'timer', 'keys', 'padKeys', 'autoJump', 'fps', 'cap60', 'quality', 'qAuto']) if(k in old) keep[k] = old[k];

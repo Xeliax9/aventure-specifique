@@ -260,5 +260,6 @@ const { chromium } = require('playwright');
     return o;
   });
   console.log(out.join('\n')); console.log('errors', errs.slice(0, 5));
+  if(errs.length || out.some(l => l.startsWith("FAIL"))) process.exitCode = 1;   // un échec se voit aussi au code de sortie
   await b.close();
 })();

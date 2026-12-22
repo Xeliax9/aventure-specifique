@@ -40,4 +40,5 @@ const fs = require('fs'), path = require('path'), os = require('os');
   ok(!errs.length, 'pas d\'erreur (1.0.0) ' + errs.join(' | ')); await ctx.close();
   await b.close(); fs.unlinkSync(v1File);
   console.log(o.join('\n')); console.log(o.some(l => l.startsWith('FAIL')) ? 'SOME FAIL' : 'ALL PASS');
+  if(o.some(l => l.startsWith('FAIL'))) process.exitCode = 1;
 })();
