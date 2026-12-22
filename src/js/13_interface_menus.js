@@ -1265,6 +1265,7 @@ function drawWorldView(){
   // v0.10.01 (fluidité) : la lumière ne bouge pas sur cette page : cuite une fois par chapitre, comme le voile
   bakedBack('chapitresLumiere', 0, 0, W, H, 0, 0, 0, () => drawLighting(W / 2, H / 2), String(menuSel));
 }
+let PAGE_K = null;   // le monde affiché derrière les cartes (r : sa salle)
 function drawWorldPage(ox){
   ctx.save();
   ctx.beginPath(); ctx.rect(ox, 0, W, H); ctx.clip();
@@ -1274,8 +1275,12 @@ function drawWorldPage(ox){
   // v0.10.01 (petits PC) : effets légers : ce monde, presque caché par le voile sombre, est peint une fois par chapitre
   // choisi, à demi-résolution, puis reposé tel quel (sans carte graphique, le repeindre en pleine résolution à chaque
   // étape prenait plus de 50 ms par image)
-  if(LITE) cachedLayer('monde', `page|${menuSel}`, drawWorldView, 0.5);
-  else cachedLayer('monde', `page|${menuSel}|${frame}`, drawWorldView);
+  // monde tout juste choisi : l'ancien reste affiché tant que le nouveau n'est pas peint (08f)
+  if(!PAGE_K || PAGE_K.r === room || !DECOR.M || decorPrete(0, 0)){
+    if(PAGE_K && PAGE_K.r !== room) menu.bgFlash = 1;
+    PAGE_K = {r:room, k:LITE ? `page|${menuSel}` : `page|${menuSel}|${frame}`, s:LITE ? 0.5 : 1};
+  }
+  cachedLayer('monde', PAGE_K.k, drawWorldView, PAGE_K.s);
   const f = 0.3 * menu.bgFlash;
   skyFill('chapitresVoile', [[0, 'rgba(10,6,28,0.86)'], [0.28, `rgba(10,6,28,${0.66 + f})`], [0.64, `rgba(10,6,28,${0.64 + f})`], [1, 'rgba(10,6,28,0.9)']], f, false);
   ctx.restore();

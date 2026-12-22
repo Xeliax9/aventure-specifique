@@ -5,33 +5,60 @@
 // luisants, cascade), la Tour (la grande Tour au loin, la ville, le soir qui tombe de salle en salle), la Forteresse
 // (volcan, château, rempart aux bannières ; cachots ; puits de la fuite), les Étoiles (voie lactée, îles habitées).
 // Règles : 1) rien ne ressemble à une plateforme ni à un piège (pas de bord net et clair, pas de pointe près du sol) ;
-// 2) le fond reste moins contrasté que la salle ; 3) presque tout est cuit en bandes (drawBand, 08) ou en images
+// 2) le fond reste moins contrasté que la salle ; 3) presque tout est cuit en bandes (s1Band) ou en images
 // (s1Put) : par image, quelques drawImage et une poignée de petits tracés. REDUCED : s1T() = 0, rien ne bouge.
 const s1T = () => REDUCED ? 0 : frame;
 const s1Mod = (v, n) => ((v % n) + n) % n;
 
-// bande en parallaxe : comme drawBand, mais ctx est la toile de la bande (rr, star… y marchent), et chaque bande est
-// une image à part : « source-atop » ne peint que sur ce qui y est déjà dessiné
+// bande en parallaxe : toute la largeur du monde en tuiles de S1_TUILE pixels, peintes par tranches (decorCuit, 08f) quand elles
+// arrivent, puis posées au pixel près. key : nom de la bande ; f : sa parallaxe ; top / bot : hauteur autour de base ;
+// paint(g, x0, x1) la dessine (x = coordonnée de la couche, y = 0 à la base ; ctx est aussi la toile : rr, star… y marchent) ;
+// chaque bande est une image à part (« source-atop » ne peint que sur ce qui y est déjà) ; under : couleur du dessous, ou rien.
+// Le dessin ne dépend que de key et de S1_VAR (l'heure du jour de la salle) : une bande sert dans toutes les salles du monde
+let S1_BANDES = new Map(), S1_VAR = '';
+const S1_TUILE = 2048;
 function s1Band(key, f, cx, base, top, bot, paint, under){
   if(base + top > H + 4) return;   // descendue sous l'écran (salle haute)
-  drawBand('s1|' + key, f, cx * f, base, top, bot, (g, x0, x1) => {
-    const keep = ctx; ctx = g;
-    try{ paint(g, x0, x1); } finally { ctx = keep; }
-  }, under || null);
+  const k = S1_K, off = cx * f, need0 = off - 12, need1 = off + W + 12, tw = S1_TUILE / k; key = S1_VAR + key;
+  let b = S1_BANDES.get(key);
+  if(!b || need0 < b.wx0 || need1 > b.wx1){
+    if(DECOR.ch !== chapter){ DECOR.ch = chapter; DECOR.rw = Math.max(...chapter.rooms.map(r => r.width || W)); }
+    const wx0 = Math.floor(Math.min(need0, -W * f - 12)), wx1 = Math.ceil(Math.max(need1, (Math.max(DECOR.rw, room.w) + W) * f + W + 12));
+    b = {wx0, wx1, tiles:new Array(Math.max(1, Math.ceil((wx1 - wx0) / tw))).fill(null), hDev:Math.ceil((bot - top) * k), va:S1_VAR};
+    S1_BANDES.set(key, b);
+  }
+  const cuire = i => {
+    const x = b.wx0 + i * tw, c = b.tiles[i] || (b.tiles[i] = decorToile(Math.min(tw, b.wx1 - x) * k, b.hDev));
+    return c.fait === c.tr || decorCuit(c, (g, p0, p1) => { g.setTransform(k, 0, 0, k, -x * k, -top * k); paint(g, x + p0 / k - 12, x + p1 / k + 12); });
+  };
+  const m = S1_M, x0 = Math.round(m.e + (b.wx0 - off) * k), right = m.e + W * k + 4, prep = DECOR.prep;
+  if(!prep){ ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); }
+  const y0 = Math.round(m.f + (base + top) * k);
+  let near = -1;
+  for(let i = 0; i < b.tiles.length; i++){
+    const x = x0 + i * S1_TUILE, c = b.tiles[i];
+    if(x > right || x + S1_TUILE < m.e - 4){   // voisine : préparée avant d'arriver à l'écran
+      if((!c || c.fait < c.tr) && x <= right + S1_TUILE && x + 2 * S1_TUILE >= m.e - 4){ if(prep) cuire(i); else if(near < 0) near = i; }
+      continue;
+    }
+    cuire(i);
+    if(!prep) ctx.drawImage(b.tiles[i], x, y0);
+  }
+  if(prep) return;
+  if(near >= 0){ DECOR.prep = {n:1, t1:Infinity, reste:false}; try{ cuire(near); } finally { DECOR.prep = null; } }
+  const yb = y0 + b.hDev, bottom = Math.ceil(m.f + (H + 40) * k);
+  if(under && bottom > yb){ ctx.fillStyle = under; ctx.fillRect(Math.floor(m.e - 20 * k), yb, Math.ceil((W + 40) * k), bottom - yb); }
+  ctx.restore();
 }
 // image gardée à la résolution de l'écran, posée au pixel près ; box = [x0, y0, w, h] autour du point (x, y)
-const S1_SPR = new Map();
+let S1_SPR = new Map();
 let S1_M = null, S1_K = 0;
 function s1Put(key, x, y, box, paint, a = 1){
-  if(x + box[0] > W + 30 || x + box[0] + box[2] < -30 || y + box[1] > H + 30 || y + box[1] + box[3] < -30 || a <= 0) return;
+  if(!DECOR.prep && (x + box[0] > W + 30 || x + box[0] + box[2] < -30 || y + box[1] > H + 30 || y + box[1] + box[3] < -30 || a <= 0)) return;
   let c = S1_SPR.get(key);
-  if(!c){
-    c = document.createElement('canvas'); c.width = Math.ceil(box[2] * S1_K); c.height = Math.ceil(box[3] * S1_K);
-    const g = c.getContext('2d'), keep = ctx;
-    g.setTransform(S1_K, 0, 0, S1_K, -box[0] * S1_K, -box[1] * S1_K);
-    ctx = g; try{ paint(g); } finally { ctx = keep; }
-    S1_SPR.set(key, c);
-  }
+  if(!c) S1_SPR.set(key, c = decorToile(box[2] * S1_K, box[3] * S1_K));
+  if(c.fait < c.tr) decorCuit(c, g => { g.setTransform(S1_K, 0, 0, S1_K, -box[0] * S1_K, -box[1] * S1_K); paint(g); });
+  if(DECOR.prep) return;   // préparation : rien à poser
   const ga = ctx.globalAlpha; ctx.globalAlpha = ga * a;
   // dans le repère du jeu, mais calé sur les pixels de l'écran : image nette
   const dx = Math.round(S1_M.e + (x + box[0]) * S1_K), dy = Math.round(S1_M.f + (y + box[1]) * S1_K);
@@ -68,7 +95,10 @@ const s1Ciel = deco => S1_SKY[deco] && chIndex === (deco === 'hills' ? 0 : 2) ? 
 function drawDecorS1(deco, cx, cy, by, th){
   S1_M = ctx.getTransform();
   const k = Math.hypot(S1_M.a, S1_M.b) || 1;
-  if(k !== S1_K || S1_SPR.size > 90){ S1_SPR.clear(); S1_K = k; }
+  S1_K = k;
+  S1_VAR = deco === 'hills' ? (chIndex === 0 && rIndex === 3 ? 'soir|' : '') : deco === 'tower' && chIndex === 2 ? rIndex + '|' : '';
+  if(!DECOR.prep && DECOR.va !== S1_VAR){ DECOR.va = S1_VAR; for(const [q, b] of S1_BANDES) if(b.va !== S1_VAR) S1_BANDES.delete(q); }   // l'heure de la salle quittée
+  if(S1_SPR.size > 90) S1_SPR.clear();
   const sky = s1Ciel(deco);   // (peint par drawBackground, 08)
   if(deco === 'hills') s1Plaines(cx, by, th);
   else if(deco === 'cave') s1Grottes(cx, by, th);
@@ -783,7 +813,8 @@ function s1Lueur(cy){   // la lave éclaire le bas de l'écran
 // =====================================================================
 function s1Etoiles(cx, cy, by, th){
   const t = s1T(), ga = ctx.globalAlpha;
-  if(!S1_SPR.has('ile|0|1.2')){   // les dix îles sont peintes à l'entrée (écran noir) : pas de saccade quand l'une d'elles apparaît
+  const der = S1_SPR.get('ile|4|1.2');
+  if(!der || der.fait < der.tr){   // les dix îles sont peintes à l'entrée (écran noir) : pas de saccade quand l'une d'elles apparaît
     ctx.globalAlpha = 0; for(let n = 0; n < 5; n++){ s1Ile(n, 320, 180, 0.72, '#373078', '#9a92e0'); s1Ile(n, 320, 180, 1.2, '#221c5a', '#8d86d8'); } ctx.globalAlpha = ga;
   }
   const haut = clamp(by / 900, 0, 1);   // haut : on grimpe, la voie lactée devient plus nette

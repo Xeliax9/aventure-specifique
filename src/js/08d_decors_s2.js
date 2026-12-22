@@ -17,7 +17,6 @@ const S2D = {world:null, spr:new Map(), g:1, m:null, cv:null, cg:null, room:null
 // caméra (écran à plus de 60 Hz, XELIAX arrêté) : la toile est reposée telle quelle.
 const S2_PAD = 8;                           // marge : les secousses de l'écran ne montrent pas de bord
 function s2Background(deco, cx, cy, by){
-  if(S2D.world !== deco){ S2D.world = deco; S2D.spr.clear(); }   // un seul monde gardé en mémoire
   smallBack(S2_K, cx, cy, by, t => {
     skyFill(theme().sky, theme().sky);   // v0.10.01 (petits PC) : le même dégradé, en bande d'un pixel étirée (13e) : 1 à 4 ms de moins sans carte graphique
     S2_BG[deco](cx, cy, by, t);
@@ -29,7 +28,7 @@ function smallBack(kMax, cx, cy, by, paint){
   // quelle entre-temps) ; caméra immobile : une sur quatre (les nuages n'avancent que d'une fraction de pixel par image).
   // La toile a alors EXACTEMENT la finesse du canvas et se pose pixel pour pixel (une simple copie : 0,07 ms) ; avant, elle
   // était deux fois plus petite et l'agrandir avec lissage coûtait 1,1 ms par image, plus que tout ce qu'elle épargnait
-  const lite = LITE && !CANVAS_UI, m = ctx.getTransform(), sc = Math.hypot(m.a, m.b) || 1, k = Math.min(kMax, sc);
+  const m = ctx.getTransform(), sc = Math.hypot(m.a, m.b) || 1, S = decorSert(sc), lite = S.lite, k = S.k;   // S : les images de ce monde à cette finesse (08f)
   const net = k === sc && m.b === 0 && m.c === 0, pad = net ? Math.ceil(S2_PAD * k) : S2_PAD * k, w = Math.ceil(W * k + 2 * pad), h = Math.ceil(H * k + 2 * pad);
   if(!S2D.cv){ S2D.cv = document.createElement('canvas'); S2D.cg = S2D.cv.getContext('2d', {alpha:false}); }
   const t = REDUCED ? 0 : frame;
@@ -51,14 +50,10 @@ function smallBack(kMax, cx, cy, by, paint){
 function s2Sprite(key, w, h, paint, k = S2_K){
   // v0.10.01 (petits PC) : effets légers : l'image est faite à la finesse de la petite toile du fond. Réduire une bande
   // de 1920 pixels à chaque image coûtait plus d'une milliseconde par plan sans carte graphique.
-  if(LITE && !CANVAS_UI && S2D.m && S2D.m.a < k){ k = Math.round(S2D.m.a * 100) / 100; key += '@' + k; if(S2D.spr.size > 80) S2D.spr.clear(); }
+  if(DECOR.M.lite && S2D.m && S2D.m.a < k) k = Math.round(S2D.m.a * 100) / 100;
   let c = S2D.spr.get(key);
-  if(c) return c;
-  c = document.createElement('canvas'); c.width = Math.ceil(w * k); c.height = Math.ceil(h * k);
-  const g = c.getContext('2d'); g.scale(k, k);
-  paint(g);
-  c.uw = w; c.uh = h; c.k = k;
-  S2D.spr.set(key, c);
+  if(!c){ c = decorToile(w * k, h * k); c.uw = w; c.uh = h; c.k = k; S2D.spr.set(key, c); }
+  if(c.fait < c.tr) decorCuit(c, g => { g.setTransform(k, 0, 0, k, 0, 0); paint(g); });   // par tranches (08f)
   return c;
 }
 // pose une bande qui se répète : off = décalage de parallaxe, y = haut de la bande. Le raccord tombe pile sur un pixel
@@ -71,7 +66,7 @@ function s2Strip(c, off, y, a = 1, cut0 = -S2_PAD, cut1 = H + S2_PAD){
   const v0 = Math.max(0, cut0 - y), v1 = Math.min(c.uh, cut1 - y), s0 = v0 * c.k, sh = (v1 - v0) * c.k, Y0 = m.f + (y + v0) * k, Y1 = m.f + (y + v1) * k;
   if(v1 - v0 < 1) return;
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = a;
-  const near = LITE && !CANVAS_UI;   // v0.10.01 (petits PC) : effets légers : copie sans lissage (l'image est déjà à la bonne finesse : s2Sprite)
+  const near = DECOR.M.lite;   // v0.10.01 (petits PC) : effets légers : copie sans lissage (l'image est déjà à la bonne finesse : s2Sprite)
   if(near) ctx.imageSmoothingEnabled = false;
   if(Xc > X0) ctx.drawImage(c, p * c.k, s0, (cut + 8) * c.k, sh, X0, Y0, Xc - X0, Y1 - Y0);
   if(X1 > Xc) ctx.drawImage(c, 0, s0, (W + 8 - cut) * c.k, sh, Xc, Y0, X1 - Xc, Y1 - Y0);

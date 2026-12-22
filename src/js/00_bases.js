@@ -59,7 +59,8 @@ let DEV_PX = null;        // taille exacte en pixels d'écran donnée par le nav
 // v63 (perf) : nombre d'images que la qualité automatique ignore encore (après un retour d'onglet, un changement de taille du
 // canvas ou une nouvelle salle : ces images-là sont lentes à cause des recuissons, pas parce que le PC rame)
 let PERF_GRACE = 30;
-function fitCanvas(){
+// taille du canvas dans les menus (ui) ou en jeu
+function canvasTaille(ui){
   const r = canvas.getBoundingClientRect();
   const dpr = window.devicePixelRatio || 1;
   const cw = r.width || W;
@@ -67,11 +68,15 @@ function fitCanvas(){
   const dev = DEV_PX && Math.abs(DEV_PX[0] - cw * dpr) <= 2 ? DEV_PX : null;
   const devW = dev ? dev[0] : Math.round(cw * dpr), devH = dev ? dev[1] : Math.round(devW * H / W);
   let bw, bh;
-  if(CANVAS_UI ? devW <= 3840 : (devW <= 2560 && dpr <= 2 && RES_K >= 1)){ bw = devW; bh = devH; }   // pixel pour pixel
+  if(ui ? devW <= 3840 : (devW <= 2560 && dpr <= 2 && RES_K >= 1)){ bw = devW; bh = devH; }   // pixel pour pixel
   else {
-    const cap = CANVAS_UI ? 3840 : Math.min(2560, Math.round(cw * Math.min(dpr, 2)));
-    bw = Math.round(clamp(Math.min(devW, cap) * (CANVAS_UI ? 1 : RES_K), 320, 3840)); bh = Math.round(bw * H / W);
+    const cap = ui ? 3840 : Math.min(2560, Math.round(cw * Math.min(dpr, 2)));
+    bw = Math.round(clamp(Math.min(devW, cap) * (ui ? 1 : RES_K), 320, 3840)); bh = Math.round(bw * H / W);
   }
+  return [bw, bh];
+}
+function fitCanvas(){
+  const [bw, bh] = canvasTaille(CANVAS_UI);
   if(canvas.width !== bw || canvas.height !== bh){ canvas.width = bw; canvas.height = bh; PERF_GRACE = 30; }   // v63 (perf) : les images qui suivent un changement de taille (recuissons) ne comptent pas pour la qualité auto
   SCALE = bw / W;
 }

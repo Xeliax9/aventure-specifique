@@ -657,12 +657,14 @@ function loop(ts){
   // v63 (perf) : onglet caché (si le navigateur appelle encore la boucle) : la partie est en pause, rien ne s'accumule
   if(document.hidden){ last = null; lastDraw = null; rafLoop(); return; }
   if(last === null) last = ts;
+  if(decorNoir(ts)){ last = ts; lastDraw = null; rafLoop(); return; }   // v0.10.01 : le noir du fondu attend que le décor soit peint (08f)
   acc += Math.min(ts - last, 100);
   last = ts;
   const d0 = DIAG.on ? performance.now() : 0;
   let nSteps = 0;
-  while(acc >= STEP){ step(); acc -= STEP; nSteps++; }
+  while(acc >= STEP){ step(); acc -= STEP; nSteps++; if(room !== DECOR.noir && fade >= 0.9) break; }   // nouvelle salle, écran noir : la suite attend
   visSteps += nSteps;
+  if(room !== DECOR.noir && decorNoir(ts)){ acc = 0; lastDraw = null; rafLoop(); return; }
   if(DIAG.on) diagStep(performance.now() - d0, nSteps);
   // v63 : correction du bouton « Limiter à 60 images/s ». Avant, nextDraw avançait de 16,7 ms à CHAQUE image dessinée,
   // même sans la limite : sur un écran 144 ou 240 Hz il filait 2,4 à 4 fois plus vite que l'horloge, et en activant
@@ -682,6 +684,7 @@ function loop(ts){
   lastDraw = ts;
   canvasModeSync(uiCanvas());   // v62 : menus en pleine résolution, jeu avec la qualité automatique
   const r0 = DIAG.on ? performance.now() : 0;
+  decorPompe();   // une tranche de décor à l'avance (08f)
   render(acc / STEP);
   if(DIAG.on){ diagRender(performance.now() - r0); drawDiag(); }
   else if(SET.fps){ ctx.setTransform(SCALE, 0, 0, SCALE, 0, 0); cartouche(W - 74, H - 24, 66, 18, {r:4, d:2, fill:PAL.prune}); txt(`${fpsShown} img/s`, W - 41, H - 11, 11, fpsShown >= 58 ? PAL.oliveClair : PAL.mie, 700); }   // passe 2 : cartouche plein (F3 : le diagnostic le remplace)
