@@ -1032,8 +1032,8 @@ function drawSolid(p, x, y, w, h, th){
         ctx.fillStyle = rgba(th.line, 0.5); ctx.fillRect(c * 38 + o + d + 37, y + 5 + j * rh, 1, rh); if(j) ctx.fillRect(c * 38 + o + d, y + 4 + j * rh, 38, 1);
       }
       if(deco !== 'night'){   // la lueur des fissures, posée dans la pierre
-        ctx.strokeStyle = rgba(th.crack, 0.16); ctx.lineWidth = 6; ctx.lineCap = 'round'; ctx.beginPath(); fissures(p, x, y, w, h); ctx.stroke();
-        ctx.strokeStyle = rgba(th.line, 0.7); ctx.lineWidth = 2.4; ctx.stroke();
+        ctx.strokeStyle = rgba(th.crack, 0.12); ctx.lineWidth = 4; ctx.lineCap = 'round'; ctx.beginPath(); fissures(p, x, y, w, h); ctx.stroke();
+        ctx.strokeStyle = rgba(th.line, 0.5); ctx.lineWidth = 1.7; ctx.stroke();
       }
       ctx.restore();
     }
@@ -1059,8 +1059,8 @@ function fissures(p, x, y, w, h, cull){
   for(let i = 0; i < w / 30; i++){
     const cx = x + 10 + i * 30 + hash(p.seed + i * 5) * 10; if(cull && (cx < viewX - 25 || cx > viewX + W + 25)) continue;
     const s = hash(p.seed + i * 5 + 2) < 0.5 ? -1 : 1, e = h * (0.6 + 0.35 * hash(p.seed + i * 9));
-    ctx.moveTo(cx, y + 5); ctx.lineTo(cx + 2.4 * s, y + e * 0.36); ctx.lineTo(cx - 1.8 * s, y + e * 0.62); ctx.lineTo(cx + 1.2 * s, y + e);
-    if(i & 1){ ctx.moveTo(cx + 2.4 * s, y + e * 0.36); ctx.lineTo(cx + 5 * s, y + e * 0.6); }
+    ctx.moveTo(cx, y + 5); ctx.lineTo(cx + 1.6 * s, y + e * 0.36); ctx.lineTo(cx - 1.2 * s, y + e * 0.62); ctx.lineTo(cx + 1.2 * s, y + e);
+    if(i & 1){ ctx.moveTo(cx + 1.6 * s, y + e * 0.36); ctx.lineTo(cx + 3.8 * s, y + e * 0.6); }
   }
 }
 // v63 : fissures de la pierre de la grotte (trait sombre + lèvre claire), et quelques éclats clairs
@@ -1088,7 +1088,7 @@ function drawSolidPattern(p, x, y, w, h, th, deco, r){
     for(let i = 0; i < n; i++){ const cxx = x + 10 + i * 30 + hash(p.seed + i * 5) * 10; if(cxx + 5 > x + w) out = true; }
     if(out){ rr(x, y, w, h, r); ctx.clip(); ctx.beginPath(); }
     fissures(p, x, y, w, h, true);
-    ctx.strokeStyle = rgba(th.crack, 0.45 + 0.35 * Math.sin(frame * 0.05 + p.seed)); ctx.lineWidth = 1.4; ctx.stroke();
+    ctx.strokeStyle = rgba(th.crack, 0.45 + 0.35 * Math.sin(frame * 0.05 + p.seed)); ctx.lineWidth = 1.1; ctx.stroke();
     ctx.restore(); return;
   }
   const L = lumiere(deco), lx = L.x > 0.1 ? 1 : L.x < -0.1 ? -1 : 0;
@@ -1173,7 +1173,7 @@ function drawSolidPattern(p, x, y, w, h, th, deco, r){
     ctx.globalAlpha = ga;
   } else {
     const glow = 0.45 + 0.35 * Math.sin(frame * 0.05 + p.seed);
-    ctx.strokeStyle = rgba(th.crack, glow); ctx.lineWidth = 1.4;
+    ctx.strokeStyle = rgba(th.crack, glow); ctx.lineWidth = 1.1;
     ctx.beginPath(); fissures(p, x, y, w, h); ctx.stroke();
   }
   ctx.restore();
