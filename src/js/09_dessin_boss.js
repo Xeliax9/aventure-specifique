@@ -564,6 +564,26 @@ function spikesOnView(s){
   if(s.lava) return onView(s.x - 40, s.y - 60, s.w + 80, room.h + 90 - s.y, 40);
   return onView(s.x - 3, s.y - 145, s.w + 6, 165, 40);
 }
+// v0.10.01 (petits PC) : effets légers : un bassin de lave (vagues, croûte, bulles : une cinquantaine de tracés) est peint dans
+// un calque un peu plus large que l'écran, refait une image sur trois (la vague avance à 20 images par seconde), ou dès que
+// la vue a glissé de plus de 20 unités ; le reste du temps, une simple copie. draw(o) le dessine comme d'habitude
+const CALQUES = new WeakMap(), CALQUE_M = 24;
+function calqueLent(o, x, y, w, draw){
+  const m = ctx.getTransform(), S = m.a;
+  if(!LITE || CANVAS_UI || m.b || m.c || m.a !== m.d || ctx.globalAlpha !== 1){ draw(o); return; }
+  let L = CALQUES.get(o);
+  if(!L){ L = {c:document.createElement('canvas'), age:9, S:0, vx:0, vy:0}; L.g = L.c.getContext('2d'); CALQUES.set(o, L); }
+  if(++L.age >= 3 || L.S !== S || L.lava !== o.lava || Math.abs(viewX - L.vx) > 20 || Math.abs(viewY - L.vy) > 20){
+    L.x = Math.max(x - 40, viewX - CALQUE_M); L.y = Math.max(y - 60, viewY - CALQUE_M);
+    const cw = Math.ceil((Math.min(x + w + 40, viewX + W + CALQUE_M) - L.x) * S), ch = Math.ceil((viewY + H + CALQUE_M - L.y) * S);
+    if(cw < 1 || ch < 1) return;
+    if(L.c.width !== cw || L.c.height !== ch){ L.c.width = cw; L.c.height = ch; } else { L.g.setTransform(1, 0, 0, 1, 0, 0); L.g.clearRect(0, 0, cw, ch); }
+    const g = ctx; ctx = L.g; ctx.setTransform(S, 0, 0, S, -L.x * S, -L.y * S);
+    try{ draw(o); } finally { ctx = g; }
+    L.age = 0; L.S = S; L.lava = o.lava; L.vx = viewX; L.vy = viewY;
+  }
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(L.c, Math.round(m.e + L.x * S), Math.round(m.f + L.y * S)); ctx.setTransform(m);
+}
 function drawWorld(){
   PL_M = ctx.getTransform(); plFrame();   // v63 (perf) : budget de cuisson de l'image (08_dessin_monde.js)
   drawConstellation();   // v64 : la trajectoire idéale dessinée en étoiles (salle `constellation`, 08_dessin_monde.js)
@@ -590,10 +610,10 @@ function drawWorld(){
   for(const s of spikes){
     // piques sur une plateforme mobile : dessinées à la position interpolée de la plateforme (pas de saccade à 120 Hz+)
     if(s.ride){ const x = s.x, y = s.y; s.x = ix(s.ride) + s.rdx; s.y = iy(s.ride) + s.rdy; if(spikesOnView(s)) drawSpikes(s); s.x = x; s.y = y; }
-    else if(spikesOnView(s)) drawSpikes(s);
+    else if(spikesOnView(s)){ if(s.lava) calqueLent(s, s.x, s.y, s.w, drawSpikes); else drawSpikes(s); }
   }
   for(const f of fires) if(onView(f.x, FLOOR - 60, f.w, 70, 120)) drawFire(f);
-  if(room.hotFloor && boss && boss.alive) drawHotFloor(room.hotFloor);
+  if(room.hotFloor && boss && boss.alive) calqueLent(room.hotFloor, room.hotFloor.x0, room.hotFloor.y, room.hotFloor.x1 - room.hotFloor.x0, drawHotFloor);
   for(const n of npcs) if(onView(n.x - 60, n.y - 90, 140, 140, 40)) drawNpc(n, n.x + 13, n.y, 1, !!(talk && talk.npc === n && talk.chars < talk.data.lines[talk.line].length), state === 'title' || player.x + player.w / 2 >= n.x + 13 ? 1 : -1);
   for(const c of coins) if(!c.got && onView(c.x, c.y, 0, 0, 40)) drawCoin(c);
   for(const p of powerUps) if(!p.got && onView(p.x, p.y, 20, 20, 80)) drawPowerUp(p);
