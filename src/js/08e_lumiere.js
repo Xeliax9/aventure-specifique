@@ -67,12 +67,12 @@ function lumSources(){
   for(const f of fires){ const k = Math.min(1, f.t / 10) * Math.min(1, (f.max - f.t) / 20); if(k > 0) lumAdd(f.x + f.w / 2, FLOOR - 12, f.w * 0.6 + 60, 74, f.acid ? '#8dff5a' : '#ff9a3c', 0.9 * k, 0.32 * k * lumVac(f.seed)); }
   if(door && !(door.op < 0.05)) lumAdd(door.x + door.w / 2, door.y + door.h * 0.55, 96, 84, '#ffd88c', 0.9 * (door.op || 0), 0.26 * (door.op || 0));
   for(const o of flips){
-    if(!o.line) lumAdd(o.cx, o.cy, 74 + o.t * 40, 74 + o.t * 40, G, 0.8, 0.22 + 0.2 * o.t);
-    else if(o.w > o.h) lumAdd(o.x + o.w / 2, o.y + o.h / 2, o.w * 0.6 + 30, 52, G, 0.7, 0.16 + 0.2 * o.t);
-    else lumAdd(o.x + o.w / 2, o.y + o.h / 2, 60, o.h * 0.6 + 30, G, 0.7, 0.16 + 0.2 * o.t);
+    if(!o.line) lumAdd(o.cx, o.cy, 74 + o.t * 40, 74 + o.t * 40, G, 0.75, 0.13 + 0.2 * o.t);
+    else if(o.w > o.h) lumAdd(o.x + o.w / 2, o.y + o.h / 2, o.w * 0.6 + 30, 52, G, 0.65, 0.1 + 0.2 * o.t);
+    else lumAdd(o.x + o.w / 2, o.y + o.h / 2, 60, o.h * 0.6 + 30, G, 0.65, 0.1 + 0.2 * o.t);
   }
   // une gemme cachée hors de l'écran ne se trahit pas par sa lumière
-  for(const p of powerUps) if(!p.got && (p.type !== 'gem' || onView(p.x, p.y, 20, 20, 0))) lumAdd(p.x + 10, p.y + 10, 84, 84, POWER_COLORS[p.type], 0.9, 0.24);
+  for(const p of powerUps) if(!p.got && (p.type !== 'gem' || onView(p.x, p.y, 20, 20, 0))) lumAdd(p.x + 10, p.y + 10, 84, 84, POWER_COLORS[p.type], 0.85, 0.13);
   if(key && !key.got) lumAdd(key.x + key.w / 2, key.y + key.h / 2, 78, 66, '#ffd970', 0.85, 0.2);
   for(const c of checkpoints) if(c.active) lumAdd(c.x + 8, c.y - 24, 62, 62, '#ffe2a0', 0.6, 0.08);
   for(const t of turrets) if(t.alive){ const k = clamp((t.t - (t.rate - 26)) / 26, 0, 1); if(k > 0) lumAdd(t.x + t.w / 2, t.y + t.h / 2, 48, 48, '#ff8a5a', 0.6 * k, 0.24 * k); }
@@ -92,6 +92,8 @@ function lumCarte(hx, hy, avec){
   g.imageSmoothingEnabled = !(LITE && !CANVAS_UI);   // effets légers : des taches si douces se posent sans lissage
   LUM.n = 0;
   if(avec) lumSources();
+  LUM.vue = LUM.c;
+  if(!dark && !LUM.n){ LUM.vue = lumBase(deco); return; }   // monde clair, rien qui brille : l'ambiance telle quelle, sans toucher à la carte
   g.globalAlpha = 1; g.globalCompositeOperation = 'copy'; g.drawImage(lumBase(deco), 0, 0);
   const pose = (s, x, y, rx, ry) => g.drawImage(s, (x - rx + LUM_BORD) * LUM_KX, (y - ry + LUM_BORD) * LUM_KY, rx * 2 * LUM_KX, ry * 2 * LUM_KY);
   g.globalCompositeOperation = 'destination-out';
@@ -125,9 +127,10 @@ const LUM_JEU = new Set(['play', 'talk', 'pause', 'over', 'chapter', 'win']);
 function drawLighting(hx, hy){
   const lite = LITE && !CANVAS_UI;
   if(!lite || theme().dark){
-    if(!lite || LUM.room !== room || ++LUM.age >= 2){ LUM.age = 0; LUM.room = room; lumCarte(hx, hy, LUM_JEU.has(state)); }
+    // écran à 120 Hz et plus : une seule carte par étape de jeu
+    if(LUM.room !== room || LUM.lite !== lite || (LUM.f !== frame && (!lite || ++LUM.age >= 2)) || camZoom.z > 1.001 || !LUM_JEU.has(state)){ LUM.age = 0; LUM.room = room; LUM.lite = lite; LUM.f = frame; lumCarte(hx, hy, LUM_JEU.has(state)); }
     const li = ctx.imageSmoothingEnabled; if(lite) ctx.imageSmoothingEnabled = false;
-    ctx.drawImage(LUM.c, -LUM_BORD, -LUM_BORD, W + LUM_BORD * 2, H + LUM_BORD * 2);
+    ctx.drawImage(LUM.vue, -LUM_BORD, -LUM_BORD, W + LUM_BORD * 2, H + LUM_BORD * 2);
     ctx.imageSmoothingEnabled = li;
     if(!lite && theme().dark) lumEclat();
   }
