@@ -28,11 +28,15 @@ function drawEyeBoss(b){
   }
   ctx.fillStyle = hit ? '#ffffff' : '#4a0f30'; ctx.fill();
   ctx.strokeStyle = '#1a0510'; ctx.lineWidth = 1.2; ctx.stroke();
-  const g = ctx.createRadialGradient(cx - 6, cy - 6, 4, cx, cy, 22);
-  g.addColorStop(0, hit ? '#ffffff' : '#c3418a'); g.addColorStop(1, hit ? '#ffd6e6' : (angry ? '#7a0f2e' : '#5b1660'));
-  ctx.beginPath(); ctx.arc(cx, cy, 21, 0, TAU); ctx.fillStyle = g; ctx.fill();
-  ctx.strokeStyle = '#1a0510'; ctx.lineWidth = 2; ctx.stroke();
-  ctx.beginPath(); ctx.arc(cx, cy, 13.5, 0, TAU); ctx.fillStyle = '#fff3ea'; ctx.fill();
+  // v0.10.01 : globe et paupières éclairés par la lave, gardés en image (08b)
+  objSpr('oeil' + (hit ? 'h' : angry ? 'a' : ''), cx, cy, [-23, -23, 46, 46], () => {
+    const g = ctx.createRadialGradient(-6, -6, 4, 0, 0, 22);
+    g.addColorStop(0, hit ? '#ffffff' : '#c3418a'); g.addColorStop(1, hit ? '#ffd6e6' : (angry ? '#7a0f2e' : '#5b1660'));
+    ctx.beginPath(); ctx.arc(0, 0, 21, 0, TAU); ctx.fillStyle = g; ctx.fill(); if(!hit) formShade(0, 0, 20.4, 20.4);
+    ctx.beginPath(); ctx.arc(0, 0, 21, 0, TAU); ctx.strokeStyle = '#1a0510'; ctx.lineWidth = 2; ctx.stroke();
+    ctx.beginPath(); ctx.arc(0, 0, 13.5, 0, TAU); ctx.fillStyle = '#fff3ea'; ctx.fill();
+    if(!hit){ const o = ctx.createRadialGradient(0, 3, 5, 0, 0, 14); o.addColorStop(0, 'rgba(90,20,60,0)'); o.addColorStop(1, 'rgba(90,20,60,0.42)'); ctx.fillStyle = o; ctx.fill(); }
+  });
   ctx.strokeStyle = 'rgba(220,40,60,0.55)'; ctx.lineWidth = 0.8;
   ctx.beginPath();
   for(let i = 0; i < 6; i++){ const a = i * 1.05 + 0.3; ctx.moveTo(cx + Math.cos(a) * 13, cy + Math.sin(a) * 13); ctx.quadraticCurveTo(cx + Math.cos(a + 0.2) * 9, cy + Math.sin(a + 0.2) * 9, cx + Math.cos(a - 0.1) * 7, cy + Math.sin(a - 0.1) * 7); }
@@ -104,10 +108,15 @@ function drawSlime(b){
     ctx.closePath();
   };
   body();
-  const g = ctx.createLinearGradient(0, base - h, 0, base);
-  g.addColorStop(0, flash ? '#ffffff' : light); g.addColorStop(0.45, flash ? '#ffffff' : col); g.addColorStop(1, flash ? '#ffe0f0' : shade(col, -0.25));
-  ctx.fillStyle = g; ctx.fill();
-  ctx.save(); body(); ctx.clip();
+  // v0.10.01 (perf) : dégradé gardé, étiré à la hauteur du boss
+  ctx.save(); ctx.translate(0, base - h); ctx.scale(1, h);
+  ctx.fillStyle = gradGarde('gluant' + (flash ? 'f' : col), () => { const g = ctx.createLinearGradient(0, 0, 0, 1); g.addColorStop(0, flash ? '#ffffff' : light); g.addColorStop(0.45, flash ? '#ffffff' : col); g.addColorStop(1, flash ? '#ffe0f0' : shade(col, -0.25)); return g; });
+  ctx.fill(); ctx.restore();
+  ctx.save(); ctx.clip();
+  if(!flash){   // gelée : ombre douce, cœur plus clair (la lumière la traverse), liseré du bon côté
+    formShade(cx, base - h * 0.48, w * 0.56, h * 0.56, 0.9, true);
+    softGlow(cx, base - h * 0.2, w * 0.36, h * 0.26, light, 0.4);
+  }
   for(let i = 0; i < 4; i++){
     const bx = cx + Math.sin(frame * 0.02 + i * 1.7) * w * 0.3, byy = base - h * (0.25 + 0.15 * i) + Math.sin(frame * 0.03 + i) * 3;
     ctx.strokeStyle = 'rgba(255,255,255,0.35)'; ctx.lineWidth = 1;
@@ -211,6 +220,10 @@ function drawSwoop(b){
     ctx.closePath();
     ctx.fillStyle = hit ? '#ffffff' : shade(body, -0.2); ctx.fill();
     ctx.strokeStyle = dark; ctx.lineWidth = 1.5; ctx.stroke();
+    if(!hit){   // v0.10.01 : les grandes plumes
+      ctx.strokeStyle = shade(body, 0.22); ctx.lineWidth = 1.3; ctx.lineCap = 'round'; ctx.beginPath();
+      ctx.moveTo(s * 6, -6); ctx.quadraticCurveTo(s * 20, -13, s * 31, -5.5); ctx.moveTo(s * 8, -1); ctx.quadraticCurveTo(s * 18, -5, s * 28, 1.5); ctx.moveTo(s * 9, 4); ctx.quadraticCurveTo(s * 15, 1, s * 23, 6); ctx.stroke();
+    }
     ctx.restore();
   }
   ctx.fillStyle = hit ? '#ffffff' : body;
@@ -219,9 +232,10 @@ function drawSwoop(b){
   ctx.moveTo(cx + 12, cy - 16); ctx.lineTo(cx + 16, cy - 26); ctx.lineTo(cx + 4, cy - 19);
   ctx.fill();
   ctx.beginPath(); ctx.ellipse(cx, cy, 22, 20, 0, 0, TAU); ctx.fill();
-  ctx.strokeStyle = dark; ctx.lineWidth = 2; ctx.stroke();
   ctx.fillStyle = hit ? '#ffffff' : belly;
   ctx.beginPath(); ctx.ellipse(cx, cy + 6, 13, 11, 0, 0, TAU); ctx.fill();
+  if(!hit) formShade(cx, cy, 21.6, 19.6);   // v0.10.01 : volume, lumière du couchant (08b)
+  ctx.beginPath(); ctx.ellipse(cx, cy, 22, 20, 0, 0, TAU); ctx.strokeStyle = dark; ctx.lineWidth = 2; ctx.stroke();
   ctx.strokeStyle = rgba(dark.startsWith('#') ? dark : '#18245a', 0.35); ctx.lineWidth = 1;
   for(let r = 0; r < 2; r++) for(let i = -1; i <= 1; i++){
     const vx = cx + i * 6 + (r ? 3 : 0), vy = cy + 3 + r * 6;
@@ -410,6 +424,10 @@ function drawRisingLava(){
   }
   ctx.save(); ctx.translate(0, top - 6); ctx.fillStyle = RISE_GRAD; ctx.fill(); ctx.restore();
   if(yb > top + 140){ ctx.fillStyle = '#6a0f08'; ctx.fillRect(0, top + 140, W, yb - top - 140); }
+  // v0.10.01 : croûte et coulées sous la vague (bande gardée en image, 08b), bord lumineux épais
+  laveCroute(0, W, top + 7, 0.3);
+  ctx.beginPath(); for(let x = 0; x <= W; x += 8) ctx.lineTo(x, wave(x) + 2.2);
+  ctx.strokeStyle = 'rgba(255,214,110,0.6)'; ctx.lineWidth = 4; ctx.stroke();
   ctx.strokeStyle = 'rgba(255,245,200,0.85)'; ctx.lineWidth = 2;
   ctx.beginPath(); for(let x = 0; x <= W; x += 8){ if(x === 0) ctx.moveTo(x, wave(x)); else ctx.lineTo(x, wave(x)); } ctx.stroke();
   lavaBubbles(12, i => { const bx = 10 + hash(i * 11) * (W - 20); return [bx, wave(bx) + 1]; }, 77);

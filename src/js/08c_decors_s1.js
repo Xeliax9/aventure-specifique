@@ -717,10 +717,12 @@ function s1Bordure(p, x, y, w, th, deco){
 // pierres d'angle, une longue une courte, des deux côtés des murs seuls (pas sur les blocs soudés : leurs joints se recouvrent)
 function s1Angles(p, x, y, w, h, bh, light, line){
   if(!p.solid || p._grid || p._jn || h <= 60 || w <= 44) return;
+  const L = lumiere(), ga = ctx.globalAlpha;   // v0.10.01 : les pierres d'angle du côté à l'ombre restent plus sombres
   ctx.lineWidth = 1; ctx.strokeStyle = line; ctx.fillStyle = light;
   for(let yy = y + 5, r = 0; yy + bh < y + h - 2; yy += bh, r++){
-    const L = r % 2 ? 9 : 15;
-    ctx.fillRect(x + 1.5, yy + 1, L, bh - 1.5); ctx.strokeRect(x + 0.5, yy + 0.5, L + 1, bh);
-    ctx.fillRect(x + w - 1.5 - L, yy + 1, L, bh - 1.5); ctx.strokeRect(x + w - 1.5 - L, yy + 0.5, L + 1, bh);
+    const l = r % 2 ? 9 : 15;
+    ctx.globalAlpha = ga * (L.x > 0.1 ? 0.35 : 1); ctx.fillRect(x + 1.5, yy + 1, l, bh - 1.5);
+    ctx.globalAlpha = ga * (L.x < -0.1 ? 0.35 : 1); ctx.fillRect(x + w - 1.5 - l, yy + 1, l, bh - 1.5);
+    ctx.globalAlpha = ga; ctx.strokeRect(x + 0.5, yy + 0.5, l + 1, bh); ctx.strokeRect(x + w - 1.5 - l, yy + 0.5, l + 1, bh);
   }
 }
