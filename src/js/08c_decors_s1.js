@@ -347,33 +347,34 @@ function s1Colonnes(key, f, cx, yb, col, light, seed, th){
   s1Band(key, f, cx, yb, -52, H + 4, (g, x0, x1) => {
     const clair = mixHex(col, light, 0.5), omb = mixHex(col, '#061620', 0.5);
     for(let k = Math.floor(x0 / 150) - 2; k * 150 < x1 + 150; k++){
-      const j0 = k + seed; if(hash(j0 * 13 + 2) < 0.28) continue;
+      const j0 = k + seed; if(hash(j0 * 13 + 2) < 0.4) continue;
       const x = k * 150 + hash(j0 * 7) * 60, w = 26 + hash(j0 * 5) * 34, n = 0.42 + hash(k * 3 + seed) * 0.3, m = H * (0.42 + hash(k * 17 + seed) * 0.16);
-      const cote = u => { g.bezierCurveTo(x + u * w * 0.7, 40, x + u * w * n, m - 60, x + u * w * n, m); g.bezierCurveTo(x + u * w * n, m + 70, x + u * w * 0.8, H - 40, x + u * w * 1.7, H + 60); };
-      g.beginPath(); g.moveTo(x - w * 1.5, -70); cote(-1); g.lineTo(x + w * 1.7, H + 60);
-      g.bezierCurveTo(x + w * 0.8, H - 40, x + w * n, m + 70, x + w * n, m); g.bezierCurveTo(x + w * n, m - 60, x + w * 0.7, 40, x + w * 1.5, -70); g.closePath();
+      // le bord de la roche : évasé en haut et en bas, bosselé (u = -1 à gauche, 1 à droite)
+      const bord = (u, y) => { const v = (y - m) / (y < m ? m + 52 : H - m + 4), i = Math.round((y + 60) / 22); return x + u * w * (n + 1.05 * Math.abs(v) ** 2.4) + (hash(i * 7 + k * 13 + (u > 0 ? 3 : 0)) - 0.5) * 9 * Math.abs(u) + Math.sin(y * 0.021 + k) * 5; };
+      const trait = (u, y0, y1, suite) => {   // une ligne souple le long de la roche, de y0 à y1
+        const d = y1 > y0 ? 22 : -22, n = Math.ceil((y1 - y0) / d); let px = bord(u, y0), py = y0; if(suite) g.lineTo(px, py); else g.moveTo(px, py);
+        for(let i = 1; i <= n; i++){ const Y = y0 + i * d, X = bord(u, Y); g.quadraticCurveTo(px, py, (px + X) / 2, (py + Y) / 2); px = X; py = Y; } g.lineTo(px, py);
+      };
+      g.beginPath(); trait(-1, -60, H + 26); trait(1, H + 26, -60, true); g.closePath();
       g.fillStyle = s1GradX(g, x - w * 1.1, x + w * 1.1, omb, col, clair, col, omb, omb); g.fill();
       g.save(); g.clip();
-      g.fillStyle = s1Grad(g, 30, H, rgba(omb, 0.75), rgba(omb, 0), rgba(omb, 0), rgba(omb, 0.5)); g.fillRect(x - w * 2, -52, w * 4, H + 60);
-      g.lineCap = 'round';   // plis de la pierre : un creux sombre, une arête claire juste à côté
-      for(let j = 0; j < 5; j++){
-        const u = -0.8 + j * 0.38 + hash(k * 3 + j) * 0.14, L = 1.6 + hash(k * 5 + j) * 2.4;
-        for(const [d, c, a, l] of [[0, omb, 0.75, L + 1.6], [L * 0.8, light, 0.34 - Math.abs(u) * 0.12, L * 0.6]]){ g.globalAlpha = a; g.strokeStyle = c; g.lineWidth = l; g.save(); g.translate(d, 0); g.beginPath(); g.moveTo(x + u * w * 1.5, -70); cote(u); g.stroke(); g.restore(); }
+      const lum0 = hexRGB(light).join(',');
+      for(let j = 0; j < 20; j++){   // bosses de la roche : un dessus éclairé, un creux d'ombre dessous (des taches douces, aucun bord net)
+        const u = -0.85 + hash(k * 7 + j * 3) * 1.6, y = -30 + j * 20 + hash(k + j * 11) * 14, a = bord(u, y), L = w * (0.24 + hash(k * 3 + j * 5) * 0.26), h = 9 + hash(j * 9 + k) * 9;
+        s1Halo(g, a, y + h * 0.9, L * 1.1, h, '4,16,24', 0.5); s1Halo(g, a, y, L, h * 0.8, lum0, 0.2 + hash(j * 13 + k) * 0.16);
       }
-      for(let j = 0; j < 9; j++){   // ressauts : un petit bord éclairé d'en haut
-        const yy = 36 + j * 33 + hash(k * 7 + j * 3) * 18, u = -0.6 + hash(k * 11 + j) * 1.1, l = w * (0.2 + hash(k + j * 5) * 0.28);
-        g.globalAlpha = 0.34; g.strokeStyle = light; g.lineWidth = 1.3; g.beginPath(); g.moveTo(x + u * w * n - l * 0.5, yy + 1.5); g.quadraticCurveTo(x + u * w * n, yy - 2.6, x + u * w * n + l * 0.5, yy + 1); g.stroke();
-        g.globalAlpha = 0.4; g.strokeStyle = omb; g.lineWidth = 2.4; g.beginPath(); g.moveTo(x + u * w * n - l * 0.5, yy + 4); g.quadraticCurveTo(x + u * w * n, yy, x + u * w * n + l * 0.5, yy + 3.6); g.stroke();
-      }
-      g.globalAlpha = 1; g.strokeStyle = rgba(light, 0.55); g.lineWidth = 2.2;   // contre-jour : les bords prennent la lumière de la grande salle
-      for(const u of [-1, 1]){ g.beginPath(); g.moveTo(x + u * w * 1.5, -70); cote(u); g.stroke(); }
+      g.globalAlpha = 1; g.lineCap = 'round';
+      g.fillStyle = s1Grad(g, 30, H, rgba(omb, 0.75), rgba(omb, 0), rgba(omb, 0), rgba(omb, 0.5)); g.fillRect(x - w * 2.4, -52, w * 4.8, H + 60);
+      for(const [u, y0, y1] of [[-0.42, -40, m + 30], [0.3, m - 90, H]]){ g.strokeStyle = rgba(omb, 0.7); g.lineWidth = 3; g.beginPath(); trait(u, y0, y1); g.stroke(); }   // deux failles
+      g.strokeStyle = rgba(light, 0.42); g.lineWidth = 2.6;   // contre-jour : les bords prennent la lumière de la grande salle
+      for(const u of [-1, 1]){ g.beginPath(); trait(u, -60, H + 4); g.stroke(); }
       const champi = hash(k * 23 + seed) < 0.62, geode = !champi && hash(k * 29 + seed) < 0.75, lum = [];
-      if(champi) for(let j = 0; j < 3; j++){ const e = hash(k + j) < 0.5 ? -1 : 1; lum.push([x + e * w * n * 0.92, m - 30 + j * 24 + hash(k * 9 + j) * 14, e, 5.6 - j * 0.7, th.crystal[k % 2 ? 0 : 2]]); }
+      if(champi) for(let j = 0; j < 3; j++){ const e = hash(k + j) < 0.5 ? -1 : 1; const yy = m - 30 + j * 24 + hash(k * 9 + j) * 14; lum.push([bord(e, yy) - e, yy, e, 5.6 - j * 0.7, th.crystal[k % 2 ? 0 : 2]]); }
       if(geode) lum.push([x + (hash(k * 5) - 0.5) * w * n * 0.7, m - 8 + hash(k * 31) * 40, 0, 8, th.crystal[(k & 1) + 1]]);
-      for(const [a, b, , r, c] of lum) s1Halo(g, a, b, r * 13, r * 12, c, 0.5);
+      for(const [a, b, , r, c] of lum) s1Halo(g, a, b, r * 9, r * 8, c, 0.34);
       g.restore(); g.globalAlpha = 1;
       for(const [xx, yy, e, r, c] of lum){
-        s1Halo(g, xx, yy, 15, 15, c, 0.4);
+        s1Halo(g, xx, yy, 14, 14, c, 0.28);
         if(!e){   // géode : un creux ovale tapissé de cristaux
           g.fillStyle = omb; g.beginPath(); g.ellipse(xx, yy, r * 0.95, r * 1.35, 0.15, 0, TAU); g.fill();
           for(let j = 0; j < 9; j++){ const a = j * 2.4, d = 0.18 + 0.075 * j; g.globalAlpha = 0.45 + hash(j + k) * 0.35; g.fillStyle = j % 3 ? c : '#ffffff'; g.beginPath(); g.ellipse(xx + Math.cos(a) * r * d, yy + Math.sin(a) * r * 1.3 * d, 1.5, 2.2, a, 0, TAU); g.fill(); }
@@ -406,20 +407,20 @@ function s1Rocs(key, f, cx, base, col, light, step, maxH, sgn, seed){
 // tout au fond : une salle immense où le jour tombe par une faille ; piliers lointains couleur de brume, lac qui reflète la lumière
 function s1Salle(cx, by){
   s1Band('salle', 0.035, cx, by * 0.12, -52, H + 4, (g, x0, x1) => {
-    const P = 430, loop = fn => { for(let k = Math.floor(x0 / P) - 1; k * P < x1 + P; k++) fn(k * P + 290, k); };
-    g.fillStyle = s1Grad(g, -52, H, 'rgba(10,34,44,0.5)', 'rgba(52,132,138,0.45)', 'rgba(90,176,172,0.42)', 'rgba(20,74,84,0.6)'); g.fillRect(x0, -52, x1 - x0, H + 56);
-    loop(x => { s1Halo(g, x, 90, 210, 230, '176,250,232', 0.6); s1Halo(g, x + 40, 262, 220, 90, '150,240,222', 0.5); });
+    const P = 430, loop = fn => { for(let k = Math.floor(x0 / P) - 2; k * P < x1 + P; k++) fn(k * P + 425, k); };
+    g.fillStyle = s1Grad(g, -52, H, 'rgba(10,38,50,0.5)', 'rgba(44,118,130,0.5)', 'rgba(70,156,158,0.5)', 'rgba(20,74,84,0.6)'); g.fillRect(x0, -52, x1 - x0, H + 56);
+    loop(x => { s1Halo(g, x, 40, 200, 200, '196,255,238', 0.75); s1Halo(g, x + 40, 268, 210, 80, '170,250,230', 0.7); });
     for(let i = Math.floor(x0 / 74) - 1; i * 74 < x1 + 80; i++){   // piliers très lointains
       const x = i * 74 + hash(i * 3 + 1) * 40, w = 8 + hash(i * 5) * 14, c = mixHex('#3f8f94', '#2c6f78', hash(i * 7)); g.fillStyle = s1GradX(g, x - w, x + w, c, mixHex(c, '#a8fff0', 0.3), c, c);
       g.globalAlpha = 0.6; g.beginPath(); g.moveTo(x - w * 2.2, -52); g.quadraticCurveTo(x - w * 0.6, 60, x - w * 0.5, 160); g.quadraticCurveTo(x - w * 0.6, 240, x - w * 1.5, 284); g.lineTo(x + w * 1.5, 284); g.quadraticCurveTo(x + w * 0.6, 240, x + w * 0.5, 160); g.quadraticCurveTo(x + w * 0.6, 60, x + w * 2.2, -52); g.fill(); g.globalAlpha = 1;
     }
     loop(x => {   // la colonne de jour, en trois pans
-      for(const [d, l0, l1, a] of [[-26, 16, 40, 0.3], [0, 26, 60, 0.36], [34, 10, 30, 0.26]]){
+      for(const [d, l0, l1, a] of [[-34, 8, 20, 0.5], [-8, 16, 34, 0.62], [30, 6, 16, 0.44]]){
         g.fillStyle = s1Grad(g, -40, 292, `rgba(214,255,244,${a})`, `rgba(190,255,240,${a * 0.7})`, 'rgba(170,250,232,0.04)'); g.beginPath(); g.moveTo(x + d - l0, -52); g.lineTo(x + d + l0, -52); g.lineTo(x + d * 1.7 + 50 + l1, 292); g.lineTo(x + d * 1.7 + 50 - l1, 292); g.fill();
       }
     });
     g.fillStyle = s1Grad(g, 262, H, 'rgba(120,214,206,0)', 'rgba(92,190,188,0.55)', 'rgba(26,92,102,0.75)', 'rgba(12,52,64,0.85)'); g.fillRect(x0, 262, x1 - x0, H - 258);   // le lac, dont le bord se perd dans la brume
-    loop(x => { s1Halo(g, x + 50, 300, 120, 20, '220,255,246', 0.6); });
+    loop(x => { s1Halo(g, x + 50, 296, 130, 22, '226,255,248', 0.95); });
     g.strokeStyle = 'rgba(214,255,246,0.4)'; g.lineWidth = 1; g.beginPath();
     for(let i = Math.floor(x0 / 12); i * 12 < x1; i++){ const u = hash(i * 7 + 2), y = 286 + u * 64, l = 2 + u * 9; if(hash(i * 3) < 0.4) continue; g.moveTo(i * 12 - l, y); g.lineTo(i * 12 + l, y); }
     g.stroke();
@@ -485,16 +486,19 @@ function s1TourInfo(k, step, scale, seed){
 function s1Ville(key, f, cx, base, scale, seed, col, win, h0, brume, ba){
   const step = 112 * scale;
   s1Band(key, f, cx, base, -200 * scale - 34, 70, (g, x0, x1) => {
-    const lit = shade(col, 0.16), dark = shade(col, -0.1), roof = shade(col, -0.16);
+    const or = '#ffdca0', chaud = mixHex(col, '#ffc98a', 0.5), omb = mixHex(col, '#4a2a66', 0.55), lit = mixHex(col, '#ffd49a', 0.6), dark = mixHex(col, '#4a2a66', 0.24), roof = mixHex(col, '#5a2a5e', 0.42);
     for(let i = Math.floor(x0 / (26 * scale)) - 1; i * 26 * scale < x1 + 40; i++){   // les toits de la ville, au pied des tours
       const q = hash(i * 3 + seed), x = i * 26 * scale, w = 28 * scale, h = (16 + q * 26) * scale;
-      g.fillStyle = q < 0.5 ? col : dark; g.fillRect(x, -h, w, h + 72); g.fillStyle = roof; g.beginPath(); g.moveTo(x - 2, -h); g.lineTo(x + w * 0.5, -h - 11 * scale); g.lineTo(x + w + 2, -h); g.fill();
+      g.fillStyle = q < 0.5 ? col : dark; g.fillRect(x, -h, w, h + 72); g.fillStyle = roof; g.beginPath(); g.moveTo(x - 2, -h); g.lineTo(x + w * 0.5, -h - 11 * scale); g.lineTo(x + w + 2, -h); g.fill(); g.fillStyle = rgba(or, 0.34); g.beginPath(); g.moveTo(x + w * 0.5, -h - 11 * scale); g.lineTo(x + w + 2, -h); g.lineTo(x + w * 0.66, -h); g.fill();
       if(win && q > 0.45){ g.fillStyle = 'rgba(255,222,150,0.8)'; g.fillRect(x + w * 0.4, -h + 6 * scale, 3 * scale, 4 * scale); }
     }
     for(let k = Math.floor(x0 / step) - 2; k * step < x1 + step; k++){
       const T = s1TourInfo(k, step, scale, seed), {x, w, h} = T;
-      g.fillStyle = col; g.fillRect(x, -h, w, h + 72);
-      g.fillStyle = dark; g.fillRect(x, -h, w * 0.34, h + 72); g.fillStyle = lit; g.fillRect(x + w - 3 * scale, -h, 3 * scale, h + 72);
+      // volume rond, à contre-jour : ombre violette à gauche, le soleil accroche le bord droit
+      g.fillStyle = s1GradX(g, x, x + w, omb, dark, col, col, chaud); g.fillRect(x, -h, w, h + 72);
+      g.fillStyle = or; g.globalAlpha = 0.75; g.fillRect(x + w - 1.6 * scale, -h, 1.6 * scale, h + 72); g.globalAlpha = 1;
+      g.fillStyle = rgba(omb, 0.4); for(let i = 0; i < 9; i++){ const q = hash(k * 7 + i * 3 + seed); g.fillRect(x + q * w * 0.66, -h + (12 + i * 15) * scale, (4 + q * 5) * scale, 1.5 * scale); }   // pierres qui ressortent
+      g.fillStyle = s1Grad(g, -h, -h + 14 * scale, rgba(omb, 0.6), rgba(omb, 0)); g.fillRect(x, -h, w, 14 * scale);   // ombre du toit sur le mur
       if(T.toit === 0){          // créneaux sur une corniche
         g.fillStyle = col; g.fillRect(x - 3 * scale, -h - 4 * scale, w + 6 * scale, 7 * scale); g.fillStyle = dark; g.fillRect(x - 3 * scale, -h + 3 * scale, w + 6 * scale, 1.6 * scale);
         g.fillStyle = col; for(let i = 0; i < 4; i++) g.fillRect(x - 3 * scale + i * (w * 0.8 + 6 * scale) / 3, -h - 10 * scale, w * 0.2, 7 * scale);
@@ -502,7 +506,7 @@ function s1Ville(key, f, cx, base, scale, seed, col, win, h0, brume, ba){
         g.fillStyle = roof; g.beginPath(); g.moveTo(x - 4 * scale, -h); g.quadraticCurveTo(x + w * 0.36, -h - 12 * scale, x + w / 2, -h - 32 * scale); g.quadraticCurveTo(x + w * 0.64, -h - 12 * scale, x + w + 4 * scale, -h); g.fill();
         g.fillStyle = lit; g.beginPath(); g.moveTo(x + w / 2, -h - 32 * scale); g.quadraticCurveTo(x + w * 0.64, -h - 12 * scale, x + w + 4 * scale, -h); g.lineTo(x + w * 0.74, -h); g.quadraticCurveTo(x + w * 0.58, -h - 12 * scale, x + w / 2, -h - 32 * scale); g.fill();
       } else if(T.toit === 2){   // coupole
-        g.fillStyle = roof; g.beginPath(); g.ellipse(x + w / 2, -h, w * 0.5, w * 0.42, 0, Math.PI, 0); g.fill(); g.fillRect(x + w / 2 - 0.9 * scale, -h - w * 0.42 - 9 * scale, 1.8 * scale, 10 * scale);
+        g.fillStyle = s1GradX(g, x, x + w, omb, roof, roof, lit); g.beginPath(); g.ellipse(x + w / 2, -h, w * 0.5, w * 0.42, 0, Math.PI, 0); g.fill(); g.fillStyle = roof; g.fillRect(x + w / 2 - 0.9 * scale, -h - w * 0.42 - 9 * scale, 1.8 * scale, 10 * scale);
       } else {                   // clocher ajouré
         g.fillStyle = col; g.fillRect(x + w * 0.16, -h - 15 * scale, w * 0.68, 16 * scale); g.fillStyle = roof; g.beginPath(); g.moveTo(x, -h - 14 * scale); g.lineTo(x + w / 2, -h - 27 * scale); g.lineTo(x + w, -h - 14 * scale); g.fill();
         g.fillStyle = win ? 'rgba(255,226,160,0.85)' : lit; g.beginPath(); g.arc(x + w / 2, -h - 8 * scale, w * 0.14, Math.PI, 0); g.rect(x + w / 2 - w * 0.14, -h - 8 * scale, w * 0.28, 7 * scale); g.fill();
@@ -522,37 +526,45 @@ function s1Tour(cx, by, th, sky){
   });
   // le soleil couchant, rayé par la brume (les rayures sont creusées dans le disque : elles ne dépassent plus)
   const sx = 430 - cx * 0.03, sy = 206 + nuit * 26 + by * 0.4;
-  ctx.globalAlpha = ga * 0.75; ctx.drawImage(glowSprite('255,232,186', true), sx - 165, sy - 165, 330, 330); ctx.globalAlpha = ga;
-  s1Put('soleil' + tard, sx, sy, [-48, -48, 96, 96], g => {
-    g.fillStyle = s1Grad(g, -46, 46, '#fff5d0', tard ? '#ffcf96' : '#ffe2a8'); g.beginPath(); g.arc(0, 0, 46, 0, TAU); g.fill();
-    g.globalCompositeOperation = 'destination-out'; for(let i = 0; i < 5; i++) g.fillRect(-50, 8 + i * 8, 100, 1.4 + i);
+  s1Put('soleil' + tard, sx, sy, [-230, -165, 460, 330], g => {
+    const c = tard ? '255,196,140' : '255,226,166'; s1Halo(g, 0, 0, 230, 165, c, 0.6); s1Halo(g, 0, 6, 230, 60, c, 0.5); s1Halo(g, 0, 0, 92, 92, '255,236,190', 0.7);
+    g.fillStyle = s1Grad(g, -40, 40, '#fffbe0', tard ? '#ffc98c' : '#ffe3a0'); g.beginPath(); g.arc(0, 0, 40, 0, TAU); g.fill();
+    g.globalCompositeOperation = 'source-atop'; for(let i = 0; i < 3; i++) s1Halo(g, -14 + i * 16, 12 + i * 10, 44, 3.4, tard ? '232,140,140' : '244,166,140', 0.6);   // la brume le raye doucement
   });
-  // longs nuages du soir, éclairés par en dessous
-  const span = W + 320, cl = th.cloud, cd = tard ? '#c58aa8' : '#eeb0b4';
+  // longs nuages du soir : dessus violet, ventre doré par le soleil bas
+  const span = W + 320, cl = th.cloud, cd = tard ? '#a8709e' : '#d98fb0';
   for(let i = 0; i < 6; i++){
     const f = 0.05 + hash(i * 23) * 0.07, s = 0.75 + hash(i * 31) * 0.6;
     const x = s1Mod((i + hash(i * 3 + rIndex)) * span / 6 - cx * f + t * 0.045, span) - 160, y = 46 + s1Mod(i * 37 + rIndex * 11, 118) + by * 0.24;
-    s1Put(`strate|${i}|${cd}`, x, y, [-84 * s, -14 * s, 168 * s, 26 * s], g => {
-      g.scale(s, s); g.fillStyle = cd;
-      for(const [a, b, w, h] of [[-80, 0, 160, 5], [-52, -5, 92, 8], [-20, -9, 46, 8], [12, 3, 58, 5]]){ const c = i % 3; rr(c === 1 ? -a - w : c ? a * 0.7 : a, b, c === 2 ? w * 0.8 : w, h, h / 2); g.fill(); }
-      g.globalCompositeOperation = 'source-atop'; g.fillStyle = s1Grad(g, -10, 8, rgba(cl, 0), cl); g.fillRect(-84, -14, 168, 26);
-    }, 0.82);
+    s1Put(`strate|${i}|${cd}`, x, y, [-90 * s, -20 * s, 180 * s, 34 * s], g => {
+      g.scale(s, s);
+      for(let j = 0; j < 17; j++){   // un banc effilé de petites boules, plus épais au milieu
+        const u = j / 8 - 1, r = 3 + (1 - u * u) * (6 + hash(i * 9 + j) * 6), a = u * 74, b = 3 - r * 0.55 + Math.sin(j * 1.7 + i) * 1.4;
+        g.fillStyle = s1Grad(g, b - r, b + r * 0.62, mixHex(cd, '#6a4a9a', 0.28), cd, cl); g.beginPath(); g.ellipse(a, b, r * 1.75, r * 0.62, 0, 0, TAU); g.fill();
+      }
+    }, 0.86);
   }
   // LA Tour : la même dans toutes les salles, immense, perdue dans la brume ; elle monte au-dessus des nuages
   s1Put('grande' + rIndex, 236 - cx * 0.035, H + by * 0.8, [-58, -690, 116, 700], g => {
-    const c = tard ? '#a8648f' : '#cf7f9c', hi = shade(c, 0.12), lo = shade(c, -0.07);
-    const corps = (x, y, w, h) => { g.fillStyle = c; g.fillRect(x, y, w, h); g.fillStyle = lo; g.fillRect(x, y, w * 0.3, h); g.fillStyle = hi; g.fillRect(x + w * 0.88, y, w * 0.12, h); };
-    const corniche = (y, w) => { g.fillStyle = c; g.beginPath(); g.moveTo(-w, y); g.lineTo(w, y); g.lineTo(w - 7, y + 11); g.lineTo(-w + 7, y + 11); g.fill(); for(let i = 0; i < 7; i++) g.fillRect(-w + i * (2 * w - 6) / 6, y - 6, 6, 7); g.fillStyle = lo; g.fillRect(-w, y + 2, 2 * w, 1.6); };
+    const c = tard ? '#a4618f' : '#c97a9c', hi = mixHex(c, '#ffd49a', 0.62), lo = mixHex(c, '#4a2a66', 0.32), om = mixHex(c, '#4a2a66', 0.58), or = '#ffe2ac';
+    const corps = (x, y, w, h) => {
+      g.fillStyle = s1GradX(g, x, x + w, om, lo, c, c, hi); g.fillRect(x, y, w, h);
+      for(let r = 0; r * 13 < h; r++) for(let j = 0; j < 5; j++){ const q = hash(r * 7 + j * 13 + w); if(q > 0.34) continue; g.fillStyle = q < 0.14 ? rgba(hi, 0.3) : rgba(om, 0.3); g.fillRect(x + (j + q) * w / 5, y + r * 13, w * 0.15, 5); }   // pierres
+      g.fillStyle = s1Grad(g, y, y + 46, rgba(om, 0.75), rgba(om, 0)); g.fillRect(x, y, w, 46);      // ombre de la corniche
+      g.fillStyle = or; g.fillRect(x + w - 1.8, y, 1.8, h);
+    };
+    const corniche = (y, w) => { g.fillStyle = s1GradX(g, -w, w, om, lo, c, hi); g.beginPath(); g.moveTo(-w, y); g.lineTo(w, y); g.lineTo(w - 7, y + 11); g.lineTo(-w + 7, y + 11); g.fill(); for(let i = 0; i < 7; i++) g.fillRect(-w + i * (2 * w - 6) / 6, y - 6, 6, 7); g.fillStyle = om; g.fillRect(-w, y + 2, 2 * w - 3, 1.6); g.fillStyle = or; g.fillRect(w - 1.6, y - 6, 1.6, 9); };
     corps(-34, -330, 68, 340); corps(-27, -500, 54, 172); corps(-20, -610, 40, 112);
     corniche(-336, 44); corniche(-506, 35); corniche(-616, 27);
-    g.fillStyle = lo; g.beginPath(); g.moveTo(-22, -620); g.quadraticCurveTo(-6, -650, 0, -686); g.quadraticCurveTo(6, -650, 22, -620); g.fill(); g.fillStyle = hi; g.beginPath(); g.moveTo(0, -686); g.quadraticCurveTo(6, -650, 22, -620); g.lineTo(13, -620); g.quadraticCurveTo(4, -650, 0, -686); g.fill();
+    g.fillStyle = s1GradX(g, -22, 22, om, lo, lo, hi); g.beginPath(); g.moveTo(-22, -620); g.quadraticCurveTo(-6, -650, 0, -686); g.quadraticCurveTo(6, -650, 22, -620); g.fill();
     for(let i = 0; i < 24; i++){ const y = -600 + i * 25, n = y < -500 ? 1 : y < -340 ? 2 : 3; for(let j = 0; j < n; j++){ if(hash(i * 5 + j) < 0.4) continue; g.fillStyle = hash(i * 3 + j) < 0.55 ? 'rgba(255,224,160,0.75)' : lo; rr((j - (n - 1) / 2) * 17 - 2, y, 4, 8, 2); g.fill(); } }
-    g.globalCompositeOperation = 'source-atop'; g.fillStyle = s1Grad(g, -420, 0, rgba(sky[1], 0.1), rgba(sky[2], 0.85)); g.fillRect(-58, -690, 116, 700);
-  }, 0.74);
+    g.globalCompositeOperation = 'source-atop'; g.fillStyle = s1Grad(g, -420, 0, rgba(sky[1], 0.12), rgba(sky[1], 0.4), rgba(sky[2], 0.94)); g.fillRect(-58, -690, 116, 700);
+  }, 0.9);
   // mer de nuages roses : cachée par la ville en bas, elle remplit le vide quand on monte
-  s1Mer('tour' + tard, 0.1, cx, 262 + by * 0.28, tard ? '#e7a8ac' : '#ffd6c4', tard ? '#cf8a9c' : '#f6b3a4', 9, 19);
+  s1Mer('tour' + tard, 0.1, cx, 262 + by * 0.28, tard ? '#e7a8ac' : '#ffd6c4', tard ? '#b9728f' : '#ef9f9e', 9, 19, tard ? '#ffd2b0' : '#fff0d0');
   const loin = tard ? '#b9749a' : th.far, pres = tard ? '#84508a' : th.mid;
   s1Ville('ville1' + rIndex, 0.15, cx, H - 64 + by, 0.55, 3, loin, false, -70, sky[2], 0.8);
+  s1Put('eclat' + tard, sx - 20, sy + 26, [-150, -70, 300, 140], g => s1Halo(g, 0, 0, 150, 70, tard ? '255,184,130' : '255,226,160', 0.55));   // la lumière déborde sur la ville lointaine
   s1Ville('ville2' + rIndex, 0.3, cx, H - 22 + by, 0.8, 7, pres, true, -110, sky[2], 0.62);
   // drapeaux au vent sur les toits pointus
   const step = 112 * 0.8, o = cx * 0.3;
@@ -575,42 +587,63 @@ function s1Forteresse(cx, by, th){
   const t = s1T(), ga = ctx.globalAlpha;
   // un grand volcan par horizon, avec son panache et ses coulées ; crêtes noires à son pied
   const vs = 620, off = cx * 0.06, base = 268 + by;
-  s1Band('volcans', 0.06, cx, base, -205, 60, (g, x0, x1) => {
-    for(let i = Math.floor(x0 / 90) - 2; i * 90 < x1 + 120; i++){
-      const x = i * 90 + hash(i * 3) * 40, h = 34 + hash(i * 7) * 40; g.fillStyle = '#42121f'; g.beginPath(); g.moveTo(x - 80, 62); g.quadraticCurveTo(x - 26, -h * 0.5, x, -h); g.quadraticCurveTo(x + 22, -h * 0.6, x + 80, 62); g.fill();
+  s1Band('volcans', 0.06, cx, base, -300, 60, (g, x0, x1) => {
+    for(let i = Math.floor(x0 / 86) - 2; i * 86 < x1 + 180; i++){   // plafond de fumée : le feu en éclaire le dessous
+      const x = i * 86 + hash(i * 5) * 50, y = -262 + hash(i * 7) * 74, r = 56 + hash(i * 3) * 46;
+      s1Halo(g, x, y, r * 1.7, r * 0.5, '34,12,26', 0.62); s1Halo(g, x + 8, y + r * 0.26, r * 1.35, r * 0.2, '226,84,48', 0.34);
     }
     for(let k = Math.floor(x0 / vs) - 1; k * vs < x1 + vs; k++){
       const x = k * vs + 400, h = 168 + hash(k * 7) * 24;
-      g.fillStyle = '#6a2329'; g.beginPath(); g.moveTo(x - 190, 62); g.bezierCurveTo(x - 110, 10, x - 52, -h * 0.6, x - 27, -h); g.quadraticCurveTo(x - 12, -h + 9, x, -h + 5); g.quadraticCurveTo(x + 12, -h + 8, x + 25, -h - 4); g.bezierCurveTo(x + 56, -h * 0.6, x + 120, 10, x + 200, 62); g.fill();
+      s1Halo(g, x, -h, 250, 170, '255,112,48', 0.42);
+      for(let i = 0; i < 11; i++){   // le panache : volutes sombres, ventre rouge près du cratère
+        const u = i / 10, px = x + 4 + u * u * 74 + (hash(i * 3 + k) - 0.5) * 20, py = -h - 8 - u * 112, r = 15 + u * 36;
+        g.globalAlpha = 0.85 - u * 0.4; const q = g.createRadialGradient(px + r * 0.2, py - r * 0.2, r * 0.1, px, py, r), c = mixHex('#a53a2c', '#3a1626', Math.min(1, u * 1.5));
+        q.addColorStop(0, c); q.addColorStop(0.7, rgba(mixHex(c, '#1a0812', 0.35), 0.8)); q.addColorStop(1, rgba('#1a0812', 0)); g.fillStyle = q; g.beginPath(); g.arc(px, py, r, 0, TAU); g.fill();
+      }
+      g.globalAlpha = 1;
+    }
+    for(let i = Math.floor(x0 / 90) - 2; i * 90 < x1 + 120; i++){   // crêtes au loin, dans la brume rouge
+      const x = i * 90 + hash(i * 3) * 40, h = 34 + hash(i * 7) * 40; g.fillStyle = s1Grad(g, -h, 30, '#5a1d2a', '#8a3030'); g.beginPath(); g.moveTo(x - 80, 62); g.quadraticCurveTo(x - 26, -h * 0.5, x, -h); g.quadraticCurveTo(x + 22, -h * 0.6, x + 80, 62); g.fill();
+    }
+    for(let k = Math.floor(x0 / vs) - 1; k * vs < x1 + vs; k++){
+      const x = k * vs + 400, h = 168 + hash(k * 7) * 24;
+      g.fillStyle = s1Grad(g, -h, 40, '#8a3228', '#6a2430', '#8a3030'); g.beginPath(); g.moveTo(x - 190, 62); g.bezierCurveTo(x - 110, 10, x - 52, -h * 0.6, x - 27, -h); g.quadraticCurveTo(x - 12, -h + 9, x, -h + 5); g.quadraticCurveTo(x + 12, -h + 8, x + 25, -h - 4); g.bezierCurveTo(x + 56, -h * 0.6, x + 120, 10, x + 200, 62); g.fill();
       g.save(); g.clip();
-      g.fillStyle = 'rgba(40,6,18,0.42)'; g.beginPath(); g.moveTo(x + 4, -h - 6); g.bezierCurveTo(x + 22, -h * 0.5, x + 30, -20, x + 70, 62); g.lineTo(x + 210, 62); g.lineTo(x + 30, -h - 8); g.fill();
+      for(let i = 0; i < 12; i++){   // ravines : la pente gardée dans l'ombre, l'arête chauffée par les coulées
+        const u = -1 + i / 5.5 + hash(i + k) * 0.1, a = x + u * 24, b = x + u * 185; g.strokeStyle = 'rgba(44,8,24,0.42)'; g.lineWidth = 5; g.beginPath(); g.moveTo(a, -h); g.quadraticCurveTo(x + u * 62, -h * 0.4, b, 62); g.stroke();
+        g.strokeStyle = 'rgba(255,140,80,0.16)'; g.lineWidth = 2; g.beginPath(); g.moveTo(a + 4, -h); g.quadraticCurveTo(x + u * 62 + 5, -h * 0.4, b + 7, 62); g.stroke();
+      }
+      g.fillStyle = 'rgba(40,6,24,0.36)'; g.beginPath(); g.moveTo(x + 8, -h - 6); g.bezierCurveTo(x + 26, -h * 0.5, x + 40, -20, x + 84, 62); g.lineTo(x + 210, 62); g.lineTo(x + 30, -h - 8); g.fill();
+      s1Halo(g, x, -h + 24, 64, 80, '255,130,60', 0.5);
       g.lineCap = 'round'; g.lineJoin = 'round';
-      for(const [dx, sl, L, w] of [[-8, -20, 0.5, 3.4], [7, 13, 0.34, 2.6], [0, -2, 0.2, 2.4]]) for(const [c, m] of [['rgba(255,96,40,0.28)', 2.4], ['rgba(255,132,58,0.6)', 1], ['rgba(255,206,124,0.5)', 0.4]]){
+      for(const [dx, sl, L, w] of [[-8, -24, 0.62, 3.6], [7, 16, 0.42, 2.8], [0, -2, 0.26, 2.6]]) for(const [c, m] of [['rgba(255,96,40,0.2)', 5], ['rgba(255,96,40,0.4)', 2.2], ['rgba(255,150,66,0.85)', 1], ['rgba(255,226,150,0.8)', 0.4]]){
         g.strokeStyle = c; g.lineWidth = w * m; g.beginPath(); g.moveTo(x + dx, -h + 6); g.bezierCurveTo(x + dx + sl * 0.1, -h * (1 - L * 0.4), x + dx + sl * 1.2, -h * (1 - L * 0.5), x + dx + sl, -h * (1 - L)); g.stroke(); }
       g.restore();
     }
-    s1Voile(g, x0, x1, -70, 62, -70, 40, 'rgba(120,34,32,0)', 'rgba(120,34,32,0.85)');
+    s1Voile(g, x0, x1, -80, 62, -90, 44, 'rgba(168,58,42,0)', 'rgba(178,66,44,0.92)');
   });
   for(let k = Math.floor(off / vs) - 1; k * vs + 400 - off < W + 180; k++){
     const x = k * vs + 400 - off, y = base - 168 - hash(k * 7) * 24; if(x < -180) continue;
-    for(let i = 0; i < 6; i++){
-      const u = (t * 0.0016 + i / 6 + hash(k)) % 1, r = 12 + u * 34;
-      ctx.globalAlpha = ga * 0.34 * Math.sin(u * Math.PI); ctx.drawImage(glowSprite('30,10,20'), x - r * 1.5 + u * 64, y - 6 - u * 112 - r, r * 3, r * 2);
+    for(let i = 0; i < 3; i++){
+      const u = (t * 0.0016 + i / 3 + hash(k)) % 1, r = 14 + u * 34;
+      ctx.globalAlpha = ga * 0.36 * Math.sin(u * Math.PI); ctx.drawImage(glowSprite('52,18,28'), x - r * 1.5 + u * 64, y - 6 - u * 112 - r, r * 3, r * 2);
     }
     ctx.globalAlpha = ga; softGlow(x, y, 74, 54, '255,128,52', 0.36 + 0.1 * Math.sin(t * 0.03 + k));
   }
   // le château du Seigneur : tours serrées, fenêtres braise
   s1Band('chateau', 0.16, cx, 244 + by, -160, 30, (g, x0, x1) => {
-    const c = '#330d1a', lit = '#571a22';
+    const c = '#421426', lit = '#ff9a5a', omb = '#260a18';
     for(let i = Math.floor(x0 / 38) - 2; i * 38 < x1 + 60; i++){
       const grp = hash(Math.floor(i / 7) * 11 + 2), q = hash(i * 13 + 4), pic = 1 - Math.abs(s1Mod(i, 7) - 3) / 4; if(grp < 0.25 && pic < 0.9) continue;
       const x = i * 38 + q * 8, w = 17 + q * 13, h = 26 + pic * 74 * (0.6 + grp * 0.5) + q * 14;
-      g.fillStyle = c; g.fillRect(x, -h, w, h + 32); g.fillStyle = lit; g.fillRect(x, -h, 1.6, h);
-      g.fillStyle = c; if(q < 0.6){ g.beginPath(); g.moveTo(x - 4, -h); g.quadraticCurveTo(x + w * 0.4, -h - 9, x + w / 2, -h - 30 - q * 14); g.quadraticCurveTo(x + w * 0.6, -h - 9, x + w + 4, -h); g.fill(); }
+      g.fillStyle = s1GradX(g, x, x + w, omb, c, c, '#6e2630'); g.fillRect(x, -h, w, h + 32); g.fillStyle = rgba(lit, 0.42); g.fillRect(x + w - 1.3, -h, 1.3, h);
+      g.fillStyle = s1Grad(g, -h, -h + 12, rgba(omb, 0.7), rgba(omb, 0)); g.fillRect(x, -h, w, 12);
+      g.fillStyle = c; if(q < 0.6){ g.beginPath(); g.moveTo(x - 4, -h); g.quadraticCurveTo(x + w * 0.4, -h - 9, x + w / 2, -h - 30 - q * 14); g.quadraticCurveTo(x + w * 0.6, -h - 9, x + w + 4, -h); g.fill(); g.fillStyle = rgba(lit, 0.26); g.beginPath(); g.moveTo(x + w / 2, -h - 30 - q * 14); g.quadraticCurveTo(x + w * 0.6, -h - 9, x + w + 4, -h); g.lineTo(x + w * 0.72, -h); g.quadraticCurveTo(x + w * 0.56, -h - 9, x + w / 2, -h - 30 - q * 14); g.fill(); }
       else { g.fillRect(x - 2.5, -h - 4, w + 5, 5); for(let j = 0; j < 3; j++) g.fillRect(x - 2.5 + j * (w + 0.5) / 2.4, -h - 9, w * 0.26, 6); }
-      for(let j = 0; j < 3; j++){ const wy = -h + 10 + j * 17; if(hash(i * 5 + j) < 0.45 && wy < -14){ g.fillStyle = 'rgba(255,138,66,0.8)'; rr(x + w * 0.4, wy, 3, 6.5, 1.5); g.fill(); } }
+      for(let j = 0; j < 3; j++){ const wy = -h + 10 + j * 17; if(hash(i * 5 + j) < 0.45 && wy < -14){ s1Halo(g, x + w * 0.4 + 1.5, wy + 3, 10, 11, '255,130,60', 0.5); g.fillStyle = 'rgba(255,186,104,0.95)'; rr(x + w * 0.4, wy, 3, 6.5, 1.5); g.fill(); } }
     }
     g.fillStyle = c; g.fillRect(x0, -20, x1 - x0, 52);
+    s1Voile(g, x0, x1, -160, 32, -110, 8, 'rgba(150,50,42,0.10)', 'rgba(162,58,44,0.66)');
   });
   // le rempart, juste derrière la salle : contreforts, meurtrières, bannières du Seigneur
   s1Rempart(cx, by, th);
@@ -620,20 +653,29 @@ function s1Forteresse(cx, by, th){
 // torche : lueur en image, flamme en deux gouttes
 function s1Flamme(x, y, k, t){
   const v = Math.sin(t * 0.21 + k * 2.3) * 0.5 + Math.sin(t * 0.13 + k) * 0.5;
-  softGlow(x, y - 4, 44, 44, '255,136,60', 0.24 + 0.05 * v);
+  softGlow(x, y - 4, 44, 44, '255,150,70', 0.36 + 0.07 * v);
   for(let i = 0; i < 2; i++){
     const s = i ? 0.5 : 1; ctx.fillStyle = i ? 'rgba(255,214,128,0.95)' : 'rgba(255,122,44,0.9)'; ctx.beginPath();
     ctx.moveTo(x - 3.4 * s, y); ctx.quadraticCurveTo(x - 4 * s, y - 5 * s, x + v * 1.6 * s, y - (11 + v) * s); ctx.quadraticCurveTo(x + 4 * s, y - 5 * s, x + 3.4 * s, y); ctx.quadraticCurveTo(x, y + 2.4 * s, x - 3.4 * s, y); ctx.fill();
   }
 }
-function s1Briques(g, x0, x1, y0, y1, bw, bh, seed){
+// lampes : [x, y, rayon] ; les briques proches d'une torche prennent sa lumière, et leur bord tourné vers elle brille
+function s1Briques(g, x0, x1, y0, y1, bw, bh, seed, lampes = []){
   for(let r = Math.floor(y0 / bh); r * bh < y1; r++) for(let j = Math.floor(x0 / bw) - 1; j * bw < x1; j++){
-    const q = hash(r * 37 + j * 11 + seed), x = j * bw + (r & 1) * bw / 2; g.fillStyle = q < 0.5 ? `rgba(255,150,110,${0.1 * (0.5 - q)})` : `rgba(0,0,0,${0.22 * (q - 0.5)})`; g.fillRect(x + 1, r * bh + 1, bw - 1, bh - 1);
+    const q = hash(r * 37 + j * 11 + seed), x = j * bw + (r & 1) * bw / 2, y = r * bh; g.fillStyle = q < 0.5 ? `rgba(255,150,110,${0.18 * (0.5 - q)})` : `rgba(16,2,14,${0.4 * (q - 0.5)})`; g.fillRect(x + 1, y + 1, bw - 1, bh - 1);
+    let lx = 0, ly = 0, a = 0;
+    for(const [u, v, R] of lampes){ const dx = u - x - bw / 2, dy = v - y - bh / 2, d = Math.hypot(dx, dy * 1.1); if(d < R && 1 - d / R > a){ a = 1 - d / R; lx = dx; ly = dy; } }
+    if(a > 0){
+      g.fillStyle = `rgba(255,${132 + a * 50 | 0},${62 + a * 40 | 0},${(0.1 + a * 0.46) * a * (0.72 + q * 0.5)})`; g.fillRect(x + 1, y + 1, bw - 1, bh - 1);
+      g.fillStyle = `rgba(255,206,140,${a * 0.42})`; g.fillRect(x + 1.5, ly < 0 ? y + 1 : y + bh - 1.6, bw - 2, 1.1); g.fillRect(lx < 0 ? x + 1 : x + bw - 1.2, y + 1.5, 1.1, bh - 2);
+    } else { g.fillStyle = 'rgba(255,170,130,0.05)'; g.fillRect(x + 1.5, y + 1, bw - 2, 1); }
   }
-  g.strokeStyle = 'rgba(0,0,0,0.2)'; g.lineWidth = 1; g.beginPath();
+  g.strokeStyle = 'rgba(14,2,10,0.34)'; g.lineWidth = 1.1; g.beginPath();
   for(let r = Math.floor(y0 / bh); r * bh < y1; r++){ g.moveTo(x0, r * bh + 0.5); g.lineTo(x1, r * bh + 0.5); for(let j = Math.floor(x0 / bw) - 1; j * bw < x1; j++){ const x = j * bw + (r & 1) * bw / 2 + 0.5; g.moveTo(x, r * bh); g.lineTo(x, r * bh + bh); } }
   g.stroke();
 }
+// lumière d'une torche sur un rectangle de mur (coupée à ses bords)
+function s1HaloMur(g, x, y, w, h, u, v, R){ g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip(); s1Halo(g, u, v, R, R, '255,150,74', 0.72); g.restore(); }
 // bannière : l'œil du Seigneur Pourpre sur un drap violet sombre
 function s1Banniere(g, x, y, w, h){
   g.fillStyle = '#12050a'; g.fillRect(x - 3, y - 2.5, w + 6, 2.5);
@@ -647,11 +689,13 @@ function s1Rempart(cx, by, th){
     const P = 210;
     g.fillStyle = th.mid; g.fillRect(x0, 0, x1 - x0, 128);
     for(let k = Math.floor(x0 / 34) - 1; k * 34 < x1 + 34; k++){ g.fillStyle = th.mid; g.fillRect(k * 34, -13, 21, 14); g.fillStyle = 'rgba(255,140,80,0.16)'; g.fillRect(k * 34, -13, 21, 1.4); }
-    s1Briques(g, x0, x1, 0, 126, 28, 14, 3);
+    const lampes = []; for(let k = Math.floor(x0 / P) - 1; k * P < x1 + P; k++) lampes.push([k * P + 11, 22, 96]);
+    s1Briques(g, x0, x1, 0, 126, 28, 14, 3, lampes);
+    for(const [u] of lampes) for(let j = -2; j < 3; j++){ const c = Math.round(u / 34 + j) * 34, a = 0.5 - Math.abs(j) * 0.17; g.fillStyle = `rgba(255,160,88,${a})`; g.fillRect(c, -13, 21, 1.6); g.fillStyle = `rgba(255,120,60,${a * 0.4})`; g.fillRect(c, -12, 21, 12); }   // créneaux au-dessus des torches
     g.fillStyle = 'rgba(0,0,0,0.24)'; g.fillRect(x0, 4, x1 - x0, 4);
     for(let k = Math.floor(x0 / P) - 1; k * P < x1 + P; k++){
       const x = k * P, fente = (dx, w, h, c) => { g.fillStyle = c; rr(x + dx, 24, w, h, w / 2); g.fill(); };
-      g.fillStyle = '#330f19'; g.fillRect(x, -2, 22, 130); g.fillStyle = 'rgba(255,150,100,0.12)'; g.fillRect(x, -2, 1.6, 130); g.fillStyle = 'rgba(0,0,0,0.3)'; g.fillRect(x + 22, -2, 5, 130);   // contrefort
+      g.fillStyle = s1GradX(g, x, x + 22, '#4a1a24', '#5c222a', '#3a121e'); g.fillRect(x, -2, 22, 130); s1HaloMur(g, x, -2, 22, 130, x + 11, 22, 74); g.fillStyle = 'rgba(255,170,110,0.3)'; g.fillRect(x, -2, 1.4, 130); g.fillStyle = 'rgba(0,0,0,0.3)'; g.fillRect(x + 22, -2, 5, 130);   // contrefort
       g.fillStyle = '#3d131e'; g.fillRect(x - 3, -6, 28, 6);
       g.fillStyle = '#12050a'; g.fillRect(x + 7.5, 26, 7, 5); g.fillRect(x + 9.6, 31, 2.8, 9);         // porte-torche
       if(hash(k * 7 + 1) < 0.62) s1Banniere(g, x + 102, 16, 26, 58);
@@ -665,17 +709,18 @@ function s1Rempart(cx, by, th){
 function s1Cachots(cx, by){
   const t = s1T(), P = 190;
   s1Band('cachots', 0.3, cx, by, -4, H + 4, (g, x0, x1) => {
-    g.fillStyle = '#2b0c16'; g.fillRect(x0, -4, x1 - x0, H + 8); s1Briques(g, x0, x1, 0, H, 30, 15, 9);
+    const lampes = []; for(let k = Math.floor(x0 / P) - 2; k * P < x1 + 2 * P; k++) lampes.push([k * P + 0.5, 206, 112]);
+    g.fillStyle = '#34101d'; g.fillRect(x0, -4, x1 - x0, H + 8); s1Briques(g, x0, x1, 0, H, 30, 15, 9, lampes);
     for(let k = Math.floor(x0 / P) - 1; k * P < x1 + P; k++){
       const x = k * P + 30, w = 130, wx = x + w / 2;
       const arc = e => { g.beginPath(); g.moveTo(x - e, H + 4); g.lineTo(x - e, 178); g.bezierCurveTo(x - e, 130 - e, x + w * 0.3, 112 - e, wx, 108 - e); g.bezierCurveTo(x + w * 0.7, 112 - e, x + w + e, 130 - e, x + w + e, 178); g.lineTo(x + w + e, H + 4); g.closePath(); };
-      arc(9); g.fillStyle = '#3a121c'; g.fill(); g.strokeStyle = 'rgba(255,140,90,0.10)'; g.lineWidth = 1.4; g.stroke();
+      arc(9); g.fillStyle = '#3a121c'; g.fill(); g.save(); g.clip(); s1Halo(g, x - 29, 206, 84, 100, '255,150,74', 0.62); s1Halo(g, x + w + 31, 206, 84, 100, '255,150,74', 0.62); g.restore(); g.strokeStyle = 'rgba(255,170,110,0.26)'; g.lineWidth = 1.4; g.stroke();
       arc(0); g.fillStyle = s1Grad(g, 108, H, '#16060d', '#210912', '#35101a'); g.fill();
       g.save(); g.clip();
       if(hash(k * 13 + 3) < 0.55){   // une lucarne sur le ciel rouge, et la lumière qui en tombe
-        g.fillStyle = '#7c2420'; rr(wx - 14, 146, 28, 34, 13); g.fill(); g.fillStyle = 'rgba(255,170,90,0.3)'; rr(wx - 14, 162, 28, 18, 6); g.fill();
+        s1Halo(g, wx, 164, 62, 62, '255,110,60', 0.4); g.fillStyle = '#b5402a'; rr(wx - 14, 146, 28, 34, 13); g.fill(); g.fillStyle = 'rgba(255,196,110,0.6)'; rr(wx - 14, 162, 28, 18, 6); g.fill();
         g.fillStyle = '#12050a'; for(let i = 0; i < 3; i++) g.fillRect(wx - 9 + i * 8, 144, 2.2, 38); g.fillRect(wx - 16, 162, 32, 2);
-        g.fillStyle = s1Grad(g, 180, 320, 'rgba(255,120,70,0.12)', 'rgba(255,120,70,0)'); g.beginPath(); g.moveTo(wx - 13, 180); g.lineTo(wx + 13, 180); g.lineTo(wx + 52, 330); g.lineTo(wx - 22, 330); g.fill();
+        g.fillStyle = s1Grad(g, 180, 320, 'rgba(255,140,80,0.32)', 'rgba(255,120,70,0)'); g.beginPath(); g.moveTo(wx - 13, 180); g.lineTo(wx + 13, 180); g.lineTo(wx + 52, 330); g.lineTo(wx - 22, 330); g.fill();
       } else {                       // une cellule : la grille, et l'obscurité
         g.strokeStyle = 'rgba(96,66,78,0.5)'; g.lineWidth = 2.6; g.beginPath(); for(let i = 1; i < 9; i++){ g.moveTo(x + i * w / 9, 100); g.lineTo(x + i * w / 9, H); } g.stroke();
         g.lineWidth = 3.4; g.beginPath(); for(const yy of [176, 262]){ g.moveTo(x, yy); g.lineTo(x + w, yy); } g.stroke();
@@ -702,17 +747,26 @@ function s1Chaine(x, y, n, rot){
 function s1Fuite(cx, cy, th){
   const t = s1T(), P = 270;
   for(let y = s1Mod(-cy * 0.4, P) - P; y < H; y += P) s1Put('puits', 0, y, [0, 0, W, P], g => {
-    g.globalAlpha = 0.62; g.fillStyle = '#3d0f10'; g.fillRect(0, 0, W, P); g.globalAlpha = 0.8; s1Briques(g, 0, W, 0, P, 32, 15, 21); g.globalAlpha = 1;
-    for(const wx of [109, 320, 532]){   // fenêtres en ogive sur la fournaise
-      const w = wx === 320 ? 34 : 20;
+    const VX = [[109, 20], [320, 34], [532, 20]], verres = [['#ffb347', '#ff7a2a', '#e0452c', '#ffd27a'], ['#c0508a', '#ff8a3a', '#ffc45e', '#8a4ab0'], ['#ff7a2a', '#ffd27a', '#c23a3a', '#ff9a4a']];
+    g.globalAlpha = 0.66; g.fillStyle = '#481416'; g.fillRect(0, 0, W, P); g.globalAlpha = 0.9;
+    s1Briques(g, 0, W, 0, P, 32, 15, 21, VX.map(([x, w]) => [x, 124, w * 3 + 56])); g.globalAlpha = 1;
+    VX.forEach(([wx, w], n) => {   // vitraux en ogive devant la fournaise : ils teintent le mur autour d'eux
       const og = e => { g.beginPath(); g.moveTo(wx - w - e, 196 + e); g.lineTo(wx - w - e, 96); g.quadraticCurveTo(wx - w - e, 52 - e, wx, 30 - e * 1.4); g.quadraticCurveTo(wx + w + e, 52 - e, wx + w + e, 96); g.lineTo(wx + w + e, 196 + e); g.closePath(); };
-      og(7); g.fillStyle = '#2a0a0e'; g.fill(); og(0); g.fillStyle = s1Grad(g, 30, 196, '#5d1812', '#8c2c14'); g.fill();
-      g.save(); g.clip(); g.fillStyle = '#2a0a0e'; g.fillRect(wx - 1.5, 20, 3, 190); g.fillRect(wx - w, 92, 2 * w, 3); g.fillRect(wx - w, 146, 2 * w, 3); g.restore();
-    }
-    for(const px of [30, 160, 452, 584]){
-      const l = g.createLinearGradient(px, 0, px + 28, 0); l.addColorStop(0, '#14050a'); l.addColorStop(0.42, '#3a121b'); l.addColorStop(1, '#12040a'); g.fillStyle = l; g.fillRect(px, 0, 28, P);
-      g.fillStyle = 'rgba(0,0,0,0.3)'; for(let yy = 0; yy < P; yy += 45) g.fillRect(px, yy, 28, 2);
-      g.fillStyle = '#2d0d15'; g.fillRect(px - 5, 224, 38, 8); g.fillRect(px - 3, 232, 34, 6); g.fillStyle = 'rgba(255,130,70,0.16)'; g.fillRect(px - 5, 231, 38, 1.4);   // bague du pilier
+      s1Halo(g, wx, 126, w * 2 + 34, 116, '255,112,50', 0.42);
+      og(8); g.fillStyle = s1Grad(g, 30, 206, '#3a1016', '#5a1c1a', '#a5441f'); g.fill(); g.strokeStyle = 'rgba(255,170,100,0.34)'; g.lineWidth = 1.2; g.stroke();
+      og(0); g.fillStyle = '#7a2418'; g.fill(); g.save(); g.clip();
+      const c = verres[n], pas = w / 2;
+      for(let r = 0; r * 17 < 176; r++) for(let j = 0; j < 4; j++){ const q = hash(r * 5 + (j < 2 ? j : 3 - j) * 7 + n * 3); g.globalAlpha = 0.4 + 0.3 * r / 10; g.fillStyle = c[Math.floor(q * 4)]; g.fillRect(wx - w + j * pas, 28 + r * 17, pas, 17); }
+      g.globalAlpha = 1; g.strokeStyle = '#2a0a0e'; g.lineWidth = 1.2; g.beginPath(); for(let r = 1; r * 17 < 176; r++){ g.moveTo(wx - w, 28 + r * 17); g.lineTo(wx, 28 + r * 17 - 5); g.lineTo(wx + w, 28 + r * 17); } for(const j of [1, 3]){ g.moveTo(wx - w + j * pas, 28); g.lineTo(wx - w + j * pas, 200); } g.stroke();
+      s1Halo(g, wx, 190, w * 1.8, 90, '255,206,120', 0.6);   // la fournaise, plus vive en bas
+      g.fillStyle = '#2a0a0e'; g.fillRect(wx - 1.5, 20, 3, 190); g.fillRect(wx - w, 92, 2 * w, 3); g.fillRect(wx - w, 146, 2 * w, 3); g.restore();
+      g.fillStyle = 'rgba(255,190,116,0.5)'; g.fillRect(wx - w - 8, 203, 2 * w + 16, 1.4);
+    });
+    for(const px of [30, 160, 452, 584]){   // piliers ronds : chaque côté tourné vers un vitrail prend sa lumière
+      g.fillStyle = s1GradX(g, px, px + 28, '#7a2c22', '#4a1820', '#260b14', '#1c0810', '#3e141c', '#6e2820'); g.fillRect(px, 0, 28, P);
+      g.fillStyle = 'rgba(14,2,8,0.4)'; for(let yy = 0; yy < P; yy += 45) g.fillRect(px, yy, 28, 1.8); g.fillStyle = 'rgba(255,150,90,0.24)'; for(let yy = 0; yy < P; yy += 45) g.fillRect(px, yy - 1.2, 28, 1.2);   // le dessous des pierres, éclairé par la lave
+      g.fillStyle = s1GradX(g, px - 5, px + 33, '#6a2420', '#3a121a', '#3a121a', '#6a2420'); g.fillRect(px - 5, 224, 38, 8); g.fillRect(px - 3, 232, 34, 6); g.fillStyle = 'rgba(255,164,92,0.6)'; g.fillRect(px - 5, 231, 38, 1.2); g.fillRect(px - 3, 237, 34, 1.2);   // bague du pilier
+      g.fillStyle = s1Grad(g, 200, 224, 'rgba(14,2,8,0)', 'rgba(14,2,8,0.5)'); g.fillRect(px, 200, 28, 24);
     }
   });
   for(const [x, n, k] of [[214, 9, 1], [420, 7, 4], [556, 8, 2]]) s1Chaine(x, s1Mod(-cy * 0.4 + k * 170, P * 2) - 90, n, Math.sin(t * 0.016 + k) * 0.06);
@@ -720,8 +774,8 @@ function s1Fuite(cx, cy, th){
 let S1_LUEUR = null;
 function s1Lueur(cy){   // la lave éclaire le bas de l'écran
   const lvl = room.lava ? clamp(lavaY - cy, 0, H) : H;
-  if(!S1_LUEUR) S1_LUEUR = s1Grad(ctx, -180, 0, 'rgba(255,106,42,0)', 'rgba(255,106,42,0.3)');
-  ctx.save(); ctx.translate(0, lvl); ctx.fillStyle = S1_LUEUR; ctx.fillRect(0, -180, W, 180); ctx.restore();
+  if(!S1_LUEUR) S1_LUEUR = s1Grad(ctx, -230, 0, 'rgba(255,106,42,0)', 'rgba(255,110,44,0.1)', 'rgba(255,124,48,0.42)');
+  ctx.save(); ctx.translate(0, lvl); ctx.fillStyle = S1_LUEUR; ctx.fillRect(0, -230, W, 230); ctx.restore();
 }
 
 // =====================================================================
