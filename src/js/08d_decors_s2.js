@@ -60,16 +60,18 @@ function s2Sprite(key, w, h, paint, k = S2_K){
 }
 // pose une bande qui se répète : off = décalage de parallaxe, y = haut de la bande. Le raccord tombe pile sur un pixel
 // de l'écran (pas de trait clair entre les deux morceaux).
-function s2Strip(c, off, y, a = 1){
+// cut0, cut1 : ne peint que ces hauteurs (le reste est caché par un plan plus proche : autant de pixels en moins)
+function s2Strip(c, off, y, a = 1, cut0 = -S2_PAD, cut1 = H + S2_PAD){
   if(y >= H + 8 || y + c.uh <= -8 || a <= 0.003) return;
   const m = S2D.m, k = m.a, p = (((off - 8) % S2_W) + S2_W) % S2_W, cut = Math.min(W + 8, S2_W - p - 8);
   const X0 = Math.round(m.e - 8 * k), Xc = Math.round(m.e + cut * k), X1 = Math.round(m.e + (W + 8) * k);
-  const Y0 = m.f + y * k, Y1 = m.f + (y + c.uh) * k;
+  const v0 = Math.max(0, cut0 - y), v1 = Math.min(c.uh, cut1 - y), s0 = v0 * c.k, sh = (v1 - v0) * c.k, Y0 = m.f + (y + v0) * k, Y1 = m.f + (y + v1) * k;
+  if(v1 - v0 < 1) return;
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = a;
   const near = LITE && !CANVAS_UI;   // v0.10.01 (petits PC) : effets légers : copie sans lissage (l'image est déjà à la bonne finesse : s2Sprite)
   if(near) ctx.imageSmoothingEnabled = false;
-  if(Xc > X0) ctx.drawImage(c, p * c.k, 0, (cut + 8) * c.k, c.height, X0, Y0, Xc - X0, Y1 - Y0);
-  if(X1 > Xc) ctx.drawImage(c, 0, 0, (W + 8 - cut) * c.k, c.height, Xc, Y0, X1 - Xc, Y1 - Y0);
+  if(Xc > X0) ctx.drawImage(c, p * c.k, s0, (cut + 8) * c.k, sh, X0, Y0, Xc - X0, Y1 - Y0);
+  if(X1 > Xc) ctx.drawImage(c, 0, s0, (W + 8 - cut) * c.k, sh, Xc, Y0, X1 - Xc, Y1 - Y0);
   if(near) ctx.imageSmoothingEnabled = true;
   ctx.globalAlpha = 1; ctx.setTransform(m);
 }
@@ -230,13 +232,17 @@ function s2Fan(g, x, y, len, r0, rgb, L){
 }
 function s2Sky(cx, cy, by, t){
   const sx = 150 - cx * 0.02, sy = 84 + by * 0.2;
-  ctx.drawImage(s2Sun('sun', 180, 26, '#fffdf2', '#ffeccb', '255,238,212', 0.85), sx - 180, sy - 180, 360, 360);
+  // le soleil, son halo et ses rayons très doux entre les nuages : une seule image
+  const c = s2Sprite('soleil', 460, 330, g => {
+    g.drawImage(s2Sun('halo', 150, 26, '#fffdf2', '#ffeccb', '255,238,212', 0.85), 0, 0, 300, 300);
+    s2Fan(g, 150, 150, 330, 26, '255,244,220', [[0.1, 0.07, 0.2], [0.42, 0.11, 0.32], [0.78, 0.07, 0.26], [1.08, 0.1, 0.3]]);
+    s2Fade(g, 230, 330, 460);
+  }, 1.5);
+  ctx.drawImage(c, sx - 150, sy - 150, 460, 330);
   // le plafond de nuages, la tête en bas, et son jumeau tout au fond de l'horizon
   s2Strip(s2Sprite('roofFar', S2_W, 150, g => { g.translate(0, 150); g.scale(1, -1); s2Bank(g, 72, 150, 14, 16, 34, 5, {lx:-0.4, ly:-0.85, light:'#9482f2', mid:'#ad9bff', base:'#bba8ff'}); s2Fade(g, 84, 150); }), cx * 0.04 + t * 0.03, -34 + by * 0.05);
-  s2Strip(s2Sprite('seaFar', S2_W, 190, g => { s2Bank(g, 56, 190, 16, 16, 36, 2, {...S2_SKY_L, light:'#ffe9f6', mid:'#f9d0fb', deep:'#e6b2f7', base:'#f0c0fa'}); s2Fade(g, 70, 180); g.clearRect(0, 180, S2_W, 10); }), cx * 0.05 + t * 0.02, 178 + by * 0.12);
+  s2Strip(s2Sprite('seaFar', S2_W, 190, g => { s2Bank(g, 56, 190, 16, 16, 36, 2, {...S2_SKY_L, light:'#ffe9f6', mid:'#f9d0fb', deep:'#e6b2f7', base:'#f0c0fa'}); s2Fade(g, 70, 180); g.clearRect(0, 180, S2_W, 10); }), cx * 0.05 + t * 0.02, 178 + by * 0.12, 1, undefined, 332 + by * 0.3);
   s2Isles(cx, by, t, 0.09, 250, 150, 0.62, S2_ISLE_FAR, 'f', 3);
-  // rayons très doux, entre les nuages
-  if(!LITE) ctx.drawImage(s2Sprite('rais', 420, 300, g => s2Fan(g, 20, 10, 400, 40, '255,244,220', [[0.3, 0.08, 0.24], [0.6, 0.12, 0.3], [0.9, 0.06, 0.22], [1.14, 0.09, 0.26]]), 1), sx - 20, sy - 10, 420, 300);
   for(let i = 0; i < 6; i++){
     const f = 0.06 + hash(i * 17 + 9) * 0.12, span = W + 300, s = 0.6 + hash(i * 19 + 1) * 0.6;
     const x = ((((hash(i * 7 + 4) * 0.6 + i) * span / 6 - cx * f + t * (0.05 + f * 0.25)) % span) + span) % span - 150;
@@ -314,7 +320,7 @@ function s2PaintMidCanyon(g){
     A.moveTo(296, 330); A.bezierCurveTo(300, 250, 304, 190, 276, 152); A.bezierCurveTo(250, 122, 196, 122, 172, 156); A.bezierCurveTo(150, 196, 160, 260, 152, 330); A.closePath();
     // l'épaisseur de la voûte, à l'ombre : la même ouverture vue de biais
     g.save(); g.beginPath(); g.moveTo(296, 330); g.bezierCurveTo(300, 250, 304, 190, 276, 152); g.bezierCurveTo(250, 122, 196, 122, 172, 156); g.bezierCurveTo(150, 196, 160, 260, 152, 330); g.closePath(); g.clip();
-    const I = new Path2D(); I.rect(100, 60, 240, 280); I.moveTo(300, 330); I.bezierCurveTo(302, 250, 304, 204, 280, 170); I.bezierCurveTo(254, 142, 210, 144, 190, 172); I.bezierCurveTo(168, 208, 178, 268, 170, 330); I.closePath();
+    const I = new Path2D(); I.rect(100, 60, 240, 280); I.moveTo(320, 330); I.lineTo(320, 200); I.bezierCurveTo(296, 150, 216, 130, 190, 172); I.bezierCurveTo(168, 208, 178, 268, 170, 330); I.closePath();
     g.fillStyle = '#a95f62'; g.fill(I, 'evenodd'); g.restore();
     g.save(); g.clip(A, 'evenodd');
     const q = g.createLinearGradient(84, 0, 366, 0); q.addColorStop(0, C.lit); q.addColorStop(0.5, C.mid); q.addColorStop(1, '#d07f6c'); g.fillStyle = q; g.fillRect(70, 60, 320, 280);
@@ -348,8 +354,8 @@ function s2PaintWalls(g){
     s2Wrap(g, () => {
       // le contour déborde en haut et en bas de la bande : pas de liseré à la couture
       const edge = (d, i) => x + d * (w / 2 + (hash(((i + n) % n) * 11 + seed + d * 40) - 0.5) * 17 + Math.sin(i / n * TAU * 2 + seed + d) * 10);
-      const E = new Path2D(), i1 = Math.ceil(tot / st) + 1; E.moveTo(edge(-1, -1), -st);
-      for(let i = -1; i <= i1; i++){ E.lineTo(edge(-1, i), i * st); E.lineTo(edge(-1, i) - 2, i * st + st * 0.72); }
+      const E = new Path2D(), F = new Path2D(), i1 = Math.ceil(tot / st) + 1; E.moveTo(edge(-1, -1), -st); F.moveTo(edge(-1, -1), -st);
+      for(let i = -1; i <= i1; i++) for(const q of [E, F]){ q.lineTo(edge(-1, i), i * st); q.lineTo(edge(-1, i) - 2, i * st + st * 0.72); }
       for(let i = i1; i >= -1; i--){ E.lineTo(edge(1, i) + 2, i * st + st * 0.72); E.lineTo(edge(1, i), i * st); }
       E.closePath();
       g.save(); g.clip(E);
@@ -364,7 +370,7 @@ function s2PaintWalls(g){
       for(let i = -1; i <= i1; i++){ const u = x + w * (0.24 + (hash(((i + n) % n) * 13 + seed) - 0.5) * 0.16); g.lineTo(u, i * st); g.lineTo(u + 3, i * st + st * 0.7); }
       g.lineTo(x + w, i1 * st); g.closePath(); g.fill();
       for(let p = 0; p < tot; p += S2_WALL_H) s2Strata(g, x - w * 0.5 - 24, x + w * 0.5 + 24, Y.map(([y, h]) => [y + p, h]), seed, C);
-      g.restore(); s2Rim(g, E, 2.4, 0, C.hi);
+      g.strokeStyle = C.hi; g.lineWidth = 4.8; g.stroke(F); g.restore();   // l'arête au soleil
     }, x, w * 0.5 + 30);
   }
 }
@@ -456,10 +462,10 @@ function s2Pine(g, x, y, s){
 function s2PaintSnowfield(g){
   const yAt = (x, s, a, b) => b + s2Wave(x, s, 2, 5, 9) * a;
   const hill = (s, a, b, stops) => {
-    const h = d => { g.beginPath(); g.moveTo(-2, 210); for(let x = -2; x <= S2_W + 2; x += 6) g.lineTo(x, yAt(x, s, a, b) + d); g.lineTo(S2_W + 2, 210); g.closePath(); };
+    const h = d => { g.beginPath(); g.moveTo(-2, 210); for(let x = -2; x <= S2_W + 8; x += 6) g.lineTo(x, yAt(x, s, a, b) + d); g.lineTo(S2_W + 8, 210); g.closePath(); };
     g.save(); h(0); g.clip(); g.fillStyle = s2Grad(g, b - a, b + 70, stops); g.fillRect(-4, 0, S2_W + 8, 210);
     // la neige proche de la crête prend la lueur de l'aurore : cinq voiles de plus en plus bas, sans ligne nette
-    for(let i = 0; i < 5; i++){ g.save(); const q = new Path2D(); q.rect(-4, 0, S2_W + 8, 210); q.moveTo(-4, 230); for(let x = -4; x <= S2_W + 4; x += 6) q.lineTo(x, yAt(x, s, a, b) + 1.2 + i * i * 1.1); q.lineTo(S2_W + 4, 230); q.closePath(); g.fillStyle = 'rgba(206,255,244,0.15)'; g.fill(q, 'evenodd'); g.restore(); }
+    for(let i = 0; i < 5; i++){ g.save(); const q = new Path2D(); q.rect(-4, 0, S2_W + 12, 210); q.moveTo(-4, 230); for(let x = -4; x <= S2_W + 8; x += 6) q.lineTo(x, yAt(x, s, a, b) + 1.2 + i * i * 1.1); q.lineTo(S2_W + 8, 230); q.closePath(); g.fillStyle = 'rgba(206,255,244,0.15)'; g.fill(q, 'evenodd'); g.restore(); }
     // de grands creux doux à l'ombre, du côté droit des bosses
     for(let i = 0; i < 9; i++){ const x = (i + hash(i * 7 + s)) * S2_W / 9; if(yAt(x + 20, s, a, b) < yAt(x - 20, s, a, b)) continue; s2Wrap(g, () => { g.translate(x + 20, yAt(x, s, a, b) + 34); g.scale(1, 0.34); const q = g.createRadialGradient(0, 0, 0, 0, 0, 90); q.addColorStop(0, 'rgba(34,78,152,0.42)'); q.addColorStop(1, 'rgba(34,78,152,0)'); g.fillStyle = q; g.fillRect(-90, -90, 180, 180); }, x + 20, 95); }
     g.restore();
@@ -488,11 +494,11 @@ function s2Ice(cx, cy, by, t){
   s2Strip(s2Sprite('rangeFar', S2_W, 260, g => {
     s2Range(g, 7, 90, 165, 200, 3, {rock:'#5a92c8', haze:'#7cbcdc', snow:'#a8e4e6', snow2:'#86bfe0', fold:'rgba(74,126,192,0.35)', shade:'rgba(62,104,178,0.62)', glint:'rgba(130,186,224,0.28)', rim:'rgba(206,255,244,0.45)'});
     s2Atop(g, 70, 210, [[0, 'rgba(120,196,224,0)'], [1, 'rgba(132,204,226,0.85)']]); s2Fade(g, 110, 230); g.clearRect(0, 230, S2_W, 30);
-  }), cx * 0.05, 104 + by * 0.1);
+  }), cx * 0.05, 104 + by * 0.1, 1, undefined, 322 + by * 0.34);
   s2Strip(s2Sprite('range', S2_W, 250, g => {
     s2Range(g, 5, 80, 165, 200, 12, {rock:'#4a7cb8', haze:'#66a4d0', snow:'#d2fff2', snow2:'#8accE4', fold:'rgba(50,96,170,0.42)', shade:'rgba(38,72,148,0.72)', glint:'rgba(124,184,228,0.34)', rim:'rgba(230,255,248,0.75)'});
     s2Atop(g, 90, 220, [[0, 'rgba(110,184,216,0)'], [1, 'rgba(116,190,218,0.7)']]); s2Fade(g, 140, 240); g.clearRect(0, 240, S2_W, 10);
-  }), cx * 0.11, 138 + by * 0.18);
+  }), cx * 0.11, 138 + by * 0.18, 1, undefined, 322 + by * 0.34);
   s2Strip(s2Sprite('field', S2_W, 200, s2PaintSnowfield), cx * 0.22, 232 + by * 0.34);
 }
 
@@ -518,7 +524,9 @@ function s2Trunk(g, x, w, y0, y1, bot, C){
   const q = g.createLinearGradient(x - w * 0.6, 0, x + w * 0.6, 0); q.addColorStop(0, C.edge); q.addColorStop(0.32, C.body); q.addColorStop(0.68, C.body); q.addColorStop(1, C.edge);
   g.fillStyle = q; g.fill(T);
   const warm = a => s2Grad(g, y0 + h * 0.35, y0 + h * 0.8, [[0, `rgba(${C.warm},0)`], [1, `rgba(${C.warm},${a})`]]);
-  for(const d of [-1, 1]){ s2Rim(g, T, d * w * 0.07, 0, warm(C.a * 0.45)); s2Rim(g, T, d * 2, 0, warm(C.a)); }
+  g.save(); g.clip(T); g.lineJoin = 'round';   // un trait à cheval sur le bord, dont on ne garde que l'intérieur
+  if(w > 24){ g.strokeStyle = warm(C.a * 0.45); g.lineWidth = w * 0.14; g.stroke(T); }
+  g.strokeStyle = warm(C.a); g.lineWidth = 4; g.stroke(T); g.restore();
   return T;
 }
 function s2PaintForest(g){
@@ -587,7 +595,7 @@ const S2_HANG = [[250, 178, 46, 0], [298, 152, 34, 2], [52, 140, 40, 1], [352, 1
 const s2Storm = (seed, C, k) => g => { g.translate(0, 140); g.scale(1, -1); s2Bank(g, 66, 140, 14, 15, 36, seed, {lx:0.1, ly:-0.8, ...C}); s2Atop(g, 60, 130, [[0, `rgba(${k},0)`], [1, `rgba(${k},0.6)`]]); };
 function s2Nest(cx, cy, by, t){
   softGlow(330 - cx * 0.02, 330 + by * 0.12, 420, 200, '255,172,104', 0.6);   // le soleil se couche sous l'orage
-  s2Strip(s2Sprite('forest', S2_W, 410, s2PaintForest), cx * 0.05, -40 + by * 0.1);
+  s2Strip(s2Sprite('forest', S2_W, 410, s2PaintForest), cx * 0.05, -40 + by * 0.1, 1, 22 + by * 0.07);
   // l'orage : deux plafonds de nuages, éclairés par-dessous
   s2Strip(s2Sprite('storm1', S2_W, 140, s2Storm(4, {light:'#b8627c', mid:'#6c3a70', base:'#40225a'}, '30,16,56')), cx * 0.06 + t * 0.12, -26 + by * 0.07);
   // un éclair lointain, rare (toutes les 15 s) : le nuage s'allume doucement, puis un trait fin
