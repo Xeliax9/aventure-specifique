@@ -223,3 +223,7 @@ Graphismes et lumière (22 décembre 2026)
 - Blocs, murs, objets, ennemis, boss et XELIAX : du relief et un côté éclairé, selon la lumière de chaque monde.
 - Des matières propres à chaque monde : terre, pierre taillée, roche des grottes, grès, glace à facettes, écorce.
 - La lave a une croûte sombre et des coulées claires ; les piques ont deux facettes nettes (même place, même taille).
+- Poussière à la matière du sol : herbe et terre, sable, neige, éclats de pierre, paille du nid, braises.
+- Les dalles et les portes en bois cassent en vrais morceaux ; la vitre éclate ; les explosions ont un éclair, de la fumée et des étincelles.
+- Traînée du dash, double saut, pièces ramassées, tirs sur les murs et coups aux boss : des effets plus nets.
+- XELIAX fait de la buée dans le Glacier ; la lave crache de petites gouttes.
