@@ -540,6 +540,7 @@ function drawGecko(b){
   ctx.fillStyle = body; ctx.strokeStyle = dark; ctx.lineWidth = 1.8;
   ctx.beginPath(); ctx.ellipse(0, 2, 18, 11, 0, 0, TAU); ctx.fill(); ctx.stroke();
   ctx.fillStyle = belly; ctx.beginPath(); ctx.ellipse(0, 7, 12, 4.5, 0, 0, TAU); ctx.fill();
+  if(!hit) formShade(0, 2, 17.2, 10.2);   // v0.10.01 : volume, lumière du canyon (08b)
   ctx.fillStyle = rgba(dark, 0.55);
   for(const [sx, sy, r] of [[-8, -3, 2.6], [1, -5, 2.2], [9, -2, 2], [-2, 0, 1.6]]){ ctx.beginPath(); ctx.arc(sx, sy, r, 0, TAU); ctx.fill(); }
   // head
@@ -553,6 +554,7 @@ function drawGecko(b){
     ctx.fillStyle = body;
   }
   ctx.beginPath(); ctx.ellipse(20, -1, 11 + spat * 3, 9, 0, 0, TAU); ctx.fill(); ctx.stroke();
+  if(!hit) formShade(20, -1, 10.2 + spat * 3, 8.2, 0.9);
   for(const ey of [-5, 4]){
     const blink = !dazed && !angryEyes && b.t % 170 < 6;
     ctx.fillStyle = angryEyes ? '#ff5a3c' : '#ffe14d'; ctx.beginPath(); ctx.ellipse(23, ey, 4.4, blink ? 0.8 : 4.4, 0, 0, TAU); ctx.fill(); ctx.strokeStyle = dark; ctx.lineWidth = 1.2; ctx.stroke();
@@ -629,15 +631,15 @@ function drawYeti(b){
   ctx.fillStyle = shadeC;
   for(const s of [-1, 1]){ ctx.beginPath(); ctx.ellipse(s * 12 + step * s * 3 + (roar && s > 0 ? shiver(5) : 0), -4, 10, 6, 0, 0, TAU); ctx.fill(); }
   // body: a big furry blob
-  const g = ctx.createLinearGradient(0, -b.h, 0, 0);
-  g.addColorStop(0, fur); g.addColorStop(1, hit ? '#ffffff' : '#c8dcf4');
-  ctx.fillStyle = g; ctx.strokeStyle = '#3a5a86'; ctx.lineWidth = 2;
+  ctx.fillStyle = hit ? '#ffffff' : gradGarde('yeti' + b.h, () => gradV(-b.h, 0, '#eef6ff', '#c8dcf4')); ctx.strokeStyle = '#3a5a86'; ctx.lineWidth = 2;
   ctx.beginPath();
   ctx.moveTo(-26, -6);
   ctx.bezierCurveTo(-34, -40, -22, -62, 0, -62);
   ctx.bezierCurveTo(22, -62, 34, -40, 26, -6);
   for(let i = 0; i <= 6; i++){ const xx = 26 - i * 52 / 6; ctx.lineTo(xx + 4, -2 - (i % 2) * 5); }
-  ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.closePath(); ctx.fill();
+  if(!hit){ ctx.save(); ctx.clip(); formShade(0, -32, 31, 32, 0.95, true); ctx.restore(); }   // v0.10.01 : volume, ciel froid (08b)
+  ctx.stroke();
   // fur tufts
   ctx.strokeStyle = 'rgba(90,130,180,0.45)'; ctx.lineWidth = 1.2;
   for(let i = 0; i < 7; i++){ const tx = -18 + i * 6, ty = -18 - (i % 3) * 9; ctx.beginPath(); ctx.moveTo(tx, ty); ctx.lineTo(tx + 2, ty + 5); ctx.stroke(); }
@@ -649,6 +651,7 @@ function drawYeti(b){
     ctx.save(); ctx.translate(s * 22, -38); ctx.rotate(s > 0 ? -armF : armB);
     ctx.fillStyle = fur; ctx.strokeStyle = '#3a5a86'; ctx.lineWidth = 1.8;
     ctx.beginPath(); ctx.ellipse(s * 4, 14, 7, 15, 0, 0, TAU); ctx.fill(); ctx.stroke();
+    if(!hit) formShade(s * 4, 14, 6.2, 14.2, 0.85);
     if(s > 0 && load > 0.1){   // la boule de neige grossit dans sa main
       const r = 9 * easeOutCubic(load);
       ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(5, 32, r, 0, TAU); ctx.fill(); ctx.strokeStyle = '#7a9ac8'; ctx.lineWidth = 1.2; ctx.stroke();

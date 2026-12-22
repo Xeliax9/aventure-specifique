@@ -191,15 +191,15 @@ function mechDrawBack(){
     ctx.save();
     ctx.fillStyle = 'rgba(10,8,24,0.35)'; ctx.fillRect(x, p.oy, p.w, p.h);   // l'ombre du passage
     ctx.beginPath(); ctx.rect(x - 4, p.oy, p.w + 8, p.h + 4); ctx.clip();      // elle rentre dans le linteau en montant
-    ctx.strokeStyle = '#2a2c40'; ctx.lineWidth = 6;
-    for(let bx = x + 5; bx < x + p.w - 2; bx += 11){ ctx.beginPath(); ctx.moveTo(bx, y); ctx.lineTo(bx, y + p.h - 2); ctx.stroke(); }
-    ctx.strokeStyle = '#7d819e'; ctx.lineWidth = 2.4;
-    for(let bx = x + 4; bx < x + p.w - 2; bx += 11){ ctx.beginPath(); ctx.moveTo(bx, y); ctx.lineTo(bx, y + p.h - 2); ctx.stroke(); }
-    ctx.fillStyle = '#3b3e58';
-    for(let by = y + 12; by < y + p.h - 4; by += 26) ctx.fillRect(x, by, p.w, 5);
-    ctx.fillRect(x, y + p.h - 6, p.w, 6);
-    ctx.fillStyle = '#9da1bd';
-    for(let bx = x + 4; bx < x + p.w - 2; bx += 11) ctx.fillRect(bx - 1, y + p.h - 5, 2, 2);
+    // v0.10.01 : la grille est gardée en image (08b) : barreaux ronds, traverses rivetées, éclairés du bon côté
+    objSpr('herse' + p.w + 'x' + p.h, x, y, [0, 0, p.w, p.h], L => {
+      const g = L.x > 0.1 ? ['#2a2c40', '#6d7190', '#c9cee6', '#4a4d6a'] : ['#4a4d6a', '#c9cee6', '#6d7190', '#2a2c40'];
+      for(let bx = 5; bx < p.w - 2; bx += 11){ ctx.fillStyle = '#1b1c2e'; ctx.fillRect(bx - 3, 0, 6, p.h - 2); ctx.fillStyle = gradH2(bx - 2.2, bx + 2.2, ...g); ctx.fillRect(bx - 2.2, 0, 4.4, p.h - 2); }
+      const bande = (by, bh) => { ctx.fillStyle = 'rgba(10,8,24,0.4)'; ctx.fillRect(0, by + bh, p.w, 2); ctx.fillStyle = gradV(by, by + bh, '#7d82a2', '#4a4d6a', '#2f3149'); ctx.fillRect(0, by, p.w, bh);
+        for(let bx = 5; bx < p.w - 2; bx += 11){ ctx.fillStyle = '#d3d7ec'; ctx.beginPath(); ctx.arc(bx, by + bh / 2 - 0.3, 1.1, 0, TAU); ctx.fill(); } };
+      for(let by = 12; by < p.h - 8; by += 26) bande(by, 5);
+      bande(p.h - 6, 6);
+    });
     mechRune(x + p.w / 2, y + p.h - 14, p.herse, linkOn(p.herse));
     ctx.restore();
   }
@@ -218,11 +218,14 @@ function mechDrawBack(){
     // les poulies tournent avec la corde
     for(const wx of [ax, bx]){
       ctx.save(); ctx.translate(wx, ty); ctx.rotate(P.t * 0.12 * (wx === ax ? 1 : -1));
-      ctx.fillStyle = '#4a4d6a'; ctx.beginPath(); ctx.arc(0, 0, 10, 0, TAU); ctx.fill();
-      ctx.strokeStyle = '#1d1442'; ctx.lineWidth = 1.6; ctx.stroke();
-      ctx.strokeStyle = '#9da1bd'; ctx.lineWidth = 2;
-      ctx.beginPath(); for(let i = 0; i < 3; i++){ const an = i * TAU / 3; ctx.moveTo(0, 0); ctx.lineTo(Math.cos(an) * 8, Math.sin(an) * 8); } ctx.stroke();
+      objSpr('poulie', 0, 0, [-12, -12, 24, 24], () => {   // v0.10.01 : roue à gorge (en image, 08b) ; la lumière, elle, ne tourne pas
+        ctx.fillStyle = '#5a5e7e'; ctx.beginPath(); ctx.arc(0, 0, 10, 0, TAU); ctx.fill(); ctx.strokeStyle = '#1d1442'; ctx.lineWidth = 1.6; ctx.stroke();
+        ctx.strokeStyle = '#363956'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.arc(0, 0, 7.6, 0, TAU); ctx.stroke();
+        for(const [c, l] of [['#2c2f48', 3.2], ['#aeb3cf', 1.9]]){ ctx.strokeStyle = c; ctx.lineWidth = l; ctx.beginPath(); for(let i = 0; i < 3; i++){ const an = i * TAU / 3; ctx.moveTo(0, 0); ctx.lineTo(Math.cos(an) * 7, Math.sin(an) * 7); } ctx.stroke(); }
+        ctx.fillStyle = '#d9b36a'; ctx.beginPath(); ctx.arc(0, 0, 2.2, 0, TAU); ctx.fill();
+      });
       ctx.restore();
+      formShade(wx, ty, 9.6, 9.6, 0.9);
     }
     ctx.restore();
   }
@@ -237,20 +240,29 @@ function mechDrawFront(){
     ctx.save();
     // le poteau et sa chaîne
     const postX = left ? hx - 10 : hx, postTop = hy - 64;
-    ctx.fillStyle = '#4a3a5e'; ctx.fillRect(postX, postTop, 10, 64 + p.h);
-    ctx.strokeStyle = '#1d1442'; ctx.lineWidth = 1.4; ctx.strokeRect(postX, postTop, 10, 64 + p.h);
+    objSpr('pont_poteau' + p.h, postX, postTop, [-2, -2, 14, 68 + p.h], L => {   // v0.10.01 : en image (08b)
+      ctx.fillStyle = '#5c4a74'; ctx.fillRect(0, 0, 10, 64 + p.h);
+      for(let yy = 0, i = 0; yy < 64 + p.h; yy += 11, i++){ pierre(0.8, yy + 0.6, 8.4, 10, L, hash(i * 5 + 1), 1); ctx.fillStyle = 'rgba(20,12,44,0.5)'; ctx.fillRect(0, yy + 10.4, 10, 0.9); }
+      boiteVolume(0, 0, 10, 64 + p.h, 0.1, L, 0.8);
+      ctx.strokeStyle = '#1d1442'; ctx.lineWidth = 1.4; ctx.strokeRect(0, 0, 10, 64 + p.h);
+    }, true);
     const sx = left ? 1 : -1, ex = hx + sx * Math.cos(ang) * p.w, ey = hy + sx * Math.sin(ang) * p.w;
     ctx.strokeStyle = '#8d91ad'; ctx.lineWidth = 2; ctx.setLineDash([4, 3]);
     ctx.beginPath(); ctx.moveTo(postX + 5, postTop + 4); ctx.lineTo(ex, ey); ctx.stroke(); ctx.setLineDash([]);
     // le tablier
     ctx.translate(hx, hy); ctx.rotate(ang); if(!left) ctx.scale(-1, 1);
-    const g = ctx.createLinearGradient(0, 0, 0, p.h);
-    g.addColorStop(0, '#b0743a'); g.addColorStop(1, '#6f411e');
-    ctx.fillStyle = g; ctx.fillRect(0, 0, p.w, p.h);
-    ctx.strokeStyle = '#3a1f0e'; ctx.lineWidth = 1.6; ctx.strokeRect(0, 0, p.w, p.h);
-    ctx.strokeStyle = 'rgba(58,31,14,0.55)'; ctx.lineWidth = 1;
-    for(let xx = 14; xx < p.w; xx += 14){ ctx.beginPath(); ctx.moveTo(xx, 0); ctx.lineTo(xx, p.h); ctx.stroke(); }
-    ctx.fillStyle = '#4a4d6a'; ctx.fillRect(4, p.h / 2 - 2, p.w - 8, 4);
+    objSpr('pont_tablier' + p.w + 'x' + p.h, 0, 0, [-2, -2, p.w + 4, p.h + 4], () => {   // v0.10.01 : en image (08b)
+      ctx.fillStyle = gradV(0, p.h, '#c08446', '#a0662f', '#6b3e1c'); ctx.fillRect(0, 0, p.w, p.h);
+      for(let xx = 0, i = 0; xx < p.w; xx += 14, i++){
+        const q = hash(i * 7 + 3), l = Math.min(14, p.w - xx); ctx.fillStyle = q < 0.5 ? `rgba(255,214,150,${0.3 * (0.5 - q)})` : `rgba(50,22,8,${0.4 * (q - 0.5)})`; ctx.fillRect(xx, 0, l, p.h);
+        if(xx){ ctx.fillStyle = 'rgba(48,24,10,0.75)'; ctx.fillRect(xx - 0.5, 0, 1, p.h); ctx.fillStyle = 'rgba(255,226,180,0.32)'; ctx.fillRect(xx + 0.6, 0, 0.8, p.h); }
+      }
+      ctx.fillStyle = 'rgba(255,232,192,0.55)'; ctx.fillRect(1, 1, p.w - 2, 1.2);
+      ctx.fillStyle = 'rgba(20,10,20,0.35)'; ctx.fillRect(4, p.h / 2 + 2, p.w - 8, 1.6);
+      ctx.fillStyle = gradV(p.h / 2 - 2, p.h / 2 + 2, '#8f94b4', '#3f425c'); ctx.fillRect(4, p.h / 2 - 2, p.w - 8, 4);
+      ctx.fillStyle = '#dfe2f3'; for(let xx = 9; xx < p.w - 6; xx += 14){ ctx.beginPath(); ctx.arc(xx, p.h / 2 - 0.2, 0.9, 0, TAU); ctx.fill(); }
+      ctx.strokeStyle = '#3a1f0e'; ctx.lineWidth = 1.6; ctx.strokeRect(0, 0, p.w, p.h);
+    });
     ctx.restore();
     mechRune(postX + 5, postTop - 8, p.link, linkOn(p.link));
     mechTimer(postX + 5, postTop - 24, p.link);
@@ -263,7 +275,10 @@ function mechDrawFront(){
     // le cadre de pierre (toujours visible), puis la dalle qui s'enfonce, avec une bande de la couleur du lien
     rr(pl.x - 4, pl.ceil ? pl.y : pl.y - 3, pl.w + 8, 3, 1.5); ctx.fillStyle = '#3b3e58'; ctx.fill();
     rr(pl.x, top, pl.w, th + 0.5, 2); ctx.fillStyle = pl.on ? '#d9d2f4' : '#a19cc0'; ctx.fill();
-    ctx.strokeStyle = '#1d1442'; ctx.lineWidth = 1.4; ctx.stroke();
+    // v0.10.01 : arête claire dessus, tranche sombre dessous
+    ctx.fillStyle = 'rgba(255,255,255,0.55)'; ctx.fillRect(pl.x + 2, pl.ceil ? top + th - 1 : top + 0.4, pl.w - 4, 0.9);
+    if(th > 4){ ctx.fillStyle = 'rgba(29,20,66,0.32)'; ctx.fillRect(pl.x + 1, pl.ceil ? top + 0.5 : top + th - 1.8, pl.w - 2, 1.8); }
+    rr(pl.x, top, pl.w, th + 0.5, 2); ctx.strokeStyle = '#1d1442'; ctx.lineWidth = 1.4; ctx.stroke();
     ctx.fillStyle = lit ? mechCol(pl.link) : 'rgba(29,20,66,0.45)'; ctx.fillRect(pl.x + 5, pl.ceil ? top + th - 2.5 : top + 1.5, pl.w - 10, 2);
     mechRune(pl.x + pl.w / 2, pl.y - s * (th + 9), pl.link, lit);
     ctx.restore();
@@ -272,8 +287,15 @@ function mechDrawFront(){
     if(!onView(t.x - 20, t.y - 40, 40, 60, 20)) continue;
     const on = linkOn(t.link), sh = t.hit > 0 ? Math.sin(t.hit * 1.6) * 2 : 0;
     ctx.save(); ctx.translate(t.x + sh, t.y);
-    const rings = [[12, '#3a1f0e'], [11, '#f3e6c8'], [8, mechCol(t.link)], [5, '#f3e6c8'], [2.6, on ? mechCol(t.link) : '#c0392b']];
-    for(const [r, c] of rings){ ctx.fillStyle = t.hit > 8 ? '#ffffff' : c; ctx.beginPath(); ctx.arc(0, 0, r, 0, TAU); ctx.fill(); }
+    // v0.10.01 : cible de bois peint, bombée (en image, 08b)
+    const cc = mechCol(t.link), choc = t.hit > 8;
+    objSpr(choc ? 'cible_choc' : 'cible' + cc + (on ? 1 : 0), 0, 0, [-14, -14, 28, 28], () => {
+      for(const [r, c] of [[12.4, '#3a1f0e'], [11, '#f3e6c8'], [8, cc], [5, '#f3e6c8'], [2.6, on ? cc : '#c0392b']]){
+        ctx.fillStyle = choc ? '#ffffff' : c; ctx.beginPath(); ctx.arc(0, 0, r, 0, TAU); ctx.fill();
+        if(!choc && r < 12){ ctx.strokeStyle = 'rgba(58,31,14,0.4)'; ctx.lineWidth = 0.8; ctx.stroke(); }
+      }
+      if(!choc){ ctx.strokeStyle = 'rgba(58,31,14,0.22)'; ctx.lineWidth = 0.8; for(const v of [-5.5, 0.5, 6.5]){ ctx.beginPath(); ctx.moveTo(-Math.sqrt(121 - v * v), v); ctx.lineTo(Math.sqrt(121 - v * v), v); ctx.stroke(); } formShade(0, 0, 11, 11, 0.8); }
+    });
     if(!on){ const pulse = 0.5 + 0.5 * Math.sin(frame * 0.12); ctx.strokeStyle = `rgba(255,214,90,${0.3 + 0.4 * pulse})`; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(0, 0, 15 + pulse * 2, 0, TAU); ctx.stroke(); }
     ctx.restore();
     mechTimer(t.x, t.y - 24, t.link);
@@ -287,17 +309,23 @@ function mechDrawPours(){
     const c = pourC(o), warn = c < MECH_WARN ? c / MECH_WARN : 0, s = pourSpan(o);
     ctx.save();
     // le bec : une console de pierre avec une gueule sombre
-    rr(o.x - 7, o.y - 14, o.w + 14, 16, 3); ctx.fillStyle = '#5a4a6e'; ctx.fill(); ctx.strokeStyle = '#1d1442'; ctx.lineWidth = 1.6; ctx.stroke();
+    objSpr('bec' + o.w, o.x, o.y, [-9, -16, o.w + 18, 20], L => {   // v0.10.01 : en image (08b)
+      rr(-7, -14, o.w + 14, 16, 3); ctx.fillStyle = '#65547b'; ctx.fill(); ctx.save(); ctx.clip();
+      for(let i = 0, n = Math.max(2, Math.round((o.w + 14) / 13)), l = (o.w + 14) / n; i < n; i++) pierre(-7 + i * l + 0.6, -13.4, l - 1.2, 9, L, hash(i * 3 + 2), 1.1);
+      ctx.fillStyle = 'rgba(20,12,44,0.55)'; ctx.fillRect(-7, -4.6, o.w + 14, 1); ctx.restore(); boiteVolume(-7, -14, o.w + 14, 16, 3, L);
+      rr(-7, -14, o.w + 14, 16, 3); ctx.strokeStyle = '#1d1442'; ctx.lineWidth = 1.6; ctx.stroke();
+    }, true);
     ctx.fillStyle = warn ? `rgb(${Math.round(60 + 195 * warn)},${Math.round(30 + 110 * warn)},20)` : s ? '#ffb347' : '#1a1020';
     ctx.fillRect(o.x + 2, o.y - 4, o.w - 4, 5);
     if(s){
-      const g = ctx.createLinearGradient(o.x, 0, o.x + o.w, 0);
-      g.addColorStop(0, '#d9441e'); g.addColorStop(0.35, '#ffb347'); g.addColorStop(0.6, '#ffe08a'); g.addColorStop(1, '#d9441e');
-      ctx.fillStyle = g;
       const wob = Math.sin(frame * 0.4) * 1.5;
       ctx.beginPath(); ctx.moveTo(o.x + 3, s[0]); ctx.lineTo(o.x + o.w - 3, s[0]);
-      ctx.lineTo(o.x + o.w - 2 + wob, s[1]); ctx.lineTo(o.x + 2 - wob, s[1]); ctx.closePath(); ctx.fill();
-      ctx.fillStyle = 'rgba(255,240,180,0.5)'; ctx.fillRect(o.x + o.w * 0.45, s[0], 2, s[1] - s[0]);
+      ctx.lineTo(o.x + o.w - 2 + wob, s[1]); ctx.lineTo(o.x + 2 - wob, s[1]); ctx.closePath();
+      ctx.translate(o.x, 0); ctx.fillStyle = gradGarde('coulee' + o.w, () => gradH2(0, o.w, '#c23314', '#ff8a2e', '#ffd36a', '#fff0b0', '#ffb347', '#c23314')); ctx.fill();
+      // v0.10.01 : la coulée descend : filets clairs et croûte sombre qui filent vers le bas
+      const len = s[1] - s[0];
+      for(let i = 0; i < 4; i++){ const l = 14 + i * 5, yy = s[0] + (REDUCED ? i * 31 : frame * 3.4 + i * 37) % Math.max(1, len), hh = Math.min(l, s[1] - yy); ctx.fillStyle = i % 2 ? 'rgba(120,24,10,0.4)' : 'rgba(255,248,206,0.6)'; ctx.fillRect(o.w * (0.24 + i * 0.16), yy, 1.8, hh); }
+      ctx.translate(-o.x, 0);
     } else if(warn > 0){
       // l'ombre de la coulée qui arrive, au sol : on voit où elle tombera
       ctx.fillStyle = `rgba(255,120,40,${0.12 + 0.25 * warn})`; ctx.fillRect(o.x + 2, o.y + o.h - 4, o.w - 4, 4);

@@ -105,10 +105,11 @@ function npcMamie(bob, blink, mouth){
   ctx.fillStyle = '#8fb8d8'; ctx.fillRect(-12, cy + 1, 24, 12);
   ctx.fillStyle = 'rgba(255,255,255,0.5)'; ctx.fillRect(-3, cy + 4, 6, 4);
   ctx.restore();
+  formShade(0, cy, 10.8, 9.8);   // v0.10.01 : volume, lumière du monde (08b)
   ctx.beginPath(); ctx.ellipse(0, cy, 11, 10, 0, 0, TAU); ctx.strokeStyle = ln; ctx.lineWidth = 1.5; ctx.stroke();
   ctx.fillStyle = '#ffffff'; ctx.strokeStyle = '#b9b0a6'; ctx.lineWidth = 1;
-  ctx.beginPath(); ctx.arc(-2, cy - 10, 5, 0, TAU); ctx.fill(); ctx.stroke();
-  ctx.beginPath(); ctx.arc(-5.5, cy - 13.5, 3, 0, TAU); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.arc(-2, cy - 10, 5, 0, TAU); ctx.fill(); ctx.stroke(); formShade(-2, cy - 10, 4.6, 4.6, 0.7);
+  ctx.beginPath(); ctx.arc(-5.5, cy - 13.5, 3, 0, TAU); ctx.fill(); ctx.stroke(); formShade(-5.5, cy - 13.5, 2.7, 2.7, 0.7);
   for(const ex of [-1.5, 5]){
     ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(ex, cy - 3, 3, 0, TAU); ctx.fill();
     ctx.strokeStyle = ln; ctx.lineWidth = 0.9; ctx.stroke();
@@ -125,11 +126,11 @@ function npcMamie(bob, blink, mouth){
 function npcGaston(bob, blink, mouth){
   const ln = '#3b2f27', cy = -14 + bob;
   npcLegs(ln);
-  const beam = ctx.createLinearGradient(8, 0, 64, 0);
-  beam.addColorStop(0, 'rgba(255,236,160,0.32)'); beam.addColorStop(1, 'rgba(255,236,160,0)');
-  ctx.fillStyle = beam; ctx.beginPath(); ctx.moveTo(7, cy - 12); ctx.lineTo(64, cy - 28); ctx.lineTo(64, cy + 6); ctx.closePath(); ctx.fill();
-  ctx.beginPath(); ctx.ellipse(0, cy, 12, 11, 0, 0, TAU); ctx.fillStyle = '#8a7768'; ctx.fill(); ctx.strokeStyle = ln; ctx.lineWidth = 1.5; ctx.stroke();
+  ctx.fillStyle = gradGarde('gaston', () => gradH2(8, 64, 'rgba(255,236,160,0.32)', 'rgba(255,236,160,0)')); ctx.beginPath(); ctx.moveTo(7, cy - 12); ctx.lineTo(64, cy - 28); ctx.lineTo(64, cy + 6); ctx.closePath(); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(0, cy, 12, 11, 0, 0, TAU); ctx.fillStyle = '#8a7768'; ctx.fill();
   ctx.fillStyle = '#b5a497'; ctx.beginPath(); ctx.ellipse(0, cy + 4.5, 7, 5, 0, 0, TAU); ctx.fill();
+  formShade(0, cy, 11.8, 10.8);
+  ctx.beginPath(); ctx.ellipse(0, cy, 12, 11, 0, 0, TAU); ctx.strokeStyle = ln; ctx.lineWidth = 1.5; ctx.stroke();
   ctx.fillStyle = '#f4a3b4'; ctx.beginPath(); ctx.ellipse(10, cy + 0.5, 4, 3, 0, 0, TAU); ctx.fill(); ctx.strokeStyle = ln; ctx.lineWidth = 1; ctx.stroke();
   ctx.fillStyle = ln; ctx.beginPath(); ctx.arc(12.5, cy - 0.2, 0.7, 0, TAU); ctx.fill();
   ctx.strokeStyle = ln; ctx.lineWidth = 1.2;
@@ -142,6 +143,8 @@ function npcGaston(bob, blink, mouth){
   npcMouth(6, cy + 5, mouth, ln);
   ctx.fillStyle = '#ffcc33'; ctx.strokeStyle = '#7a5600'; ctx.lineWidth = 1.2;
   ctx.beginPath(); ctx.arc(0, cy - 7, 10, Math.PI, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = 'rgba(140,82,0,0.28)'; ctx.beginPath(); ctx.ellipse(0, cy - 9, 9, 1.6, 0, 0, TAU); ctx.fill();   // le casque : arête et reflet
+  ctx.fillStyle = 'rgba(255,255,255,0.6)'; ctx.beginPath(); ctx.ellipse(-3.6, cy - 13.4, 3.2, 1.2, -0.5, 0, TAU); ctx.fill(); ctx.fillStyle = '#ffcc33';
   rr(-11.5, cy - 8, 23, 2.6, 1.3); ctx.fill(); ctx.stroke();
   ctx.fillStyle = '#fff6c8'; ctx.beginPath(); ctx.arc(6, cy - 12, 2.4, 0, TAU); ctx.fill(); ctx.stroke();
   ctx.strokeStyle = '#efe6d8'; ctx.lineWidth = 1;
@@ -150,11 +153,9 @@ function npcGaston(bob, blink, mouth){
 function npcOlivia(bob, blink, mouth){
   const ln = '#33461a', cy = -16 + bob;
   npcLegs(ln);
-  const g = ctx.createLinearGradient(-9, cy - 12, 9, cy + 12);
-  g.addColorStop(0, '#b3cf5c'); g.addColorStop(1, '#6b8a2a');
-  ctx.beginPath(); ctx.ellipse(0, cy, 9.5, 12, 0, 0, TAU); ctx.fillStyle = g; ctx.fill();
-  ctx.strokeStyle = ln; ctx.lineWidth = 1.5; ctx.stroke();
-  ctx.fillStyle = 'rgba(255,255,255,0.35)'; ctx.beginPath(); ctx.ellipse(-4, cy - 6, 2.2, 4, -0.3, 0, TAU); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(0, cy, 9.5, 12, 0, 0, TAU); ctx.fillStyle = gradGarde('olivia', () => gradV(-28, -4, '#b3cf5c', '#94b244', '#76952f')); ctx.fill();
+  formShade(0, cy, 9.3, 11.8);
+  ctx.beginPath(); ctx.ellipse(0, cy, 9.5, 12, 0, 0, TAU); ctx.strokeStyle = ln; ctx.lineWidth = 1.5; ctx.stroke();
   ctx.strokeStyle = '#5a4020'; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(0, cy - 12); ctx.quadraticCurveTo(1, cy - 15, 0.5, cy - 17); ctx.stroke();
   ctx.fillStyle = '#7fae4a'; ctx.strokeStyle = '#3d5a1e'; ctx.lineWidth = 1;
   ctx.beginPath(); ctx.ellipse(4.5, cy - 17, 4.5, 2, -0.4, 0, TAU); ctx.fill(); ctx.stroke();
@@ -178,11 +179,13 @@ function npcLevain(bob, blink, mouth){
   ctx.fillStyle = '#ffffff'; ctx.fillRect(-12, cy + 1.5, 24, 12);
   ctx.fillStyle = 'rgba(200,190,170,0.5)'; ctx.beginPath(); ctx.arc(-3, cy + 6, 2, 0, TAU); ctx.fill();
   ctx.restore();
+  formShade(0, cy, 10.8, 10.3);
   ctx.beginPath(); ctx.ellipse(0, cy, 11, 10.5, 0, 0, TAU); ctx.strokeStyle = ln; ctx.lineWidth = 1.5; ctx.stroke();
   ctx.fillStyle = '#ffffff'; ctx.strokeStyle = '#c9c2b8'; ctx.lineWidth = 1;
   rr(-6, cy - 17, 12, 8, 1.5); ctx.fill(); ctx.stroke();
   ctx.beginPath(); ctx.arc(-4.5, cy - 19, 4.5, 0, TAU); ctx.moveTo(5.5, cy - 21.5); ctx.arc(0.5, cy - 21.5, 5, 0, TAU); ctx.moveTo(9.5, cy - 19); ctx.arc(5, cy - 19, 4.5, 0, TAU); ctx.fill(); ctx.stroke();
   ctx.fillRect(-5.5, cy - 18, 11, 6);
+  ctx.strokeStyle = 'rgba(150,140,160,0.45)'; ctx.lineWidth = 0.9; ctx.beginPath(); for(const px of [-3, 0, 3]){ ctx.moveTo(px, cy - 10); ctx.lineTo(px * 1.2, cy - 17); } ctx.stroke();   // plis de la toque
   ctx.fillStyle = '#2a1a10';
   for(const ex of [1, 6]){
     if(blink) ctx.fillRect(ex - 1.3, cy - 4, 2.6, 0.7);
@@ -201,7 +204,7 @@ function drawNpc(n, x, y, sc=1, talking=false, face=1){
   const mouth = talking && Math.sin(frame * 0.55) > -0.2;
   ctx.save();
   ctx.translate(x, y); ctx.scale(sc * face, sc);
-  ctx.fillStyle = 'rgba(20,10,40,0.2)'; ctx.beginPath(); ctx.ellipse(0, 0, 11, 2.4, 0, 0, TAU); ctx.fill();
+  ombreSol(0, 0, 15, 0.55, 3.2);
   ctx.lineCap = 'round'; ctx.lineJoin = 'round';
   const look = npcLook(n.who);
   if(look === 'farine') npcMamie(bob, blink, mouth);

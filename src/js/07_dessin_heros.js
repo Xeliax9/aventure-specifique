@@ -182,8 +182,9 @@ function txtIc(text, x, y, size, color, weight=600, align='center', fam=FU, stro
 const HB = { a:14.2, b:7.7, cy:-19.3 };   // body half-width, half-height, centre above the feet
 let heroFill = HERO.body;
 
+// v0.10.01 (perf) : le contour est calculé une fois par dessin (Path2D), pour le remplissage, la découpe, la lumière et le trait
 function bodyPath(cx, cy, a, b, wob, t){
-  ctx.beginPath();
+  const P = new Path2D();
   const N = 30;
   for(let i = 0; i <= N; i++){
     const th = (i / N) * TAU;
@@ -193,10 +194,13 @@ function bodyPath(cx, cy, a, b, wob, t){
     const j = 1 + wob * 0.11 * Math.cos(2 * th) + 0.018 * Math.sin(3 * th + t * 0.07);
     const X = cx + px * a * j;
     const Y = cy + py * b * (2 - j) * (s > 0 ? 0.96 : 1) - (s < 0 && c < -0.2 ? 0.6 * -s : 0);
-    if(i === 0) ctx.moveTo(X, Y); else ctx.lineTo(X, Y);
+    if(i === 0) P.moveTo(X, Y); else P.lineTo(X, Y);
   }
-  ctx.closePath();
+  P.closePath();
+  return P;
 }
+// couleurs dont les reflets sont déjà dessinés à la main (Or, Cristal, Émeraude, Galaxie) : on n'y touche pas
+const PAT_REFLETS = new Set(['or', 'cristal', 'gemme', 'cosmos']);
 
 function limb(ax, ay, L, len, kind, thick, side=1){
   const n = 8, pts = [[ax, ay]];
@@ -374,18 +378,24 @@ function drawHero(a, x, y, sc=1, o={}){
   limb(-12.2, by + 1.4, a.arms[0], 10, 'arm', 3, -1);
   const tip = limb(12.2, by - 0.8, a.arms[1], 12.5, 'arm', 3, 1);
 
-  bodyPath(0, by, HB.a, HB.b, a.wob, a.t);
-  ctx.fillStyle = heroFill; ctx.fill();
+  const P = bodyPath(0, by, HB.a, HB.b, a.wob, a.t);
+  ctx.fillStyle = heroFill; ctx.fill(P);
   ctx.save();
-  ctx.clip();
+  ctx.clip(P);
   if(plain && sk.pat) drawSkinPattern(sk.pat, by, a.t);
   ctx.fillStyle = 'rgba(16,0,60,0.28)';
   ctx.beginPath(); ctx.ellipse(1.5, by + 7.5, HB.a + 2, 5, 0, 0, TAU); ctx.fill();
   ctx.fillStyle = 'rgba(255,255,255,0.2)';
-  ctx.beginPath(); ctx.ellipse(-7.5, by - 3.4, 4, 1.7, -0.35, 0, TAU); ctx.fill();
+  // v0.10.01 : le reflet passe du côté de la lumière ; volume doux et liseré clair sur le bord éclairé (08b), même la tête en bas
+  const lum = plain && !PAT_REFLETS.has(sk.pat) ? lumLocal(ctx.getTransform(), lumObj()) : null, lx = lum ? lum.x : 0, ly = lum ? lum.y : 0;
+  ctx.beginPath(); ctx.ellipse(lx > 0.15 ? 7.5 : -7.5, by - 3.4, 4, 1.7, lx > 0.15 ? 0.35 : -0.35, 0, TAU); ctx.fill();
+  if(lum){
+    formShade(0, by, HB.a, HB.b, sk.pat ? 0.55 : 0.85, true);
+    const ga = ctx.globalAlpha; ctx.globalAlpha = ga * 0.5; ctx.translate(-lx * 1.7, -ly * 1.7);
+    ctx.strokeStyle = lumObj().col; ctx.lineWidth = 1.5; ctx.stroke(P); ctx.translate(lx * 1.7, ly * 1.7); ctx.globalAlpha = ga;
+  }
   ctx.restore();
-  bodyPath(0, by, HB.a, HB.b, a.wob, a.t);
-  ctx.strokeStyle = HERO.deep; ctx.lineWidth = 1.7; ctx.stroke();
+  ctx.strokeStyle = HERO.deep; ctx.lineWidth = 1.7; ctx.stroke(P);
 
   drawMouth(a, by);
   drawEyes(a, by);
