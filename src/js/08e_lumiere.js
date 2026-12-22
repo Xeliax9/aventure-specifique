@@ -8,10 +8,9 @@
 // Le tout est posé en un seul drawImage ordinaire. Un vrai « multiply » plein écran donne presque la même image, mais coûte
 // 1,7 fois plus cher sans carte graphique et oblige les autres à relire l'écran (mesuré : outils/perf/alterne.js).
 // Aucune toile, aucun dégradé créé pendant le jeu (lumBase : une fois par monde ; lumSprite : une fois par couleur).
-// LITE : rien dans les mondes clairs ; mondes sombres : carte refaite une image sur deux, posée sans lissage.
-const LUM_W = 192, LUM_H = 108;   // assez grande pour que Chrome la garde sur la carte graphique (plus de 128 × 129 pixels)
+// LITE : rien dans les mondes clairs ; mondes sombres : carte de 128 × 72, refaite une image sur deux, posée sans lissage.
+let LUM_W = 192, LUM_H = 108;     // assez grande pour que Chrome la garde sur la carte graphique (plus de 128 × 129 pixels)
 const LUM_BORD = 8;               // la carte dépasse un peu de l'écran : les secousses ne montrent pas de bord
-const LUM_KX = LUM_W / (W + LUM_BORD * 2), LUM_KY = LUM_H / (H + LUM_BORD * 2);
 const LUM = {c:null, g:null, base:new Map(), spr:new Map(), n:0, q:[], age:0, room:null};
 const LUM_MAX = 40;               // sources par image, au plus
 
@@ -86,7 +85,9 @@ function lumSources(){
 }
 function lumCarte(hx, hy, avec){
   const deco = decoOf(), dark = !!theme().dark;
-  if(!LUM.c){ LUM.c = lumToile(LUM_W, LUM_H); LUM.g = LUM.c.getContext('2d'); }
+  const lw = LITE && !CANVAS_UI ? 128 : 192;
+  if(!LUM.c || LUM_W !== lw){ LUM_W = lw; LUM_H = lw * 9 / 16; LUM.base.clear(); LUM.c = lumToile(LUM_W, LUM_H); LUM.g = LUM.c.getContext('2d'); }
+  const LUM_KX = LUM_W / (W + LUM_BORD * 2), LUM_KY = LUM_H / (H + LUM_BORD * 2);
   const g = LUM.g, z = camZoom.z > 1.001 ? camZoom.z : 1;
   g.imageSmoothingEnabled = !(LITE && !CANVAS_UI);   // effets légers : des taches si douces se posent sans lissage
   LUM.n = 0;
@@ -125,9 +126,9 @@ function drawLighting(hx, hy){
   const lite = LITE && !CANVAS_UI;
   if(!lite || theme().dark){
     if(!lite || LUM.room !== room || ++LUM.age >= 2){ LUM.age = 0; LUM.room = room; lumCarte(hx, hy, LUM_JEU.has(state)); }
-    if(lite) ctx.imageSmoothingEnabled = false;
+    const li = ctx.imageSmoothingEnabled; if(lite) ctx.imageSmoothingEnabled = false;
     ctx.drawImage(LUM.c, -LUM_BORD, -LUM_BORD, W + LUM_BORD * 2, H + LUM_BORD * 2);
-    if(lite) ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingEnabled = li;
     if(!lite && theme().dark) lumEclat();
   }
   if(hud.flash > 0){   // coup reçu : le bord de l'écran rougit

@@ -18,7 +18,10 @@ function drawBackground(cx, cy){
   const by = (room.h - H - cy) * 0.35;
   if(S2_BG[deco]){ s2Background(deco, cx, cy, by); return; }   // v0.10 : décors de la saison 2 (08d_decors_s2.js)
   if(S1_DECO.has(deco)){   // saison 1 et bonus : 08c_decors_s1.js, composé dans une petite toile (smallBack, 08d)
-    smallBack(S1_BACK_K, cx, cy, by, () => { skyFill(th.sky, th.sky); drawDecorS1(deco, cx, cy, by, th); });
+    smallBack(S1_BACK_K, cx, cy, by, () => {
+      const ciel = s1Ciel(deco) || th.sky; skyFill('s1', ciel, ciel.join());   // un seul ciel, en bande étirée (avant : celui du thème, puis un dégradé plein écran par-dessus)
+      drawDecorS1(deco, cx, cy, by, th);
+    });
     return;
   }
   skyFill(th.sky, th.sky);   // v0.10.01 (fluidité) : le ciel en bande étirée (13e_animations_menus.js)
@@ -748,7 +751,13 @@ function lueurVolante(x, y, s, a, halo, coeur){
   const r = 5 * s;
   ctx.globalAlpha = Math.min(1, a); ctx.drawImage(c, x - r, y - r, r * 2, r * 2); ctx.globalAlpha = 1;
 }
+const AMB_LITE = [];
 function drawAmbient(cx, cy){
+  if(LITE && !CANVAS_UI && ambient !== AMB_LITE){   // effets légers : une poussière, une goutte ou une feuille sur deux
+    const tout = ambient; AMB_LITE.length = 0; for(let i = 0; i < tout.length; i += 2) AMB_LITE.push(tout[i]);
+    ambient = AMB_LITE; try{ drawAmbient(cx, cy); } finally { ambient = tout; }
+    return;
+  }
   const deco = decoOf();
   if(S2_BG[deco]){ s2Ambient(deco, cx, cy); return; }   // v0.10 : 08d_decors_s2.js
   for(const p of ambient){
@@ -858,17 +867,38 @@ function decoPick(p, memo, under, n, ok){
   p[memo] = {spans, n, list};
   return list;
 }
-function grassTufts(p, x, y, w, th){
+// effets légers : l'herbe d'une plateforme en huit images (une par moment du balancement), posées au pixel près ; elle ne se
+// couche plus au passage de XELIAX. Sans carte graphique, tracer 50 touffes coûtait plus cher que tout le reste du bloc
+const HERBE_T = 126 / 8;
+function herbeLegere(p, x, y, w, th){
+  const m = ctx.getTransform(), S = m.a;
+  if(m.b || m.c || m.a !== m.d || w * S > 4000) return false;
+  let c = p._herbe;
+  if(!c || c.S !== S || c.w !== w) c = p._herbe = {S, w, im:[]};
+  const j = REDUCED ? 0 : Math.floor(frame / HERBE_T) % 8;
+  let im = c.im[j];
+  if(!im){
+    im = c.im[j] = document.createElement('canvas'); im.width = Math.ceil((w + 8) * S); im.height = Math.ceil(16 * S);
+    const prev = ctx; ctx = im.getContext('2d'); ctx.setTransform(S, 0, 0, S, (4 - x) * S, (14 - y) * S);
+    try{ grassTufts(p, x, y, w, th, j * HERBE_T); } finally { ctx = prev; }
+  }
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(im, Math.round(m.e + (x - 4) * S), Math.round(m.f + (y - 14) * S)); ctx.setTransform(m);
+  return true;
+}
+// t : seulement pour herbeLegere, le moment du balancement à peindre (toute la plateforme)
+function grassTufts(p, x, y, w, th, t){
+  const cuit = t !== undefined;
+  if(!cuit && LITE && !CANVAS_UI && herbeLegere(p, x, y, w, th)) return;
   ctx.strokeStyle = th.topDark; ctx.lineWidth = 1.2; ctx.lineCap = 'round';
   const list = decoPick(p, '_tufts', false, w / 10, i => {
     const r = hash(p.seed + i * 7), bx = x + 5 + i * 10 + r * 4;
     return r <= 0.55 && bx - 4 >= x + 2 && bx + 5 <= x + w - 2 && decoFree(p, x, bx - 4, bx + 4);   // never past the edge of the ledge
   });
-  const sway = i => Math.sin(frame * 0.05 + (p.x + i * 10) * 0.05) * 1.2, vis = bx => bx > viewX - 25 && bx < viewX + W + 25;
+  const sway = i => Math.sin((cuit ? t : frame) * 0.05 + (p.x + i * 10) * 0.05) * 1.2, vis = bx => cuit || bx > viewX - 25 && bx < viewX + W + 25;
   // v0.10 (perf) : toutes les touffes à l'écran en un seul tracé
   ctx.beginPath();
   for(const i of list){
-    const bx = x + 5 + i * 10 + hash(p.seed + i * 7) * 4, sw = sway(i) + herbePenche(bx, y);   // couchée au passage de XELIAX (08c)
+    const bx = x + 5 + i * 10 + hash(p.seed + i * 7) * 4, sw = sway(i) + (cuit ? 0 : herbePenche(bx, y));   // couchée au passage de XELIAX (08c)
     if(!vis(bx)) continue;
     ctx.moveTo(bx - 2, y - 1); ctx.quadraticCurveTo(bx - 2.5, y - 4, bx - 3.5 + sw, y - 6);
     ctx.moveTo(bx, y - 1); ctx.quadraticCurveTo(bx, y - 5, bx + sw, y - 8);
@@ -878,7 +908,7 @@ function grassTufts(p, x, y, w, th){
   for(const i of list){
     const r = hash(p.seed + i * 7), bx = x + 5 + i * 10 + r * 4;
     if(r >= 0.1 || !vis(bx)) continue;
-    const sw = sway(i) + herbePenche(bx, y);
+    const sw = sway(i) + (cuit ? 0 : herbePenche(bx, y));
     ctx.fillStyle = r < 0.05 ? '#ffffff' : '#ff9ad0';
     ctx.beginPath(); ctx.arc(bx + sw, y - 9, 2, 0, TAU); ctx.fill();
     ctx.fillStyle = '#ffd54a'; ctx.beginPath(); ctx.arc(bx + sw, y - 9, 0.8, 0, TAU); ctx.fill();
@@ -1883,14 +1913,15 @@ function glowSprite(rgb, lin){
 }
 function softGlow(cx, cy, rx, ry, rgb, a){
   if(a <= 0.003) return;
+  if(LITE && rx > 160 && !CANVAS_UI && theme().dark) return;   // effets légers : les très larges lueurs (lave) sont déjà dans la carte de lumière (08e)
   if(a <= 1 && rx > 0 && ry > 0){
     const ga = ctx.globalAlpha;
     ctx.globalAlpha = ga * a;
     // effets légers : l'image du dégradé est posée sans lissage (cinq à dix fois moins cher sans carte graphique ; un dégradé
     // aussi doux n'a pas de détail à lisser)
-    if(LITE) ctx.imageSmoothingEnabled = false;
+    const li = ctx.imageSmoothingEnabled; if(LITE) ctx.imageSmoothingEnabled = false;
     ctx.drawImage(glowSprite(rgb), cx - rx, cy - ry, rx * 2, ry * 2);
-    if(LITE) ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingEnabled = li;
     ctx.globalAlpha = ga;
     return;
   }
@@ -1904,6 +1935,7 @@ function softGlow(cx, cy, rx, ry, rgb, a){
 
 // lava bubbles swell on the surface, then pop into two droplets
 function lavaBubbles(n, at, seed){
+  if(LITE && !CANVAS_UI) n = Math.ceil(n / 2);   // effets légers : une bulle sur deux
   for(let i = 0; i < n; i++){
     const ph = (frame * 0.012 + hash(i * 31 + seed)) % 1;
     const [bx, by] = at(i);
@@ -2289,7 +2321,29 @@ function drawDoorBody(){
   }
 }
 
+// effets légers : la pièce qui tourne en 30 images (un tour), peintes par drawCoin lui-même à la demande, puis posées : une
+// copie au lieu d'une dizaine de tracés. Le balancement reste libre
+const PIECES = {S:0, im:[]}, PIECE_R = 18;
+let pieceCuit = false;
+function pieceLegere(c){
+  const m = ctx.getTransform(), S = m.a;
+  if(m.b || m.c || m.a !== m.d || ctx.globalAlpha !== 1) return false;
+  if(PIECES.S !== S){ PIECES.S = S; PIECES.im = []; }
+  const j = Math.floor(((frame + c.t / 0.07) / 3 % 30 + 30) % 30);
+  let im = PIECES.im[j];
+  if(!im){
+    im = PIECES.im[j] = document.createElement('canvas'); im.width = im.height = Math.ceil(PIECE_R * 2 * S);
+    const prev = ctx, f = frame; ctx = im.getContext('2d'); ctx.setTransform(S, 0, 0, S, PIECE_R * S, (PIECE_R - Math.sin(j * 3 * 0.06) * 1.5) * S);
+    frame = j * 3; pieceCuit = true;
+    try{ drawCoin({x:0, y:0, t:0}); } finally { ctx = prev; frame = f; pieceCuit = false; }
+  }
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.drawImage(im, Math.round(m.e + (c.x - PIECE_R) * S), Math.round(m.f + (c.y + Math.sin(frame * 0.06 + c.t) * 1.5 - PIECE_R) * S));
+  ctx.setTransform(m);
+  return true;
+}
 function drawCoin(c){
+  if(LITE && !CANVAS_UI && !pieceCuit && pieceLegere(c)) return;
   const bob = Math.sin(frame * 0.06 + c.t) * 1.5;
   const x = c.x, y = c.y + bob;
   const R = 8.4, sp = Math.cos(frame * 0.07 + c.t);

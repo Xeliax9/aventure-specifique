@@ -392,7 +392,7 @@ function drawFire(f){
   }
 }
 
-let RISE_GRAD = null, BARRIER_GRAD = null;
+let RISE_GRAD = null;
 function drawRisingLava(){
   const top = lavaY;
   if(top > camY + H + 20) return;
@@ -429,23 +429,38 @@ function drawLavaHeat(cy){
   ctx.globalCompositeOperation = 'source-over';
 }
 
+// v0.10.01 (fluidité) : l'éclair est dessiné une fois en quatre images (de la largeur de l'écran), montrées tour à tour, trois
+// étapes chacune comme avant ; la lueur qui pulse est une colonne étirée. Deux drawImage au lieu de deux tracés de 65 points
+const BARRIERE = {k:0, img:[], lueur:null};
+function barriereImages(k){
+  BARRIERE.k = k; BARRIERE.img = [];
+  for(let v = 0; v < 4; v++){
+    const c = document.createElement('canvas'); c.width = Math.ceil((W + 40) * k); c.height = Math.ceil(28 * k);
+    const g = c.getContext('2d'); g.setTransform(k, 0, 0, k, 0, 14 * k);
+    for(const [col, lw, amp] of [['rgba(255,120,180,0.9)', 3, 4], ['#ffffff', 1.2, 2.5]]){
+      g.strokeStyle = col; g.lineWidth = lw; g.beginPath();
+      for(let x = 0; x <= W + 50; x += 10) g.lineTo(x, (hash(x * 3 + v * 101) - 0.5) * amp * 2);
+      g.stroke();
+    }
+    BARRIERE.img.push(c);
+  }
+  const c = BARRIERE.lueur = document.createElement('canvas'), h = Math.ceil(28 * k); c.width = 1; c.height = h;
+  const g = c.getContext('2d'), q = g.createLinearGradient(0, 0, 0, h);
+  q.addColorStop(0, 'rgba(255,60,120,0)'); q.addColorStop(0.5, 'rgba(255,60,120,1)'); q.addColorStop(1, 'rgba(255,60,120,0)');
+  g.fillStyle = q; g.fillRect(0, 0, 1, h);
+}
 function drawBarrier(){
-  const y = room.barrierY;
-  // v63 (perf) : seulement la largeur de l'écran (avant : toute la salle), dégradé gardé (l'éclat qui pulse passe par
-  // globalAlpha : même image qu'avant, où le milieu du dégradé valait 0,4 + 0,15 sin)
-  const xa = Math.max(0, Math.floor((viewX - 20) / 10) * 10), xb = Math.min(room.w, viewX + W + 20);
-  if(!BARRIER_GRAD){
-    BARRIER_GRAD = ctx.createLinearGradient(0, -14, 0, 14);
-    BARRIER_GRAD.addColorStop(0, 'rgba(255,60,120,0)'); BARRIER_GRAD.addColorStop(0.5, 'rgba(255,60,120,1)'); BARRIER_GRAD.addColorStop(1, 'rgba(255,60,120,0)');
-  }
-  ctx.save(); ctx.translate(0, y); ctx.globalAlpha *= 0.4 + 0.15 * Math.sin(frame * 0.3);
-  ctx.fillStyle = BARRIER_GRAD; ctx.fillRect(xa, -14, xb - xa, 28);
-  ctx.restore();
-  for(const [col, lw, amp] of [['rgba(255,120,180,0.9)', 3, 4], ['#ffffff', 1.2, 2.5]]){
-    ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.beginPath();
-    for(let x = xa, xe = Math.min(room.w, xb + 10); x <= xe; x += 10) ctx.lineTo(x, y + (hash(x * 3 + Math.floor(frame / 3) * 101) - 0.5) * amp * 2);
-    ctx.stroke();
-  }
+  const m = ctx.getTransform(), k = m.a, xa = Math.max(0, viewX - 20), xb = Math.min(room.w, viewX + W + 20);
+  if(xb <= xa) return;
+  if(Math.abs(BARRIERE.k - SCALE) > 1e-6) barriereImages(SCALE);
+  const im = BARRIERE.img[Math.floor(frame / 3) % 4], h = im.height, r = k / SCALE;   // r > 1 : gros plan de la fin
+  const X = Math.round(m.e + xa * k), Y = Math.round(m.f + room.barrierY * m.d - h * r / 2), w = Math.min(im.width, Math.round((xb - xa) * SCALE)), ga = ctx.globalAlpha;
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.globalAlpha = ga * (0.4 + 0.15 * Math.sin(frame * 0.3));
+  const li = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = false; ctx.drawImage(BARRIERE.lueur, X, Y, w * r, h * r); ctx.imageSmoothingEnabled = li;
+  ctx.globalAlpha = ga;
+  ctx.drawImage(im, 0, 0, w, h, X, Y, w * r, h * r);
+  ctx.setTransform(m);
 }
 
 function drawParticles(){
@@ -530,12 +545,13 @@ function drawPopups(){
   }
 }
 
+let HOT_GRAD = null;
 function drawHotFloor(hf){
   if(hf.lava) drawLavaPool({x:hf.x0, y:hf.y - 4, w:hf.x1 - hf.x0, lava:true});
   const y = hf.y, w = hf.x1 - hf.x0, pulse = 0.55 + 0.25 * Math.sin(frame * 0.12);
-  const g = ctx.createLinearGradient(0, y - 18, 0, y + 6);
-  g.addColorStop(0, 'rgba(255,90,40,0)'); g.addColorStop(1, `rgba(255,120,40,${pulse})`);
-  ctx.fillStyle = g; ctx.fillRect(hf.x0, y - 18, w, 24);
+  if(!HOT_GRAD){ HOT_GRAD = ctx.createLinearGradient(0, 0, 0, 24); HOT_GRAD.addColorStop(0, 'rgba(255,90,40,0)'); HOT_GRAD.addColorStop(1, 'rgba(255,120,40,1)'); }
+  const ga = ctx.globalAlpha;   // le même dégradé d'une image à l'autre : il pulse par globalAlpha
+  ctx.save(); ctx.translate(hf.x0, y - 18); ctx.globalAlpha = ga * pulse; ctx.fillStyle = HOT_GRAD; ctx.fillRect(0, 0, w, 24); ctx.restore();
   ctx.fillStyle = `rgba(255,200,90,${pulse})`; ctx.fillRect(hf.x0, y, w, 3);
   if(fxTick && frame % 4 === 0) particles.push({x:hf.x0 + Math.random() * w, y:y - 2, vx:(Math.random() - 0.5) * 0.4, vy:-0.7 - Math.random(), life:28, max:28, color:Math.random() < 0.5 ? '#ffb347' : '#ff6a3c', grav:-0.01, size:2.4, type:'dot'});
 }
