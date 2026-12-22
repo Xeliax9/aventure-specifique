@@ -22,7 +22,12 @@ const GAME = path.resolve(av[0] || path.join(__dirname, '../../dist/aventure.htm
     window.__f = []; let av = null, noir = false;
     const r0 = render, st0 = step; let st = 0;
     step = () => { const t = performance.now(); st0(); st += performance.now() - t; };
+    // écran noir tenu pendant que le décor se peint (08f) : ces images-là ne passent pas toutes par render()
+    if(typeof decorNoir === 'function'){ const n0 = decorNoir; let dans = false;
+      decorNoir = ts => { const t = performance.now(), avn = av, nn = noir; dans = true; const r = n0(ts); dans = false; if(r){ if(avn !== null) __f.push({dt:t - avn, d:performance.now() - t, st, vu:!nn, f:1, s:state + '*'}); st = 0; av = t; noir = true; } return r; };
+      const r1 = r0; window.__dans = () => dans; }
     render = a => {
+      if(window.__dans && __dans()){ r0(a); return; }
       const t = performance.now(); r0(a); const d = performance.now() - t;
       __f.push({dt:av === null ? 0 : t - av, d, st, vu:!noir, f:+fade.toFixed(2), s:state}); st = 0; av = t; noir = fade >= 0.995;
     };
@@ -52,7 +57,7 @@ const GAME = path.resolve(av[0] || path.join(__dirname, '../../dist/aventure.htm
     }
     if(await p.evaluate(() => typeof BANDS !== 'undefined')) console.log('   mémoire : ' + await p.evaluate(() => {
       const px = c => c ? c.width * c.height * 4 / 1048576 : 0; let bd = 0, s1 = 0, s2 = 0, pl = PL_TILE_PX * 4 / 1048576;
-      for(const b of BANDS.values()) for(const t of b.tiles) bd += px(t); for(const c of S1_SPR.values()) s1 += px(c); for(const c of S2D.spr.values()) s2 += px(c);
+      for(const b of BANDS.values()) for(const t of b.tiles) bd += px(t); if(typeof S1_BANDES !== "undefined") for(const b of S1_BANDES.values()) for(const t of b.tiles) bd += px(t); for(const c of S1_SPR.values()) s1 += px(c); for(const c of S2D.spr.values()) s2 += px(c);
       return `bandes ${bd.toFixed(0)} Mo, images S1 ${s1.toFixed(0)} Mo (${S1_SPR.size}), images S2 ${s2.toFixed(0)} Mo (${S2D.spr.size}), tuiles ${pl.toFixed(0)} Mo, RES_K ${RES_K}, LITE ${LITE}`;
     }));
   }

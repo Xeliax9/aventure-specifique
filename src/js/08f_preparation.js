@@ -11,7 +11,7 @@
 //   3. les images d'un monde servent dans toutes ses salles ; elles sont jetées quand on le quitte ;
 //   4. la qualité automatique change de finesse : l'ancien décor reste affiché tant que le nouveau n'est pas prêt.
 // Un « jeu d'images » = un monde, à une finesse (k pixels par unité), avec ou sans effets légers.
-const DECOR = {monde:null, M:null, N:null, prep:null, room:null, noir:null, t0:0, calme:0, dt:16, avant:0, g:null, rw:0, ch:null, va:''};
+const DECOR = {monde:null, M:null, N:null, prep:null, room:null, noir:null, scene:null, t0:0, calme:0, dt:16, avant:0, g:null, rw:0, ch:null, va:''};
 const DECOR_TR = 420000, DECOR_TR_LITE = 110000;   // pixels par tranche, au plus
 const DECOR_NOIR = 300;                            // ms : attente la plus longue, écran noir
 const decorMonde = () => { const d = decoOf(); return d === 'ascent' ? 'fortress' : d; };
@@ -57,11 +57,11 @@ function decorPasse(S, cx, cy, n, ms){
   return !P.reste;
 }
 // la finesse voulue. Effets légers, page des chapitres : déjà celle du jeu (le monde y est presque caché par le voile, et
-// JOUER ne repeint alors rien)
+// JOUER ne repeint alors rien). fround : une transformation du canvas arrondit ses nombres, SCALE non
 function decorVoulu(sc){
   const kMax = S2_BG[decoOf()] ? S2_K : S1_BACK_K;
-  if(LITE && CANVAS_UI && state === 'title') return [Math.min(kMax, canvasTaille(false)[0] / W), true];
-  return [Math.min(kMax, sc), LITE && !CANVAS_UI];
+  if(LITE && CANVAS_UI && state === 'title') return [Math.min(kMax, Math.fround(canvasTaille(false)[0] / W)), true];
+  return [Math.min(kMax, Math.fround(sc)), LITE && !CANVAS_UI];
 }
 function decorCherche(k, lite){   // le jeu d'images demandé : celui qui sert, ou celui qui se prépare
   const mo = decorMonde(), cle = k + '|' + lite;
@@ -100,27 +100,39 @@ function decorSuivante(){
     if(decorMonde() !== DECOR.monde || decorPasse(M, clamp(r.start.x + 10 - W / 2, 0, r.w - W), clamp(r.start.y - H * 0.56, 0, r.h - H), 1, 3)) M.suiv = r;
   } finally { room = r0; rIndex = i0; }
 }
+// page des chapitres : après le décor, les blocs de la salle (rien n'est affiché ; quelques cuissons par image : plFrame, 08)
+function decorScene(){
+  if(DECOR.scene === platforms) return true;
+  const keep = ctx, vx = viewX, vy = viewY;
+  ctx = DECOR.g; ctx.setTransform(SCALE, 0, 0, SCALE, 0, 0); ctx.globalAlpha = 1; viewX = camX; viewY = camY;
+  try{ ctx.translate(-camX, -camY); drawWorld(); } finally { ctx = keep; viewX = vx; viewY = vy; }
+  PL_WARM = 0;   // 2 ms de cuissons par image : la page des chapitres reste fluide
+  if(PL_BAKE_N === 0) DECOR.scene = platforms;
+  return DECOR.scene === platforms;
+}
+// le monde choisi est-il prêt à remplacer l'ancien derrière les cartes ?
+const decorPage = () => decorPrete(0, 0) && (LITE || DECOR.scene === platforms);
 const decorEcran = () => state === 'play' || (state === 'title' && menu.page === 'chapters');
 // à chaque image affichée (boucle, 14)
 function decorPompe(){
   if(!decorEcran()) return;
-  if(state === 'title') decorPrete(DECOR.dt > 40 ? 1 : 2, 5);
+  if(state === 'title'){ if(decorPrete(1, 5) && !LITE && DECOR.g) decorScene(); }
   else decorSuivante();
 }
 // une nouvelle salle vient d'être chargée, écran noir : le noir reste le temps de tout peindre (DECOR_NOIR au plus), puis le
 // temps que la carte graphique ait fini. Vrai : l'image est faite (noire), rien n'avance. Le reste se peint à l'image d'après, encore noire
 function decorNoir(ts){
   if(DECOR.avant !== ts){ DECOR.dt = Math.min(200, ts - DECOR.avant); DECOR.avant = ts; }
-  if(DECOR.noir !== room){
-    DECOR.noir = room; DECOR.t0 = fade >= 0.9 && fadeDir < 0 && decorEcran() && !document.hidden ? performance.now() : 0; DECOR.calme = 0;
+  if(DECOR.noir !== platforms){   // (une liste neuve à chaque loadRoom, même pour la salle déjà vue derrière les cartes)
+    DECOR.noir = platforms; DECOR.t0 = fade >= 0.9 && fadeDir < 0 && decorEcran() && !document.hidden ? performance.now() : 0; DECOR.calme = 0;
   }
   if(!DECOR.t0) return false;
   if(performance.now() - DECOR.t0 > DECOR_NOIR || fade < 0.9 || !decorEcran()){ DECOR.t0 = 0; return false; }
   canvasModeSync(uiCanvas());
   if(decorPrete(6, 12)){
     const f = fade; fade = 1; try{ render(1); } finally { fade = f; }   // toute la scène sous le noir : blocs, ennemis, lueurs…
-    DECOR.calme = PL_BAKE_N === 0 && DECOR.dt < 22 ? DECOR.calme + 1 : 0;
-    if(DECOR.calme >= 2) DECOR.t0 = 0;
+    DECOR.calme = PL_BAKE_N === 0 ? DECOR.calme + 1 : 0;
+    if(DECOR.calme >= 2 && (DECOR.dt < 22 || DECOR.calme >= 4)) DECOR.t0 = 0;
   } else { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.fillStyle = '#0d0820'; ctx.fillRect(0, 0, canvas.width, canvas.height); }
   return true;
 }

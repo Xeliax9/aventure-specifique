@@ -1276,7 +1276,7 @@ function drawWorldPage(ox){
   // choisi, à demi-résolution, puis reposé tel quel (sans carte graphique, le repeindre en pleine résolution à chaque
   // étape prenait plus de 50 ms par image)
   // monde tout juste choisi : l'ancien reste affiché tant que le nouveau n'est pas peint (08f)
-  if(!PAGE_K || PAGE_K.r === room || !DECOR.M || decorPrete(0, 0)){
+  if(!PAGE_K || PAGE_K.r === room || decorPage()){
     if(PAGE_K && PAGE_K.r !== room) menu.bgFlash = 1;
     PAGE_K = {r:room, k:LITE ? `page|${menuSel}` : `page|${menuSel}|${frame}`, s:LITE ? 0.5 : 1};
   }

@@ -662,9 +662,9 @@ function loop(ts){
   last = ts;
   const d0 = DIAG.on ? performance.now() : 0;
   let nSteps = 0;
-  while(acc >= STEP){ step(); acc -= STEP; nSteps++; if(room !== DECOR.noir && fade >= 0.9) break; }   // nouvelle salle, écran noir : la suite attend
+  while(acc >= STEP){ step(); acc -= STEP; nSteps++; if(platforms !== DECOR.noir && fade >= 0.9) break; }   // nouvelle salle, écran noir : la suite attend
   visSteps += nSteps;
-  if(room !== DECOR.noir && decorNoir(ts)){ acc = 0; lastDraw = null; rafLoop(); return; }
+  if(platforms !== DECOR.noir && decorNoir(ts)){ acc = 0; lastDraw = null; rafLoop(); return; }
   if(DIAG.on) diagStep(performance.now() - d0, nSteps);
   // v63 : correction du bouton « Limiter à 60 images/s ». Avant, nextDraw avançait de 16,7 ms à CHAQUE image dessinée,
   // même sans la limite : sur un écran 144 ou 240 Hz il filait 2,4 à 4 fois plus vite que l'horloge, et en activant
