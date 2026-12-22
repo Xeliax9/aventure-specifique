@@ -1822,7 +1822,9 @@ function platCached(p, x, y, w, h, th, warm){
   // image à 2560 px de large : elle était redessinée en entier à chaque image (des milliers de petits motifs). Elle est
   // maintenant gardée en tuiles de PL_TILE pixels, cuites seulement quand elles passent à l'écran.
   const cw = Math.ceil((w + PL_PAD * 2) * S), ch = Math.ceil((h + PL_PAD * 2) * S);
-  const big = cw * ch > PL_MAXPX;
+  // v0.10.01 (perf) : un bloc long et mince (plus de 8192 px : sol de 3-3, tronc de l'arbre du Nid) passe aussi en tuiles ;
+  // avant, trop long pour une image mais pas assez gros pour les tuiles, il était redessiné en entier à chaque image
+  const big = cw * ch > PL_MAXPX || cw > 8192 || ch > 8192;
   if(room !== PL_TILE_ROOM) plTileReset();
   if(!c || c.key !== key){
     if(c && c.fail === key) return false;
@@ -2482,6 +2484,7 @@ function drawDoorBody(){
   }
 }
 
+const PIECE_CLE = Array.from({length:25}, (_, i) => 'piece' + i);
 function drawCoin(c){
   const bob = Math.sin(frame * 0.06 + c.t) * 1.5;
   const x = c.x, y = c.y + bob;
@@ -2489,8 +2492,9 @@ function drawCoin(c){
   // v63 : un halo doré discret derrière la pièce, et un reflet qui glisse sur sa face
   softGlow(x, y, 14, 14, '255,214,90', 0.28);
   coinBand(x, y, false);
-  coinIcon(x, y, R, sp);
-  if(Math.abs(sp) > 0.3) formShade(x, y, R * Math.abs(sp), R, 0.62);   // v0.10.01 : bombée, éclairée du côté de la lumière du monde
+  // v0.10.01 : bombée, éclairée du côté de la lumière du monde ; un tour = 24 largeurs gardées en image (08b), au lieu de trois ovales
+  const q = Math.round(Math.abs(sp) * 24);
+  objSpr(PIECE_CLE[q], x, y, [-11, -11, 22, 22], () => { coinIcon(0, 0, R, q / 24); if(q > 7) formShade(0, 0, R * q / 24, R, 0.62); });
   if(Math.abs(sp) > 0.35){
     const w = R * Math.abs(sp);
     const k = ((frame * 0.9 + c.t * 60) % 90) / 90, sx = x - w - 4 + k * (2 * w + 8);

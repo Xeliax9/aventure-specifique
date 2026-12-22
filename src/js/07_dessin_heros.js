@@ -391,7 +391,7 @@ function drawHero(a, x, y, sc=1, o={}){
   ctx.beginPath(); ctx.ellipse(lx > 0.15 ? 7.5 : -7.5, by - 3.4, 4, 1.7, lx > 0.15 ? 0.35 : -0.35, 0, TAU); ctx.fill();
   if(lum){
     formShade(0, by, HB.a, HB.b, sk.pat ? 0.55 : 0.85, true);
-    const ga = ctx.globalAlpha; ctx.globalAlpha = ga * 0.6; ctx.translate(-lx * 1.7, -ly * 1.7);
+    const ga = ctx.globalAlpha; ctx.globalAlpha = ga * 0.5; ctx.translate(-lx * 1.7, -ly * 1.7);
     ctx.strokeStyle = lumObj().col; ctx.lineWidth = 1.5; ctx.stroke(P); ctx.translate(lx * 1.7, ly * 1.7); ctx.globalAlpha = ga;
   }
   ctx.restore();

@@ -56,19 +56,24 @@ function ombreSol(cx, y, rx, a = 0.5, ry = 3){
 
 // objet gardé en image à la résolution de l'écran. box = [x0, y0, largeur, hauteur] autour de (x, y) ; paint dessine
 // autour de (0, 0) et reçoit la lumière. fixe : calé sur les pixels de l'écran (objets qui ne bougent pas : bien nets)
-const OBJ_SPR = new Map();
+const OBJ_SPR = new Map();   // finesse × monde → (clé → image) : une seule petite clé cherchée par objet et par image
+let OBJ_N = 0, OBJ_L = null, OBJ_K = 0, OBJ_LOT = null;
 function objSpr(key, x, y, box, paint, fixe = false){
-  const m = ctx.getTransform(), L = lumObj();
+  const m = fixe || !PL_M ? ctx.getTransform() : null, L = lumObj();
   const k = PL_M ? PL_M.a : Math.pow(2, Math.ceil(Math.log2(Math.max(0.25, Math.hypot(m.a, m.b))) * 4 - 0.01) / 4);
-  const id = key + '|' + L.col + L.ombre + '|' + k;
-  let c = OBJ_SPR.get(id);
+  if(L !== OBJ_L || k !== OBJ_K || !OBJ_LOT){
+    const id = L.col + L.ombre + k; OBJ_L = L; OBJ_K = k;
+    OBJ_LOT = OBJ_SPR.get(id); if(!OBJ_LOT) OBJ_SPR.set(id, OBJ_LOT = new Map());
+  }
+  let c = OBJ_LOT.get(key);
   if(!c){
-    if(OBJ_SPR.size > 220) OBJ_SPR.clear();
+    if(++OBJ_N > 320){ OBJ_N = 1; OBJ_SPR.clear(); OBJ_SPR.set(L.col + L.ombre + k, OBJ_LOT = new Map()); }
+    const lot = OBJ_LOT;   // paint peut lui-même poser un autre objet gardé
     c = document.createElement('canvas'); c.width = Math.max(1, Math.ceil(box[2] * k)); c.height = Math.max(1, Math.ceil(box[3] * k));
     const keep = ctx, kp = PL_PASS;
     ctx = c.getContext('2d'); ctx.setTransform(k, 0, 0, k, -box[0] * k, -box[1] * k); ctx.lineJoin = 'round';
     try{ paint(L); } finally { ctx = keep; PL_PASS = kp; }
-    OBJ_SPR.set(id, c);
+    lot.set(key, c);
   }
   if(fixe && m.b === 0 && m.c === 0 && m.a === k && m.d === k){
     ctx.setTransform(1, 0, 0, 1, Math.round(m.a * (x + box[0]) + m.e), Math.round(m.d * (y + box[1]) + m.f));
