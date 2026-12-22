@@ -155,6 +155,7 @@ function laveBande(){
 }
 // pose la bande de x0 à x1, sa ligne du haut à y (sous la vague : jamais au-dessus de la surface)
 function laveCroute(x0, x1, y, v = 0.14){
+  if(LITE) return;   // effets légers : la lave simple d'avant
   const c = laveBande(), off = REDUCED ? 0 : frame * v;
   for(let x = x0; x < x1 - 0.01;){
     const u = (((x + off) % LAVE_W) + LAVE_W) % LAVE_W, w = Math.min(LAVE_W - u, x1 - x);
