@@ -32,6 +32,7 @@ for(let i = 0; i < 14; i++) INTRO.bugs.push({x:60 + hash(i * 41 + 7) * 520, y:23
 for(let i = 0; i < 46; i++) INTRO.blades.push({x:hash(i * 7 + 3) * (W + 20) - 10, h:3 + hash(i * 19) * 5, lean:(hash(i * 31) - 0.5) * 3});
 const TITLE_SKY = [[0, '#0b0c22'], [0.45, '#151838'], [0.72, '#23264a'], [1, '#2e2c4c']];
 const TITLE_TH = {tree:'#1b3134'};
+const TITLE_LOIN = {lum:'#6f86c0', omb:'#0c1026', bas:'#39436c', sens:1, force:0.6}, TITLE_PRES = {lum:'#6a8fb0', omb:'#080d18', bas:'#22384a', sens:1, force:0.55, arbres:'#2c5a58', nuit:0.62};
 const TITLE_INK = '#08091a';   // la silhouette de la pie
 const TITLE_MOON = {x:514, y:82, r:24};
 const PIE_SIL = {x:-24, y:-20, w:48, h:40, state:'hover', phase:1, hitT:0, inv:0, face:-1, lost:true};
@@ -123,7 +124,7 @@ function introSnapshot(){
   try{ ctx.save(); drawTitleScreen(true); ctx.restore(); }catch(e){}
   finally{ ctx = prev; }
 }
-function introFree(){ bakedFree('titreButte'); if(INTRO.snap){ INTRO.snap.width = INTRO.snap.height = 0; INTRO.snap = null; } }
+function introFree(){ bakedFree('titreButte'); bakedFree('titreLune'); opFree(); if(INTRO.snap){ INTRO.snap.width = INTRO.snap.height = 0; INTRO.snap = null; } }
 // un dessin fait « à blanc » dans un tout petit canvas : il remplit les caches (bandes de collines, ciels,
 // panneaux, couches) sans rien montrer
 function introOffscreen(fn){
@@ -213,23 +214,29 @@ function drawTitleScreen(seam){
   ctx.globalAlpha = ga;
   // la lune : un aplat crème et trois cratères, sans halo
   const M = TITLE_MOON;
-  ctx.fillStyle = '#efe4c6'; ctx.beginPath(); ctx.arc(M.x, M.y, M.r, 0, TAU); ctx.fill();
-  ctx.fillStyle = '#ddcfa9';
-  ctx.beginPath(); ctx.arc(M.x - 8, M.y - 6, 5, 0, TAU); ctx.moveTo(M.x + 11, M.y + 4); ctx.arc(M.x + 7, M.y + 4, 4, 0, TAU); ctx.moveTo(M.x + 1, M.y + 13); ctx.arc(M.x - 2, M.y + 13, 3, 0, TAU); ctx.fill();
+  // v0.10.01 (lumière) : elle a du volume (bord à l'ombre, cratères creusés) et deux nuages minces, éclairés par-dessous elle
+  bakedBack('titreLune', 420, 40, 200, 90, 0, 0, 0, () => {
+    const g = ctx.createRadialGradient(M.x - 6, M.y - 7, 3, M.x, M.y, M.r); g.addColorStop(0, '#fffaea'); g.addColorStop(0.65, '#f0e4c4'); g.addColorStop(1, '#cdbd98');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(M.x, M.y, M.r, 0, TAU); ctx.fill();
+    for(const [dx, dy, r] of [[-8, -6, 5], [7, 4, 4], [-2, 13, 3], [10, -9, 2.2], [-14, 5, 2]]){ ctx.fillStyle = '#fff6dc'; ctx.beginPath(); ctx.arc(M.x + dx + 0.7, M.y + dy + 0.8, r, 0, TAU); ctx.fill(); ctx.fillStyle = '#d3c49e'; ctx.beginPath(); ctx.arc(M.x + dx, M.y + dy, r, 0, TAU); ctx.fill(); }
+    const nue = (x, y, w, h, n) => { for(const [d, c] of [[-1, '#b9b4c4'], [0.6, '#3a3d62']]){ ctx.fillStyle = c; ctx.beginPath(); ctx.ellipse(x, y + d, w * 0.5, h * 0.4, 0, 0, TAU); for(let k = 0; k < n; k++){ const u = (k + 0.5) / n - 0.5, r = h * (0.5 + 0.7 * hash(k * 7 + n)) * (1 - Math.abs(u)); ctx.moveTo(x + u * w * 0.8 + r * 2, y + d - r * 0.3); ctx.ellipse(x + u * w * 0.8, y + d - r * 0.3, r * 2, r * 0.7, 0, 0, TAU); } ctx.fill(); } };
+    nue(M.x + 24, M.y + 14, 74, 5, 7); nue(M.x - 34, M.y + 26, 56, 3.6, 6);
+  });
   // la pie passe devant la lune (silhouette)
   const P = INTRO.pie;
   if(P.on) drawPieSilhouette(P.x, P.y, 0.62);
   // les Plaines la nuit, en parallaxe lente (les bandes de collines du jeu, gardées en image) ; les montagnes au loin
   // à peine visibles, pour ne pas lutter avec le titre
   ctx.save(); ctx.globalAlpha = ga * 0.13; farMountains(cam * 0.05, 236, TITLE_TH, 0.05); ctx.restore();
-  hillsLayer(cam * 0.12, 250, 22, 0.011, 0.027, '#1c2442', false, TITLE_TH, 0.12);
-  hillsLayer(cam * 0.26, 280, 14, 0.017, 0.041, '#16222f', true, TITLE_TH, 0.26);
+  // v0.10.01 (lumière) : la lune est en haut à droite : les versants qui la regardent bleuissent, la brume dort dans les creux
+  opColline('nuit1', cam * 0.12, 250, 22, 0.011, 0.027, '#1c2442', TITLE_LOIN, 0.12);
+  opColline('nuit2', cam * 0.26, 280, 14, 0.017, 0.041, '#16222f', TITLE_PRES, 0.26);
   // le premier plan : une butte immobile, bord éclairé par la lune (un filet clair, pas de lueur), l'ombre de XELIAX et
   // le coussin : rien n'y bouge, une seule image gardée (v0.10.01)
   const gx = 286, gy = titleGround(gx);
   bakedBack('titreButte', 0, 272, W, H - 272 + 20, 20, 0, 0, () => {
     drawTitleKnoll();
-    ctx.fillStyle = 'rgba(0,0,0,0.32)'; ctx.beginPath(); ctx.ellipse(gx, gy + 1, 17, 3.5, 0, 0, TAU); ctx.fill();
+    ctx.fillStyle = 'rgba(3,5,14,0.5)'; ctx.beginPath(); ctx.ellipse(gx - 13, gy + 2.5, 31, 3.6, -0.03, 0, TAU); ctx.fill();   // l'ombre s'allonge à gauche, à l'opposé de la lune
     opBed(352, titleGround(352) + 2, 0.92, true, false);
   });
   drawHero(INTRO.hero, gx, gy, 1.9, {});
@@ -263,7 +270,7 @@ function drawTitleScreen(seam){
 }
 const titleGround = x => 298 + Math.pow((x - 318) / 330, 2) * 34;
 function drawTitleKnoll(){
-  ctx.fillStyle = '#0d1518';
+  { const g = ctx.createRadialGradient(TITLE_MOON.x - 20, 292, 20, TITLE_MOON.x - 20, 320, 470); g.addColorStop(0, '#24414a'); g.addColorStop(0.4, '#152529'); g.addColorStop(1, '#0a1014'); ctx.fillStyle = g; }
   ctx.beginPath(); ctx.moveTo(-20, H + 20);
   for(let x = -20; x <= W + 20; x += 16) ctx.lineTo(x, titleGround(x));
   ctx.lineTo(W + 20, H + 20); ctx.closePath(); ctx.fill();
@@ -271,7 +278,7 @@ function drawTitleKnoll(){
   ctx.beginPath();
   for(const b of INTRO.blades){ const y = titleGround(b.x) + 1; ctx.moveTo(b.x - 1.6, y); ctx.lineTo(b.x + b.lean, y - b.h); ctx.lineTo(b.x + 1.6, y); }
   ctx.fill();
-  ctx.strokeStyle = '#2b4148'; ctx.lineWidth = 1.4;
+  { const g = ctx.createLinearGradient(0, 0, W, 0); g.addColorStop(0, '#22343c'); g.addColorStop(0.75, '#7fa5b4'); g.addColorStop(1, '#4a6c78'); ctx.strokeStyle = g; } ctx.lineWidth = 1.5;
   ctx.beginPath(); for(let x = -20; x <= W + 20; x += 16){ const y = titleGround(x) + 0.7; if(x === -20) ctx.moveTo(x, y); else ctx.lineTo(x, y); } ctx.stroke();
 }
 // la pie en silhouette : dessinée dans un petit canvas gardé, puis teintée d'un aplat (source-in)

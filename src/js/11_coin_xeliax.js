@@ -1040,7 +1040,9 @@ function drawFood(id, x, y, s=1, rot=0){
 // v64 : le décor du coin, en plan rapproché. Le fond (mur, fenêtre, étagère à pain) est loin derrière XELIAX : il est
 // flou (profondeur de champ) et cuit une seule fois dans le calque 'coin' (refait si la nuit tombe, si la baguette de
 // l'étagère est tombée ou si l'écran change de taille). Pas de halo : la lumière chaude, c'est la couleur du mur.
-function drawPetBackSharp(){
+// v0.10.01 (lumière) : deux sources. Le jour, le soleil entre par la fenêtre et traverse la pièce vers la droite ; la lampe
+// pose une nappe chaude sur le papier peint. La nuit, il ne reste que la lampe et un peu de lune. lampe = faux : éteinte
+function drawPetBackSharp(lampe = true){
   const night = petNight();
   // le mur : papier peint crème à larges bandes, lambris de bois en bas
   ctx.fillStyle = '#f0d4a4'; ctx.fillRect(0, 0, W, H);
@@ -1050,6 +1052,21 @@ function drawPetBackSharp(){
   ctx.fillStyle = '#d99a5e'; ctx.fillRect(0, 236, W, 8);
   ctx.fillStyle = '#ad6d3a';
   for(let x = 30; x < W; x += 92) ctx.fillRect(x, 256, 62, 60);
+  // les moulures du lambris : bord du haut à l'ombre, bord du bas éclairé
+  for(let x = 30; x < W; x += 92){ ctx.fillStyle = 'rgba(74,34,12,0.45)'; ctx.fillRect(x, 256, 62, 3); ctx.fillRect(x, 256, 3, 60); ctx.fillStyle = 'rgba(255,214,160,0.5)'; ctx.fillRect(x + 59, 256, 3, 60); }
+  { const o = ctx.createLinearGradient(0, 244, 0, 256); o.addColorStop(0, 'rgba(74,34,12,0.42)'); o.addColorStop(1, 'rgba(74,34,12,0)'); ctx.fillStyle = o; ctx.fillRect(0, 244, W, 12); }
+  ctx.fillStyle = night ? 'rgba(42,22,64,0.34)' : 'rgba(150,84,40,0.13)'; ctx.fillRect(0, 0, W, H);   // le mur est dans la pénombre : c'est la lumière qui le révèle
+  { const o = ctx.createLinearGradient(0, 0, 0, 90); o.addColorStop(0, 'rgba(92,44,24,0.42)'); o.addColorStop(1, 'rgba(92,44,24,0)'); ctx.fillStyle = o; ctx.fillRect(0, 0, W, 90); }
+  if(!night){   // les quatre carreaux de soleil, couchés sur le mur
+    ctx.save(); ctx.globalAlpha = 0.5;
+    for(let i = 0; i < 2; i++) for(let j = 0; j < 2; j++){ const x = 262 + i * 82, y = 118 + j * 66 + i * 20; ctx.fillStyle = '#fff0b8'; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + 72, y + 17); ctx.lineTo(x + 72, y + 75); ctx.lineTo(x, y + 58); ctx.fill(); }
+    ctx.restore();
+  }
+  if(lampe){
+    const g = ctx.createRadialGradient(PET_LAMP.x, 66, 6, PET_LAMP.x, 92, night ? 330 : 230);
+    g.addColorStop(0, night ? 'rgba(255,214,130,0.75)' : 'rgba(255,226,150,0.55)'); g.addColorStop(0.45, night ? 'rgba(255,190,110,0.3)' : 'rgba(255,206,130,0.16)'); g.addColorStop(1, 'rgba(255,190,110,0)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(PET_LAMP.x - 24, 56); ctx.lineTo(PET_LAMP.x + 24, 56); ctx.lineTo(W + 60, 330); ctx.lineTo(W + 60, H); ctx.lineTo(-60, H); ctx.lineTo(-60, 290); ctx.fill();
+  }
   // la fenêtre (à gauche) sur la plaine : le vrai ciel du moment (jour / nuit)
   const wx = PET_WIN.x, wy = PET_WIN.y, ww = PET_WIN.w, wh = PET_WIN.h;
   rr(wx - 10, wy - 10, ww + 20, wh + 20, 8); ctx.fillStyle = '#8a5a34'; ctx.fill();
@@ -1067,10 +1084,16 @@ function drawPetBackSharp(){
   ctx.fillStyle = night ? '#3c5a6a' : '#b7e6a8'; ctx.beginPath(); ctx.moveTo(wx, wy + wh); for(let x = 0; x <= ww; x += 6) ctx.lineTo(wx + x, wy + 74 + Math.sin(x * 0.05) * 8); ctx.lineTo(wx + ww, wy + wh); ctx.fill();
   ctx.fillStyle = night ? '#2c4a50' : '#88d07e'; ctx.beginPath(); ctx.moveTo(wx, wy + wh); for(let x = 0; x <= ww; x += 6) ctx.lineTo(wx + x, wy + 92 + Math.sin(x * 0.07 + 2) * 6); ctx.lineTo(wx + ww, wy + wh); ctx.fill();
   ctx.restore();
+  // le cadre est épais : son ombre sur la vitre, son chant éclairé
+  ctx.fillStyle = 'rgba(30,20,60,0.28)'; ctx.fillRect(wx, wy, ww, 5); ctx.fillRect(wx, wy, 5, wh);
   ctx.fillStyle = '#8a5a34'; ctx.fillRect(wx + ww / 2 - 4, wy, 8, wh); ctx.fillRect(wx, wy + wh / 2 - 4, ww, 8);
+  ctx.fillStyle = night ? 'rgba(170,190,255,0.4)' : 'rgba(255,236,180,0.75)'; ctx.fillRect(wx + ww / 2 + 2, wy, 2, wh); ctx.fillRect(wx, wy + wh / 2 + 2, ww, 2); ctx.fillRect(wx - 10, wy + wh, ww + 20, 2.5);
   rr(wx - 16, wy + wh + 8, ww + 32, 9, 3); ctx.fillStyle = '#74441f'; ctx.fill();
   // l'étagère à pain (à droite)
   const sx = PET_SHELF.x, sy = PET_SHELF.y + 36;
+  // les ombres portées, sous et derrière (la lumière vient de la gauche et d'en haut)
+  ctx.fillStyle = 'rgba(92,44,24,0.34)'; ctx.fillRect(sx + 8, sy + 10, PET_SHELF.w, 12); ctx.fillRect(sx + 8, sy - 48, PET_SHELF.w, 10); ctx.fillRect(sx + 34, sy - 90, 28, 34); ctx.fillRect(sx + 116, sy - 90, 24, 34);
+  ctx.beginPath(); ctx.ellipse(sx + 86, sy - 14, 74, 12, 0, 0, TAU); ctx.fill();
   ctx.fillStyle = '#6a4024'; ctx.fillRect(sx + 14, sy + 8, 7, 18); ctx.fillRect(sx + PET_SHELF.w - 22, sy + 8, 7, 18);
   rr(sx, sy, PET_SHELF.w, 10, 3); ctx.fillStyle = '#8a5a34'; ctx.fill();
   if(pet.shelfGone <= 0) drawBaguette(sx + 40, sy - 12, 70, -0.08, 13);
@@ -1086,6 +1109,7 @@ function drawPetBackSharp(){
     ctx.fillStyle = '#8a5a34'; ctx.fillRect(x - 1, sy - 96, w + 2, 6);
   }
   rr(sx, sy - 56, PET_SHELF.w, 8, 3); ctx.fillStyle = '#8a5a34'; ctx.fill();
+  ctx.fillStyle = 'rgba(255,222,170,0.6)'; ctx.fillRect(sx + 2, sy - 56, PET_SHELF.w - 4, 2); ctx.fillRect(sx + 2, sy, PET_SHELF.w - 4, 2.2);
 }
 // cuit le fond net dans un canvas à part, puis le pose flou dans le calque (une seule fois)
 let PET_BACK = null;
@@ -1104,7 +1128,7 @@ function petBackLayer(name, key, dark){
     g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cw, ch);
     ctx = g; ctx.setTransform(m);
     try{
-      drawPetBackSharp();
+      drawPetBackSharp(!dark);
       if(dark){
         ctx.beginPath(); ctx.rect(0, 0, W, H); ctx.rect(PET_WIN.x, PET_WIN.y, PET_WIN.w, PET_WIN.h);
         ctx.fillStyle = 'rgba(12,8,32,0.66)'; ctx.fill('evenodd');
@@ -1124,21 +1148,31 @@ function drawPetLamp(){
   const lx = PET_LAMP.x;
   ctx.save(); ctx.translate(lx, 0); ctx.rotate(Math.sin(frame * 0.12) * pet.lampSw * 0.3);
   ctx.strokeStyle = '#4a3020'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, 40); ctx.stroke();
+  if(!pet.dark){ ctx.fillStyle = '#ffe2a0'; ctx.beginPath(); ctx.ellipse(0, 58.5, 21, 2.6, 0, 0, TAU); ctx.fill(); }   // l'intérieur de l'abat-jour
   ctx.fillStyle = '#5a3a24'; ctx.beginPath(); ctx.moveTo(-22, 58); ctx.lineTo(22, 58); ctx.lineTo(9, 40); ctx.lineTo(-9, 40); ctx.closePath(); ctx.fill();
-  ctx.fillStyle = '#7a5234'; ctx.fillRect(-22, 56, 44, 3);
+  ctx.fillStyle = '#80553a'; ctx.beginPath(); ctx.moveTo(-15, 58); ctx.lineTo(-7, 58); ctx.lineTo(-3, 40); ctx.lineTo(-6, 40); ctx.closePath(); ctx.fill();   // le reflet du métal
+  ctx.fillStyle = '#9a6c46'; ctx.fillRect(-22, 56, 44, 2.4);
   ctx.fillStyle = pet.dark ? '#8a7a64' : '#fff2c4'; ctx.beginPath(); ctx.arc(0, 59, 6.5, 0, Math.PI); ctx.fill();
   ctx.restore();
 }
 // le comptoir, net, devant XELIAX : il cache ses jambes ; les aliments y sont posés
-function drawPetCounter(){
-  const y0 = PET_COUNTER, y1 = 338;
+function drawPetCounter(){   // v0.10.01 : cuit une fois (bandeau de toute la largeur), avec la nappe de la lampe et le soleil qui s'y couche
+  bakedBack('coinComptoir', 0, PET_COUNTER, W, H - PET_COUNTER, 0, 0, 0, petCounterDraw, petNight() + '');
+}
+function petCounterDraw(){
+  const y0 = PET_COUNTER, y1 = 338, night = petNight();
   ctx.fillStyle = '#c68a52'; ctx.fillRect(0, y0, W, y1 - y0);
   ctx.fillStyle = '#d9a066'; ctx.fillRect(0, y0, W, 3);                  // l'arête du fond, éclairée
   ctx.fillStyle = 'rgba(122,70,34,0.35)';
   for(const y of [y0 + 15, y0 + 33]) ctx.fillRect(0, y, W, 1.5);         // les planches du plateau
+  for(let k = 0; k < 60; k++){ ctx.fillStyle = k % 2 ? 'rgba(110,60,26,0.16)' : 'rgba(255,226,170,0.14)'; ctx.fillRect(hash(k * 3) * W - 40, y0 + 4 + hash(k * 7 + 1) * (y1 - y0 - 6), 40 + hash(k) * 110, 0.9); }   // le fil du bois
+  ctx.fillStyle = 'rgba(255,226,170,0.28)'; for(const y of [y0 + 16.5, y0 + 34.5]) ctx.fillRect(0, y, W, 1);
+  if(!night){ ctx.fillStyle = 'rgba(255,244,190,0.26)'; for(const x of [64, 170]){ ctx.beginPath(); ctx.moveTo(x, y0 + 3); ctx.lineTo(x + 84, y0 + 3); ctx.lineTo(x + 136, y1); ctx.lineTo(x + 44, y1); ctx.fill(); } }
+  { const g = ctx.createRadialGradient(PET_LAMP.x + 40, y0 - 40, 20, PET_LAMP.x + 40, y0 - 40, 400); g.addColorStop(0, 'rgba(255,224,150,0.36)'); g.addColorStop(0.5, 'rgba(255,200,120,0.06)'); g.addColorStop(1, night ? 'rgba(44,18,40,0.55)' : 'rgba(74,34,20,0.4)'); ctx.fillStyle = g; ctx.fillRect(0, y0, W, y1 - y0); }
   ctx.fillStyle = '#e6b27a'; ctx.fillRect(0, y1, W, 5);                  // le nez du plateau
   ctx.fillStyle = '#6e3d1e'; ctx.fillRect(0, y1 + 5, W, H - y1 - 5);     // la face du comptoir (dans l'ombre)
   ctx.fillStyle = '#5a3018'; for(let x = 40; x < W; x += 140) ctx.fillRect(x, y1 + 5, 2, H - y1 - 5);
+  ctx.fillStyle = 'rgba(255,240,206,0.6)'; ctx.fillRect(0, y1, W, 1.4); ctx.fillStyle = 'rgba(40,16,6,0.5)'; ctx.fillRect(0, y1 + 5, W, 3);   // le nez éclairé, son ombre dessous
 }
 // au premier plan, tout près de nous : une corbeille de croissants et un pot à confiture, flous et sombres
 // (cuits une fois en petits sprites, à la résolution de l'écran)
@@ -1377,6 +1411,7 @@ function drawPetTray(){
     rr(x + 2, TRAY.y + 4, TRAY.w, TRAY.h, 8); ctx.fillStyle = sel ? 'rgba(74,36,16,0.55)' : 'rgba(74,36,16,0.32)'; ctx.fill();
     rr(x, TRAY.y + lift, TRAY.w, TRAY.h, 8);
     ctx.fillStyle = sel ? '#fff7e6' : '#f6e6c8'; ctx.fill();
+    ctx.fillStyle = 'rgba(168,106,31,0.2)'; ctx.fillRect(x + 6, TRAY.y + lift + TRAY.h - 4, TRAY.w - 12, 2.4); ctx.fillStyle = 'rgba(255,255,255,0.8)'; ctx.fillRect(x + 7, TRAY.y + lift + 1.4, TRAY.w - 14, 1.2);
     ctx.strokeStyle = sel ? '#5a2a10' : 'rgba(90,42,16,0.55)'; ctx.lineWidth = sel ? 2 : 1.2; ctx.stroke();
     const locked = !foodOpen(FOODS[i]);
     if(locked) ctx.globalAlpha = 0.35;
