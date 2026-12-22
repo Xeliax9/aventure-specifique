@@ -14,3 +14,6 @@ outils/tmp/
 
 # sons libres : paquets téléchargés (outils/sons/telecharger.js), seuls les fichiers retenus vont dans src/sons/
 outils/sons/telecharges/
+
+# restes de travail de Claude (anciens worktrees)
+.claude/

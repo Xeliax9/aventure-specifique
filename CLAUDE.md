@@ -52,7 +52,7 @@ Saison 1 (4 chapitres + bonus) et saison 2 (4 mondes : 1 gravité, 2 gorges/murs
   `convertir.js`, notes et fins de ligne gardées ; nouvelle salle ajoutée à la fin de `chapitre.json`) ; sinon téléchargement.
   Après : `node outils/build.js`. **Import automatique** : `importer_salles.bat` / `node outils/niveaux/importer.js`
   (Téléchargements → levels/, l'export le plus récent par id, refuse un export plus vieux que levels/, copie dans
-  `perso/salles_importees/`, build ×3 + tests_levels, commit + push ; `--essai`, `--sans-git`, `--sans-push`). Les `on` des ennemis sont renumérotés par l'éditeur (`ED.remove`, `ED.movePlatformIndex`).
+  `perso/salles_importees/`, build ×3 + tests_levels, commit local ; `--essai`, `--sans-git` ; `--avec-push` interdit avant la v1.0.0). Les `on` des ennemis sont renumérotés par l'éditeur (`ED.remove`, `ED.movePlatformIndex`).
 - Test : `node outils/tests/tests_editeur.js` (après `build.js` et `build.js --editeur`) ; captures dans `perso/editeur/captures/`.
 
 ## Commandes

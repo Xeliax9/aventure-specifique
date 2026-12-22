@@ -2,7 +2,7 @@
 //
 //   node outils/niveaux/importer.js            cherche dans Téléchargements (+ salles_a_importer/ du projet)
 //   node outils/niveaux/importer.js a.json b/   fichiers ou dossiers précis
-//   options : --essai (montre sans rien changer), --sans-git (pas de commit), --sans-push (commit sans envoyer)
+//   options : --essai (montre sans rien changer), --sans-git (pas de commit), --avec-push (envoie aussi sur GitHub : INTERDIT avant la v1.0.0, le dépôt est public)
 //
 // Ce qu'il fait, sans rien perdre :
 //   1. lit chaque .json qui est une salle ({version, id, chapter:"s1-2", room:{…}}) ;
@@ -12,12 +12,12 @@
 //   5. vérifie que tous les niveaux se chargent (sinon tout est remis comme avant) ;
 //   6. range TOUS les exports lus dans perso/salles_importees/<date>/ (copie gardée, Téléchargements vidé) ;
 //   7. reconstruit le jeu, le moteur de l'éditeur et la démo, lance tests_levels ;
-//   8. commit « Salles importées : … » et push (l'ancienne version reste dans l'historique git).
+//   8. commit local « Salles importées : … » (jamais de push sans --avec-push) ; l'ancienne version reste dans l'historique git.
 const fs = require('fs'), path = require('path'), os = require('os'), cp = require('child_process');
 const N = require('./charger.js');
 const ROOT = N.ROOT, LEVELS = N.LEVELS;
 const args = process.argv.slice(2), opt = a => args.includes(a);
-const ESSAI = opt('--essai'), SANS_GIT = opt('--sans-git') || ESSAI, SANS_PUSH = opt('--sans-push');
+const ESSAI = opt('--essai'), SANS_GIT = opt('--sans-git') || ESSAI, AVEC_PUSH = opt('--avec-push');
 const rel = f => path.relative(ROOT, f).replace(/\\/g, '/');
 
 // ---------------------------------------------------------------- où chercher
@@ -120,6 +120,6 @@ const msg = 'Salles importées de l’éditeur : ' + changees.map(c => c.titre).
 const fichiersGit = [...sauvegarde.keys()].map(f => '"' + rel(f) + '"').join(' ');
 if(run('git add ' + fichiersGit) && run('git commit -q -m "' + msg.replace(/"/g, "'") + '" -- ' + fichiersGit)){
   console.log('Commit fait : ' + msg);
-  if(!SANS_PUSH && !run('git push -q')) console.log('Le push a échoué (pas de connexion ?) : le commit est gardé, relance « git push » plus tard.');
+  if(AVEC_PUSH && !run('git push -q')) console.log('Le push a échoué (pas de connexion ?) : le commit est gardé, relance « git push » plus tard.');
 }
 console.log('\nFait. Recharge l’éditeur (F5) et le jeu : les salles sont à jour.');

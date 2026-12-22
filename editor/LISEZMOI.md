@@ -99,10 +99,10 @@ Sans « Dossier… », Enregistrer télécharge le fichier JSON : le copier ensu
    - refuse un export plus ancien que la salle déjà dans le jeu ;
    - range une copie de tous les exports dans `perso/salles_importees/<date>/` et vide Téléchargements de ces fichiers ;
    - reconstruit le jeu, la démo et le moteur de l'éditeur, vérifie les niveaux ;
-   - enregistre sur GitHub (commit + push) : chaque import = une version de la salle, l'ancienne reste dans l'historique.
+   - enregistre sur ton PC (commit local, rien n’est envoyé sur GitHub) : chaque import = une version de la salle, l’ancienne reste dans l’historique.
 3. F5 dans l'éditeur et dans le jeu : la salle est à jour partout, plus besoin de la refaire.
 
-En ligne de commande : `node outils/niveaux/importer.js` (`--essai` pour voir sans rien changer, `--sans-push`).
+En ligne de commande : `node outils/niveaux/importer.js` (`--essai` pour voir sans rien changer, l’envoi sur GitHub est coupé jusqu’à la v1.0.0).
 
 On peut aussi glisser un fichier JSON dans la fenêtre pour l'ouvrir.
 
