@@ -81,8 +81,9 @@ function decorPrete(n, ms){
 function decorSert(sc){
   const S = decorCherche(...decorVoulu(sc)), M = DECOR.M;
   if(S !== M){
-    // même salle, déjà à l'écran : l'ancienne finesse reste tant que la nouvelle n'est pas prête
-    if(M && DECOR.room === room && fade < 0.97 && S.pret !== room){ if(decorPasse(S, viewX, viewY, 1, 4)) S.pret = room; else return M; }
+    // même salle, déjà à l'écran : l'ancienne finesse reste tant que la nouvelle n'est pas prête (PC lent : le fond est même
+    // figé pendant ce temps, smallBack, 08d ; la qualité automatique attend aussi, 14)
+    if(M && DECOR.room === room && fade < 0.97 && S.pret !== room){ if(decorPasse(S, viewX, viewY, S.lite ? 3 : 1, S.lite ? 12 : 4)) S.pret = room; else return M; }
     decorVide(M); DECOR.N = null; decorPrends(S); S2D.room = null;
   }
   DECOR.room = room;

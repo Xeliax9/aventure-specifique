@@ -305,7 +305,8 @@ function hudLeger(){
   if(!B.c){ B.c = document.createElement('canvas'); B.g = B.c.getContext('2d'); }
   updateHudFade();   // une plaquette qui s'efface au passage de XELIAX : suivie à chaque étape
   const F = HUD_FADE.k, k = `${w}|${state}|${F[0]}|${F[1]}|${F[2]}|${lives}|${heartFill}|${chCoins}|${chGem}|${hasKey}|${gdir}|${chIndex}|${rIndex}|${boss && boss.alive ? boss.hp : ''}|${player.dashReady && player.dashCD <= 0}`;
-  if(k !== B.k || ++B.age >= 4){
+  // pas dans la même image qu'un morceau du fond (S2D.fait, 08d), sauf s'il a déjà trop attendu
+  if(k !== B.k || (++B.age >= 4 && (!S2D.fait || B.age >= 7))){
     B.k = k; B.age = 0;
     if(B.c.width !== w || B.c.height !== h){ B.c.width = w; B.c.height = h; }
     else { B.g.setTransform(1, 0, 0, 1, 0, 0); B.g.clearRect(0, 0, w, h); }
@@ -593,6 +594,7 @@ function autoQuality(dt){
     else perfQ.slow = 0;
     return;
   }
+  if(DECOR.N && DECOR.room === room){ perfQ.slow = perfQ.fast = 0; return; }   // un fond d'une autre finesse se prépare (08f) : images pas représentatives
   // v63 (perf) : nouvelle salle → quelques images de grâce (cuissons des plateformes et du décor de la salle)
   if(perfQ.room !== room){ perfQ.room = room; PERF_GRACE = Math.max(PERF_GRACE, 30); perfQ.slow = perfQ.fast = 0; }
   // retour d'onglet, canvas redimensionné, salle neuve : images pas représentatives. v0.10.01 : la grâce se compte
