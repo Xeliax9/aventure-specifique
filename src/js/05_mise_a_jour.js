@@ -557,7 +557,7 @@ function updateWorld(){
         b.dead = true;
         burst(b.x + 6, gy - 2, 10, '#ff8a3c', 2.5, 22, 0.1, 3);
         burst(b.x + 6, gy - 4, 6, '#ffffff', 1.4, 26, -0.01, 4, 'puff');
-        ring(b.x + 6, gy - 4, '#ffb347', 2, 18, 14);
+        ring(b.x + 6, gy - 4, '#ffb347', 2, 18, 14); fxBoom(b.x + 6, gy - 6, 0.8);   // v0.10.01 : 07c_effets.js
         if(ledge && ledge.p2crumble && ledge.crumble) breakPlatform(ledge);   // phase 2 du Gardien : la bombe casse la plateforme fragile
         if(!ledge && boss && boss.mode === 'swoop'){
           const hot = boss.phase === 2 || boss.hp <= boss.enrage;
@@ -576,7 +576,8 @@ function updateWorld(){
 // une plateforme fragile se casse : back = délai de retour propre à la plateforme (images)
 function breakPlatform(p){
   p.gone = true; p.cT = 0; p.rT = p.back || 200;
-  crumbs(p.x + p.w/2, p.y + p.h/2, 14, '#c99a62');
+  crumbs(p.x + p.w/2, p.y + p.h/2, 14, '#c99a62', 2);
+  fxBreak(p);   // v0.10.01 : ses vrais morceaux (07c_effets.js)
   burst(p.x + p.w/2, p.y + p.h/2, 8, '#ffffff', 1.5, 22, -0.01, 3, 'puff');
   SFX.crumble();
   if(player.standingOn === p){ player.standingOn = null; player.onGround = false; }
@@ -1430,6 +1431,7 @@ function breakGlass(w){
   for(let i = 0; i < 22; i++) particles.push({x:w.x + Math.random() * w.w, y:w.y + Math.random() * w.h, vx:(Math.random() - 0.5) * 5 + player.dashDir * 2, vy:-1.5 - Math.random() * 3,
     life:45, max:45, color:i % 3 ? '#cfefff' : '#ffffff', grav:0.22, size:2.5 + Math.random() * 3, type:'crumb', rot:Math.random() * TAU, vr:(Math.random() - 0.5) * 0.6});
   burst(w.x + w.w / 2, w.y + w.h / 2, 10, '#e8f8ff', 2, 26, -0.01, 4, 'puff');
+  fxGlass(w, player.dashDir);   // v0.10.01 : 07c_effets.js
   addShake(6); SFX.glass();
   score += 30; popup(w.x + w.w / 2, w.y + 10, '+30', '#bff1ff');
   if(player.standingOn === w){ player.standingOn = null; player.onGround = false; }

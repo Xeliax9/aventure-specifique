@@ -4,23 +4,31 @@
 function burst(x, y, n, color, spd=3, life=30, grav=0.15, size=3, type='dot'){
   for(let i = 0; i < n; i++){
     const a = Math.random() * TAU, s = Math.random() * spd;
-    particles.push({x, y, vx:Math.cos(a)*s, vy:Math.sin(a)*s - spd*0.3, life, max:life, color, grav, size:size*(0.6 + Math.random()*0.8), type, rot:Math.random()*TAU, vr:(Math.random() - .5)*0.3});
+    // les cinq tirages d'abord, toujours : effets légers ou non, le hasard de la partie avance pareil
+    const sz = size*(0.6 + Math.random()*0.8), rot = Math.random()*TAU, vr = (Math.random() - .5)*0.3;
+    if(LITE && i & 1) continue;
+    fxAdd(type, x, y, Math.cos(a)*s, Math.sin(a)*s - spd*0.3, life, color, sz, grav, rot, vr);
   }
 }
 // v62 : g = sens de la gravité (-1 : la poussière part du plafond vers le bas), kx = petite poussée sur le côté
 // v0.10 : de la couleur du sol, et derrière XELIAX (solPuff, 07b_animations.js)
 function dust(x, y, n=6, g=1, kx=0){
+  if(n >= 4) fxBits(x, y, Math.min(6, n >> 1), g, kx);   // v0.10.01 : quelques débris du sol (07c_effets.js)
   for(let i = 0; i < n; i++) solPuff(x + (Math.random() - .5)*14, y - g, (Math.random() - .5)*2 + kx, -g*Math.random()*0.9, 2 + Math.random()*1.9, 18 + Math.random()*8);
 }
 function sparkle(x, y, n, color){
   for(let i = 0; i < n; i++){
     const a = Math.random() * TAU, s = 0.8 + Math.random()*2.6;
-    particles.push({x, y, vx:Math.cos(a)*s, vy:Math.sin(a)*s, life:26 + Math.random()*14, max:40, color, grav:0.02, size:2.5 + Math.random()*2.5, type:'star', rot:Math.random()*TAU, vr:0.15, drag:0.93});
+    fxAdd('star', x, y, Math.cos(a)*s, Math.sin(a)*s, 26 + Math.random()*14, color, 2.5 + Math.random()*2.5, 0.02, Math.random()*TAU, 0.15, 0.93).max = 40;
   }
 }
-function ring(x, y, color, r0, r1, life){ particles.push({x, y, vx:0, vy:0, life, max:life, color, grav:0, size:2.5, type:'ring', r0, r1}); }
-function crumbs(x, y, n, color){
-  for(let i = 0; i < n; i++) particles.push({x:x + (Math.random() - .5)*10, y, vx:(Math.random() - .5)*1.2, vy:Math.random()*0.5, life:30, max:30, color, grav:0.18, size:1.6 + Math.random()*1.6, type:'crumb', rot:Math.random()*TAU, vr:(Math.random() - .5)*0.4});
+function ring(x, y, color, r0, r1, life){ const p = fxAdd('ring', x, y, 0, 0, life, color, 2.5); p.r0 = r0; p.r1 = r1; }
+// pas = 2 : une miette sur deux seulement (les tirages au hasard, eux, sont toujours tous faits)
+function crumbs(x, y, n, color, pas = LITE ? 2 : 1){
+  for(let i = 0; i < n; i++){
+    const dx = (Math.random() - .5)*10, vx = (Math.random() - .5)*1.2, vy = Math.random()*0.5, sz = 1.6 + Math.random()*1.6, rot = Math.random()*TAU, vr = (Math.random() - .5)*0.4;
+    if(i % pas === 0) fxAdd('crumb', x + dx, y, vx, vy, 30, color, sz, 0.18, rot, vr);
+  }
 }
 function confetti(x, y, n){
   const cols = ['#ffd54a', '#2ee6ff', '#ff6fa5', '#8cff7a', '#ff8a3d', '#b48cff'];
@@ -299,6 +307,7 @@ function finishBoss(b){
   const cx = b.x + b.w / 2 - (b.mode === 'yeti' ? (b.face || 1) * 34 : 0), cy = b.y + b.h / 2, fx = DIE_FX[b.mode] || ['#ff6b6b', 'goo'];
   b.alive = false; b.dying = 0;
   burst(cx, cy, 46, fx[0], 6, 60, 0.15, 4, fx[1]);
+  fxBoom(cx, cy, 1.9);   // v0.10.01 : 07c_effets.js
   burst(cx, cy, 20, '#ffffff', 3, 40, -0.02, 6, 'puff');
   ring(cx, cy, '#ffffff', 12, 100, 30);
   if(b.mode === 'slime') particles.push({x:cx, y:cy, vx:1.6, vy:-7.5, life:110, max:110, color:'#ffcc33', grav:0.2, size:14, type:'crown', rot:0, vr:0.13, drag:1});

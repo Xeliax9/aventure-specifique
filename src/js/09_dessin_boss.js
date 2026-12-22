@@ -497,22 +497,12 @@ function drawBarrier(){
   ctx.setTransform(m);
 }
 
-function drawParticles(){
-  for(const p of particles){
-    const a = Math.max(0, p.life / p.max);
-    const x = ix(p), y = iy(p);
-    if(x < viewX - 120 || x > viewX + W + 120 || y < viewY - 120 || y > viewY + H + 120) continue;
+// ce qui passe devant XELIAX (éclats, étincelles, anneaux…) ; le reste est déjà dessiné derrière lui (drawDustBack)
+function drawParticles(){ fxPass(false); }
+// les particules à dessin propre (peu nombreuses), appelées par fxPass (07c_effets.js)
+function drawOddParticle(p, x, y, a){
     switch(p.type){
-      case 'sol': break;   // déjà dessinée derrière XELIAX (drawDustBack)
       case 'corpse': case 'trophy': case 'cadenas': drawAnimParticle(p, x, y, a); break;   // 07b_animations.js
-      case 'star':
-        ctx.globalAlpha = Math.min(1, a * 1.5); ctx.fillStyle = p.color; star(x, y, p.size * (0.4 + 0.6 * a), p.rot); break;
-      case 'ring':
-        ctx.globalAlpha = a; ctx.strokeStyle = p.color; ctx.lineWidth = 2.5 * a + 0.5;
-        ctx.beginPath(); ctx.arc(x, y, lerp(p.r1, p.r0, a), 0, TAU); ctx.stroke(); break;
-      case 'goo':
-        ctx.globalAlpha = 1; ctx.fillStyle = p.color;
-        ctx.beginPath(); ctx.arc(x, y, p.size * Math.min(1, a * 3), 0, TAU); ctx.fill(); break;
       case 'eye':
         ctx.globalAlpha = Math.min(1, a * 2);
         ctx.save(); ctx.translate(x, y); ctx.rotate(p.rot);
@@ -520,12 +510,6 @@ function drawParticles(){
         ctx.strokeStyle = HERO.line; ctx.lineWidth = 1; ctx.stroke();
         ctx.fillStyle = HERO.line; ctx.beginPath(); ctx.arc(1.2, 1.2, 1.6, 0, TAU); ctx.fill();
         ctx.restore(); break;
-      case 'crumb':
-        ctx.globalAlpha = Math.min(1, a * 2); ctx.fillStyle = p.color;
-        ctx.save(); ctx.translate(x, y); ctx.rotate(p.rot); ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size); ctx.restore(); break;
-      case 'puff':
-        ctx.globalAlpha = a * 0.55; ctx.fillStyle = p.color;
-        ctx.beginPath(); ctx.arc(x, y, p.size * (1.5 - a * 0.7), 0, TAU); ctx.fill(); break;
       case 'confetti':
         ctx.globalAlpha = Math.min(1, a * 3); ctx.fillStyle = p.color;
         ctx.save(); ctx.translate(x, y); ctx.rotate(p.rot); ctx.fillRect(-1.5, -2.5 * Math.abs(Math.cos(p.rot * 2)), 3, 5 * Math.abs(Math.cos(p.rot * 2)) + 0.5); ctx.restore(); break;
@@ -555,12 +539,7 @@ function drawParticles(){
       case 'splat':
         ctx.globalAlpha = a; ctx.fillStyle = p.color;
         ctx.beginPath(); ctx.ellipse(x, y - 1.5, p.size * (1 + (1 - a) * 0.25), 3, 0, 0, TAU); ctx.fill(); break;
-      default:
-        ctx.globalAlpha = a; ctx.fillStyle = p.color;
-        ctx.beginPath(); ctx.arc(x, y, p.size * (0.35 + 0.65 * a), 0, TAU); ctx.fill();
     }
-  }
-  ctx.globalAlpha = 1;
 }
 
 function drawPopups(){

@@ -21,6 +21,7 @@ function bossImpact(b){
   if(!REDUCED) stompStop = Math.max(stompStop, b.mode === 'arena' || b.mode === 'ascent' ? 3 : 6);
   particles.push({x:cx, y:cy, vx:0, vy:0, life:9, max:9, color:'#ffffff', grav:0, size:24, type:'star', rot:0.3, vr:0.02, drag:1});
   ring(cx, cy, '#ffffff', 14, 62, 16);
+  fxFlash(cx, cy, 58, '255,240,214'); fxSparks(cx, cy, 8, '#ffd98a', 4.2, 0, -0.3);
   const fx = DIE_FX[b.mode] || ['#c3418a', 'goo'], p2 = b.phase === 2;
   const col = b.mode === 'slime' && !p2 ? '#4fd66b' : b.mode === 'gecko' && p2 ? '#ef7a3c' : b.mode === 'swoop' ? (p2 ? '#b0335a' : '#4057b8') : fx[0];
   if(b.mode === 'swoop') feathers(cx, cy, 9, col);
@@ -130,6 +131,7 @@ function rageTick(b, t){
     ring(cx, cy, '#ffffff', 20, 170, 34);
     particles.push({x:cx, y:cy, vx:0, vy:0, life:16, max:16, color:'#ffffff', grav:0, size:48, type:'star', rot:0.3, vr:0.02, drag:1});
     if(b.mode === 'swoop') feathers(cx, cy, 16, '#b0335a');
+    fxFlash(cx, cy, 90, '255,226,190', 9); fxSparks(cx, cy, 12, '#ffd98a', 5);
   }
 }
 
@@ -155,7 +157,7 @@ function dieTick(b, k){
   if(b.mode === 'yeti' && k === YETI_DOWN){
     const x = b.x + b.w / 2 - (b.face || 1) * 34;
     addShake(11); SFX.thud(); SFX.crumble(); dust(x, FLOOR, 16); ring(x, FLOOR - 4, '#ffffff', 8, 80, 24);
-    burst(x, FLOOR - 10, 16, '#bfe6ff', 4, 40, 0.16, 3.6, 'crumb');
+    burst(x, FLOOR - 10, 16, '#bfe6ff', 4, 40, 0.16, 3.6, 'crumb'); fxBits(x - 26, FLOOR, 6, 1, -1.2, 1.7); fxBits(x + 26, FLOOR, 6, 1, 1.2, 1.7);
   }
   if((b.mode === 'swoop' || b.mode === 'gecko') && k === DIE_TURN + 20){ addShake(5); SFX.thud(); dust(b.x + b.w / 2, FLOOR, 8); }
   if(b.mode === 'swoop' && k % 12 === 0) feathers(b.x + b.w / 2, b.y + b.h / 2, 2, '#b0335a');
