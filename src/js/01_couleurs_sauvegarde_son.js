@@ -9,7 +9,7 @@ const THEMES = {
     mover:['#fff2cf', '#f2b04f'], jet:'#ffffff', doorFrame:'#b9a88f', turret:['#9aa0bf', '#6c7090'],
   },
   cave: {
-    sky:['#0f2833', '#1b4651', '#245c62'], dark:true, darkness:'rgba(3,10,18,0.42)',
+    sky:['#12303c', '#22606a', '#2f7a7c'], dark:true, darkness:'rgba(3,10,18,0.42)',
     far:'#12333f', mid:'#0c2630', crystal:['#7ff6e6', '#ff9ae0', '#b6a2ff'],
     top:'#63e6c4', topDark:'#2d9c86', body:['#706e9b', '#45436d'], line:'#14172c',
     mover:['#d4fbff', '#5fb9d6'], jet:'#7ff6e6', doorFrame:'#5b5983', turret:['#7d7aa8', '#4b4973'],
@@ -21,19 +21,19 @@ const THEMES = {
     mover:['#ffffff', '#a9c4ff'], jet:'#ffe8a8', doorFrame:'#a8968a', turret:['#a7a0b8', '#6f6880'],
   },
   fortress: {
-    sky:['#1a0710', '#4a1220', '#932c22'], dark:true, darkness:'rgba(22,2,8,0.34)',
+    sky:['#22101f', '#64202e', '#c04c30'], dark:true, darkness:'rgba(22,2,8,0.34)',
     far:'#3c1020', mid:'#2a0a14', near:'#19060c',
     top:'#ff9a4a', topDark:'#c2462a', body:['#5b4654', '#33262f'], line:'#12080d', crack:'#ff7a2a',
     mover:['#ffd9b8', '#c9603e'], jet:'#ffb347', doorFrame:'#5d4853', turret:['#73606c', '#45353f'],
   },
   night: {
-    sky:['#060a24', '#1a1650', '#4a2f74'], dark:true, darkness:'rgba(4,3,18,0.28)',
+    sky:['#070b28', '#1f1b5c', '#5a3a86'], dark:true, darkness:'rgba(4,3,18,0.28)',
     far:'#262060', mid:'#18143f',
     top:'#ffd970', topDark:'#c9a043', body:['#3d3878', '#221e4e'], line:'#0b0920',
     mover:['#fff6d8', '#e0b65a'], jet:'#ffe9a8', doorFrame:'#7a72b8', turret:['#a49be0', '#6a62a8'],
   },
 };
-THEMES.ascent = { ...THEMES.fortress, sky:['#260709', '#55130f', '#8a2913'] };
+THEMES.ascent = { ...THEMES.fortress, sky:['#240810', '#5a1616', '#a23a1a'] };
 // season 2
 THEMES.sky = {
   sky:['#8a7cff', '#f0b0ff', '#ffe4f2'], dark:false,
