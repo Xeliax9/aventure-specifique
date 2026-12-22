@@ -584,7 +584,7 @@ function drawWorld(){
   for(const o of flips) if(onView(o.x, o.y, o.w, o.h, 60)) drawFlip(o);
   if(key && !key.got) drawKey(key);
   for(const t of turrets) if(t.alive && onView(t.x, t.y, t.w, t.h, 100)) drawTurret(t);
-  for(const e of enemies) if(e.alive && onView(ix(e), iy(e), e.w, e.h, 100)) drawEnemy(e);
+  for(const e of enemies) if(e.alive && onView(ix(e), iy(e), e.w, e.h, 100)){ ombreEnnemi(e); drawEnemy(e); }
   for(const b of bats) if(b.alive && onView(ix(b), iy(b), b.w, b.h, 100)) drawBat(b);
   drawBoss();
   for(const s of shots) drawShot(s);

@@ -287,13 +287,31 @@ function drawScene(cx, cy){
   drawAmbient(cx, cy);
   const [hx, hy] = camPoint(ix(player) + player.w / 2, iy(player) + player.h / 2, cx, cy);   // v55 : suit le gros plan (worldCam)
   drawLighting(hx, hy);
-  drawLavaHeat(cy);
+  if(!LITE || CANVAS_UI || !theme().dark) drawLavaHeat(cy);   // effets légers : la carte de lumière éclaire déjà la lave (08e)
   drawSkinGlowOver();
   ctx.restore();
 
   // the HUD steps aside while a boss makes its entrance
   const ck = Math.max(cineBars(), finHudFade());   // v63 : le HUD s'efface aussi pendant la scène de fin (vol de la ficelle)
-  if(ck < 0.99){ ctx.save(); ctx.globalAlpha = 1 - ck; drawHUD(); ctx.restore(); }
+  if(ck < 0.99){ ctx.save(); ctx.globalAlpha = 1 - ck; if(ck === 0 && LITE && !CANVAS_UI && !isSpeedrun()) hudLeger(); else drawHUD(); ctx.restore(); }
+}
+// v0.10.01 (petits PC) : effets légers : le HUD (une vingtaine de tracés et de textes) est peint dans une bande de la largeur
+// de l'écran, refaite une image sur quatre (la pièce tourne à 15 images par seconde, on ne le voit pas), aussitôt si un
+// cœur, une pièce ou le boss change ; le reste du temps, une simple copie. Trois fois moins cher qu'avant
+const HUD_BANDE = {c:null, g:null, k:'', age:0}, HUD_BANDE_H = 84;
+function hudLeger(){
+  const B = HUD_BANDE, w = canvas.width, h = Math.ceil(HUD_BANDE_H * SCALE);
+  if(!B.c){ B.c = document.createElement('canvas'); B.g = B.c.getContext('2d'); }
+  updateHudFade();   // une plaquette qui s'efface au passage de XELIAX : suivie à chaque étape
+  const F = HUD_FADE.k, k = `${w}|${state}|${F[0]}|${F[1]}|${F[2]}|${lives}|${heartFill}|${chCoins}|${chGem}|${hasKey}|${gdir}|${chIndex}|${rIndex}|${boss && boss.alive ? boss.hp : ''}|${player.dashReady && player.dashCD <= 0}`;
+  if(k !== B.k || ++B.age >= 4){
+    B.k = k; B.age = 0;
+    if(B.c.width !== w || B.c.height !== h){ B.c.width = w; B.c.height = h; }
+    else { B.g.setTransform(1, 0, 0, 1, 0, 0); B.g.clearRect(0, 0, w, h); }
+    const prev = ctx; ctx = B.g; ctx.setTransform(SCALE, 0, 0, SCALE, 0, 0); ctx.globalAlpha = 1;
+    try{ drawHUD(); } finally { ctx = prev; }
+  }
+  const m = ctx.getTransform(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(B.c, 0, 0); ctx.setTransform(m);
 }
 let LITE_DECK = 0;
 function render(alpha){

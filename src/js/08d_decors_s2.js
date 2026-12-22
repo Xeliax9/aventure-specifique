@@ -25,10 +25,12 @@ function s2Background(deco, cx, cy, by){
 }
 // paint(t) dessine tout le fond ; kMax = pixels par unité au plus (aussi utilisé par la saison 1 : 08c)
 function smallBack(kMax, cx, cy, by, paint){
-  // v0.10.01 (petits PC) : effets légers (LITE) : toile deux fois plus petite (le fond est flou de toute façon, quatre fois
-  // moins de pixels à peindre) et recomposée une image sur deux au plus (la précédente est reposée telle quelle entre-temps) ;
-  // caméra immobile : une sur quatre (les nuages et les oiseaux n'avancent que d'une fraction de pixel par image)
-  const lite = LITE && !CANVAS_UI, m = ctx.getTransform(), sc = Math.hypot(m.a, m.b) || 1, k = lite ? Math.min(kMax, sc * 0.5) : Math.min(kMax, sc), w = Math.ceil((W + 2 * S2_PAD) * k), h = Math.ceil((H + 2 * S2_PAD) * k);
+  // v0.10.01 (petits PC) : effets légers (LITE) : recomposée une image sur deux au plus (la précédente est reposée telle
+  // quelle entre-temps) ; caméra immobile : une sur quatre (les nuages n'avancent que d'une fraction de pixel par image).
+  // La toile a alors EXACTEMENT la finesse du canvas et se pose pixel pour pixel (une simple copie : 0,07 ms) ; avant, elle
+  // était deux fois plus petite et l'agrandir avec lissage coûtait 1,1 ms par image, plus que tout ce qu'elle épargnait
+  const lite = LITE && !CANVAS_UI, m = ctx.getTransform(), sc = Math.hypot(m.a, m.b) || 1, k = Math.min(kMax, sc);
+  const net = k === sc && m.b === 0 && m.c === 0, pad = net ? Math.ceil(S2_PAD * k) : S2_PAD * k, w = Math.ceil(W * k + 2 * pad), h = Math.ceil(H * k + 2 * pad);
   if(!S2D.cv){ S2D.cv = document.createElement('canvas'); S2D.cg = S2D.cv.getContext('2d', {alpha:false}); }
   const t = REDUCED ? 0 : frame;
   if(S2D.cv.width !== w || S2D.cv.height !== h){ S2D.cv.width = w; S2D.cv.height = h; S2D.room = null; }
@@ -37,12 +39,13 @@ function smallBack(kMax, cx, cy, by, paint){
   if(!skip && (S2D.room !== room || S2D.t !== t || S2D.cx !== cx || S2D.cy !== cy || S2D.by !== by)){
     const prev = ctx; ctx = S2D.cg;
     try{
-      ctx.setTransform(k, 0, 0, k, S2_PAD * k, S2_PAD * k); S2D.m = ctx.getTransform();
-      ctx.globalAlpha = 1; paint(t);
+      ctx.setTransform(k, 0, 0, k, pad, pad); S2D.m = ctx.getTransform();
+      ctx.globalAlpha = 1; ctx.imageSmoothingEnabled = !lite; paint(t);
     } finally { ctx = prev; }
     S2D.room = room; S2D.t = t; S2D.cx = cx; S2D.cy = cy; S2D.by = by; S2D.age = 0;
   }
-  ctx.drawImage(S2D.cv, -S2_PAD, -S2_PAD, w / k, h / k);
+  if(net){ ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(S2D.cv, Math.round(m.e) - pad, Math.round(m.f) - pad); ctx.setTransform(m); }
+  else ctx.drawImage(S2D.cv, -pad / k, -pad / k, w / k, h / k);
 }
 // une image gardée : w × h unités, peinte par paint(g) à k pixels par unité
 function s2Sprite(key, w, h, paint, k = S2_K){

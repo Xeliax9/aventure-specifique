@@ -733,6 +733,21 @@ function bgFortress(cx, cy, by, th, ascent){
   ctx.fillStyle = gl; ctx.fillRect(0, lvl - 180, W, 180);
 }
 
+// un point brillant et son petit halo (grotte, nuit), gardés en une image : un drawImage au lieu de deux tracés chacun
+const LUEURS = new Map();
+function lueurVolante(x, y, s, a, halo, coeur){
+  if(a <= 0.01) return;
+  let c = LUEURS.get(halo);
+  if(!c){
+    c = document.createElement('canvas'); c.width = c.height = 40;
+    const g = c.getContext('2d'), gr = g.createRadialGradient(20, 20, 0, 20, 20, 20);
+    gr.addColorStop(0, `rgba(${coeur},1)`); gr.addColorStop(0.2, `rgba(${coeur},1)`); gr.addColorStop(0.28, `rgba(${halo},0.4)`); gr.addColorStop(1, `rgba(${halo},0)`);
+    g.fillStyle = gr; g.fillRect(0, 0, 40, 40);
+    LUEURS.set(halo, c);
+  }
+  const r = 5 * s;
+  ctx.globalAlpha = Math.min(1, a); ctx.drawImage(c, x - r, y - r, r * 2, r * 2); ctx.globalAlpha = 1;
+}
 function drawAmbient(cx, cy){
   const deco = decoOf();
   if(S2_BG[deco]){ s2Ambient(deco, cx, cy); return; }   // v0.10 : 08d_decors_s2.js
@@ -744,13 +759,9 @@ function drawAmbient(cx, cy){
       ctx.beginPath(); ctx.ellipse(0, 0, 2.6 * p.s, 1.3 * p.s, 0, 0, TAU); ctx.fill();
       ctx.restore();
     } else if(deco === 'cave'){
-      const a = 0.4 + 0.4 * Math.sin(p.ph * 2);
-      ctx.fillStyle = `rgba(160,255,240,${a * 0.25})`; ctx.beginPath(); ctx.arc(x, y, 3.5 * p.s, 0, TAU); ctx.fill();
-      ctx.fillStyle = `rgba(200,255,248,${a})`; ctx.beginPath(); ctx.arc(x, y, 1.1 * p.s, 0, TAU); ctx.fill();
+      lueurVolante(x, y, p.s, 0.4 + 0.4 * Math.sin(p.ph * 2), '160,255,240', '200,255,248');
     } else if(deco === 'night'){
-      const a = 0.45 + 0.45 * Math.sin(p.ph * 1.7);
-      ctx.fillStyle = `rgba(255,214,120,${a * 0.22})`; ctx.beginPath(); ctx.arc(x, y, 3.6 * p.s, 0, TAU); ctx.fill();
-      ctx.fillStyle = `rgba(255,236,170,${a})`; ctx.beginPath(); ctx.arc(x, y, 1 * p.s, 0, TAU); ctx.fill();
+      lueurVolante(x, y, p.s, 0.45 + 0.45 * Math.sin(p.ph * 1.7), '255,214,120', '255,236,170');
     } else if(deco === 'fortress' || deco === 'ascent'){
       ctx.fillStyle = `rgba(255,${150 + (p.s * 60 | 0)},70,${0.5 + 0.4 * Math.sin(p.ph * 3)})`;
       ctx.fillRect(x, y, 1.6 * p.s, 1.6 * p.s);
@@ -782,32 +793,7 @@ function vignetteSprite(r0, r1, col){
   VIG_SPR.set(key, c);
   return c;
 }
-function drawLighting(hx, hy){
-  const th = theme();
-  // a soft vignette around XELIAX: no visible spotlight edge
-  // v54 : le dégradé est gardé dans une image (le disque de rayon r1), posée sur le héros et coupée au bord de l'écran ;
-  // au-delà du disque, la couleur finale en aplats
-  const r0 = th.dark ? 110 : 200, r1 = th.dark ? 430 : 560, col = th.dark ? th.darkness : 'rgba(20,10,60,0.12)';
-  const spr = vignetteSprite(r0, r1, col), k = spr.width / (2 * r1);
-  const x0 = Math.max(0, hx - r1), y0 = Math.max(0, hy - r1), x1 = Math.min(W, hx + r1), y1 = Math.min(H, hy + r1);
-  if(x1 > x0 && y1 > y0){
-    // v0.10.01 (petits PC) : effets légers : l'image du dégradé est agrandie sans lissage (le lissage d'une image plein
-    // écran coûte cher sans carte graphique ; sur un dégradé si doux, la différence ne se voit pas)
-    if(LITE) ctx.imageSmoothingEnabled = false;
-    ctx.drawImage(spr, (x0 - hx + r1) * k, (y0 - hy + r1) * k, (x1 - x0) * k, (y1 - y0) * k, x0, y0, x1 - x0, y1 - y0);
-    if(LITE) ctx.imageSmoothingEnabled = true;
-    ctx.fillStyle = col;
-    if(y0 > 0) ctx.fillRect(0, 0, W, y0);
-    if(y1 < H) ctx.fillRect(0, y1, W, H - y1);
-    if(x0 > 0) ctx.fillRect(0, y0, x0, y1 - y0);
-    if(x1 < W) ctx.fillRect(x1, y0, W - x1, y1 - y0);
-  } else { ctx.fillStyle = col; ctx.fillRect(0, 0, W, H); }
-  if(hud.flash > 0){
-    const f = ctx.createRadialGradient(W/2, H/2, 120, W/2, H/2, 420);
-    f.addColorStop(0, 'rgba(255,40,80,0)'); f.addColorStop(1, `rgba(255,40,80,${0.4 * hud.flash})`);
-    ctx.fillStyle = f; ctx.fillRect(0, 0, W, H);
-  }
-}
+// drawLighting (l'éclairage) : 08e_lumiere.js
 
 // =====================================================================
 //  DRAW: LEVEL PIECES
@@ -1900,7 +1886,11 @@ function softGlow(cx, cy, rx, ry, rgb, a){
   if(a <= 1 && rx > 0 && ry > 0){
     const ga = ctx.globalAlpha;
     ctx.globalAlpha = ga * a;
+    // effets légers : l'image du dégradé est posée sans lissage (cinq à dix fois moins cher sans carte graphique ; un dégradé
+    // aussi doux n'a pas de détail à lisser)
+    if(LITE) ctx.imageSmoothingEnabled = false;
     ctx.drawImage(glowSprite(rgb), cx - rx, cy - ry, rx * 2, ry * 2);
+    if(LITE) ctx.imageSmoothingEnabled = true;
     ctx.globalAlpha = ga;
     return;
   }

@@ -868,10 +868,8 @@ function drawSkinGlowOver(){
     const fl = 0.85 + 0.15 * Math.sin(frame * 0.21);
     for(let i = 0; i < lavaGlow.length; i += 4){
       const x = lavaGlow[i], y = lavaGlow[i + 1], r = 7 * lavaGlow[i + 2];
-      const g = ctx.createRadialGradient(x, y, 0, x, y, r);
-      g.addColorStop(0, `rgba(255,140,50,${0.32 * fl * lavaGlow[i + 3]})`);
-      g.addColorStop(1, 'rgba(255,90,30,0)');
-      ctx.fillStyle = g; ctx.fillRect(x - r, y - r, r * 2, r * 2);
+      ctx.globalAlpha = 0.32 * fl * lavaGlow[i + 3];
+      ctx.drawImage(glowSprite('255,120,42', true), x - r, y - r, r * 2, r * 2);
     }
     ctx.restore();
   }
@@ -894,7 +892,7 @@ function drawPlayer(){
   drawDustBack();   // la poussière du sol, derrière lui (07b_animations.js)
   if(player.dead || state === 'title') return;
   const x = ix(player) + player.w/2, y = iy(player) + player.h;
-  drawAirShadow(x);
+  if(player.onGround && exitT === 0) drawGroundShadow(x, y); else drawAirShadow(x);
   drawHeroTrail(x, iy(player) + player.h / 2 + 2);
   drawDashTrail();   // 07b_animations.js
   ctx.save();
@@ -940,12 +938,20 @@ function drawAirShadow(x){
   const hf = room.hotFloor;
   if(hf && boss && boss.alive && sy >= hf.y - 1 && x > hf.x0 && x < hf.x1) return;
   const k = 1 - d / SHADOW_MAX, bx = ix(best);
-  ctx.save();
-  ctx.beginPath(); ctx.rect(bx, sy - 5, best.w, 10); ctx.clip();   // pas d'ombre qui déborde dans le vide
-  ctx.globalAlpha *= (0.4 + 0.6 * k) * Math.min(1, (SHADOW_MAX - d) / 40);
-  ctx.fillStyle = theme().dark ? 'rgba(0,0,0,0.38)' : 'rgba(30,20,60,0.26)';
-  ctx.beginPath(); ctx.ellipse(x, sy, 12 * (0.45 + 0.55 * k), 2.6 * (0.5 + 0.5 * k), 0, 0, TAU); ctx.fill();
-  ctx.restore();
+  // v0.10.01 : ombre douce, à la couleur du monde, poussée à l'opposé de la lumière (08e_lumiere.js) ; plus il est haut,
+  // plus elle est petite et pâle ; à peine étirée (elle montre où il va retomber) ; coupée au bord de la plateforme (pas d'ombre qui déborde dans le vide)
+  ombrePortee(x, sy, 13 * (0.45 + 0.55 * k), 0.62 * (0.35 + 0.65 * k) * Math.min(1, (SHADOW_MAX - d) / 40), 0.3, bx, bx + best.w, G);
+}
+// au sol : la même ombre, sous ses pieds, coupée au bord de ce qui le porte
+function drawGroundShadow(x, y){
+  const G = gdir, foot = G > 0 ? y : iy(player);
+  let x0 = 1e9, x1 = -1e9;
+  for(const p of platforms){
+    if(p.gone) continue;
+    const px = ix(p), py = iy(p);
+    if(Math.abs((G > 0 ? py : py + p.h) - foot) < 3 && px < x + 14 && px + p.w > x - 14){ x0 = Math.min(x0, px); x1 = Math.max(x1, px + p.w); }
+  }
+  if(x1 > x0) ombrePortee(x, foot, 14, 0.62, 1, x0, x1, G);
 }
 // v54 : Émeraude et Galaxie laissent une fine traînée derrière XELIAX quand il bouge
 const heroTrail = [];
@@ -993,10 +999,6 @@ function drawHeroTrail(x, y){
   ctx.restore();
 }
 function drawPlayerBody(x, y){
-  if(player.onGround && exitT === 0){
-    ctx.fillStyle = theme().dark ? 'rgba(0,0,0,0.32)' : 'rgba(30,20,60,0.18)';
-    ctx.beginPath(); ctx.ellipse(x, y, 12, 2.6, 0, 0, TAU); ctx.fill();
-  }
   let alpha = 1;   // v0.10 : éclairs blancs pendant le tiers de seconde du choc seulement, puis clignotement doux (avant : blanc et bleu en alternance sur 40 images)
   if(player.invuln > 0 && player.hurtT <= 22 && finaleT === 0) alpha = 0.55 + 0.45 * Math.abs(Math.cos(player.invuln * 0.22));
   const flash = player.hurtT > 22 && Math.floor(player.hurtT / 3) % 2 === 0;
