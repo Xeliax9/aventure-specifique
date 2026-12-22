@@ -113,7 +113,7 @@ function opColline(key, off, base, amp, f1, f2, col, o, f = 0){
     g.save(); g.clip();
     s1Pente(g, fn, x0, x1, lo, hi, o.lum, o.omb, o.force * o.sens);
     g.fillStyle = s1Grad(g, 4, hi, rgba(o.bas, 0), rgba(o.bas, 1)); g.fillRect(x0, lo, x1 - x0, hi - lo);
-    crete(); g.strokeStyle = o.lum; g.globalAlpha = 0.12; g.lineWidth = 9; g.stroke(); g.globalAlpha = 0.75; g.lineWidth = 1.8; g.stroke();
+    crete(); g.strokeStyle = o.lum; if(!LITE){ g.globalAlpha = 0.12; g.lineWidth = 9; g.stroke(); } g.globalAlpha = 0.75; g.lineWidth = 1.8; g.stroke();
     g.restore();
   }, o.bas);
 }

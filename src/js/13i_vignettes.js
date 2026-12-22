@@ -5,6 +5,10 @@
 //  l'orbe, les braises et les étincelles bougent, par-dessus.
 //  appArt(i) dessine dans un carré de 100 × 100 (une carte en montre les hauteurs 10 à 90).
 // =====================================================================
+// décors peints à l'avance (outils/vignettes.js, embarqués par le build) : lus au démarrage, sans rien bloquer ; tant qu'une
+// image manque ou n'est pas lue, vigScene peint le décor
+const VIG_FICHIERS = /*@VIGNETTES*/null, VIG_PRETES = new Map();
+for(const i in VIG_FICHIERS || {}){ const im = new Image(); im.src = 'data:image/webp;base64,' + VIG_FICHIERS[i]; im.decode().then(() => VIG_PRETES.set(+i, im), () => {}); }
 const VIG_ART = new Map();   // chapitre → {c : l'image, px : son côté, pw : pouvoirs dessinés}
 // x : bord gauche du cadre dans le décor (640 de large)
 const VIG_VUE = {hills:150, cave:170, tower:96, fortress:178, sky:20, canyon:36, ice:60, nest:104, night:236};
@@ -45,16 +49,16 @@ function vigArt(i, need){
   const px = clamp(Math.ceil(need / 40) * 40, 200, 640);
   if(A && A.px >= px && A.pw === vigPouvoirs()) return A.c;
   const sq = CHAPTERS[i].bonus, w = sq ? H : VIG_W, k = px / w;
-  const sc = vigScene(i, w, k), c = document.createElement('canvas'); c.width = c.height = px;
+  const sc = VIG_PRETES.get(i) || vigScene(i, w, k), c = document.createElement('canvas'); c.width = c.height = px;
   const keep = ctx, u = px / 100;
   ctx = c.getContext('2d', {alpha:false});
   try{
     ctx.setTransform(u, 0, 0, u, 0, 0);
     ctx.fillStyle = lumiere(CHAPTERS[i].deco).ombre; ctx.fillRect(0, 0, 100, 100);
-    ctx.drawImage(sc, 0, sq ? 0 : VIG_BANDE, 100, H * 100 / w);
+    ctx.imageSmoothingQuality = 'high'; ctx.drawImage(sc, 0, sq ? 0 : VIG_BANDE, 100, H * 100 / w);
     vigDevant(CHAPTERS[i].deco);
   } finally { ctx = keep; }
-  sc.width = 0;
+  if(!VIG_PRETES.has(i)) sc.width = 0;
   VIG_ART.set(i, {c, px, pw:vigPouvoirs()});
   return c;
 }
