@@ -227,3 +227,6 @@ Graphismes et lumière (22 décembre 2026)
 - Les dalles et les portes en bois cassent en vrais morceaux ; la vitre éclate ; les explosions ont un éclair, de la fumée et des étincelles.
 - Traînée du dash, double saut, pièces ramassées, tirs sur les murs et coups aux boss : des effets plus nets.
 - XELIAX fait de la buée dans le Glacier ; la lave crache de petites gouttes.
+- Page des chapitres : les cartes montrent les vrais décors ; elle ne bloque plus à chaque carte sur un petit ordinateur.
+- Accueil au soleil couchant ; paramètres, commandes et son en bois éclairé par une lampe.
+- Pause, résultats, game over, mercerie, ouverture, annonce de la saison 2 et coin de XELIAX : une lumière plus vraie, sans rien changer d'autre.
