@@ -53,13 +53,14 @@ function drawEyeBoss(b){
   lid = wake < 1 ? 1 - wake * 0.95 : lid * (1 - load * 0.9);
   if(pain > 0) lid = Math.max(lid, 0.5 * Math.min(1, pain * 2));
   if(lid > 0.05){
-    ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, 13.6, 0, TAU); ctx.clip();
+    // v0.10.01 (Firefox) : la part du disque au-dessus (ou au-dessous) d'une hauteur, tracée telle quelle : pas de découpe
+    const R = 13.6, part = (Y, bas) => { const t = Math.asin(clamp((Y - cy) / R, -1, 1)); ctx.beginPath(); if(bas) ctx.arc(cx, cy, R, t, Math.PI - t); else ctx.arc(cx, cy, R, Math.PI - t, TAU + t); ctx.closePath(); ctx.fill(); };
+    const corde = (Y, d0, d1) => { const l = Math.sqrt(Math.max(0, R * R - (Y - cy) * (Y - cy))), q = l / 15, m = Y + (d0 + d1) / 2; ctx.beginPath(); ctx.moveTo(cx - l, m + (d0 - d1) / 2 * q); ctx.lineTo(cx + l, m - (d0 - d1) / 2 * q); ctx.stroke(); };
     ctx.fillStyle = hit ? '#ffd6e6' : angry ? '#7a0f2e' : '#5b1660';
-    ctx.fillRect(cx - 15, cy - 15, 30, 30 * lid);
+    part(cy - 15 + 30 * lid);
     ctx.strokeStyle = '#1a0510'; ctx.lineWidth = 1.6;
-    if(pain > 0){ const low = 30 * 0.46 * Math.min(1, pain * 2); ctx.fillRect(cx - 15, cy + 15 - low, 30, low); ctx.beginPath(); ctx.moveTo(cx - 15, cy + 15 - low - 1); ctx.lineTo(cx + 15, cy + 15 - low + 1); ctx.stroke(); }
-    ctx.beginPath(); ctx.moveTo(cx - 15, cy - 15 + 30 * lid); ctx.lineTo(cx + 15, cy - 15 + 30 * lid - (angry ? 3 : 0)); ctx.stroke();
-    ctx.restore();
+    if(pain > 0){ const low = 30 * 0.46 * Math.min(1, pain * 2); part(cy + 15 - low, true); corde(cy + 15 - low, -1, 1); }
+    corde(cy - 15 + 30 * lid, 0, angry ? -3 : 0);
   }
   ctx.beginPath(); ctx.arc(cx, cy, 13.5, 0, TAU); ctx.strokeStyle = '#1a0510'; ctx.lineWidth = 1.4; ctx.stroke();
   // la boule de feu qui grossit dans la pupille
@@ -107,12 +108,11 @@ function drawSlime(b){
     ctx.quadraticCurveTo(cx - w * 0.3, base + 2.5, cx - w / 2, base);
     ctx.closePath();
   };
-  body();
   // v0.10.01 (perf) : dégradé gardé, étiré à la hauteur du boss
+  enForme(cx, base - h / 2, Math.hypot(w * 0.55 + 4, h / 2 + 4), () => { body();
   ctx.save(); ctx.translate(0, base - h); ctx.scale(1, h);
   ctx.fillStyle = gradGarde('gluant' + (flash ? 'f' : col), () => { const g = ctx.createLinearGradient(0, 0, 0, 1); g.addColorStop(0, flash ? '#ffffff' : light); g.addColorStop(0.45, flash ? '#ffffff' : col); g.addColorStop(1, flash ? '#ffe0f0' : shade(col, -0.25)); return g; });
-  ctx.fill(); ctx.restore();
-  ctx.save(); ctx.clip();
+  ctx.fill(); ctx.restore(); }, () => {
   if(!flash){   // gelée : ombre douce, cœur plus clair (la lumière la traverse), liseré du bon côté
     formShade(cx, base - h * 0.48, w * 0.56, h * 0.56, 0.9, true);
     softGlow(cx, base - h * 0.2, w * 0.36, h * 0.26, light, 0.4);
@@ -123,7 +123,7 @@ function drawSlime(b){
     ctx.beginPath(); ctx.arc(bx, byy, 1.5 + i * 0.6, 0, TAU); ctx.stroke();
   }
   ctx.fillStyle = 'rgba(255,255,255,0.4)'; ctx.beginPath(); ctx.ellipse(cx - w * 0.22, base - h * 0.72, 7, 3.6, -0.5, 0, TAU); ctx.fill();
-  ctx.restore();
+  });
   body(); ctx.strokeStyle = dark; ctx.lineWidth = 2; ctx.stroke();
   ctx.save();
   const lift = crownLift(b);   // v0.10.01 : la couronne suit avec un temps de retard (elle flotte à la chute, saute au choc)

@@ -575,7 +575,7 @@ const QUAL_MODES = ['auto', 'haute', 'eco'];
 const qualMode = () => QUAL_MODES.includes(SET.quality) ? SET.quality : 'auto';
 const SLOW_ABS = 25;   // ms : une image plus longue que ça en moyenne (moins de 40 img/s), le PC n'arrive vraiment pas à suivre
 function qualityStart(){
-  const m = qualMode(), q = SET.qAuto;
+  const m = qualMode(), q = SET.qAuto && SET.qAuto.v === 2 ? SET.qAuto : null;   // v 2 : un niveau noté avant la correction de la lenteur dans Firefox est oublié (l'image serait restée floue pour rien)
   if(m === 'haute'){ RES_K = 1; LITE = false; }
   else if(m === 'eco'){ LITE = true; RES_K = q && q.k > 0 ? clamp(q.k, 0.45, 0.85) : 0.85; }
   else if(q && q.k > 0){ RES_K = clamp(q.k, 0.45, 1); LITE = !!q.lite; }
@@ -587,8 +587,8 @@ function qualitySet(k, lite){
   k = Math.round(k * 1000) / 1000; if(k > 0.97) k = 1;
   if(k === RES_K && lite === LITE) return;
   RES_K = k; LITE = lite; perfQ.avg = Math.min(perfQ.avg, perfQ.ref * 1.2); fitCanvas();
-  if(qualMode() === 'auto'){ SET.qAuto = {k:RES_K, lite:LITE}; persist(); }
-  else if(qualMode() === 'eco'){ SET.qAuto = {k:RES_K, lite:!!(SET.qAuto && SET.qAuto.lite)}; persist(); }
+  if(qualMode() === 'auto'){ SET.qAuto = {k:RES_K, lite:LITE, v:2}; persist(); }
+  else if(qualMode() === 'eco'){ SET.qAuto = {k:RES_K, lite:!!(SET.qAuto && SET.qAuto.lite), v:2}; persist(); }
 }
 function autoQuality(dt){
   // v62 : les menus restent toujours nets. v0.10.01 : les images de 100 à 250 ms comptent aussi (avant, un PC à moins de
@@ -614,7 +614,7 @@ function autoQuality(dt){
   const mode = qualMode();
   if(mode === 'haute') return;
   // v63 : avec la limite à 60 images/s, l'intervalle normal est ~16,7 ms même sur un écran 240 Hz : ne pas le prendre pour de la lenteur
-  const ref = SET.cap60 ? Math.max(perfQ.ref, 15.5) : perfQ.ref;
+  const ref = SET.cap60 ? Math.max(perfQ.ref, 15.5) : Math.max(perfQ.ref, 4);   // au-delà de 240 images/s, rien à gagner à baisser la qualité
   const eco = mode === 'eco', kMax = eco ? 0.85 : 1;
   const verySlow = perfQ.avg > Math.max(SLOW_ABS, ref * 1.45);
   const kMin = verySlow || LITE ? 0.45 : 0.6;

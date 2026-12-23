@@ -100,11 +100,10 @@ function npcMouth(x, y, open, col){
 function npcMamie(bob, blink, mouth){
   const ln = '#5a4632', cy = -15 + bob;
   npcLegs(ln);
-  ctx.beginPath(); ctx.ellipse(0, cy, 11, 10, 0, 0, TAU); ctx.fillStyle = '#f3e7d3'; ctx.fill();
-  ctx.save(); ctx.clip();
+  enForme(0, cy, 12, () => { ctx.beginPath(); ctx.ellipse(0, cy, 11, 10, 0, 0, TAU); ctx.fillStyle = '#f3e7d3'; ctx.fill(); }, () => {
   ctx.fillStyle = '#8fb8d8'; ctx.fillRect(-12, cy + 1, 24, 12);
   ctx.fillStyle = 'rgba(255,255,255,0.5)'; ctx.fillRect(-3, cy + 4, 6, 4);
-  ctx.restore();
+  });
   formShade(0, cy, 10.8, 9.8);   // v0.10.01 : volume, lumière du monde (08b)
   ctx.beginPath(); ctx.ellipse(0, cy, 11, 10, 0, 0, TAU); ctx.strokeStyle = ln; ctx.lineWidth = 1.5; ctx.stroke();
   ctx.fillStyle = '#ffffff'; ctx.strokeStyle = '#b9b0a6'; ctx.lineWidth = 1;
@@ -174,11 +173,10 @@ function npcLevain(bob, blink, mouth){
   ctx.save(); ctx.translate(-9, cy + 4); ctx.rotate(-0.6);
   rr(-2, -11, 4, 18, 2); ctx.fillStyle = '#d99a52'; ctx.fill(); ctx.strokeStyle = '#6a3a14'; ctx.lineWidth = 0.9; ctx.stroke();
   ctx.restore();
-  ctx.beginPath(); ctx.ellipse(0, cy, 11, 10.5, 0, 0, TAU); ctx.fillStyle = '#efd2a8'; ctx.fill();
-  ctx.save(); ctx.clip();
+  enForme(0, cy, 12, () => { ctx.beginPath(); ctx.ellipse(0, cy, 11, 10.5, 0, 0, TAU); ctx.fillStyle = '#efd2a8'; ctx.fill(); }, () => {
   ctx.fillStyle = '#ffffff'; ctx.fillRect(-12, cy + 1.5, 24, 12);
   ctx.fillStyle = 'rgba(200,190,170,0.5)'; ctx.beginPath(); ctx.arc(-3, cy + 6, 2, 0, TAU); ctx.fill();
-  ctx.restore();
+  });
   formShade(0, cy, 10.8, 10.3);
   ctx.beginPath(); ctx.ellipse(0, cy, 11, 10.5, 0, 0, TAU); ctx.strokeStyle = ln; ctx.lineWidth = 1.5; ctx.stroke();
   ctx.fillStyle = '#ffffff'; ctx.strokeStyle = '#c9c2b8'; ctx.lineWidth = 1;

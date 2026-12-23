@@ -206,13 +206,14 @@ function drawPie(x, y, face, sc, o){
   // corps : dos noir à reflets, flanc et ventre blancs
   const gb = ctx.createRadialGradient(4, -6, 2, 0, 0, 20);
   gb.addColorStop(0, '#2c2a52'); gb.addColorStop(1, '#100c20');
-  ctx.beginPath(); ctx.ellipse(0, 0, 18, 12, -0.05, 0, TAU); ctx.fillStyle = o.hit ? '#ffffff' : gb; ctx.fill();
-  ctx.strokeStyle = '#05030a'; ctx.lineWidth = 1.4; ctx.stroke();
-  ctx.save(); ctx.beginPath(); ctx.ellipse(0, 0, 18, 12, -0.05, 0, TAU); ctx.clip();
+  const contour = () => { ctx.beginPath(); ctx.ellipse(0, 0, 18, 12, -0.05, 0, TAU); };
+  contour(); ctx.strokeStyle = '#05030a'; ctx.lineWidth = 1.4; ctx.stroke();
+  enForme(0, 0, 20, () => { contour(); ctx.fillStyle = o.hit ? '#ffffff' : gb; ctx.fill(); }, () => {   // 08b : pas de découpe arrondie (Firefox)
+    contour(); ctx.strokeStyle = '#05030a'; ctx.lineWidth = 1.4; ctx.stroke();
   ctx.fillStyle = '#f4f2ff'; ctx.beginPath(); ctx.ellipse(1, 7, 13, 7.5, -0.1, 0, TAU); ctx.fill();
   ctx.fillStyle = 'rgba(160,150,200,0.45)'; ctx.beginPath(); ctx.ellipse(-2, 11, 12, 3, 0, 0, TAU); ctx.fill();
   ctx.fillStyle = 'rgba(80,220,200,0.18)'; ctx.beginPath(); ctx.ellipse(-4, -8, 12, 3, -0.1, 0, TAU); ctx.fill();
-  ctx.restore();
+  });
   // aile de devant
   pieWing(1, -3, fl, false, o);
   // tête (penchée quand elle nargue)
