@@ -11,6 +11,7 @@
 //   [--prefs nom=valeur,…] : préférences de Firefox ; [--limite ms] : durée au plus par fichier (45000, jamais plus de 110000 en tout : l'outil s'arrête avant le délai de celui qui l'appelle)
 // acc : le canvas du jeu est-il dessiné par la carte graphique (vrai) ou au processeur (faux) ? Firefox ne revient JAMAIS en arrière pour un canvas :
 //   il l'abandonne au processeur dès que plus de 30 % de ses images ont eu une opération qu'il ne sait pas faire sur la carte (« overlay », relecture…).
+// cpu : les toiles refaites à chaque image (fond, lumière…) qui sont, elles, au processeur (renvoyées à la carte à chaque image : lent).
 // toiles : canvas créés et encore gardés / dont assez grands pour la carte graphique (Firefox en accepte 200 au plus, les suivants sont au processeur).
 // Taille en unités CSS (écran 2560x1600 à 150 % = 1707 de large). Sans --fenetre, Firefox tourne caché : comparer seulement, chiffres pas réels.
 // --dpr 1.5 : finesse de l'écran forcée (utile caché, où elle vaut 1). Coin de XELIAX : redessiné à chaque image ici, alors que le jeu
@@ -75,6 +76,7 @@ const banc = async (scenes, fns, duree, skin, js, avant, joue, sans, lourd, quiT
       await att(lourd ? 400 : 1500); I = []; D = []; for(const f in T) T[f] = 0;
       await att(duree);
       const n = D.length, o = {scene:s, img_s:Math.round(n * 1000 / duree), entre50:q(I, .5), entre95:q(I, .95), script50:q(D, .5), script95:q(D, .95), RES_K, LITE, canvas:canvas.width + 'x' + canvas.height, acc:acc(canvas), toiles:nToiles()};
+      { const F = {fond:() => S2D.cv, lumiere:() => LUM.c, formes:() => FORME.c, eclat:() => ECLAT.c}, X = []; for(const k in F){ try{ const e = F[k](); if(e && e.width * e.height >= 16384 && !acc(e)) X.push(k); }catch(e){} } if(X.length) o.cpu = X.join(','); }
       for(const f in T) o[f] = +(T[f] / n).toFixed(2);
       await dit(o);
       if(quiToiles){ const Q = {}; for(const w of __toiles){ const e = w.deref(); if(e && e.width * e.height >= 16384){ const k = e.__qui || 'chargement'; Q[k] = Q[k] || [0, 0]; Q[k][0]++; Q[k][1] += e.width * e.height * 4 / 1048576; } } for(const k in Q) Q[k] = Q[k][0] + ' / ' + Q[k][1].toFixed(1) + ' Mo'; await dit({toiles:Q}); }
