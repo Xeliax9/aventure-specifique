@@ -1102,7 +1102,7 @@ function drawSolidPattern(p, x, y, w, h, th, deco, r){
     const n = Math.ceil(w / 30); let out = h < 8;
     ctx.save(); ctx.beginPath();
     for(let i = 0; i < n; i++){ const cxx = x + 10 + i * 30 + hash(p.seed + i * 5) * 10; if(cxx + 5 > x + w) out = true; }
-    if(out){ rr(x, y, w, h, r); ctx.clip(); ctx.beginPath(); }
+    if(out){ ctx.rect(x, y, w, h); ctx.clip(); ctx.beginPath(); }   // un rectangle : une découpe arrondie coûte cher à Firefox (enForme, 08b)
     fissures(p, x, y, w, h, true);
     ctx.strokeStyle = rgba(th.crack, 0.45 + 0.35 * Math.sin(frame * 0.05 + p.seed)); ctx.lineWidth = 1.1; ctx.stroke();
     ctx.restore(); return;
@@ -1375,7 +1375,7 @@ function drawWall(p, x, y, w, h, th){
   // v0.10 (perf) : passe animée seule (PL_PASS 2) : pas de découpe, sauf si une fissure dépasse en bas
   if(stat1 || dyn2 || stat3){
   ctx.save();
-  if(PL_PASS !== 2 || (deco !== 'night' && (w < 14 || 10 + (Math.ceil(h / 60) - 1) * 60 + 25 > h))){ rr(x, y, w, h, WR); ctx.clip(); }
+  if(PL_PASS !== 2 || (deco !== 'night' && (w < 14 || 10 + (Math.ceil(h / 60) - 1) * 60 + 25 > h))){ if(PL_PASS === 2){ ctx.beginPath(); ctx.rect(x, y, w, h); } else rr(x, y, w, h, WR); ctx.clip(); }
   // staggered masonry
   const bh = deco === 'tower' ? 12 : 16, bw = deco === 'tower' ? 22 : 30, off = hash(p.seed) * bw;
   const L = lumiere(deco), lx = L.x > 0.1 ? 1 : L.x < -0.1 ? -1 : 0, vs = p.hang ? -1 : 1;
@@ -1707,9 +1707,22 @@ function platJoins(){
 const gradY = (p, y) => p._grid && !p.hang ? p._gy + (y - p.y) : y, gradH = (p, h) => p._grid && !p.hang ? p._gh : h;
 function drawPlatformCut(p){
   if(!p._cut){ drawPlatform(p); return; }
-  ctx.save(); ctx.beginPath(); ctx.rect(-1e5, -1e5, 2e5, 2e5);
-  for(const [x0, y0, x1, y1] of p._cut) ctx.rect(x0, y0, x1 - x0, y1 - y0);
-  ctx.clip('evenodd'); drawPlatform(p); ctx.restore();
+  // v0.10.01 (Firefox) : ce qui reste autour des trous est dessiné en bandes rectangulaires (une découpe rectangulaire est gratuite).
+  // Avant : un clip « evenodd » de tout l'écran, un masque de 3 millions de pixels refait au processeur à chaque image.
+  const m = ctx.getTransform(), px = v => (Math.round(v * m.a + m.e) - m.e) / m.a, py = v => (Math.round(v * m.d + m.f) - m.f) / m.d;   // au pixel près : pas de raccord visible
+  const X0 = Math.max(viewX - 24, ix(p) - 110), X1 = Math.min(viewX + W + 24, ix(p) + p.w + 110), Y0 = Math.max(viewY - 24, iy(p) - 110), Y1 = Math.min(viewY + H + 24, iy(p) + p.h + 110);
+  const ys = [Y0, Y1]; for(const c of p._cut) for(const y of [c[1], c[3]]) if(y > Y0 && y < Y1) ys.push(y);
+  ys.sort((a, b) => a - b);
+  for(let i = 1; i < ys.length; i++){
+    const y0 = ys[i - 1], y1 = ys[i]; if(y1 - y0 < 0.01) continue;
+    const trous = p._cut.filter(c => c[1] < y1 && c[3] > y0).sort((a, b) => a[0] - b[0]);
+    let x = X0;
+    for(const c of [...trous, [X1, 0, X1]]){
+      const x1 = Math.min(X1, c[0]), l = px(x1) - px(x), h = py(y1) - py(y0);
+      if(l > 0 && h > 0){ ctx.save(); ctx.beginPath(); ctx.rect(px(x), py(y0), l, h); ctx.clip(); drawPlatform(p); ctx.restore(); }
+      x = Math.max(x, c[2]);
+    }
+  }
 }
 function drawPlatSeams(){
   const S = [];
@@ -1738,27 +1751,37 @@ const PL_BIG = new Set();   // les caches en tuiles qui ont des tuiles cuites
 // une cuisson par image pour toujours avancer. PL_WARM : images « d'entrée de salle » où le budget est plus large
 // (la salle apparaît dans le fondu, on précuit ce qui est autour du départ).
 const PL_BAKE_MS = 2, PL_WARM_MS = 8;
-let PL_BAKE_T0 = 0, PL_BAKE_N = 0, PL_TICK = 0, PL_WARM = 0, PL_ROOM = null;
+let PL_BAKE_T0 = 0, PL_BAKE_N = 0, PL_TICK = 0, PL_WARM = 0, PL_ROOM = null, PL_LISTE = null;
 function plBudgetLeft(){ return performance.now() - PL_BAKE_T0 < (PL_WARM > 0 ? PL_WARM_MS : PL_BAKE_MS); }
 function plCanBake(){ return PL_BAKE_N === 0 || plBudgetLeft(); }
 // début de drawWorld : nouvelle image (budget remis), nouvelle salle (on jette les tuiles et les bandes de l'ancienne)
 function plFrame(){
   PL_BAKE_T0 = performance.now(); PL_BAKE_N = 0; PL_TICK++;
   if(PL_WARM > 0) PL_WARM--;
+  if(platforms !== PL_LISTE){ PL_LISTE = platforms; plRend(); }   // autre salle, ou la même recommencée
   if(room !== PL_ROOM){
     PL_ROOM = room; PL_WARM = 30;
     plTileReset();
     for(const [k, b] of BANDS) if(b.room !== room) BANDS.delete(k);   // bandes de décor des salles quittées
   }
 }
+// une salle quittée (ou recommencée : chaque mort refait les plateformes) rend ses images tout de suite, sans attendre le ramasse-miettes : Firefox n'accepte que 200 canvas sur la carte
+// graphique, et après quelques salles les nouveaux seraient dessinés au processeur, puis envoyés à la carte
+const PL_CUITS = new Set();   // les plateformes qui ont des images
+const tuileVide = t => { t.a.width = 0; if(t.b) t.b.width = 0; };
+function plRend(){
+  const vide = c => { if(!c) return; for(const k of ['a', 'b', 'tot']) if(c[k]) c[k].width = 0; plTileDrop(c); vide(c.prev); };
+  const ici = new Set(platforms);
+  for(const p of PL_CUITS) if(!ici.has(p)){ vide(p._spr); vide(p._sprN); p._spr = p._sprN = null; PL_CUITS.delete(p); }
+}
 function plTileReset(){
-  for(const c of PL_BIG) c.tiles.clear();
+  for(const c of PL_BIG){ for(const t of c.tiles.values()) tuileVide(t); c.tiles.clear(); }
   PL_BIG.clear(); PL_TILE_PX = 0; PL_TILE_ROOM = room;
 }
 // jette toutes les tuiles d'un cache (devenu inutile) et les retire du compte
 function plTileDrop(c){
   if(!c || !c.big) return;
-  for(const t of c.tiles.values()) PL_TILE_PX -= t.px;
+  for(const t of c.tiles.values()){ PL_TILE_PX -= t.px; tuileVide(t); }
   c.tiles.clear(); PL_BIG.delete(c);
 }
 // fait de la place pour need pixels : les tuiles qui n'ont pas servi depuis le plus longtemps partent d'abord
@@ -1769,7 +1792,7 @@ function plTileEvict(need){
   all.sort((a, b) => a[0] - b[0]);
   for(const [, c, id, t] of all){
     if(PL_TILE_PX + need <= PL_TILE_MAX) break;
-    c.tiles.delete(id); PL_TILE_PX -= t.px;
+    c.tiles.delete(id); PL_TILE_PX -= t.px; tuileVide(t);
     if(!c.tiles.size) PL_BIG.delete(c);
   }
 }
@@ -1777,7 +1800,8 @@ function plTileEvict(need){
 function platBake(p, x, y, w, h, th, pass, S, deco, tile){
   let cw = Math.ceil((w + PL_PAD * 2) * S), ch = Math.ceil((h + PL_PAD * 2) * S), ox = 0, oy = 0;
   if(tile){ ox = tile[0] * PL_TILE; oy = tile[1] * PL_TILE; cw = Math.min(PL_TILE, cw - ox); ch = Math.min(PL_TILE, ch - oy); }
-  else if(cw > 8192 || ch > 8192 || cw * ch > PL_MAXPX) return null;
+  else if(cw > IMG_MAX || ch > IMG_MAX || cw * ch > PL_MAXPX) return null;
+  PL_CUITS.add(p);
   const cv = document.createElement('canvas'); cv.width = cw; cv.height = ch;
   const g = cv.getContext('2d'), keep = ctx, kp = PL_PASS;
   ctx = g; PL_PASS = pass;
@@ -1840,7 +1864,7 @@ function platCached(p, x, y, w, h, th, warm){
   const cw = Math.ceil((w + PL_PAD * 2) * S), ch = Math.ceil((h + PL_PAD * 2) * S);
   // v0.10.01 (perf) : un bloc long et mince (plus de 8192 px : sol de 3-3, tronc de l'arbre du Nid) passe aussi en tuiles ;
   // avant, trop long pour une image mais pas assez gros pour les tuiles, il était redessiné en entier à chaque image
-  const big = cw * ch > PL_MAXPX || cw > 8192 || ch > 8192;
+  const big = cw * ch > PL_MAXPX || cw > IMG_MAX || ch > IMG_MAX;
   if(room !== PL_TILE_ROOM) plTileReset();
   if(!c || c.key !== key){
     if(c && c.fail === key) return false;
@@ -1977,18 +2001,20 @@ function drawGlass(p, x, y, w, h){
 // polished stone: the tentacles can't stick to it
 function drawSlick(p, x, y, w, h, th){
   // v0.10.01 : le poli est gardé en image (08b), éclairé du côté de la lumière du monde
-  objSpr('lisse' + w + 'x' + h, x, y, [-2, -2, w + 4, h + 4], L => {
+  objSpr('lisse' + w + 'x' + h, x, y, [-3, -5, w + 6, h + 8], L => {
     const c = th.slick || '#7a8aa8', lit = shade(c, 0.22), sh = shade(c, -0.32);
     rr(0, 0, w, h, 6); ctx.fillStyle = L.x > 0.1 ? gradH2(0, w, sh, c, lit) : L.x < -0.1 ? gradH2(0, w, lit, c, sh) : gradH2(0, w, sh, lit, sh); ctx.fill();
     boiteVolume(0, 0, w, h, 6, L, 0.8);
     ctx.fillStyle = 'rgba(255,255,255,0.35)'; rr(L.x > 0.1 ? w - w * 0.24 - 2 : w * 0.24, 8, Math.min(3, w * 0.12), Math.max(4, h - 16), 1.5); ctx.fill();
+    rr(0, 0, w, h, 6); ctx.strokeStyle = th.line; ctx.lineWidth = 1.7; ctx.stroke();
+    rr(-1, -2, w + 2, 6, 3); ctx.fillStyle = th.top; ctx.fill(); ctx.strokeStyle = th.line; ctx.lineWidth = 1.3; ctx.stroke();
   }, true);
-  ctx.save(); rr(x, y, w, h, 6); ctx.clip();
-  ctx.fillStyle = 'rgba(255,255,255,0.22)';
-  for(let yy = y - 60 + ((frame * 0.3) % 90); yy < y + h + 60; yy += 90){ ctx.beginPath(); ctx.moveTo(x, yy); ctx.lineTo(x + w, yy - 26); ctx.lineTo(x + w, yy - 14); ctx.lineTo(x, yy + 12); ctx.closePath(); ctx.fill(); }
+  // les reflets qui descendent : une bande gardée en image, posée entre les bords (Firefox recalculait au processeur ces grandes
+  // formes, à chaque image : 18 ms par image au Grand Sommet)
+  ctx.save(); ctx.beginPath(); ctx.rect(x + 0.9, y + 4.6, w - 1.8, h - 5.5); ctx.clip();
+  for(let yy = y - 60 + ((frame * 0.3) % 90); yy < y + h + 60; yy += 90) if(yy + 12 > y && yy - 26 < y + h && onView(x, yy - 26, w, 38, 8)) objSpr('reflet' + w, x, yy, [0, -27, w, 40], () => {
+    ctx.fillStyle = 'rgba(255,255,255,0.22)'; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(w, -26); ctx.lineTo(w, -14); ctx.lineTo(0, 12); ctx.closePath(); ctx.fill(); });
   ctx.restore();
-  rr(x, y, w, h, 6); ctx.strokeStyle = th.line; ctx.lineWidth = 1.7; ctx.stroke();
-  rr(x - 1, y - 2, w + 2, 6, 3); ctx.fillStyle = th.top; ctx.fill(); ctx.strokeStyle = th.line; ctx.lineWidth = 1.3; ctx.stroke();
 }
 
 // gravity orbs (touch: the world turns over) and gravity lines
@@ -2442,11 +2468,6 @@ function drawDoor(){
 // pivote (une fois qu'on la voit : 26 images, rien que du dessin). Les dégradés sont gardés (la porte ne bouge pas).
 const DOOR_OPEN_T = 26;
 function doorArch(x, y, w, h){ ctx.beginPath(); ctx.moveTo(x, y + h); ctx.lineTo(x, y + 9); ctx.arc(x + w / 2, y + 9, w / 2, Math.PI, 0); ctx.lineTo(x + w, y + h); ctx.closePath(); }
-function doorGrads(d, x, y, w, h){
-  const lit = ctx.createRadialGradient(x + w / 2, y + h, 2, x + w / 2, y + h * 0.6, h);
-  lit.addColorStop(0, '#fff6cf'); lit.addColorStop(0.45, '#ffc76a'); lit.addColorStop(1, '#a8501c');
-  return d.gr = {lit};
-}
 function boiteVolumePorte(w, h, L){   // l'ombre de l'arc sur le haut du battant, un côté éclairé (pendant une cuisson)
   ctx.save(); doorArch(0, 0, w, h); ctx.clip();
   ctx.fillStyle = gradV(9 - w / 2, 16, rgba(L.ombre, 0.6), rgba(L.ombre, 0)); ctx.fillRect(0, -w, w, w + 16);
@@ -2454,7 +2475,7 @@ function boiteVolumePorte(w, h, L){   // l'ombre de l'arc sur le haut du battant
 }
 function drawDoorBody(){
   const d = door, locked = doorLocked(), th = theme();
-  const x = d.x, y = d.y, w = d.w, h = d.h, G = d.gr || doorGrads(d, x, y, w, h);
+  const x = d.x, y = d.y, w = d.w, h = d.h;
   if(d.op === undefined || locked) d.op = locked ? 0 : 1;
   else if(d.op < 1 && fxTick && onView(x, y, w, h, -8)){
     if(d.op === 0) doorUnlockFx(d);
@@ -2482,14 +2503,17 @@ function drawDoorBody(){
     rr(-8, h - 2.6, w + 16, 3.4, 1.4); ctx.fillStyle = shade(th.doorFrame, 0.1); ctx.fill(); ctx.stroke();   // le seuil
   }, true);
   if(d.op > 0){
-    doorArch(x, y, w, h); ctx.fillStyle = G.lit; ctx.fill();
-    ctx.save(); ctx.clip();
+    // la lumière de l'autre côté : le dégradé rond est gardé en image (08b), les rayons sont peints dedans (enForme)
+    enForme(x + w / 2, y + (h - w / 2 + 9) / 2, Math.hypot(w / 2, (h + w / 2) / 2) + 2, () => { objSpr('porte_lueur' + w + 'x' + h, x, y, [-2, -w / 2 - 2, w + 4, h + w / 2 + 4], () => {
+      const lit = ctx.createRadialGradient(w / 2, h, 2, w / 2, h * 0.6, h); lit.addColorStop(0, '#fff6cf'); lit.addColorStop(0.45, '#ffc76a'); lit.addColorStop(1, '#a8501c');
+      doorArch(0, 0, w, h); ctx.fillStyle = lit; ctx.fill();
+    }, true); doorArch(x, y, w, h); }, () => {
     for(let i = 0; i < 4; i++){
       const a = -Math.PI / 2 + Math.sin(frame * 0.02 + i * 1.7) * 0.6;
       ctx.fillStyle = `rgba(255,255,230,${0.18 + 0.1 * Math.sin(frame * 0.05 + i)})`;
       ctx.beginPath(); ctx.moveTo(x + w / 2, y + h); ctx.lineTo(x + w / 2 + Math.cos(a - 0.12) * 60, y + h + Math.sin(a - 0.12) * 60); ctx.lineTo(x + w / 2 + Math.cos(a + 0.12) * 60, y + h + Math.sin(a + 0.12) * 60); ctx.closePath(); ctx.fill();
     }
-    ctx.restore();
+    });
     ctx.strokeStyle = '#3a1f0e'; ctx.lineWidth = 1.4; doorArch(x, y, w, h); ctx.stroke();
     softGlow(x + w / 2, y + h * 0.6, 50, 50, '255,220,140', d.op * (0.25 + 0.15 * Math.sin(frame * 0.08) + d.glow * 0.5));
     if(fxTick && frame % 14 === 0) particles.push({x:x + Math.random() * w, y:y + h - 4, vx:0, vy:-0.5, life:40, max:40, color:'#fff3c4', grav:0, size:2, type:'star', rot:0, vr:0.1});
@@ -2509,7 +2533,7 @@ function drawDoorBody(){
       doorArch(0, 0, w, h); ctx.strokeStyle = '#3a1f0e'; ctx.lineWidth = 1.4; ctx.stroke();
     });
     if(locked){
-      doorArch(x, y, w, h); ctx.clip();
+      ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip();
       ctx.strokeStyle = '#8d91ad'; ctx.lineWidth = 2.2; ctx.setLineDash([3, 2]);
       ctx.beginPath(); ctx.moveTo(x, y + 12); ctx.lineTo(x + w, y + h - 6); ctx.moveTo(x + w, y + 12); ctx.lineTo(x, y + h - 6); ctx.stroke();
       ctx.setLineDash([]);

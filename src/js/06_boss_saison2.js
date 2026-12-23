@@ -632,13 +632,15 @@ function drawYeti(b){
   for(const s of [-1, 1]){ ctx.beginPath(); ctx.ellipse(s * 12 + step * s * 3 + (roar && s > 0 ? shiver(5) : 0), -4, 10, 6, 0, 0, TAU); ctx.fill(); }
   // body: a big furry blob
   ctx.fillStyle = hit ? '#ffffff' : gradGarde('yeti' + b.h, () => gradV(-b.h, 0, '#eef6ff', '#c8dcf4')); ctx.strokeStyle = '#3a5a86'; ctx.lineWidth = 2;
+  const corps = () => {
   ctx.beginPath();
   ctx.moveTo(-26, -6);
   ctx.bezierCurveTo(-34, -40, -22, -62, 0, -62);
   ctx.bezierCurveTo(22, -62, 34, -40, 26, -6);
   for(let i = 0; i <= 6; i++){ const xx = 26 - i * 52 / 6; ctx.lineTo(xx + 4, -2 - (i % 2) * 5); }
-  ctx.closePath(); ctx.fill();
-  if(!hit){ ctx.save(); ctx.clip(); formShade(0, -32, 31, 32, 0.95, true); ctx.restore(); }   // v0.10.01 : volume, ciel froid (08b)
+  ctx.closePath();
+  }, poil = ctx.fillStyle;
+  enForme(0, -31, 46, () => { corps(); ctx.fillStyle = poil; ctx.fill(); }, () => { if(!hit) formShade(0, -32, 31, 32, 0.95, true); }); corps();   // v0.10.01 : volume, ciel froid (08b)
   ctx.stroke();
   // fur tufts
   ctx.strokeStyle = 'rgba(90,130,180,0.45)'; ctx.lineWidth = 1.2;

@@ -58,6 +58,9 @@ function ombreSol(cx, y, rx, a = 0.5, ry = 3){
 // autour de (0, 0) et reçoit la lumière. fixe : calé sur les pixels de l'écran (objets qui ne bougent pas : bien nets)
 const OBJ_SPR = new Map();   // finesse × monde → (clé → image) : une seule petite clé cherchée par objet et par image
 let OBJ_N = 0, OBJ_L = null, OBJ_K = 0, OBJ_LOT = null;
+// Aucune image posée dans le jeu ne dépasse IMG_MAX pixels de côté : au-delà de 5280, Firefox quitte la carte graphique et
+// redessine tout l'écran au processeur (Grand Sommet : un mur de 2300 unités de haut, 50 img/s au lieu de 400). Au-delà : des morceaux
+const IMG_MAX = 4096;
 function objSpr(key, x, y, box, paint, fixe = false){
   const m = fixe || !PL_M ? ctx.getTransform() : null, L = lumObj();
   const k = PL_M ? PL_M.a : Math.pow(2, Math.ceil(Math.log2(Math.max(0.25, Math.hypot(m.a, m.b))) * 4 - 0.01) / 4);
@@ -69,16 +72,21 @@ function objSpr(key, x, y, box, paint, fixe = false){
   if(!c){
     if(++OBJ_N > 320){ OBJ_N = 1; OBJ_SPR.clear(); OBJ_SPR.set(L.col + L.ombre + k, OBJ_LOT = new Map()); }
     const lot = OBJ_LOT;   // paint peut lui-même poser un autre objet gardé
-    c = document.createElement('canvas'); c.width = Math.max(1, Math.ceil(box[2] * k)); c.height = Math.max(1, Math.ceil(box[3] * k));
-    const keep = ctx, kp = PL_PASS;
-    ctx = c.getContext('2d'); ctx.setTransform(k, 0, 0, k, -box[0] * k, -box[1] * k); ctx.lineJoin = 'round';
-    try{ paint(L); } finally { ctx = keep; PL_PASS = kp; }
+    const cw = Math.max(1, Math.ceil(box[2] * k)), ch = Math.max(1, Math.ceil(box[3] * k)), keep = ctx, kp = PL_PASS, T = [];
+    for(let Y = 0; Y < ch; Y += IMG_MAX) for(let X = 0; X < cw; X += IMG_MAX){
+      c = document.createElement('canvas'); c.width = Math.min(IMG_MAX, cw - X); c.height = Math.min(IMG_MAX, ch - Y); c.X = X; c.Y = Y;
+      ctx = c.getContext('2d'); ctx.setTransform(k, 0, 0, k, -box[0] * k - X, -box[1] * k - Y); ctx.lineJoin = 'round';
+      try{ paint(L); } finally { ctx = keep; PL_PASS = kp; }
+      T.push(c);
+    }
+    c = T[0]; if(T.length > 1) c.suite = T.slice(1);
     lot.set(key, c);
   }
   if(fixe && m.b === 0 && m.c === 0 && m.a === k && m.d === k){
     ctx.setTransform(1, 0, 0, 1, Math.round(m.a * (x + box[0]) + m.e), Math.round(m.d * (y + box[1]) + m.f));
-    ctx.drawImage(c, 0, 0); ctx.setTransform(m);
-  } else ctx.drawImage(c, x + box[0], y + box[1], c.width / k, c.height / k);
+    ctx.drawImage(c, 0, 0); if(c.suite) for(const s of c.suite) ctx.drawImage(s, s.X, s.Y);
+    ctx.setTransform(m);
+  } else { ctx.drawImage(c, x + box[0], y + box[1], c.width / k, c.height / k); if(c.suite) for(const s of c.suite) ctx.drawImage(s, x + box[0] + s.X / k, y + box[1] + s.Y / k, s.width / k, s.height / k); }
 }
 // dégradés, pendant une cuisson seulement (objSpr, platBake)
 const gradV = (y0, y1, ...st) => { const g = ctx.createLinearGradient(0, y0, 0, y1); st.forEach((c, i) => g.addColorStop(i / (st.length - 1), c)); return g; };
@@ -121,6 +129,26 @@ function pierre(x, y, w, h, L, q, a = 1, flip = 1){
   if(Math.abs(L.x) > 0.1) ctx.fillRect(L.x > 0 ? x + w - 1.1 : x, y, 1.1, h);
   ctx.fillStyle = rgba(L.ombre, 0.26 * a); ctx.fillRect(x, up ? y + h - 1.4 : y, w, 1.4);
   if(Math.abs(L.x) > 0.1) ctx.fillRect(L.x > 0 ? x : x + w - 1.1, y, 1.1, h);
+}
+
+// peint dedans() seulement à l'intérieur de forme() (qui se remplit elle-même) ; (cx, cy, R) : un cercle qui contient tout.
+// Remplace « clip » avec une forme arrondie dans le canvas du jeu, à chaque image : Firefox fabrique alors un masque au processeur
+// et l'envoie à la carte graphique (jusqu'à 2 ms par découpe). Ici : une petite toile, « source-atop », puis une copie.
+// Ailleurs que dans le canvas du jeu (image gardée, peinte une fois) : une découpe ordinaire. Un clip RECTANGULAIRE ne coûte rien.
+const FORME = {c:null, g:null, n:0, pris:false};
+function enForme(cx, cy, R, forme, dedans, P){   // P : la forme en Path2D (sinon, le dernier tracé de forme())
+  if(ctx.canvas !== canvas || FORME.pris){ forme(); ctx.save(); if(P) ctx.clip(P); else ctx.clip(); try{ dedans(); } finally { ctx.restore(); } return; }
+  const m = ctx.getTransform(), k = Math.max(Math.hypot(m.a, m.b), Math.hypot(m.c, m.d)), F = FORME;
+  const n = Math.min(2048, Math.ceil(2 * R * k) + 4), X = Math.round(m.a * cx + m.c * cy + m.e - n / 2), Y = Math.round(m.b * cx + m.d * cy + m.f - n / 2);
+  if(X > canvas.width || Y > canvas.height || X + n < 0 || Y + n < 0) return;
+  if(!F.c){ F.c = document.createElement('canvas'); F.g = F.c.getContext('2d'); }
+  if(F.n < n){ F.n = Math.ceil(n / 64) * 64; F.c.width = F.c.height = F.n; }
+  const g = F.g, prev = ctx;
+  g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, n, n);
+  g.setTransform(m.a, m.b, m.c, m.d, m.e - X, m.f - Y); g.lineCap = ctx.lineCap; g.lineJoin = ctx.lineJoin; g.lineWidth = ctx.lineWidth;
+  ctx = g; F.pris = true;
+  try{ forme(); g.globalCompositeOperation = 'source-atop'; dedans(); } finally { ctx = prev; F.pris = false; g.restore(); }
+  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(F.c, 0, 0, n, n, X, Y, n, n); ctx.restore();
 }
 
 // la lave : une bande de croûte sombre et de coulées claires (512 px, se répète), posée sous la surface et qui dérive

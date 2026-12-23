@@ -230,11 +230,7 @@ function drawMouth(a, by){
       ctx.quadraticCurveTo(0, by + 1.8, -10.2, by - 1.6);
       ctx.closePath();
     };
-    mouthPath();
-    ctx.fillStyle = HERO.mouth; ctx.fill();
-    ctx.save(); ctx.clip();
-    ctx.fillStyle = HERO.tongue; ctx.beginPath(); ctx.ellipse(1, by + 6.4, 4.4, 2.6, 0, 0, TAU); ctx.fill();
-    ctx.restore();
+    enForme(0, by + 3, 12.5, () => { mouthPath(); ctx.fillStyle = HERO.mouth; ctx.fill(); }, () => { ctx.fillStyle = HERO.tongue; ctx.beginPath(); ctx.ellipse(1, by + 6.4, 4.4, 2.6, 0, 0, TAU); ctx.fill(); });
     // v54 : retracer la bouche avant le contour (sinon on cernait la langue : un rond « oh » qui dépassait sous le sourire)
     mouthPath(); ctx.stroke();
   } else if(f === 'o'){
@@ -378,9 +374,7 @@ function drawHero(a, x, y, sc=1, o={}){
   const tip = limb(12.2, by - 0.8, a.arms[1], 12.5, 'arm', 3, 1);
 
   const P = bodyPath(0, by, HB.a, HB.b, a.wob, a.t, o.pres ? 84 : 30);
-  ctx.fillStyle = heroFill; ctx.fill(P);
-  ctx.save();
-  ctx.clip(P);
+  enForme(0, by, Math.max(HB.a, HB.b) * 1.35 + 3, () => { ctx.fillStyle = heroFill; ctx.fill(P); }, () => {
   if(plain && sk.pat) drawSkinPattern(sk.pat, by, a.t);
   ctx.fillStyle = 'rgba(16,0,60,0.28)';
   ctx.beginPath(); ctx.ellipse(1.5, by + 7.5, HB.a + 2, 5, 0, 0, TAU); ctx.fill();
@@ -393,7 +387,7 @@ function drawHero(a, x, y, sc=1, o={}){
     const ga = ctx.globalAlpha; ctx.globalAlpha = ga * 0.5; ctx.translate(-lx * 1.7, -ly * 1.7);
     ctx.strokeStyle = lumObj().col; ctx.lineWidth = 1.5; ctx.stroke(P); ctx.translate(lx * 1.7, ly * 1.7); ctx.globalAlpha = ga;
   }
-  ctx.restore();
+  }, P);
   ctx.strokeStyle = HERO.deep; ctx.lineWidth = 1.7; ctx.stroke(P);
 
   drawMouth(a, by);
