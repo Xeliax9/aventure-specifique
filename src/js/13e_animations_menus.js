@@ -47,16 +47,27 @@ function skyFill(id, stops, key = '', opaque = true){
 function opaqueBack(id, pad, dx, dy, draw, key = ''){ bakedBack(id, 0, -pad, W, H + pad * 2, pad, dx, dy, draw, key, true); }
 // la même chose pour une bande transparente de toute la largeur (une crête) : de la hauteur y sur h unités
 function stripBack(id, y, h, pad, dx, dy, draw, key = ''){ bakedBack(id, 0, y, W, h, pad, dx, dy, draw, key); }
+// v0.10.01 (Firefox) : la toile o.c (contexte o.g) d'une image gardée, prête à être repeinte : à la bonne taille, vide.
+// Firefox juge chaque toile : à partir de sa 10e peinture, si plus de 30 % ont surtout chargé des images neuves, il la dessine au
+// processeur pour toujours (rien ne l'en fait revenir), et la poser coûte alors 6 à 30 ms à chaque image. Une image gardée est
+// repeinte rarement, toujours avec du neuf : on prend donc une toile neuve toutes les 8 peintures, jamais jugée
+const TOILE_VIE = 8;
+function toilePrete(o, cw, ch, opaque = false){
+  if(!o.c || (o.n = (o.n || 0) + 1) > TOILE_VIE){
+    if(o.c) o.c.width = o.c.height = 0;   // rend la mémoire tout de suite
+    o.c = document.createElement('canvas'); o.c.width = cw; o.c.height = ch; o.g = o.c.getContext('2d', {alpha:!opaque}); o.n = 1;
+  } else if(o.c.width !== cw || o.c.height !== ch){ o.c.width = cw; o.c.height = ch; }
+  else { o.g.setTransform(1, 0, 0, 1, 0, 0); o.g.clearRect(0, 0, cw, ch); }
+}
 // le cas général : le rectangle x, y, w, h (plus `pad` de chaque côté)
 const BAKED_BACKS = new Map();
 function bakedFree(id){ const B = BAKED_BACKS.get(id); if(B){ B.c.width = B.c.height = 0; BAKED_BACKS.delete(id); } }   // rend la mémoire (un écran vu une fois)
 function bakedBack(id, x, y, w, h, pad, dx, dy, draw, key = '', opaque = false){
   const m = ctx.getTransform(), k = m.a, x0 = Math.floor((x - pad) * k), y0 = Math.floor(y * k), cw = Math.ceil((x + w + pad) * k) - x0, ch = Math.ceil((y + h) * k) - y0;
   let B = BAKED_BACKS.get(id);
-  if(!B){ B = {c:document.createElement('canvas'), key:null}; B.g = B.c.getContext('2d', {alpha:!opaque}); BAKED_BACKS.set(id, B); }
-  const size = B.c.width !== cw || B.c.height !== ch;
-  if(size || B.key !== key){
-    if(size){ B.c.width = cw; B.c.height = ch; } else { B.g.setTransform(1, 0, 0, 1, 0, 0); B.g.clearRect(0, 0, cw, ch); }
+  if(!B){ B = {c:null, key:null}; BAKED_BACKS.set(id, B); }
+  if(!B.c || B.c.width !== cw || B.c.height !== ch || B.key !== key){
+    toilePrete(B, cw, ch, opaque);
     const prev = ctx;
     ctx = B.g; ctx.setTransform(k, 0, 0, k, -x0, -y0); ctx.globalAlpha = 1;
     try{ ctx.save(); draw(); ctx.restore(); }
