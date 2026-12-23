@@ -50,10 +50,12 @@ function stripBack(id, y, h, pad, dx, dy, draw, key = ''){ bakedBack(id, 0, y, W
 // v0.10.01 (Firefox) : la toile o.c (contexte o.g) d'une image gardée, prête à être repeinte : à la bonne taille, vide.
 // Firefox juge chaque toile : à partir de sa 10e peinture, si plus de 30 % ont surtout chargé des images neuves, il la dessine au
 // processeur pour toujours (rien ne l'en fait revenir), et la poser coûte alors 6 à 30 ms à chaque image. Une image gardée est
-// repeinte rarement, toujours avec du neuf : on prend donc une toile neuve toutes les 8 peintures, jamais jugée
-const TOILE_VIE = 8;
+// repeinte rarement, toujours avec du neuf : on prend donc une toile neuve après 8 peintures, jamais jugée. (Pas au milieu d'une
+// série, moins d'une demi-seconde après la peinture d'avant : une animation fabriquerait des toiles sans arrêt)
+const TOILE_VIE = 8, TOILE_SERIE = 30;
 function toilePrete(o, cw, ch, opaque = false){
-  if(!o.c || (o.n = (o.n || 0) + 1) > TOILE_VIE){
+  const serie = Math.abs(frame - o.f) < TOILE_SERIE; o.f = frame;
+  if(!o.c || (o.n = (o.n || 0) + 1) > TOILE_VIE && !serie){
     if(o.c) o.c.width = o.c.height = 0;   // rend la mémoire tout de suite
     o.c = document.createElement('canvas'); o.c.width = cw; o.c.height = ch; o.g = o.c.getContext('2d', {alpha:!opaque}); o.n = 1;
   } else if(o.c.width !== cw || o.c.height !== ch){ o.c.width = cw; o.c.height = ch; }

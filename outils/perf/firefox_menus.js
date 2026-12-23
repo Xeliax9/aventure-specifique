@@ -1,6 +1,6 @@
 // Les écrans d'interface dans le vrai Firefox (même principe que firefox.js : profil temporaire, vraie boucle, sans limite d'images/s).
 //   node outils/perf/firefox_menus.js jeu.html [autre.html …] [--fenetre] [--taille 1707x1000] [--scenes home,chapters,…] [--ms 1500]
-//     [--skin fantome] [--ops] [--essai "code exécuté avant la mesure"] [--pref nom=valeur,…] [--max 45] [--photo dossier]
+//     [--skin fantome] [--qualite haute|auto|eco] [--ops] [--essai "code exécuté avant la mesure"] [--pref nom=valeur,…] [--max 45] [--photo dossier]
 // Scènes : les pages du menu, titre, opening, annonce, pet, pause, over, chapter, win, souris (l'accueil, souris qui bouge), indice,
 //   chapters:N (la page des chapitres sur le chapitre d'index N). Attention : toMenu() ouvre la page des chapitres, pas l'accueil.
 // --toiles : à la fin, la liste des toiles repeintes souvent, et si Firefox les dessine encore par la carte graphique (coin vert de
@@ -11,15 +11,15 @@ const http = require('http'), fs = require('fs'), path = require('path'), os = r
 const A = process.argv.slice(2), opt = (n, d) => { const i = A.indexOf('--' + n); return i < 0 ? d : A.splice(i, 2)[1]; }, drap = n => { const i = A.indexOf('--' + n); if(i >= 0) A.splice(i, 1); return i >= 0; };
 const FEN = drap('fenetre'), OPS = drap('ops'), GPU = drap('toiles'), [tw, th] = opt('taille', '1707x1000').split('x').map(Number), photo = opt('photo', '');
 const TOUT = 'home,chapters,look,settings,son,jeu,controls,credits,bonus,titre,opening,annonce,pet,pause,over,chapter,win';
-const scenes = opt('scenes', TOUT).replace('tout', TOUT).split(','), duree = +opt('ms', 1500), skin = opt('skin', 'fantome'), essai = opt('essai', ''), prefs = opt('pref', '').split(',').filter(Boolean).map(p => p.split('=')), max = +opt('max', 45);
+const scenes = opt('scenes', TOUT).replace('tout', TOUT).split(','), duree = +opt('ms', 1500), skin = opt('skin', 'fantome'), essai = opt('essai', ''), prefs = opt('pref', '').split(',').filter(Boolean).map(p => p.split('=')), max = +opt('max', 45), qualite = opt('qualite', 'haute');
 const FF = [process.env.FIREFOX, 'C:/Program Files/Mozilla Firefox/firefox.exe'].find(f => f && fs.existsSync(f));
-const banc = async (scenes, duree, skin, OPS, photo, GPU) => {
+const banc = async (scenes, duree, skin, OPS, photo, GPU, QUAL) => {
   const dit = o => fetch('/r', {method:'POST', body:JSON.stringify(o)}), att = ms => new Promise(r => setTimeout(r, ms));
   try{
     await att(1200);
     const gl = document.createElement('canvas').getContext('webgl'), ex = gl && gl.getExtension('WEBGL_debug_renderer_info');
     await dit({rendu:gl ? gl.getParameter(ex ? ex.UNMASKED_RENDERER_WEBGL : gl.RENDERER) : 'pas de WebGL', dpr:devicePixelRatio, fen:innerWidth + 'x' + innerHeight});
-    window.die = window.hurt = window.killPlayer = () => {}; SET.quality = 'haute'; SET.fps = true; save.settings.skin = skin; save.demoSeen = {slime:1, swoop:1, arena:1, ascent:1};
+    window.die = window.hurt = window.killPlayer = () => {}; SET.quality = QUAL; SET.fps = true; save.settings.skin = skin; save.demoSeen = {slime:1, swoop:1, arena:1, ascent:1};
     let I = [], D = [], T = {}, N = {}, l = 0; const r0 = render;
     const mes = a => { const t = performance.now(); r0(a); const e = performance.now(); if(l) I.push(t - l); l = t; D.push(e - t); };
     render = mes;
@@ -77,7 +77,7 @@ const banc = async (scenes, duree, skin, OPS, photo, GPU) => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ff-menus-'));
     const P = [['layout.frame_rate', 0], ['widget.windows.window_occlusion_tracking.enabled', false], ['browser.shell.checkDefaultBrowser', false], ['browser.aboutwelcome.enabled', false], ['datareporting.policy.dataSubmissionEnabled', false], ['toolkit.telemetry.reportingpolicy.firstRun', false], ['app.update.enabled', false], ['browser.startup.homepage_override.mstone', '"ignore"'], ['termsofuse.bypassNotification', true], ['privacy.reduceTimerPrecision', false], ['media.volume_scale', '"0.0"'], ...(GPU ? [['gfx.canvas.accelerated.debug', true]] : []), ...prefs];
     fs.writeFileSync(path.join(dir, 'user.js'), P.map(([k, v]) => `user_pref("${k}", ${v});`).join('\n'));
-    const page = fs.readFileSync(f, 'utf8').replace(/<\/body>(?![\s\S]*<\/body>)/, () => `<script>${essai}</script><script>(${banc})(${JSON.stringify(scenes)},${duree},${JSON.stringify(skin)},${OPS},${!!photo},${GPU})</script></body>`);
+    const page = fs.readFileSync(f, 'utf8').replace(/<\/body>(?![\s\S]*<\/body>)/, () => `<script>${essai}</script><script>(${banc})(${JSON.stringify(scenes)},${duree},${JSON.stringify(skin)},${OPS},${!!photo},${GPU},${JSON.stringify(qualite)})</script></body>`);
     console.log('== ' + f + (essai ? ' + essai' : ''));
     await new Promise(fin => {
       let ff, stop = () => { clearTimeout(to); srv.close(); srv.closeAllConnections(); try{ execFileSync('taskkill', ['/PID', ff.pid, '/T', '/F'], {stdio:'ignore'}); } catch(e){} fin(); };
