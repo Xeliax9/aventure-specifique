@@ -88,6 +88,9 @@ Sortir par le haut de l'écran la tête en bas = mort ; passer sous le bas de l'
 - **Effets** : `07c_effets.js` (`fxBoom`, `fxBreak`, `fxGlass`, `fxBits`…), hasard à part (`fxR`) : ne jamais prendre `Math.random` pour du décoratif, les robots rejouent la partie.
 - **Petits PC** : `LITE` (effets légers), `RES_K`, `SET.quality`. Le gros du temps n'est pas dans `render()` mais dans la peinture du navigateur juste après :
   mesurer avec `outils/perf/fluide.js` (deux versions en alternance), `outils/perf/alterne.js`. Une image plein écran agrandie avec lissage coûte 10 fois plus que posée pixel pour pixel.
+- **Firefox (le navigateur de l'utilisateur, écran 240 Hz)** : mesurer avec `node outils/perf/firefox.js dist/aventure.html --fenetre --skin fantome --qualite auto` et `outils/perf/firefox_menus.js`,
+  jamais seulement sous Chrome. Une toile passe au processeur pour toujours si on y fait `overlay` (ou un autre mode mal géré), des découpes arrondies en série, des images de plus
+  de 4096 px, ou si elle est repeinte sans cesse avec des images neuves (`toilePrete`, 13e). Ne rien poser dans une toile de moins de 128 px. Garde-fou : `tests_firefox_dessin.js`.
 - **Autres fichiers récents** : `02b_pouvoirs_vus.js`, `05f_cadeau_pouvoirs.js` (`giftAll`, `giftHold` : la lave et le chrono attendent le premier mouvement), `05g_mecanismes.js` (contrepoids,
   dalles, herses, cibles, ponts-levis, mâchicoulis), `05h_maniement.js`, `07b_animations.js`, `09b_spectacle_boss.js`, `12d_annonce_saison2.js`, `13h_demarrage.js`.
 - Un game over (sans boss) recommence le chapitre ; la nourriture du coin de XELIAX s'achète (`save.food`).
