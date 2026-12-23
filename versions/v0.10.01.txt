@@ -232,3 +232,4 @@ Graphismes et lumière (22 décembre 2026)
 - Pause, résultats, game over, mercerie, ouverture, annonce de la saison 2 et coin de XELIAX : une lumière plus vraie, sans rien changer d'autre.
 - Entrer dans un chapitre ou passer une porte ne fige plus l'image : le décor est préparé à l'avance.
 - Les bulles de texte restent blanches et nettes, même dans les mondes sombres.
+- Coin de XELIAX : vu d'un peu moins près et un peu plus haut ; la couleur Fantôme y est plus propre (petite flammèche, plus de contours à travers le corps) ; écran environ deux fois plus léger.
