@@ -46,7 +46,10 @@ function decorCuit(c, paint){
 }
 // une passe : n tranches au plus, en ms millisecondes au plus ; vrai quand tout ce que montre (cx, cy) est peint
 function decorPasse(S, cx, cy, n, ms){
-  if(!DECOR.g){ const c = document.createElement('canvas'); c.width = c.height = 1; DECOR.g = c.getContext('2d'); }
+  if(!DECOR.g){ const c = document.createElement('canvas'); c.width = c.height = 1; DECOR.g = c.getContext('2d');
+    // rien n'est jamais montré de cette toile : n'y poser aucune image. Firefox la garde au processeur (trop petite pour la carte
+    // graphique) et relisait chaque grande image pour l'y poser (4 à 10 ms) : tout le temps de la passe y partait, rien n'avançait
+    DECOR.g.drawImage = () => {}; }
   const P = {n, t1:performance.now() + ms, reste:false}, M = DECOR.M, m = S2D.m, keep = ctx, k0 = S1_K, m0 = S1_M, deco = decoOf();
   decorPrends(S); ctx = DECOR.g; ctx.setTransform(S.k, 0, 0, S.k, 0, 0); ctx.globalAlpha = 1; S2D.m = ctx.getTransform(); DECOR.prep = P;
   try{
