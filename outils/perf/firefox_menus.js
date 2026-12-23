@@ -1,6 +1,8 @@
 // Les écrans d'interface dans le vrai Firefox (même principe que firefox.js : profil temporaire, vraie boucle, sans limite d'images/s).
 //   node outils/perf/firefox_menus.js jeu.html [autre.html …] [--fenetre] [--taille 1707x1000] [--scenes home,chapters,…] [--ms 1500]
 //     [--skin fantome] [--ops] [--essai "code exécuté avant la mesure"] [--pref nom=valeur,…] [--max 45] [--photo dossier]
+// Scènes : les pages du menu, titre, opening, annonce, pet, pause, over, chapter, win, souris (l'accueil, souris qui bouge), indice,
+//   chapters:N (la page des chapitres sur le chapitre d'index N). Attention : toMenu() ouvre la page des chapitres, pas l'accueil.
 // --toiles : à la fin, la liste des toiles repeintes souvent, et si Firefox les dessine encore par la carte graphique (coin vert de
 //   gfx.canvas.accelerated.debug) ou au processeur. Firefox rétrograde pour toujours une toile dont plus de 30 % des images
 //   (dès la 10e) ont surtout chargé des images neuves.
@@ -42,6 +44,7 @@ const banc = async (scenes, duree, skin, OPS, photo, GPU) => {
       const PAGES = ['look', 'settings', 'son', 'jeu', 'controls', 'credits', 'bonus', 'chapters'];
       menu.splash = null; toast.t = 0;
       if(s === 'home' || s === 'souris'){ toMenu(); menu.page = 'home'; menu.t = 1; menu.from = null; menu.introT = 0; }
+      else if(s.startsWith('chapters:')){ toMenu(); fade = 0; fadeDir = 0; pendingAction = null; save.settings.creator = true; menu.page = 'chapters'; menu.t = 1; selectApp(+s.slice(9)); }
       else if(PAGES.includes(s)){ toMenu(); fade = 0; fadeDir = 0; pendingAction = null; menu.t = 1; goPage(s); }
       else if(s === 'titre'){ setState('intro'); introGo(TITLE_SCREEN); }
       else if(s === 'opening') startOpening();
@@ -55,6 +58,7 @@ const banc = async (scenes, duree, skin, OPS, photo, GPU) => {
       await att(duree);
       const n = D.length || 1, o = {scene:s, etat:state, img_s:Math.round(D.length * 1000 / duree), entre50:q(I, .5), entre95:q(I, .95), script50:q(D, .5), script95:q(D, .95), canvas:canvas.width + 'x' + canvas.height + (LITE ? ' LITE' : '')};
       if(OPS) o.ops = Object.keys(T).sort((a, b) => T[b] - T[a]).slice(0, 12).map(k => `${k} : ${(T[k] / n).toFixed(2)} ms (${(N[k] / n).toFixed(1)}×)`);
+      if(window.__etat) o.info = window.__etat();
       await dit(o);
       if(photo) await dit({photo:s, d:canvas.toDataURL('image/png')});
     }
