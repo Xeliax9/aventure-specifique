@@ -88,6 +88,8 @@ function decorSert(sc){
     // figé pendant ce temps, smallBack, 08d ; la qualité automatique attend aussi, 14)
     if(M && DECOR.room === room && fade < 0.97 && S.pret !== room){ if(decorPasse(S, viewX, viewY, S.lite ? 3 : 1, S.lite ? 12 : 4)) S.pret = room; else return M; }
     decorVide(M); DECOR.N = null; decorPrends(S); S2D.room = null;
+    // la toile du fond est refaite avec chaque monde : si Firefox l'avait abandonnée au processeur, elle n'y reste pas
+    if(S2D.cv){ S2D.cv.width = 0; S2D.cv = S2D.cg = S2D.demi = null; }
   }
   DECOR.room = room;
   return S;
