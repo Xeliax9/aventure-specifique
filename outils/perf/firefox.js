@@ -1,34 +1,93 @@
 // Mesure dans le vrai Firefox installé (profil temporaire, serveur local) : la vraie boucle, sans limite d'images/s.
-//   node outils/perf/firefox.js jeu.html [autre.html …] [--fenetre] [--taille 1707x1000] [--scenes menu,1:0:fin,1:1] [--fn drawHUD,…]
+//   node outils/perf/firefox.js jeu.html [autre.html …] [--fenetre] [--taille 1707x1000] [--scenes menu,1:0:fin,1:1 | tout] [--fn drawHUD,…]
 // Pour chaque scène : img/s, durée médiane et 95e centile entre deux images, temps du script ; avec --fn : part de chaque fonction.
+//   [--skin fantome] [--js "code"] (exécuté une fois la scène posée) [--avant "code"] (une fois, avant tout : couper une fonction)
+//   [--joue ms] : partie simulée de cette durée dans chaque scène avant la mesure (XELIAX traverse la salle, tire, est touché, meurt, met en pause)
+//   [--sans f1,f2] : dans chaque scène, coupe ces fonctions de dessin l'une après l'autre (« ctx.clip » : toutes les découpes) : ms par image gagnées (le coût sur la carte
+//   graphique ne se voit pas dans « script »)
+//   [--lourd] : dans chaque scène, les opérations du canvas du jeu que Firefox fait mal ou pas du tout sur la carte graphique, par image et par fonction
+//   [--toiles] : qui a créé les canvas encore gardés (assez grands pour la carte graphique), et leur poids
+//   [--prefs nom=valeur,…] : préférences de Firefox ; [--limite ms] : durée au plus par fichier (45000)
+// acc : le canvas du jeu est-il dessiné par la carte graphique (vrai) ou au processeur (faux) ? Firefox ne revient JAMAIS en arrière pour un canvas :
+//   il l'abandonne au processeur dès que plus de 30 % de ses images ont eu une opération qu'il ne sait pas faire sur la carte (« overlay », relecture…).
+// toiles : canvas créés et encore gardés / dont assez grands pour la carte graphique (Firefox en accepte 200 au plus, les suivants sont au processeur).
 // Taille en unités CSS (écran 2560x1600 à 150 % = 1707 de large). Sans --fenetre, Firefox tourne caché : comparer seulement, chiffres pas réels.
 // Si script50 = entre50 et des dizaines de ms : Firefox dessine le canvas au processeur ; script < 1 ms : par la carte graphique.
 const http = require('http'), fs = require('fs'), path = require('path'), os = require('os'), {spawn, execFileSync} = require('child_process');
 const A = process.argv.slice(2), opt = (n, d) => { const i = A.indexOf('--' + n); return i < 0 ? d : A.splice(i, 2)[1]; };
 const wi = A.indexOf('--fenetre'), FEN = wi >= 0; if(FEN) A.splice(wi, 1);
-const [tw, th] = opt('taille', '1707x1000').split('x').map(Number), scenes = opt('scenes', 'menu,1:0:fin,1:1').split(','), fns = opt('fn', '').split(',').filter(Boolean), duree = +opt('ms', 2500);
+const qi = A.indexOf('--toiles'), QUI = qi >= 0; if(QUI) A.splice(qi, 1);
+const li = A.indexOf('--lourd'), LOURD = li >= 0; if(LOURD) A.splice(li, 1);
+const [tw, th] = opt('taille', '1707x1000').split('x').map(Number), scenes = opt('scenes', 'menu,1:0:fin,1:1').split(','), fns = opt('fn', '').split(',').filter(Boolean), duree = +opt('ms', 2500), skin = opt('skin', ''), js = opt('js', ''), avant = opt('avant', ''), joue = +opt('joue', 0), prefs = opt('prefs', ''), sans = opt('sans', '').split(',').filter(Boolean), limite = +opt('limite', 45000);
 const FF = [process.env.FIREFOX, 'C:/Program Files/Mozilla Firefox/firefox.exe'].find(f => f && fs.existsSync(f));
-const banc = async (scenes, fns, duree) => {
+// posé avant le jeu : compte les canvas encore vivants
+const compteur = () => { const L = window.__toiles = [], c0 = document.createElement; document.createElement = function(t, ...a){ const e = c0.call(this, t, ...a); if(String(t).toLowerCase() === 'canvas') { L.push(new WeakRef(e)); if(window.__qui) e.__qui = new Error().stack.split('\n').slice(1, 5).map(l => l.split('@')[0]).join('<'); } return e; }; };
+const banc = async (scenes, fns, duree, skin, js, avant, joue, sans, lourd, quiToiles) => {
   const env = {}; const dit = o => fetch('/r', {method:'POST', body:JSON.stringify(o)}), att = ms => new Promise(r => setTimeout(r, ms));
   try{
     await att(1500);
     const gl = document.createElement('canvas').getContext('webgl'), ex = gl && gl.getExtension('WEBGL_debug_renderer_info');
     await dit({rendu:gl ? gl.getParameter(ex ? ex.UNMASKED_RENDERER_WEBGL : gl.RENDERER) : 'pas de WebGL', dpr:devicePixelRatio, fen:innerWidth + 'x' + innerHeight});
-    window.die = window.hurt = window.killPlayer = () => {}; SET.quality = 'haute'; save.demoSeen = {slime:1, swoop:1, arena:1, ascent:1};
+    const H0 = {hurt:window.hurt, die:window.die, killPlayer:window.killPlayer};
+    const abri = on => { for(const f in H0) window[f] = on ? () => {} : H0[f]; }; abri(true);
+    // le carré vert que Firefox pose en haut à droite des canvas de la carte graphique (gfx.canvas.accelerated.debug)
+    const son = document.createElement('canvas'); son.width = son.height = 4; const sg = son.getContext('2d', {willReadFrequently:true});
+    const acc = c => { sg.clearRect(0, 0, 4, 4); sg.drawImage(c, c.width - 8, 4, 4, 4, 0, 0, 4, 4); const d = sg.getImageData(1, 1, 1, 1).data; return d[1] > 240 && d[0] < 20 && d[2] < 20; };
+    if(quiToiles) window.__qui = 1;
+    const nToiles = () => { const v = __toiles.map(w => w.deref()).filter(Boolean); return v.length + '/' + v.filter(c => c.width * c.height >= 16384 && Math.min(c.width, c.height) >= 16).length; };
+    if(skin) SET.skin = skin; if(avant) (0, eval)(avant);
+    SET.quality = 'haute'; save.demoSeen = {slime:1, swoop:1, arena:1, ascent:1};
     let I = [], D = [], T = {}, l = 0; const r0 = render;
     render = a => { const t = performance.now(); r0(a); const e = performance.now(); if(l) I.push(t - l); l = t; D.push(e - t); };
     for(const f of fns){ const o = window[f]; if(!o) continue; T[f] = 0; window[f] = function(...a){ const t = performance.now(); try{ return o.apply(this, a); } finally { T[f] += performance.now() - t; } }; }
     const q = (a, k) => { a = a.slice().sort((x, y) => x - y); return +(a[Math.floor(a.length * k)] || 0).toFixed(1); };
+    if(scenes[0] === 'tout'){ scenes = []; CHAPTERS.forEach((c, i) => c.rooms.forEach((r, j) => scenes.push(i + ':' + j))); }
     for(const s of scenes){
       const [c, r, fin] = s.split(':');
       if(c === 'menu'){ menu.splash = 0; toMenu(); fade = 0; fadeDir = 0; if(r) goPage(r); }
       else { newRun(+c); loadRoom(+c, +r); fade = 0; fadeDir = 0; setState('play'); if(cine) finishCine(); cine = null; bannerT = 0; talk = null;
         if(fin && checkpoints[0]){ const k = checkpoints[checkpoints.length - 1]; player.x = k.x; player.y = k.y - 60; player.vy = 0; } }
-      await att(1500); I = []; D = []; for(const f in T) T[f] = 0;
+      if(js) (0, eval)(js);
+      if(joue && c !== 'menu'){   // une vraie partie, en accéléré : traversées, tirs, coups, morts, pause
+        const t0 = performance.now(); let k = 0, dir = 1; abri(false);
+        while(performance.now() - t0 < joue){
+          await att(100); k++;
+          if(state === 'over' || state === 'chapter' || state === 'title' || rIndex !== +r || chIndex !== +c){ if(fade === 0 && fadeDir === 0) { newRun(+c); loadRoom(+c, +r); setState('play'); } continue; }
+          if(cine) finishCine(); if(talk && state === 'talk') setState('play'); talk = null; bossDemo = null;
+          if(k % 80 === 0) setState('pause'); else if(k % 80 === 12 && state === 'pause') setState('play');
+          if(state !== 'play') continue;
+          player.x += dir * 22; if(player.x > room.w - 40) dir = -1; if(player.x < 30) dir = 1; player.y = Math.min(player.y, 250); player.vy = -1;
+          if(k % 9 === 0 && window.boom) boom(player.x, player.y, 12, '#ffd54a');
+          if(k % 90 === 45) lives = 1; if(k % 200 === 199) lives = 5;
+        }
+        abri(true); if(state !== 'play') setState('play');
+      }
+      await att(lourd ? 400 : 1500); I = []; D = []; for(const f in T) T[f] = 0;
       await att(duree);
-      const n = D.length, o = {scene:s, img_s:Math.round(n * 1000 / duree), entre50:q(I, .5), entre95:q(I, .95), script50:q(D, .5), script95:q(D, .95), RES_K, LITE, canvas:canvas.width + 'x' + canvas.height};
+      const n = D.length, o = {scene:s, img_s:Math.round(n * 1000 / duree), entre50:q(I, .5), entre95:q(I, .95), script50:q(D, .5), script95:q(D, .95), RES_K, LITE, canvas:canvas.width + 'x' + canvas.height, acc:acc(canvas), toiles:nToiles()};
       for(const f in T) o[f] = +(T[f] / n).toFixed(2);
       await dit(o);
+      if(quiToiles){ const Q = {}; for(const w of __toiles){ const e = w.deref(); if(e && e.width * e.height >= 16384){ const k = e.__qui || 'chargement'; Q[k] = Q[k] || [0, 0]; Q[k][0]++; Q[k][1] += e.width * e.height * 4 / 1048576; } } for(const k in Q) Q[k] = Q[k][0] + ' / ' + Q[k][1].toFixed(1) + ' Mo'; await dit({toiles:Q}); }
+      if(lourd){   // recensement, sur 60 images, XELIAX traversant la salle : ce que Firefox ne fait pas, ou mal, sur la carte graphique, posé droit dans le canvas du jeu
+        const P = CanvasRenderingContext2D.prototype, N = {}, or = {}, deg = new WeakMap(), rond = new WeakMap(), r1 = render; let n = 0;
+        const lieu = () => new Error().stack.split('\n').map(l => l.split('@')[0].replace(/\/<$/, '')).filter(x => x && !/^(lieu|note|P\[|render|loop|drawScene|drawWorld|banc)/.test(x)).slice(0, 3).join(' < ');
+        const note = (g, k) => { if(g.canvas !== canvas) return; const c = k + ' : ' + lieu(); N[c] = (N[c] || 0) + 1; };
+        const mets = (m, av) => { or[m] = P[m]; P[m] = function(...a){ av.call(this, a); const q = or[m].apply(this, a); if(q) deg.set(q, m === 'createRadialGradient'); return q; }; };
+        mets('createRadialGradient', function(){ note(this, 'dégradé rond créé'); }); mets('createLinearGradient', function(){ note(this, 'dégradé créé'); });
+        mets('beginPath', function(){ rond.set(this, false); }); for(const m of ['moveTo', 'arc', 'ellipse', 'roundRect', 'arcTo']) mets(m, function(){ rond.set(this, true); });
+        mets('clip', function(a){ if(typeof a[0] === 'object' || rond.get(this)) note(this, 'découpe en forme'); });
+        for(const m of ['fill', 'stroke', 'fillRect', 'strokeRect', 'fillText', 'strokeText', 'drawImage']) mets(m, function(){
+          const op = this.globalCompositeOperation; if(!['source-over', 'lighter', 'multiply', 'screen', 'destination-out', 'destination-over', 'source-atop', 'copy'].includes(op)) note(this, 'mode ' + op);
+          if(this.shadowBlur) note(this, 'ombre floue'); if(this.filter && this.filter !== 'none') note(this, 'filtre');
+          if(m !== 'drawImage' && deg.get(/^stroke/.test(m) ? this.strokeStyle : this.fillStyle)) note(this, 'dégradé rond posé'); });
+        render = a => { r1(a); n++; if(c !== 'menu' && !room.boss){ player.x = 40 + (room.w - 80) * Math.min(1, n / 55); player.y = Math.min(player.y, room.h - 120); player.vy = 0; } }; while(n < 60) await att(20); render = r1; for(const m in or) P[m] = or[m];
+        for(const c in N) N[c] = +(N[c] / n).toFixed(1); await dit({lourd:N});
+      }
+      if(sans.length){
+        const mes = async () => { await att(120); I = []; await att(280); return I.reduce((a, b) => a + b, 0) / I.length; }, G = {}; let a = await mes();
+        for(const f of sans){ const m = f.startsWith('ctx.'), T0 = m ? CanvasRenderingContext2D.prototype : window, h = m ? f.slice(4) : f, o = T0[h]; if(!o){ G[f] = '?'; continue; } T0[h] = () => {}; const b = await mes(); T0[h] = o; const c = await mes(); G[f] = +((a + c) / 2 - b).toFixed(2); a = c; }
+        await dit({gain_ms:G});
+      }
     }
   } catch(e){ await dit({erreur:String(e && e.stack || e)}); }
   await dit({fini:1});
@@ -36,8 +95,8 @@ const banc = async (scenes, fns, duree) => {
 (async () => {
   for(const f of A){
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ff-mesure-'));
-    fs.writeFileSync(path.join(dir, 'user.js'), ['"layout.frame_rate", 0', '"widget.windows.window_occlusion_tracking.enabled", false', '"browser.shell.checkDefaultBrowser", false', '"browser.aboutwelcome.enabled", false', '"datareporting.policy.dataSubmissionEnabled", false', '"toolkit.telemetry.reportingpolicy.firstRun", false', '"app.update.enabled", false', '"browser.startup.homepage_override.mstone", "ignore"', '"termsofuse.bypassNotification", true', '"privacy.reduceTimerPrecision", false', '"media.volume_scale", "0.0"'].map(p => `user_pref(${p});`).join('\n'));
-    const page = fs.readFileSync(f, 'utf8').replace(/<\/body>(?![\s\S]*<\/body>)/, () => `<script>(${banc})(${JSON.stringify(scenes)},${JSON.stringify(fns)},${duree})</script></body>`);
+    fs.writeFileSync(path.join(dir, 'user.js'), ['"layout.frame_rate", 0', '"widget.windows.window_occlusion_tracking.enabled", false', '"browser.shell.checkDefaultBrowser", false', '"browser.aboutwelcome.enabled", false', '"datareporting.policy.dataSubmissionEnabled", false', '"toolkit.telemetry.reportingpolicy.firstRun", false', '"app.update.enabled", false', '"browser.startup.homepage_override.mstone", "ignore"', '"termsofuse.bypassNotification", true', '"privacy.reduceTimerPrecision", false', '"media.volume_scale", "0.0"', '"gfx.canvas.accelerated.debug", true', ...prefs.split(',').filter(Boolean).map(p => `"${p.split('=')[0]}", ${p.split('=')[1]}`)].map(p => `user_pref(${p});`).join('\n'));
+    const page = fs.readFileSync(f, 'utf8').replace(/<head[^>]*>/, m => `${m}<script>(${compteur})()</script>`).replace(/<\/body>(?![\s\S]*<\/body>)/, () => `<script>(${banc})(${JSON.stringify(scenes)},${JSON.stringify(fns)},${duree},${JSON.stringify(skin)},${JSON.stringify(js)},${JSON.stringify(avant)},${joue},${JSON.stringify(sans)},${LOURD},${QUI})</script></body>`);
     console.log('== ' + f);
     await new Promise(fin => {
       let ff, stop = () => { clearTimeout(to); srv.close(); srv.closeAllConnections(); try{ execFileSync('taskkill', ['/PID', ff.pid, '/T', '/F'], {stdio:'ignore'}); } catch(e){} fin(); };
@@ -45,7 +104,7 @@ const banc = async (scenes, fns, duree) => {
         if(q.method === 'POST'){ let b = ''; q.on('data', d => b += d); q.on('end', () => { r.end(); const o = JSON.parse(b); if(o.fini) stop(); else console.log(JSON.stringify(o)); }); }
         else if(q.url.startsWith('/jeu')){ r.setHeader('content-type', 'text/html; charset=utf-8'); r.end(page); } else { r.statusCode = 404; r.end(); }
       });
-      const to = setTimeout(() => { console.log('trop long, arrêt'); stop(); }, 45000);
+      const to = setTimeout(() => { console.log('trop long, arrêt'); stop(); }, limite);
       srv.listen(0, '127.0.0.1', () => {
         ff = spawn(FF, [...(FEN ? [] : ['-headless']), '-no-remote', '-wait-for-browser', '-profile', dir, '-width', String(tw), '-height', String(th), `http://127.0.0.1:${srv.address().port}/jeu?skipIntro=1`], {stdio:'ignore', env:{...process.env, MOZ_HEADLESS_WIDTH:String(tw), MOZ_HEADLESS_HEIGHT:String(th)}});
       });

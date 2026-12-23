@@ -23,7 +23,7 @@ function lumSprite(col){
   const g = c.getContext('2d'), gr = g.createRadialGradient(80, 80, 0, 80, 80, 80);
   for(let i = 0; i <= 10; i++){ const d = i / 10; gr.addColorStop(d, rgba(col, (1 - d * d) * (1 - d * d))); }
   g.fillStyle = gr; g.fillRect(0, 0, 160, 160);
-  LUM.spr.set(col, c);
+  c.col = col; LUM.spr.set(col, c);
   return c;
 }
 // l'ambiance d'un monde, sans aucune source
@@ -106,21 +106,52 @@ function lumCarte(hx, hy, avec){
   g.globalCompositeOperation = 'source-over';
   for(let i = 0; i < LUM.n; i++){ const o = LUM.q[i]; g.globalAlpha = o.b * kc; pose(o.s, o.x, o.y, o.rx, o.ry); }
 }
-// ce qui est tout près d'une petite source (tir, objet de pouvoir, porte, tourelle…) s'éclaire vraiment : « overlay » multiplie
-// la couleur du décor au lieu de la voiler, la pierre garde ses détails. Mondes sombres seulement, surface totale limitée
-// (LUM_ECLAT, en unités de jeu au carré), rien en effets légers
-const LUM_ECLAT = 26000;
+// ce qui est tout près d'une petite source (tir, objet de pouvoir, porte, tourelle…) s'éclaire vraiment : la couleur du décor
+// est multipliée au lieu d'être voilée, la pierre garde ses détails. Mondes sombres seulement, surface totale limitée
+// (LUM_ECLAT, en unités de jeu au carré), rien en effets légers.
+// JAMAIS « overlay » (ni un autre mode que source-over, lighter, multiply, screen, destination-out, source-atop) dans le canvas
+// du jeu : Firefox ne sait pas le faire sur la carte graphique. Il relit alors l'écran entier à chaque image (550 → 70 img/s près
+// d'une porte), et si ça dure il dessine pour TOUJOURS le jeu au processeur. On fait donc le même calcul en deux temps : le
+// morceau d'écran est copié dans une petite toile, multiplié par la lumière (noire au bord), puis ajouté à l'écran.
+const LUM_ECLAT = 26000, ECLAT = {c:null, g:null, spr:new Map(), p:[]}, ECLAT_W = 340, ECLAT_H = 168;
+// la lumière d'une source sur fond noir : ce que « overlay » ajoute aux tons sombres, d × (2c − 1)
+function eclatSprite(s){
+  let c = ECLAT.spr.get(s);
+  if(c) return c;
+  c = lumToile(160, 160);
+  const g = c.getContext('2d', {alpha:false}), q = g.createRadialGradient(80, 80, 0, 80, 80, 80), v = hexRGB(s.col).map(x => Math.max(0, 2 * x - 255));
+  g.fillStyle = '#000'; g.fillRect(0, 0, 160, 160);
+  for(let i = 0; i <= 10; i++){ const d = i / 10, k = (1 - d * d) * (1 - d * d); q.addColorStop(d, `rgb(${v.map(x => Math.round(x * k)).join(',')})`); }
+  g.fillStyle = q; g.fillRect(0, 0, 160, 160);
+  ECLAT.spr.set(s, c);
+  return c;
+}
 function lumEclat(){
-  let reste = LUM_ECLAT;
-  const ga = ctx.globalAlpha;
+  let reste = LUM_ECLAT, n = 0, X = 0;
+  const m = ctx.getTransform(), k = m.a, cw = ctx.canvas.width, ch = ctx.canvas.height, P = ECLAT.p;
+  if(m.b || m.c) return;
   for(let i = LUM.n - 1; i >= 0; i--){   // les tirs d'abord : ils sont à la fin de la liste
     const o = LUM.q[i], r = o.rx * 0.8;
     if(o.rx > 100 || o.ry > 100 || o.b < 0.1 || r * r * 4 > reste) continue;
+    const t = Math.round(r * 2 * k), x = Math.round((o.x - r) * k + m.e), y = Math.round((o.y - r) * k + m.f);
+    const x0 = Math.max(0, x), y0 = Math.max(0, y), w = Math.min(cw, x + t) - x0, h = Math.min(ch, y + t) - y0;
+    if(w < 1 || h < 1 || X + w > ECLAT_W * k || h > ECLAT_H * k) continue;
     reste -= r * r * 4;
-    ctx.globalCompositeOperation = 'overlay'; ctx.globalAlpha = ga * Math.min(0.55, o.b * 2.2);
-    ctx.drawImage(o.s, o.x - r, o.y - r, r * 2, r * 2);
+    const q = P[n] || (P[n] = {}); n++;
+    q.s = o.s; q.t = t; q.x = x; q.y = y; q.x0 = x0; q.y0 = y0; q.w = w; q.h = h; q.X = X; q.a = Math.min(0.55, o.b * 2.2); X += w;
   }
-  ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = ga;
+  if(!n) return;
+  const E = ECLAT, W2 = Math.ceil(ECLAT_W * k), H2 = Math.ceil(ECLAT_H * k);
+  if(!E.c){ E.c = document.createElement('canvas'); E.g = E.c.getContext('2d', {alpha:false}); }
+  if(E.c.width !== W2 || E.c.height !== H2){ E.c.width = W2; E.c.height = H2; }
+  const g = E.g, ga = ctx.globalAlpha;
+  g.globalCompositeOperation = 'source-over';
+  for(let i = 0; i < n; i++){ const q = P[i]; g.drawImage(ctx.canvas, q.x0, q.y0, q.w, q.h, q.X, 0, q.w, q.h); }
+  g.globalCompositeOperation = 'multiply';
+  for(let i = 0; i < n; i++){ const q = P[i], c = eclatSprite(q.s), e = c.width / q.t; g.drawImage(c, (q.x0 - q.x) * e, (q.y0 - q.y) * e, q.w * e, q.h * e, q.X, 0, q.w, q.h); }
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalCompositeOperation = 'lighter';
+  for(let i = 0; i < n; i++){ const q = P[i]; ctx.globalAlpha = ga * q.a; ctx.drawImage(E.c, q.X, 0, q.w, q.h, q.x0, q.y0, q.w, q.h); }
+  ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = ga; ctx.setTransform(m);
 }
 // l'éclairage de l'image : (hx, hy) = XELIAX à l'écran. Pages du menu et fins filmées : l'ambiance seule, sans sources
 const LUM_JEU = new Set(['play', 'talk', 'pause', 'over', 'chapter', 'win']);
