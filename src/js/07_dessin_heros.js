@@ -183,9 +183,8 @@ const HB = { a:14.2, b:7.7, cy:-19.3 };   // body half-width, half-height, centr
 let heroFill = HERO.body;
 
 // v0.10.01 (perf) : le contour est calculé une fois par dessin (Path2D), pour le remplissage, la découpe, la lumière et le trait
-function bodyPath(cx, cy, a, b, wob, t){
+function bodyPath(cx, cy, a, b, wob, t, N = 30){   // N : côtés du contour (plus dans le coin de XELIAX, où on le voit de près)
   const P = new Path2D();
-  const N = 30;
   for(let i = 0; i <= N; i++){
     const th = (i / N) * TAU;
     const c = Math.cos(th), s = Math.sin(th);
@@ -367,7 +366,7 @@ function drawHero(a, x, y, sc=1, o={}){
   const sk = o.skin || HERO.skin || {}, keep = o.skin ? [HERO.body, HERO.deep, HERO.light] : null;
   if(o.skin){ HERO.body = sk.body; HERO.deep = sk.deep; HERO.light = sk.light; }
   const plain = !o.tint && !o.flash;
-  if(plain && sk.ghost) ctx.globalAlpha *= 0.78;
+  if(plain && sk.ghost && !o.pres) ctx.globalAlpha *= 0.78;   // o.pres : plan rapproché du coin (11), la transparence y est posée d'un bloc
   // o.tint = silhouette (tout d'une couleur, sans motif ni couleurs d'accessoire) ; o.recolor = seul le corps change
   // de couleur (piment, malade), le motif et l'accessoire de la couleur gardent les leurs
   heroFill = o.flash ? '#ffffff' : (o.tint || o.recolor || HERO.body);
@@ -378,7 +377,7 @@ function drawHero(a, x, y, sc=1, o={}){
   limb(-12.2, by + 1.4, a.arms[0], 10, 'arm', 3, -1);
   const tip = limb(12.2, by - 0.8, a.arms[1], 12.5, 'arm', 3, 1);
 
-  const P = bodyPath(0, by, HB.a, HB.b, a.wob, a.t);
+  const P = bodyPath(0, by, HB.a, HB.b, a.wob, a.t, o.pres ? 84 : 30);
   ctx.fillStyle = heroFill; ctx.fill(P);
   ctx.save();
   ctx.clip(P);
@@ -399,7 +398,7 @@ function drawHero(a, x, y, sc=1, o={}){
 
   drawMouth(a, by);
   drawEyes(a, by);
-  if(!o.flash && sk.acc) drawSkinAcc(sk.acc, by, a.t, o.tint, a.wob);
+  if(!o.flash && sk.acc) drawSkinAcc(sk.acc, by, a.t, o.tint, a.wob, o.pres);
   if(o.bandage){
     // a little plaster after the backflip
     ctx.save(); ctx.translate(7.5, by - 6.8); ctx.rotate(0.55);
@@ -567,7 +566,7 @@ function bodyEdge(th, by, wob, t){
 // les flammes de Lave : deux de chaque côté, en miroir (centrées sur XELIAX quel que soit son sens), posées sur le bord
 const LAVA_FLAMES = [[0.78 - Math.PI, 1, 0, -0.12], [-0.78, 1, 1.7, 0.12], [0.37 - Math.PI, 0.8, 3.1, -0.38], [-0.37, 0.8, 4.4, 0.38]];
 // ... et un accessoire (en ombre si XELIAX est dessiné en silhouette)
-function drawSkinAcc(acc, by, t, tint, wob = 0){
+function drawSkinAcc(acc, by, t, tint, wob = 0, pres = false){   // pres : plan rapproché (coin de XELIAX)
   if(acc === 'or' || acc === 'cristal'){ if(!tint) shineAround(acc, by); return; }
   if(acc === 'gemme' || acc === 'cosmos'){ drawLegendAcc(acc, by, t, tint, wob); return; }
   ctx.save();
@@ -607,8 +606,10 @@ function drawSkinAcc(acc, by, t, tint, wob = 0){
     if(!tint){ ctx.fillStyle = 'rgba(255,240,200,0.9)'; for(let k = 0; k < 5; k++){ const an = -Math.PI / 2 + k * TAU / 5; ctx.beginPath(); ctx.arc(Math.cos(an) * 2.6, Math.sin(an) * 2.6, 0.5, 0, TAU); ctx.fill(); } }
     ctx.restore();
   } else if(acc === 'follet'){
+    if(pres){ ctx.translate(-15.5, by - 9); ctx.scale(0.5, 0.5); ctx.translate(15, 15 - by); }   // de près : petit, juste à côté de sa tête
     const fx = -15 + Math.sin(t * 0.04) * 2, fy = by - 15 + Math.sin(t * 0.07) * 2;
-    if(!tint){ const g = ctx.createRadialGradient(fx, fy, 0, fx, fy, 8); g.addColorStop(0, 'rgba(170,230,255,0.6)'); g.addColorStop(1, 'rgba(170,230,255,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(fx, fy, 8, 0, TAU); ctx.fill(); }
+    if(pres){ const ga = ctx.globalAlpha; ctx.globalAlpha = ga * 0.6; ctx.drawImage(glowSprite('170,230,255', true), fx - 8, fy - 8, 16, 16); ctx.globalAlpha = ga; }
+    else if(!tint){ const g = ctx.createRadialGradient(fx, fy, 0, fx, fy, 8); g.addColorStop(0, 'rgba(170,230,255,0.6)'); g.addColorStop(1, 'rgba(170,230,255,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(fx, fy, 8, 0, TAU); ctx.fill(); }
     const fl = Math.sin(t * 0.3) * 0.6;
     ctx.fillStyle = col('#bfeaff'); ctx.beginPath(); ctx.moveTo(fx, fy - 5 - fl); ctx.quadraticCurveTo(fx + 3.4, fy, fx, fy + 3); ctx.quadraticCurveTo(fx - 3.4, fy, fx, fy - 5 - fl); ctx.fill();
     if(!tint){ ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(fx, fy + 0.6, 1.3, 0, TAU); ctx.fill(); }

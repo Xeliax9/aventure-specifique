@@ -15,7 +15,7 @@ const { chromium } = require('playwright');
     toMenu(); fade = 0; fadeDir = 0; run(20);
     openPet(); fade = 0; fadeDir = 0; ok(state === 'pet', 'le coin s\'ouvre');
     run(5);
-    ok(PET.s > 8 && PET.y > H, 'plan rapproché : XELIAX à l\'échelle ' + PET.s + ', pieds sous l\'écran (cachés par le comptoir)');
+    ok(PET.s >= 7 && PET.s <= 8 && PET.y - 45 > PET_COUNTER && PET_COUNTER < PET.y - 8 * PET.s, 'plan rapproché, un peu reculé : XELIAX à l\'échelle ' + PET.s + ', pieds cachés par le comptoir, même quand il saute');
     const feed = (i, n = 120) => { petGive(i); run(n); };
     pet.full = 0; pet.after = [];
     feed(0); ok(pet.full === 1, 'ficelle mangée : ventre 1');
@@ -67,8 +67,17 @@ const { chromium } = require('playwright');
     pet.phone = null; pet.after = [];
     petPointer(trayX(1) + 10, TRAY.y + 10); ok(!!pet.flight && pet.flight.f.id === 'pain', 'clic sur la baguette : elle vole vers sa bouche'); run(100);
     // le fond flou n'est cuit qu'une fois
-    const L = LAYERS.get('coin'), k = L && L.k; run(60);
-    ok(L && L.k === k, 'décor flou cuit une fois (calque \'coin\' inchangé en 60 images)');
+    const L = BAKED_BACKS.get('coin'), k = L && L.key; let cuit = 0; const pbs = drawPetBackSharp; drawPetBackSharp = l => { cuit++; pbs(l); }; run(60); drawPetBackSharp = pbs;
+    ok(L && L.key === k && !cuit, 'décor flou cuit une fois (image \'coin\' inchangée en 60 images)');
+    // entre deux pas du jeu, rien n’est redessiné (écrans à plus de 60 Hz)
+    let dessins = 0; const dh = drawHero; drawHero = (...a) => { dessins++; dh(...a); };
+    render(0.2); render(0.5); render(0.8); const vide = dessins; step(); render(1); drawHero = dh;
+    ok(vide === 0 && dessins === 1, 'même pas du jeu : pas redessiné ; pas suivant : redessiné une fois');
+    // Fantôme : posé d'un seul bloc (dessiné opaque dans sa toile), sans nouvelle toile à chaque image
+    SET.skin = 'fantome'; applySettings(); run(5); let neuves = 0; const ce = document.createElement; document.createElement = function(t){ if(t === 'canvas') neuves++; return ce.apply(document, arguments); };
+    run(60); delete document.createElement;
+    const px = PET_LUI.g.getImageData(PET_LUI.c.width * 0.29, 0, 1, PET_LUI.c.height).data; let plein = 0; for(let i = 3; i < px.length; i += 4) if(px[i] === 255) plein++;
+    ok(!neuves && plein > 20, 'Fantôme : opaque dans sa toile (' + plein + ' px), aucune toile neuve en 60 images');
     // Retour
     const bk = pet.back; petPointer(bk.x + 10, 20); run(80);
     ok(state === 'title', 'Retour : on revient au menu');

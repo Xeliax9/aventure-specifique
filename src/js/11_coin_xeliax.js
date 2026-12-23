@@ -20,8 +20,11 @@ const PHONE_ANSWERS = [
   {text:'Beurk…', face:'hurt', voice:[120, 0.45, 80]},
 ];
 // v64 : plan rapproché. XELIAX est derrière le comptoir de la boulangerie, tout près de nous : on le voit de la
-// taille (le comptoir cache ses jambes) ; PET.y = ses pieds (sous l'écran), PET.s = son échelle (3,3 avant).
-const PET = {x:320, y:392, s:9.2};
+// taille (le comptoir cache ses jambes) ; PET.y = ses pieds (derrière le comptoir), PET.s = son échelle (3,3 avant).
+// v0.10.01 : un peu reculé (9,2 avant : il remplissait presque la largeur) et un peu plus haut : on voit le haut de ses jambes.
+// Pour le monter ou le descendre, changer PET.y suffit (bouche, regard, zones cliquables, ombre et particules suivent) :
+// 372 = le comptoir passe au ras du corps ; pas moins de 345 (ses pieds dépasseraient du comptoir quand il saute)
+const PET = {x:320, y:358, s:7.5};
 const PU = px => px * PET.s / 3.3;    // une distance de l'ancien plan (en pied, échelle 3,3) mise à la nouvelle échelle
 const PET_COUNTER = 282;              // bord arrière du comptoir : il cache le bas de XELIAX
 const PET_FLOOR = 306;                // où retombent le pain, les noyaux, les olives (sur le comptoir)
@@ -519,6 +522,7 @@ function petPointer(x, y){
   else if(Math.abs(lx) <= 15 && ly >= -26 && ly < -17.5) part = 'boop';
   else if(body && Math.abs(lx) <= 15 && ly >= -17.5 && ly < -11) part = 'belly';
   else if(body && Math.abs(lx) > 13 && Math.abs(lx) < 26 && ly >= -17 && ly <= -6) part = 'limb';   // les bras, le long du corps
+  else if(body && Math.abs(lx) <= 10 && ly >= -11) part = 'limb';   // le haut des jambes, au-dessus du comptoir
   if(part){ petTouch(part, x, y); return; }
   if(Math.abs(x - PET_LAMP.x) < 28 && y < 70){ petLamp(); return; }
   if(x >= PET_WIN.x - 8 && x <= PET_WIN.x + PET_WIN.w + 8 && y >= PET_WIN.y - 8 && y <= PET_WIN.y + PET_WIN.h + 14){ petWindow(); return; }
@@ -1112,21 +1116,19 @@ function drawPetBackSharp(lampe = true){
   ctx.fillStyle = 'rgba(255,222,170,0.6)'; ctx.fillRect(sx + 2, sy - 56, PET_SHELF.w - 4, 2); ctx.fillRect(sx + 2, sy, PET_SHELF.w - 4, 2.2);
 }
 // cuit le fond net dans un canvas à part, puis le pose flou dans le calque (une seule fois)
-let PET_BACK = null;
+// v0.10.01 (perf) : seulement la partie au-dessus du comptoir, dans une image opaque ; le flou est calculé dans une toile de
+// passage (une toile qui a servi au flou peut rester dessinée par le processeur dans Firefox)
 function drawPetRoom(){
-  const key = petNight() + '|' + (pet.shelfGone > 0) + '|' + SCALE;
+  const key = petNight() + '|' + (pet.shelfGone > 0);
   // lampe éteinte : le même fond, sombre, sauf la fenêtre (cuit aussi, flou compris : pas de bord net autour d'elle)
   if(pet.darkK < 0.99) petBackLayer('coin', key, false);
   if(pet.darkK > 0.01){ ctx.save(); ctx.globalAlpha = pet.darkK; petBackLayer('coinNuit', key, true); ctx.restore(); }
 }
 function petBackLayer(name, key, dark){
-  cachedLayer(name, key, () => {
-    const m = ctx.getTransform(), cw = ctx.canvas.width, ch = ctx.canvas.height;
-    if(!PET_BACK) PET_BACK = document.createElement('canvas');
-    if(PET_BACK.width !== cw || PET_BACK.height !== ch){ PET_BACK.width = cw; PET_BACK.height = ch; }
-    const g = PET_BACK.getContext('2d'), keep = ctx;
-    g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cw, ch);
-    ctx = g; ctx.setTransform(m);
+  bakedBack(name, 0, 0, W, PET_COUNTER + 2, 0, 0, 0, () => {
+    const m = ctx.getTransform(), cw = Math.ceil(W * m.a), ch = Math.ceil(H * m.a), keep = ctx;
+    const [net, flou] = [0, 1].map(() => { const c = document.createElement('canvas'); c.width = cw; c.height = ch; return c; });
+    ctx = net.getContext('2d'); ctx.setTransform(m);
     try{
       drawPetBackSharp(!dark);
       if(dark){
@@ -1134,30 +1136,43 @@ function petBackLayer(name, key, dark){
         ctx.fillStyle = 'rgba(12,8,32,0.66)'; ctx.fill('evenodd');
       }
     } finally { ctx = keep; }
-    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
     // le bord flou ne doit pas laisser entrer de transparence : on agrandit un peu l'image floutée
-    const b = Math.max(1, 2.6 * m.a);
-    ctx.filter = `blur(${b.toFixed(2)}px)`;
-    ctx.drawImage(PET_BACK, -b * 2, -b * 2, cw + b * 4, ch + b * 4);
-    ctx.filter = 'none';
-    ctx.restore();
-  });
+    const b = Math.max(1, 2.6 * m.a), g = flou.getContext('2d');
+    g.filter = `blur(${b.toFixed(2)}px)`;
+    g.drawImage(net, -b * 2, -b * 2, cw + b * 4, ch + b * 4);
+    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(flou, 0, 0); ctx.restore();
+    net.width = flou.width = 0;   // rend la mémoire tout de suite
+  }, key, true);
+}
+// v0.10.01 (perf) : lampe éteinte, chaque chose est cuite déjà assombrie (avant : tout l'écran repeint dans une seconde toile
+// à chaque image). Par huitièmes : quelques recuissons pendant que la lampe s'éteint, plus rien ensuite
+const PET_NOIR = '#0c0820';
+const petNuit = () => Math.round(pet.darkK * 8) / 8;
+const petSombre = (c, k) => k ? mixHex(c, PET_NOIR, 0.6 * k) : c;
+function petCuit(id, x, y, w, h, key, draw, dy = 0){
+  const k = petNuit();
+  bakedBack(id, x, y, w, h, 0, 0, dy, () => {
+    draw();
+    if(k){ ctx.globalCompositeOperation = 'source-atop'; ctx.globalAlpha = 0.6 * k; ctx.fillStyle = PET_NOIR; ctx.fillRect(x - 2, y - 2, w + 4, h + 4); }
+  }, k + '|' + key);
 }
 // la lampe qui pend du plafond, devant le mur (nette : elle est à la hauteur de XELIAX) ; elle se balance quand on l'éteint
 function drawPetLamp(){
-  const lx = PET_LAMP.x;
+  const lx = PET_LAMP.x, k = petNuit();
   ctx.save(); ctx.translate(lx, 0); ctx.rotate(Math.sin(frame * 0.12) * pet.lampSw * 0.3);
-  ctx.strokeStyle = '#4a3020'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, 40); ctx.stroke();
-  if(!pet.dark){ ctx.fillStyle = '#ffe2a0'; ctx.beginPath(); ctx.ellipse(0, 58.5, 21, 2.6, 0, 0, TAU); ctx.fill(); }   // l'intérieur de l'abat-jour
-  ctx.fillStyle = '#5a3a24'; ctx.beginPath(); ctx.moveTo(-22, 58); ctx.lineTo(22, 58); ctx.lineTo(9, 40); ctx.lineTo(-9, 40); ctx.closePath(); ctx.fill();
-  ctx.fillStyle = '#80553a'; ctx.beginPath(); ctx.moveTo(-15, 58); ctx.lineTo(-7, 58); ctx.lineTo(-3, 40); ctx.lineTo(-6, 40); ctx.closePath(); ctx.fill();   // le reflet du métal
-  ctx.fillStyle = '#9a6c46'; ctx.fillRect(-22, 56, 44, 2.4);
-  ctx.fillStyle = pet.dark ? '#8a7a64' : '#fff2c4'; ctx.beginPath(); ctx.arc(0, 59, 6.5, 0, Math.PI); ctx.fill();
+  ctx.strokeStyle = petSombre('#4a3020', k); ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, 40); ctx.stroke();
+  if(!pet.dark){ ctx.fillStyle = petSombre('#ffe2a0', k); ctx.beginPath(); ctx.ellipse(0, 58.5, 21, 2.6, 0, 0, TAU); ctx.fill(); }   // l'intérieur de l'abat-jour
+  ctx.fillStyle = petSombre('#5a3a24', k); ctx.beginPath(); ctx.moveTo(-22, 58); ctx.lineTo(22, 58); ctx.lineTo(9, 40); ctx.lineTo(-9, 40); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = petSombre('#80553a', k); ctx.beginPath(); ctx.moveTo(-15, 58); ctx.lineTo(-7, 58); ctx.lineTo(-3, 40); ctx.lineTo(-6, 40); ctx.closePath(); ctx.fill();   // le reflet du métal
+  ctx.fillStyle = petSombre('#9a6c46', k); ctx.fillRect(-22, 56, 44, 2.4);
+  ctx.fillStyle = petSombre(pet.dark ? '#8a7a64' : '#fff2c4', k); ctx.beginPath(); ctx.arc(0, 59, 6.5, 0, Math.PI); ctx.fill();
   ctx.restore();
 }
-// le comptoir, net, devant XELIAX : il cache ses jambes ; les aliments y sont posés
-function drawPetCounter(){   // v0.10.01 : cuit une fois (bandeau de toute la largeur), avec la nappe de la lampe et le soleil qui s'y couche
-  bakedBack('coinComptoir', 0, PET_COUNTER, W, H - PET_COUNTER, 0, 0, 0, petCounterDraw, petNight() + '');
+// le comptoir, net, devant XELIAX : il cache ses jambes ; les aliments y sont posés. v0.10.01 : cuit une fois (bandeau de
+// toute la largeur), avec la nappe de la lampe et le soleil qui s'y couche
+// (avec la corbeille et le pot du premier plan, qui dépassent un peu au-dessus)
+function drawPetCounter(){
+  petCuit('coinComptoir', 0, PET_COUNTER - 12, W, H - PET_COUNTER + 12, petNight() + '', () => { petCounterDraw(); drawPetFront(); });
 }
 function petCounterDraw(){
   const y0 = PET_COUNTER, y1 = 338, night = petNight();
@@ -1293,48 +1308,64 @@ function drawPetPoke(){
 }
 
 function drawPet(){
+  // v0.10.01 (perf) : rien ne bouge entre deux pas du jeu (60 par seconde) : sur un écran à 240 Hz, trois images sur quatre
+  // redessinaient exactement la même chose. On laisse l'image en place (sauf le compteur d'images, redessiné par la boucle)
+  const vu = `${frame}|${canvas.width}x${canvas.height}`;
   ctx.setTransform(SCALE, 0, 0, SCALE, 0, 0);
+  if(vu === PET_VU && fade <= 0 && !DIAG.on){
+    const B = SET.fps && BAKED_BACKS.get('coinComptoir');
+    if(B){ const x = Math.floor((W - 78) * SCALE), h = Math.ceil(28 * SCALE); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(B.c, x, B.c.height - h, B.c.width - x, h, x, canvas.height - h, B.c.width - x, h); }
+    return;
+  }
+  PET_VU = vu;
   drawPetRoom();
   const h = pet.hero, ev = pet.ev;
   if(ev && ev.type === 'bird') drawBird(ev);
-  // lampe éteinte : XELIAX, le comptoir et les aliments sont dessinés à part puis assombris (eux seuls : la fenêtre du
-  // fond reste claire et XELIAX se découpe devant elle)
-  if(pet.darkK > 0.01){
-    const cw = canvas.width, ch = canvas.height, m = ctx.getTransform();
-    if(!PET_MID) PET_MID = document.createElement('canvas');
-    if(PET_MID.width !== cw || PET_MID.height !== ch){ PET_MID.width = cw; PET_MID.height = ch; }
-    const g = PET_MID.getContext('2d'), keep = ctx;
-    g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cw, ch);
-    ctx = g; ctx.setTransform(m);
-    try{
-      drawPetMid(h);
-      ctx.globalCompositeOperation = 'source-atop';
-      ctx.fillStyle = `rgba(12,8,32,${(0.6 * pet.darkK).toFixed(3)})`; ctx.fillRect(0, 0, W, H);
-      ctx.globalCompositeOperation = 'source-over';
-    } finally { ctx = keep; }
-    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(PET_MID, 0, 0); ctx.restore();
-  } else drawPetMid(h);
+  drawPetMid(h);
   drawPetTop();
 }
-let PET_MID = null;
-// XELIAX, son ombre, le comptoir, les aliments, le premier plan
+let PET_VU = '';
+// XELIAX. Fantôme : dessiné opaque dans une toile gardée puis posé transparent d'un seul bloc (sinon, de si près, on voit ses
+// bras et ses contours à travers son corps). Lampe éteinte : assombri dans la même toile. Elle ne couvre que lui.
+const PET_LUI = {c:null, g:null};
+function drawPetHero(h, x, y, recolor){
+  const sk = HERO.skin || {}, k = petNuit(), o = {recolor, phone:onPhone(), pres:true};
+  if(!sk.ghost && !k){ drawHero(h, x, y, PET.s, o); return; }
+  const m = ctx.getTransform(), S = PET_LUI, sx = Math.max(1, h.sx || 1), sy = Math.max(1, h.sy || 1);
+  const L = Math.ceil(76 * 1.3 * PET.s * m.a), T = Math.ceil((PET_COUNTER + 4) * m.a);
+  if(!S.c){ S.c = document.createElement('canvas'); S.g = S.c.getContext('2d'); }
+  if(S.c.width !== L || S.c.height !== T){ S.c.width = L; S.c.height = T; }
+  // la partie utile : au repos il est bas ; bras en l'air, galipette, téléphone ou accessoire haut : toute la hauteur
+  const haut = h.spin > 0 || o.phone || pet.ev || pet.dance > 0 || pet.spicy > 0 || pet.leaving || (sk.acc && !sk.ghost);
+  const y0 = Math.max(0, Math.floor((y - (haut ? 52 : 38) * sy * PET.s) * m.a)), w = Math.min(L, Math.ceil(76 * sx * PET.s * m.a)), x0 = Math.round(x * m.a - w / 2), hh = T - y0;
+  if(hh <= 0) return;
+  const keep = ctx; ctx = S.g;
+  try{
+    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, w, hh);
+    ctx.setTransform(m.a, 0, 0, m.a, -x0, -y0);
+    drawHero(h, x, y, PET.s, o);
+    if(k){ ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalCompositeOperation = 'source-atop'; ctx.fillStyle = `rgba(12,8,32,${0.6 * k})`; ctx.fillRect(0, 0, w, hh); ctx.globalCompositeOperation = 'source-over'; }
+  } finally { ctx = keep; }
+  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = sk.ghost ? 0.78 : 1; ctx.drawImage(S.c, 0, 0, w, hh, x0, y0, w, hh); ctx.restore();
+}
+// la lampe, XELIAX, le comptoir (et le premier plan), son ombre, les aliments
 function drawPetMid(h){
   drawPetLamp();
   const spicyK = clamp(pet.spicy / 120, 0, 1), greenK = clamp(pet.green / 80, 0, 1) * 0.7;
   const tint = spicyK > 0 ? mixHex(HERO.body, '#d4243a', spicyK) : greenK > 0 ? mixHex(HERO.body, '#5aa83a', greenK) : null;
   const jx = pet.spicy > 130 ? (Math.random() - 0.5) * 5 : 0;
-  drawHero(h, PET.x + jx, PET.y + pet.hy, PET.s, {recolor:tint, phone:onPhone()});
+  drawPetHero(h, PET.x + jx, PET.y + pet.hy, tint);
   drawPetCounter();
   // l'ombre de contact : là où son corps touche le comptoir (plus petite et plus pâle quand il saute)
   const up = clamp(-pet.hy / 40, 0, 1);
   ctx.save(); ctx.globalAlpha = 0.3 * (1 - up * 0.7);
-  ctx.fillStyle = '#4a2410'; ctx.beginPath(); ctx.ellipse(PET.x + 8, PET_COUNTER + 5, HB.a * PET.s * (h.sx || 1) * (0.92 - up * 0.25), 5.5 - up * 2, 0, 0, TAU); ctx.fill();
+  ctx.fillStyle = petSombre('#4a2410', petNuit()); ctx.beginPath(); ctx.ellipse(PET.x + 8, PET_COUNTER + 5, HB.a * PET.s * (h.sx || 1) * (0.92 - up * 0.25), 5.5 - up * 2, 0, 0, TAU); ctx.fill();
   ctx.restore();
   // the curly cord from the handset to the phone on the tray
   if(onPhone()){
     const tx = trayX(FOODS.length - 1) + TRAY.w / 2, ty = TRAY.y + 14;
     const sx = PET.x + 24 * PET.s * (h.fx >= 0 ? 1 : -1), sy = PET.y + pet.hy - 30 * PET.s;
-    ctx.strokeStyle = '#b8222c'; ctx.lineWidth = 2.2; ctx.beginPath();
+    ctx.strokeStyle = petSombre('#b8222c', petNuit()); ctx.lineWidth = 2.2; ctx.beginPath();
     for(let k = 0; k <= 50; k++){
       const u = k / 50, x = lerp(sx, tx, u), y = lerp(sy, ty, u) + Math.sin(u * Math.PI) * 40;
       ctx.lineTo(x + Math.cos(u * 70) * 4, y + Math.sin(u * 70) * 4);
@@ -1342,7 +1373,6 @@ function drawPetMid(h){
     ctx.stroke();
   }
   drawPetTray();
-  drawPetFront();
 }
 // par-dessus : ce qu'on vient de toucher, les particules, ce qui vole, la bulle, l'interface
 function drawPetTop(){
@@ -1357,42 +1387,51 @@ function drawPetTop(){
   if(pet.bubble){
     const b = pet.bubble, el = b.max - b.t;
     const s = easeOutBack(clamp(el / 10, 0, 1)), a = clamp(b.t / 12, 0, 1);
-    ctx.font = `600 13px ${FU}`;
-    const lines = wrapLines(b.text, 150);
-    const tw = Math.max(...lines.map(l => ctx.measureText(l).width)) + 28, th = lines.length * 17 + 16;
-    const bx = Math.min(W - 10 - tw, PET.x + 132), by = 56 + pet.hy * 0.3;
-    ctx.save(); ctx.globalAlpha = a;
-    ctx.translate(bx, by + th); ctx.scale(s, s); ctx.translate(-bx, -(by + th));
-    bdBox(bx, by, tw, th, bx - 12, by + th + 18, {r:8, lw:1.6, tailW:9, shadow:'rgba(90,42,16,0.45)'});
-    lines.forEach((ln, i) => txt(ln, bx + 14, by + 22 + i * 17, 13, '#1d1442', 600, 'left'));
-    ctx.restore();
+    if(!b.lignes){ ctx.font = `600 13px ${FU}`; b.lignes = wrapLines(b.text, 150); b.w = Math.max(...b.lignes.map(l => ctx.measureText(l).width)) + 28; }
+    const lines = b.lignes, tw = b.w, th = lines.length * 17 + 16;
+    const bx = Math.min(W - 10 - tw, PET.x + 124), by = 56, dy = pet.hy * 0.3;
+    const bulle = () => {
+      bdBox(bx, by, tw, th, bx - 12, by + th + 18, {r:8, lw:1.6, tailW:9, shadow:'rgba(90,42,16,0.45)'});
+      lines.forEach((ln, i) => txt(ln, bx + 14, by + 22 + i * 17, 13, '#1d1442', 600, 'left'));
+    };
+    if(el >= 10 && a >= 1) bakedBack('coinBulle', bx - 16, by - 4, tw + 26, th + 28, 0, 0, dy, bulle, b.text);   // posée : une image gardée
+    else {
+      ctx.save(); ctx.globalAlpha = a;
+      ctx.translate(bx, by + dy + th); ctx.scale(s, s); ctx.translate(-bx, -(by + th));
+      bulle();
+      ctx.restore();
+    }
   }
   // title and belly meter
   // lampe éteinte : le titre passe en clair (sinon brun sur un mur sombre)
-  const dk = pet.darkK;
-  heading('Le coin de XELIAX', 22, 36, 21, dk > 0.01 ? mixHex('#5a2a10', PAL.creme, dk) : '#5a2a10', 'left', false);
-  txt('Ventre', 22, 58, 12, dk > 0.01 ? mixHex('#7a4a26', PAL.texte2, dk) : '#7a4a26', 600, 'left');
-  for(let i = 0; i < 5; i++){
-    const full = pet.full >= i + 1 ? 1 : pet.full > i ? 0.6 : 0.25;
-    ctx.save(); ctx.globalAlpha = full;
-    drawBaguette(78 + i * 24, 54, 20, -0.25, 6.5);
-    ctx.restore();
-  }
-  // back button
+  const dk = petNuit();
+  bakedBack('coinTitre', 14, 8, 230, 58, 0, 0, 0, () => {
+    heading('Le coin de XELIAX', 22, 36, 21, dk > 0.01 ? mixHex('#5a2a10', PAL.creme, dk) : '#5a2a10', 'left', false);
+    txt('Ventre', 22, 58, 12, dk > 0.01 ? mixHex('#7a4a26', PAL.texte2, dk) : '#7a4a26', 600, 'left');
+    for(let i = 0; i < 5; i++){
+      const full = pet.full >= i + 1 ? 1 : pet.full > i ? 0.6 : 0.25;
+      ctx.save(); ctx.globalAlpha = full;
+      drawBaguette(78 + i * 24, 54, 20, -0.25, 6.5);
+      ctx.restore();
+    }
+  }, `${pet.full}|${dk}`);
   const backKey = capKey('Échap');
-  ctx.font = `700 11px ${FU}`;
-  const bkw = capW(backKey);
-  ctx.font = `600 12.5px ${FU}`;
-  const bw = bkw + ctx.measureText('Retour').width + 28, bxx = W - 16 - bw;
-  pet.back = {x:bxx, w:bw};
-  cartouche(bxx, 12, bw, 28, {fill:'#5a2a10', shadow:'rgba(58,26,8,0.55)', d:3});   // v64 : bois plein, coins 6, ombre dure
-  keycap(backKey, bxx + 8, 31);
-  txt('Retour', bxx + 8 + bkw + 9, 30.5, 12.5, '#ffffff', 600, 'left');
-  // your coins (to buy food) : une pastille à part, à gauche du bouton Retour (v54 : elle le recouvrait)
-  ctx.font = `700 13px ${FU}`;
-  const coinTxt = '{i:coin} ' + save.bank, cpw = Math.max(64, txtIcW(coinTxt, 13, 700) + 26), cpx = bxx - 8 - cpw;   // v64 : la pièce du jeu, pas un emoji
-  cartouche(cpx, 12, cpw, 28, {fill:'#5a2a10', shadow:'rgba(58,26,8,0.55)', d:3});
-  txtIc(coinTxt, cpx + cpw / 2, 30.5, 13, '#ffe58a', 700);
+  bakedBack('coinBoutons', W - 280, 8, 280, 40, 0, 0, 0, () => {
+    // back button
+    ctx.font = `700 11px ${FU}`;
+    const bkw = capW(backKey);
+    ctx.font = `600 12.5px ${FU}`;
+    const bw = bkw + ctx.measureText('Retour').width + 28, bxx = W - 16 - bw;
+    pet.back = {x:bxx, w:bw};
+    cartouche(bxx, 12, bw, 28, {fill:'#5a2a10', shadow:'rgba(58,26,8,0.55)', d:3});   // v64 : bois plein, coins 6, ombre dure
+    keycap(backKey, bxx + 8, 31);
+    txt('Retour', bxx + 8 + bkw + 9, 30.5, 12.5, '#ffffff', 600, 'left');
+    // your coins (to buy food) : une pastille à part, à gauche du bouton Retour (v54 : elle le recouvrait)
+    ctx.font = `700 13px ${FU}`;
+    const coinTxt = '{i:coin} ' + save.bank, cpw = Math.max(64, txtIcW(coinTxt, 13, 700) + 26), cpx = bxx - 8 - cpw;   // v64 : la pièce du jeu, pas un emoji
+    cartouche(cpx, 12, cpw, 28, {fill:'#5a2a10', shadow:'rgba(58,26,8,0.55)', d:3});
+    txtIc(coinTxt, cpx + cpw / 2, 30.5, 13, '#ffe58a', 700);
+  }, `${save.bank}|${backKey}`);
   // l'aide : écrite sur la face du comptoir, sous les aliments
   const ph = pet.phone;
   let hint = null;
@@ -1401,10 +1440,27 @@ function drawPetTop(){
   else if(ev && ev.type === 'sleep' && ev.t > 240) hint = PAD.on ? `Chut… il dort. ${padName('y')} pour le réveiller.` : 'Chut… il dort. Clique sur lui pour le réveiller.';
   else if(ev && ev.type === 'fly' && ev.stage === 'buzz' && ev.t > 60 && !PAD.on) hint = 'Clique sur la mouche.';
   else if(pet.hint > 0) hint = PAD.on ? `◀ ▶ et ${padName('a')} pour donner un aliment, ${padName('y')} pour chatouiller XELIAX` : 'Clique sur un aliment, le téléphone ou XELIAX (◀ ▶ et Espace pour choisir, E pour chatouiller)';
-  if(hint) txt(frTypo(hint), W / 2, 354.5, 10.5, '#f3dcb4', 600);
+  if(hint) bakedBack('coinAide', 20, 343, W - 40, 17, 0, 0, 0, () => txt(frTypo(hint), W / 2, 354.5, 10.5, '#f3dcb4', 600), hint);
 }
 // les aliments, posés sur le comptoir (des petites cartes, avec leur ombre dure sur le plateau)
+// v0.10.01 (perf) : une seule image gardée ; seuls l'eau (qui bouge) et le téléphone (qui sonne) sont des images à part
 function drawPetTray(){
+  petCuit('coinPlateau', trayX(0) - 4, TRAY.y - 6, FOODS.length * (TRAY.w + TRAY.gap), TRAY.h + 12, pet.sel + '|' + FOODS.map(foodOpen).join(), petTrayDraw);
+  FOODS.forEach((f, i) => {
+    if(f.id !== 'eau' && f.id !== 'tel') return;
+    const cx = trayX(i) + TRAY.w / 2, cy = TRAY.y + 20, ph = pet.phone, sonne = f.phone && ph && (ph.stage === 'ring' || (ph.stage === 'incoming' && ph.t % 45 < 26));
+    const key = f.phone ? (sonne ? frame : onPhone()) : Math.round(Math.sin(frame * 0.1) * 4);
+    petCuit(f.phone ? 'coinTel' : 'coinEau', cx - 24, cy - 17, 48, 32, key, () => { drawFood(f.id, cx, cy, 1, 0); if(sonne && ph.stage === 'incoming') petSonnerie(cx, cy); }, i === pet.sel ? -4 : 0);
+  });
+}
+function petSonnerie(cx, cy){
+  ctx.strokeStyle = '#e5352f'; ctx.lineWidth = 1.6; ctx.lineCap = 'round';
+  for(let k = 0; k < 2; k++){
+    ctx.beginPath(); ctx.arc(cx, cy, 15 + k * 5, -0.55, 0.55); ctx.stroke();
+    ctx.beginPath(); ctx.arc(cx, cy, 15 + k * 5, Math.PI - 0.55, Math.PI + 0.55); ctx.stroke();
+  }
+}
+function petTrayDraw(){
   for(let i = 0; i < FOODS.length; i++){
     const x = trayX(i), sel = i === pet.sel;
     const lift = sel ? -4 : 0;
@@ -1415,7 +1471,7 @@ function drawPetTray(){
     ctx.strokeStyle = sel ? '#5a2a10' : 'rgba(90,42,16,0.55)'; ctx.lineWidth = sel ? 2 : 1.2; ctx.stroke();
     const locked = !foodOpen(FOODS[i]);
     if(locked) ctx.globalAlpha = 0.35;
-    drawFood(FOODS[i].id, x + TRAY.w / 2, TRAY.y + 20 + lift, 1, 0);
+    if(FOODS[i].id !== 'eau' && FOODS[i].id !== 'tel') drawFood(FOODS[i].id, x + TRAY.w / 2, TRAY.y + 20 + lift, 1, 0);
     ctx.globalAlpha = 1;
     if(locked){
       // a little padlock and the price
@@ -1426,14 +1482,6 @@ function drawPetTray(){
       ctx.font = `600 10.5px ${FU}`;
       const nw = ctx.measureText(FOODS[i].name).width, fs = nw > TRAY.w - 8 ? 10.5 * (TRAY.w - 8) / nw : 10.5;
       txt(FOODS[i].name, x + TRAY.w / 2, TRAY.y + 42 + lift, fs, '#5a2a10', 600);
-    }
-    if(FOODS[i].phone && pet.phone && pet.phone.stage === 'incoming' && pet.phone.t % 45 < 26){
-      const cx = x + TRAY.w / 2, cy = TRAY.y + 20 + lift;
-      ctx.strokeStyle = '#e5352f'; ctx.lineWidth = 1.6; ctx.lineCap = 'round';
-      for(let k = 0; k < 2; k++){
-        ctx.beginPath(); ctx.arc(cx, cy, 15 + k * 5, -0.55, 0.55); ctx.stroke();
-        ctx.beginPath(); ctx.arc(cx, cy, 15 + k * 5, Math.PI - 0.55, Math.PI + 0.55); ctx.stroke();
-      }
     }
   }
 }
