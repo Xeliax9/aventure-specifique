@@ -59,7 +59,7 @@ const banc = async (scenes, fns, duree, skin, js, avant, joue, sans, lourd, quiT
       else { newRun(+c); loadRoom(+c, +r); fade = 0; fadeDir = 0; setState('play'); if(cine) finishCine(); cine = null; bannerT = 0; talk = null;
         if(fin && checkpoints[0]){ const k = checkpoints[checkpoints.length - 1]; player.x = k.x; player.y = k.y - 60; player.vy = 0; } }
       if(js) (0, eval)(js);
-      if(joue && c !== 'menu'){   // une vraie partie, en accéléré : traversées, tirs, coups, morts, pause
+      if(joue && c !== 'menu' && c !== 'coin'){   // une vraie partie, en accéléré : traversées, tirs, coups, morts, pause
         const t0 = performance.now(); let k = 0, dir = 1; abri(false);
         while(performance.now() - t0 < joue){
           await att(100); k++;
