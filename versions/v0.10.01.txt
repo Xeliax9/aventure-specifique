@@ -234,3 +234,4 @@ Graphismes et lumière (22 décembre 2026)
 - Les bulles de texte restent blanches et nettes, même dans les mondes sombres.
 - Coin de XELIAX : vu d'un peu moins près et un peu plus haut ; la couleur Fantôme y est plus propre (petite flammèche, plus de contours à travers le corps) ; écran environ deux fois plus léger.
 - Firefox : la page des chapitres, la pause, le game over et les résultats ne tombent plus à 20 ou 70 images par seconde.
+- Firefox : le jeu ne ralentit plus près des portes, des gemmes et des tirs dans les mondes sombres, ni d'une salle à l'autre. La qualité automatique repart de zéro une fois.
