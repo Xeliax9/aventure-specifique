@@ -235,8 +235,9 @@ function drawVersion(){
   ctx.restore();
 }
 // v63 (vitesse) : une couche dessinée dans un canvas hors écran de la taille du canvas du jeu, refaite seulement quand
-// sa clé change (par exemple une fois par étape de jeu au lieu de chaque image : un écran à 240 Hz montre 4 images par
-// étape, identiques pour un décor qui ne bouge qu'à chaque étape). draw() dessine comme d'habitude (ctx est
+// sa clé change. v0.10.01 : seulement pour une image FIGÉE. Une couche repeinte à chaque étape finissait au processeur dans
+// Firefox, pour toute la partie (voir toilePrete, 13e) : 13 images par seconde sur la page des chapitres et 50 en pause,
+// même avec une bonne carte graphique ; ce qui bouge est dessiné tout droit. draw() dessine comme d'habitude (ctx est
 // redirigé vers la couche, avec la même transformation) ; la couche est ensuite posée d'un seul drawImage, avec
 // l'opacité et la découpe en cours. Deux couches au plus : « monde » (jeu sous un écran d'interface, monde derrière les
 // cartes des chapitres) et « accueil » (le ciel de l'accueil et des pages du menu).
@@ -246,11 +247,10 @@ function cachedLayer(name, key, draw, s = 1){
   const m0 = ctx.getTransform(), m = s === 1 ? m0 : new DOMMatrix([m0.a * s, m0.b * s, m0.c * s, m0.d * s, m0.e * s, m0.f * s]);
   const cw = Math.ceil(canvas.width * s), ch = Math.ceil(canvas.height * s);
   let L = LAYERS.get(name);
-  if(!L){ L = {c:document.createElement('canvas'), k:null}; L.g = L.c.getContext('2d'); LAYERS.set(name, L); }
+  if(!L){ L = {c:null, k:null}; LAYERS.set(name, L); }
   const k = `${key}|${m.a},${m.b},${m.c},${m.d},${m.e},${m.f}|${cw}x${ch}`;
   if(L.k !== k){
-    if(L.c.width !== cw || L.c.height !== ch){ L.c.width = cw; L.c.height = ch; }
-    else { L.g.setTransform(1, 0, 0, 1, 0, 0); L.g.clearRect(0, 0, cw, ch); }
+    toilePrete(L, cw, ch);   // (13e)
     const prev = ctx;
     ctx = L.g; ctx.setTransform(m); ctx.globalAlpha = 1;
     try{ ctx.save(); draw(); ctx.restore(); }
@@ -262,14 +262,16 @@ function cachedLayer(name, key, draw, s = 1){
   ctx.restore();
 }
 // le jeu sous la pause, le game over, les résultats ou la victoire : le monde est arrêté (seuls les particules et les
-// pétales bougent encore) ; on le redessine pendant que le voile s'installe (16 étapes), puis on le garde tel quel.
+// pétales bougent encore) ; on le redessine pendant que le voile s'installe (16 étapes, comme en jeu : sans couche), puis on
+// le garde tel quel.
 // Avant, tout le décor était redessiné à chaque image derrière le panneau (c'était le plus cher de l'écran de résultats).
 function sceneKey(){
   if(!UI_STATES.has(state) || state === 'title' || state === 'pet' || fadeDir !== 0) return null;
   // v63 (perf) : pendant l'indice de la suite (fin de chapitre), stateT est remis à 0 à chaque étape : on compte alors le
   // temps de l'indice, sinon tout le jeu sous le voile était redessiné en pleine résolution à chaque image pendant 4 s
   const t = state === 'chapter' && clearInfo && clearInfo.teaser ? clearInfo.teaser.t : stateT;
-  return `${state}|${chIndex}|${rIndex}|${t < 16 ? frame : 'figé'}|${muted}|${SET.timer}|${skinOf().id}|${teaserBackBaked() ? 'indice' : ''}|${dimToBake()}`;
+  if(t < 16) return null;
+  return `${state}|${chIndex}|${rIndex}|${muted}|${SET.timer}|${skinOf().id}|${teaserBackBaked() ? 'indice' : ''}|${dimToBake()}`;
 }
 // v63 (perf) : une fois l'écran posé (jeu figé), le voile sombre des écrans par-dessus le jeu ne change plus : il est peint
 // une fois dans le calque 'monde' au lieu de recouvrir tout l'écran à chaque image (un remplissage plein écran de moins ;

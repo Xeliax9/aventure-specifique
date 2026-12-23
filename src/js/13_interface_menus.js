@@ -110,11 +110,10 @@ function cachedSkin(id, key, x, y, w, h, pad, draw, glisse = false){
   const m = ctx.getTransform(), k = skinScale(clamp(Math.hypot(m.a, m.b), 0.25, 6));
   const full = `${key}|${k.toFixed(3)}`;
   let C = SKIN_CACHE.get(id);
-  if(!C){ C = {c:document.createElement('canvas'), k:null}; C.g = C.c.getContext('2d'); SKIN_CACHE.set(id, C); }
+  if(!C){ C = {c:null, k:null}; SKIN_CACHE.set(id, C); }
   const cw = Math.ceil((w + pad * 2) * k), ch = Math.ceil((h + pad * 2) * k);
   if(C.k !== full){
-    if(C.c.width !== cw || C.c.height !== ch){ C.c.width = cw; C.c.height = ch; }
-    else { C.g.setTransform(1, 0, 0, 1, 0, 0); C.g.clearRect(0, 0, cw, ch); }
+    toilePrete(C, cw, ch);   // (13e)
     const prev = ctx;
     ctx = C.g; ctx.setTransform(k, 0, 0, k, (pad - x) * k, (pad - y) * k); ctx.globalAlpha = 1;
     try{ ctx.save(); draw(); ctx.restore(); }
@@ -1299,21 +1298,30 @@ function drawWorldPage(ox){
   ctx.save();
   ctx.beginPath(); ctx.rect(ox, 0, W, H); ctx.clip();
   ctx.translate(ox, 0);
-  // v63 (vitesse) : le monde derrière les cartes ne change qu'à chaque étape de jeu : redessiné 60 fois par seconde, pas à
-  // chaque image (cachedLayer, 14_cartes_controles_boucle.js)
+  // v0.10.01 (Firefox) : la caméra s'y promène, tout change à chaque étape : le monde est dessiné tout droit, comme en jeu. Avant,
+  // il passait par une toile plein écran que Firefox finissait par dessiner au processeur (13 images par seconde, pour toute la
+  // partie). La couche 'monde' ne sert plus que pendant un changement de page (le monde entier doit fondre d'un bloc)
   // v0.10.01 (petits PC) : effets légers : ce monde, presque caché par le voile sombre, est peint une fois par chapitre
   // choisi, à demi-résolution, puis reposé tel quel (sans carte graphique, le repeindre en pleine résolution à chaque
   // étape prenait plus de 50 ms par image)
   // v0.10.01 : sur un écran où les images n'arrivent pas à temps (plus de 19 ms en moyenne, sans être un « petit PC »),
   // ce monde est peint une fois, en pleine résolution et voile compris ; la poussière continue de flotter devant
   if(!LITE && !menu.lourd && menu.t >= 1 && menu.page === 'chapters' && perfQ.avg > Math.max(perfQ.ref, 16.7) * 1.15 && PERF_GRACE <= 0) menu.lourd = true;
-  // monde tout juste choisi : l'ancien reste affiché (même clé : rien n'est repeint) tant que le nouveau n'est pas prêt (08f)
-  if(!PAGE_K || PAGE_K.r === room || decorPage()){
+  // monde tout juste choisi : l'ancien reste affiché tant que le nouveau n'est pas prêt (08f)
+  if(!PAGE_K || PAGE_K.r === room || frame - PAGE_K.at > 12 || decorPage()){
     if(PAGE_K && PAGE_K.r !== room) menu.bgFlash = 1;
     const pose = LITE || !!menu.lourd;   // pose : peint une seule fois, voile compris
-    PAGE_K = {r:room, pose, k:LITE ? `page|${menuSel}` : pose ? `pose|${menuSel}` : `page|${menuSel}|${frame}`, s:LITE ? 0.5 : 1};
+    PAGE_K = {r:room, pose, k:LITE ? `page|${menuSel}` : pose ? `pose|${menuSel}` : `page|${menuSel}|${frame}`, s:LITE ? 0.5 : 1, vif:!pose && !menu.from, copie:false, at:0, f:0};
   }
-  const f = 0.3 * menu.bgFlash, K = PAGE_K;
+  const f = 0.3 * menu.bgFlash, K = PAGE_K; K.at = frame;
+  // l'ancien monde était dessiné tout droit : sa dernière image est encore dans le canvas (rien n'y est peint avant), voile compris
+  if(K.vif && K.r !== room){ K.vif = false; K.copie = true; K.k = 'copie'; const L = LAYERS.get('monde'); if(L) L.k = null; }
+  if(K.vif){ K.f = f; drawWorldView(); worldVeil(f); ctx.restore(); return; }
+  if(K.copie){
+    cachedLayer('monde', K.k, () => { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(canvas, 0, 0); });
+    if(f > K.f){ const a = q => ((f - K.f) / (1 - q - K.f)).toFixed(3); skyFill('chapitresVoile2', [[0, 'rgba(10,6,28,0)'], [0.28, `rgba(10,6,28,${a(0.6)})`], [0.64, `rgba(10,6,28,${a(0.58)})`], [1, 'rgba(10,6,28,0)']], `${f}|${K.f}`, false); }   // l'éclair sombre du changement
+    ctx.restore(); return;
+  }
   cachedLayer('monde', K.k, K.pose ? () => { drawWorldView(K.s < 1 ? undefined : false); worldVeil(0); } : drawWorldView, K.s);
   if(!K.pose) worldVeil(f);
   else {
