@@ -587,6 +587,7 @@ function qualitySet(k, lite){
   k = Math.round(k * 1000) / 1000; if(k > 0.97) k = 1;
   if(k === RES_K && lite === LITE) return;
   RES_K = k; LITE = lite; perfQ.avg = Math.min(perfQ.avg, perfQ.ref * 1.2); fitCanvas();
+  OBJ_SPR.clear(); OBJ_LOT = null; OBJ_N = 0;   // les objets gardés à l'ancienne finesse ne servent plus (Firefox n'accepte que 200 toiles sur la carte graphique)
   if(qualMode() === 'auto'){ SET.qAuto = {k:RES_K, lite:LITE, v:2}; persist(); }
   else if(qualMode() === 'eco'){ SET.qAuto = {k:RES_K, lite:!!(SET.qAuto && SET.qAuto.lite), v:2}; persist(); }
 }

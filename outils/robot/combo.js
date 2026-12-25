@@ -35,14 +35,15 @@ const PROGRAM = [
   // ---- 4. tir en courant dans la cible (le pont-levis s'abaisse), ressort, rebond sur la chauve-souris, dalle-bouton
   ['shoot'], ['up', 'shoot'], ['until', 'P.vy < -12', 200], ['mark', 'ressort'],
   ['until', 'P.vy > 0', 60], ['until', 'P.vy < -5 || P.onGround', 60], ['mark', 'chauve-souris'],
-  ['wait', 3], ['dash', -1], ['until', 'P.onGround', 80], ['mark', 'dalle-bouton'],
+  ['wait', 3], ['dash', -1], ['until', 'P.onGround', 80], ['mark', 'dalle-bouton'], ['mark', 'drapeau 3'],
   // ---- 5. la herse ouverte par la dalle : on fonce dessous ; on charge le super tir en descendant les dalles fragiles
   ['until', 'P.x >= 2676', 80], ['jump'], ['until', 'P.onGround', 80], ['up', 'jump'], ['mark', 'herse'],
   ['shoot'], ['until', 'P.x >= 2900', 60], ['jump'], ['wait', 3], ['up', 'jump'], ['until', 'P.onGround', 80],
   ['until', 'P.x >= 3036', 40], ['jump'], ['wait', 3], ['up', 'jump'], ['until', 'P.onGround', 80],
-  ['until', 'P.x >= 3146', 40], ['jump'], ['wait', 3], ['up', 'jump'], ['until', 'P.onGround', 80], ['up', 'shoot'], ['mark', 'cadenas'],
-  // ---- 6. final : orbe, dash, orbe, dash en biais, la ficelle dorée
-  ['until', 'P.x >= 3452', 80], ['jump'], ['until', 'gdir < 0', 60], ['dash'], ['until', 'gdir > 0', 40], ['dash', -1], ['up', 'jump'], ['wait', 12], ['jump'], ['until', 'P.onGround', 80], ['up', 'jump'],
+  ['until', 'P.x >= 3146', 40], ['jump'], ['wait', 3], ['up', 'jump'], ['until', 'P.onGround', 80], ['up', 'shoot'], ['mark', 'cadenas'], ['mark', 'drapeau 4'],
+  // ---- 6. final : orbe, course tête en bas sous le bloc, rideau, double saut, la ficelle dorée
+  ['until', 'P.x >= 3452', 80], ['jump'], ['until', 'gdir < 0', 60], ['until', 'P.onGround', 60], ['up', 'jump'], ['mark', 'dernier plafond'],
+  ['until', 'gdir > 0', 120], ['wait', 2], ['jump'], ['until', 'P.onGround', 80], ['up', 'jump'],
   ['mark', 'sommet'], ['until', 'false', 120],
 ];
 
@@ -60,6 +61,7 @@ async function run(page, opts = {}){
     const log = [], marks = {}, P = player, plat = i => platforms[i];
     let pc = 0, t = 0, f = 0, deaths = 0, done = false;
     const st = {dir:0, jump:false, shoot:false, ud:0, udT:0};
+    if(FROM){ st.dir = 1; pc = PROG.findIndex(c => c[0] === 'mark' && c[1] === 'drapeau ' + FROM) + 1; }
     for(f = 0; f < 4000 && pc < PROG.length && !done; f++){
       input.jumpPressed = false; input.dashPressed = false; input.shootPressed = false; input.up = false; input.down = false;
       // les commandes instantanées s'enchaînent dans la même image
