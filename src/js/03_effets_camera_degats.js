@@ -52,6 +52,12 @@ function heroPop(){
   for(const s of [-1, 1]) particles.push({type:'eye', x:cx + s*3, y:cy - 6, vx:s*(1.5 + Math.random()), vy:-5 - Math.random()*2, life:90, max:90, grav:0.25, size:4.2, rot:0, vr:s*0.2, drag:0.99, color:'#ffffff'});
   ring(cx, cy, HERO.light, 4, 34, 22);
   particles.push({x:cx, y:cy, vx:0, vy:0, life:10, max:10, color:'#ffffff', grav:0, size:24, type:'star', rot:0.3, vr:0.06, drag:1});   // v0.10 : l'éclat du choc
+  // v0.10.01 : l'éclair du choc, des étincelles à sa couleur, l'arme qui saute en tournoyant, un dernier souffle
+  if(!REDUCED){
+    fxFlash(cx, cy, 58, '255,240,214'); fxSparks(cx, cy, 9, HERO.light, 4.4); airRing(cx, cy, '#ffffff', 6, 46, 18);
+    if(canShoot && fxPlace()) fxAdd('crumb', cx, cy, player.facing * 2.4, -4.6 * gdir, 70, '#ff8a3d', 6.5, 0.22 * gdir, 0, 0.34 * player.facing, 0.99);
+    for(let i = 0; i < 4 && fxPlace(); i++) fxAdd('puff', cx + fxS() * 8, cy + fxS() * 6, fxS() * 1.2, -0.5 - fxR() * 0.6, 30 + i * 3, HERO.light, 5 - i * 0.6, -0.01, 0, 0, 0.93);
+  }
   SFX.splat();
 }
 
