@@ -274,6 +274,6 @@ Graphismes et lumière (22 décembre 2026)
 - Démarrage : pendant les crédits, le jeu prépare l'accueil, la page des chapitres et le premier décor ; la page des chapitres s'ouvre avec bien moins de saccades.
 - Menus sous Firefox : si l'accueil reste coincé vers 60 images par seconde sur un écran rapide, le jeu refait sa toile tout seul.
 - Émeraude et Galaxie : la planète, les cristaux et les étincelles ne font plus chuter les images par seconde, ni dans la boutique ni après.
-- L'Ascension : la nouvelle montée de XELIAX9 (cadenas, puits à ressorts, herses de bois devant la ficelle). La lave monte beaucoup plus haut, mais bien plus doucement.
 - Dalles au plafond : dans une salle sans orbe de gravité, un coup de tête suffit toujours à les enfoncer, même pour une dalle posée dans l'éditeur.
 - Mamie Farine, Gaston, Olivia et Maître Levain sont redessinés : vrais bras, costumes, accessoires et petits gestes à chacun. La lampe de Gaston n'éclaire plus Olivia dans les crédits.
+- L'Ascension : la nouvelle montée de XELIAX9 (cadenas, étages à hérissons, puits à ressorts, rideaux de lave, herses de bois devant la ficelle). La lave monte doucement, mais jusque sous la toute dernière plateforme.
