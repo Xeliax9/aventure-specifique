@@ -251,7 +251,7 @@ function updateAscentOutro(b, k){
     if(k % 20 === 0) tone(70, 0.3, 'sawtooth', 0.035, 50);
   }
   if(k % 6 === 0) burst(b.x + Math.random() * b.w, b.y + Math.random() * b.h, 3, Math.random() < 0.5 ? '#ff6b6b' : '#ffd54a', 1.6, 18, 0, 2.6, 'star');
-  if(k >= ASCENT_OUTRO){ camZoom.z = 1; finishBoss(b); }
+  if(k >= ASCENT_OUTRO){ camZoom.z = 1; zoomRendu(); finishBoss(b); }
 }
 // la caméra du monde, avec le gros plan (z > 1 : on zoome vers fx, fy et on le ramène au centre de l'écran)
 function worldCam(cx, cy){

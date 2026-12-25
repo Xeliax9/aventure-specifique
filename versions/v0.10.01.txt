@@ -270,3 +270,4 @@ Graphismes et lumière (22 décembre 2026)
 - L'Ascension : la dalle du plafond s'enfonce d'un coup de tête et ouvre la herse ; on ne traverse plus le plancher pour l'éviter ; deux marches et un pont un peu plus bas rendent la montée possible jusqu'à la ficelle.
 - Défi final : « recommencer » est à côté du chrono et ne cache plus XELIAX au départ.
 - Le nom d'une salle ne se pose plus sur XELIAX (La Descente), ni « Victoire ! » à la fin de la saison 1 ; plus de monstre coupé dans le coin pendant les explications du Seigneur Pourpre.
+- Course-poursuite : elle reste fluide. Le gros plan sur le Seigneur Pourpre fabriquait trop d'images, et tout ralentissait ensuite.
