@@ -8,6 +8,7 @@
     "sky": ["#08081f", "#3b2a6c"],
     "deco": "tower",
     "tint": "#1b1440",
+    "starTime": 180000,
     "grants": {"dj": true},
     "rooms": [
       "01-le-pied-de-la-tour",
