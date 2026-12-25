@@ -74,7 +74,7 @@ const S2_BOSS = new Set(['gecko', 'yeti', 'magpie']);
 //  SAVE
 // =====================================================================
 const SAVE_KEY = 'platformer_save_v2';
-const freshSave = () => ({ unlocked:1, gems:CHAPTERS.map(() => false), bestRun:null, bestCh:CHAPTERS.map(() => null), recipe:[false,false,false,false], unlocked2:1, bestRun2:null, seen:{}, bank:0, owned:{}, allCoins:{}, resume:{} });
+const freshSave = () => ({ unlocked:1, gems:CHAPTERS.map(() => false), bestRun:null, bestCh:CHAPTERS.map(() => null), recipe:[false,false,false,false], unlocked2:1, bestRun2:null, seen:{}, bank:0, owned:{}, allCoins:{}, resume:{}, orDue:false, orVu:false });
 let save = freshSave();
 try{ const s = JSON.parse(localStorage.getItem(SAVE_KEY)); if(s) save = Object.assign(save, s); }catch(e){}
 // v63 : remise à zéro complète, une seule fois, à la sortie du jeu complet (version 1.0.0 ou plus : VERSION commence

@@ -7,7 +7,7 @@ const { chromium } = require('playwright');
   const errs = [];
   p.on('pageerror', e => errs.push(e.message + ' ' + (e.stack || '').split('\n')[1]));
   await p.goto(require('url').pathToFileURL(process.env.GAME || require('path').resolve(__dirname, '../../dist/aventure.html')).href); await p.waitForTimeout(400);
-  await p.evaluate(() => { localStorage.clear(); save.demoSeen = {slime:1, swoop:1, arena:1, ascent:1, gecko:1, yeti:1, magpie:1}; });
+  await p.evaluate(() => { localStorage.clear(); save.orVu = true; save.demoSeen = {slime:1, swoop:1, arena:1, ascent:1, gecko:1, yeti:1, magpie:1}; });
   await p.reload(); await p.waitForTimeout(400);
   await p.evaluate(() => { window.requestAnimationFrame = () => 0; });
   await p.waitForTimeout(100);
@@ -243,7 +243,7 @@ const { chromium } = require('playwright');
 
   // ---------------------------------------------------------------- v62 : the golden ficelle unlocks two colours, Or and Cristal
   await T(() => { save.goldFicelle = false; save.crystalFicelle = false; SET.creator = false; });
-  ok(await T(() => !skinOpen(SKINS.find(s => s.id === 'or')) && !skinOpen(SKINS.find(s => s.id === 'cristal'))), 'before the bonus and the end of season 1: Or and Cristal are locked');
+  ok(await T(() => { const keep = save.bestCh[STORY_END]; save.bestCh[STORY_END] = null; const r = !skinOpen(SKINS.find(s => s.id === 'or')) && !skinOpen(SKINS.find(s => s.id === 'cristal')); save.bestCh[STORY_END] = keep; return r; }), 'before the bonus and the end of season 1: Or and Cristal are locked');
   ok(await T(() => /Étoiles/.test(skinHint(SKINS.find(s => s.id === 'cristal'))) && /saison 1/.test(skinHint(SKINS.find(s => s.id === 'or')))), 'the shop says how: the golden ficelle for Cristal, the end of season 1 for Or');
   await T(() => { newRun(4); fade = 0; fadeDir = 0; loadRoom(4, CHAPTERS[4].rooms.length - 1); setState('play'); bannerT = 0; for(let i = 0; i < 10; i++) step(); });
   ok(await T(() => key && key.kind === 'ficelle' && key.gold === 'gold'), 'the golden ficelle waits at the top of the last room');
@@ -260,7 +260,7 @@ const { chromium } = require('playwright');
   }), 'the clock (time, ghost) freezes the moment the ficelle is grabbed');
   await T(() => { setState('play'); finaleT = 0; key.got = false; save.goldFicelle = false; save.crystalFicelle = false; });
   await T(() => { elapsed = chStartTime + CHAPTERS[4].parTime + 5000; chapterClear(); });
-  ok(await T(() => state === 'chapter' && clearInfo.bonus && !clearInfo.fast && !save.goldFicelle && !skinOpen(SKINS.find(s => s.id === 'or'))), 'too slow: no ficelle, no colour');
+  ok(await T(() => state === 'chapter' && clearInfo.bonus && !clearInfo.fast && !save.goldFicelle && !skinOpen(SKINS.find(s => s.id === 'cristal'))), 'too slow: no ficelle, no colour');
   await T(() => { setState('play'); elapsed = chStartTime + 50000; chapterClear(); stateT = 100; render(1); });
   ok(await T(() => state === 'chapter' && clearInfo.fast && clearInfo.newSkins && save.goldFicelle), 'in time: the golden ficelle is won, with two new colours');
   ok(await T(() => skinOpen(SKINS.find(s => s.id === 'or')) && skinOpen(SKINS.find(s => s.id === 'cristal'))), '…Or AND Cristal are unlocked');
@@ -293,7 +293,7 @@ const { chromium } = require('playwright');
 
   // ---------------------------------------------------------------- reset the progress (two presses)
   await T(() => { goPage('home', -1); for(let i = 0; i < 20; i++) step(); goPage('settings'); for(let i = 0; i < 20; i++) step(); goPage('jeu'); for(let i = 0; i < 20; i++) step(); });
-  await T(() => { save.unlocked = 3; menu.sel.jeu = jeuRows().findIndex(r => r.id === 'reset'); });
+  await T(() => { menu.or = null; save.orDue = false; save.unlocked = 3; menu.sel.jeu = jeuRows().findIndex(r => r.id === 'reset'); });
   await key('Enter');
   ok(await T(() => save.unlocked === 3 && menu.resetT > 0 && /Sûr/.test(jeuRows().find(r => r.id === 'reset').label)), 'first press asks for confirmation');
   await key('Enter');
@@ -339,7 +339,7 @@ const { chromium } = require('playwright');
   ok(await T(() => skinOpen(SKINS.find(s => s.id === 'or')) && skinOpen(SKINS.find(s => s.id === 'cristal'))), 'old save with the golden ficelle: Or, and now Cristal too');
   await oldSave({});
   await p.reload(); await p.waitForTimeout(400); await T(() => { window.requestAnimationFrame = () => 0; });
-  ok(await T(() => !skinOpen(SKINS.find(s => s.id === 'or')) && !skinOpen(SKINS.find(s => s.id === 'cristal')) && bonusVisible()), 'no ficelle yet: both colours still to win, the bonus is open (season 2 finished)');
+  ok(await T(() => skinOpen(SKINS.find(s => s.id === 'or')) === (save.bestCh[STORY_END] != null) && !skinOpen(SKINS.find(s => s.id === 'cristal')) && bonusVisible()), 'no ficelle yet: Cristal still to win, Or follows the end of season 1, the bonus is open (season 2 finished)');
   // tuto d'un boss laissé ouvert (fenêtre quittée → pause → menu) : il ne doit pas figer la partie suivante
   ok(await T(() => { save.demoSeen = {}; const ci = CHAPTERS.findIndex(c => c.rooms.some(r => r.boss)); newRun(ci); fade = 0; fadeDir = 0;
     loadRoom(ci, CHAPTERS[ci].rooms.findIndex(r => r.boss)); setState('play'); const shown = !!bossDemo;
