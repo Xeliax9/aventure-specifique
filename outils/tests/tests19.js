@@ -34,7 +34,11 @@ const { chromium } = require('playwright');
   await steps(140);
   ok(await T(() => menu.introT > 72), 'the home intro played (about 3 s)');
   await key('ArrowDown'); ok(await T(() => menu.sel.home === 1), '▼ moves to Paramètres');
-  await key('ArrowDown'); await key('ArrowDown'); ok(await T(() => menu.sel.home === 3), '▼▼ reaches XELIAX (4th focus)');
+  await key('ArrowDown'); await key('ArrowDown'); ok(await T(() => menu.sel.home === 4), '▼▼ reaches Quitter');
+  await T(() => { window.close = () => { window.__ferme = 1; }; }); await key('Enter'); await steps(20);
+  ok(await T(() => QUITTE && window.__ferme === 1 && state === 'title'), 'Quitter : enregistre, demande la fermeture, écran d\'au revoir');
+  await key(' '); ok(await T(() => !QUITTE && menu.page === 'home' && menu.sel.home === 4), 'une touche ramène au jeu');
+  await key('ArrowDown'); ok(await T(() => menu.sel.home === 3), '▼ reaches XELIAX (5th focus)');
   await key('ArrowDown'); ok(await T(() => menu.sel.home === 0), 'and wraps back to Jouer');
   await key('Enter'); await steps(20);
   ok(await T(() => menu.page === 'chapters' && menu.t >= 1), 'Enter on Jouer slides to the chapters');
@@ -280,7 +284,9 @@ const { chromium } = require('playwright');
   });
   ok(await T(() => state === 'win' && clearInfo.season === 2 && clearInfo.bonusNew && save.s2Done && bonusVisible()), 'finishing season 2: the win panel mentions the secret, the bonus opens');
   await T(() => { for(let i = 0; i < 90; i++) step(); render(1); });
-  await T(() => { confirmAction(); for(let i = 0; i < 10; i++) step(); render(1); });
+  await T(() => { confirmAction(); for(let i = 0; i < 60; i++) step(); render(1); });
+  ok(await T(() => state === 'win' && clearInfo.defi), 'then everyone waits for XELIAX: the final challenge page');
+  await key('Escape'); await steps(10);
   ok(await T(() => state === 'title' && /Paramètres/.test(toast.text)), 'back in the menu, a notification points to the settings');
 
   // ---------------------------------------------------------------- reset the progress (two presses)

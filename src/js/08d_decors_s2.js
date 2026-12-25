@@ -9,7 +9,7 @@
 // Branchements : drawBackground / drawAmbient (08), makeAmbient / updateAmbient (06).
 const S2_BG = {sky:s2Sky, canyon:s2Canyon, ice:s2Ice, nest:s2Nest};
 const S2_W = 960, S2_K = 2;                 // largeur d'une bande, pixels par unité (le lointain reste un peu doux)
-const S2D = {world:null, spr:new Map(), g:1, m:null, cv:null, cg:null, room:null, t:-1, cx:0, cy:0, by:0, age:0, cv2:null, cg2:null, demi:null, fait:false};
+const S2D = {world:null, spr:new Map(), g:1, m:null, cv:null, cg:null, room:null, t:-1, cx:0, cy:0, by:0, age:0, cv2:null, cg2:null, demi:null, fait:false, n:0, neuf:0, jeu:null, salle:null};
 toilesGardees(() => { S2D.cv = S2D.cg = S2D.cv2 = S2D.cg2 = S2D.demi = S2D.room = null; });
 
 // ---- outils
@@ -22,6 +22,18 @@ function s2Background(deco, cx, cy, by){
     skyFill(theme().sky, theme().sky);   // v0.10.01 (petits PC) : le même dégradé, en bande d'un pixel étirée (13e) : 1 à 4 ms de moins sans carte graphique
     S2_BG[deco](cx, cy, by, t);
   });
+}
+// Firefox juge chaque toile à partir de sa 10e peinture : si trop d'entre elles ont surtout chargé des images neuves, il la garde au
+// processeur pour toujours. En entrant dans une salle, le décor vient d'être peint : tout est neuf, le fond y passait (50 à 80 ms
+// par image, relu depuis la carte graphique). La toile du fond est donc changée toutes les 8 peintures au début de chaque salle
+// (6 fois), jamais jugée ; après, les images du décor sont déjà sur la carte.
+const FOND_VIE = 8, FOND_NEUF = 6;
+function fondToile(c, g, w, h){   // la toile à peindre maintenant : la même, ou une neuve
+  if(S2D.jeu !== DECOR.M || S2D.salle !== room){ S2D.jeu = DECOR.M; S2D.salle = room; S2D.neuf = FOND_NEUF; S2D.n = 0; }
+  if(c && S2D.neuf > 0 && ++S2D.n > FOND_VIE){ S2D.n = 1; S2D.neuf--; c.width = c.height = 0; c = null; }
+  if(!c){ c = document.createElement('canvas'); g = toileCtx(c, {alpha:false}); }
+  if(c.width !== w || c.height !== h){ c.width = w; c.height = h; }
+  return [c, g];
 }
 // paint(t) dessine tout le fond ; kMax = pixels par unité au plus (aussi utilisé par la saison 1 : 08c)
 function smallBack(kMax, cx, cy, by, paint){
@@ -52,12 +64,11 @@ function smallBack(kMax, cx, cy, by, paint){
     const D = S2D.demi, x = w >> 1;
     if(D){ S2D.demi = null; S2D.fait = true; paint = D.paint; const f0 = frame; frame = D.f; try{ compose(S2D.cg2, D.t, x, w); } finally { frame = f0; } [S2D.cv, S2D.cv2] = [S2D.cv2, S2D.cv]; [S2D.cg, S2D.cg2] = [S2D.cg2, S2D.cg]; S2D.t = D.t; S2D.cx = D.cx; S2D.cy = D.cy; S2D.by = D.by; S2D.age = 0; }
     else if(++S2D.age >= (moved ? 1 : 3) && (moved || S2D.t !== t)){
-      if(!S2D.cv2){ S2D.cv2 = document.createElement('canvas'); S2D.cg2 = toileCtx(S2D.cv2, {alpha:false}); }
-      if(S2D.cv2.width !== w || S2D.cv2.height !== h){ S2D.cv2.width = w; S2D.cv2.height = h; }
+      [S2D.cv2, S2D.cg2] = fondToile(S2D.cv2, S2D.cg2, w, h);
       S2D.demi = {paint, t, f:frame, cx, cy, by}; S2D.fait = true; compose(S2D.cg2, t, 0, x);
     }
   } else if(S2D.room !== room || S2D.t !== t || moved){
-    S2D.demi = null; compose(S2D.cg, t);
+    S2D.demi = null; [S2D.cv, S2D.cg] = fondToile(S2D.cv, S2D.cg, w, h); compose(S2D.cg, t);
     S2D.room = room; S2D.t = t; S2D.cx = cx; S2D.cy = cy; S2D.by = by; S2D.age = 0;
   }
   if(net){ ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(S2D.cv, Math.round(m.e) - pad, Math.round(m.f) - pad); ctx.setTransform(m); }

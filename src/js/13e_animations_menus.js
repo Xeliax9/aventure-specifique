@@ -197,22 +197,17 @@ function uiLookPreview(px, py){
   ctx.translate(px + uiShakeX('preview', 3), py); ctx.scale(sx, pop); ctx.translate(-px, -py);
 }
 
-// ---------------------------------------------------------------- écran de résultats : deux étoiles qui « pop »
-// étoile 1 = chapitre fini, étoile 2 = toutes les pièces (comme les deux étoiles du badge « Complété » des cartes)
-function drawClearStars(b){
-  if(!clearInfo || clearInfo.bonus) return;
-  const all = clearInfo.coins >= clearInfo.total && clearInfo.total > 0;
-  for(let i = 0; i < 2; i++){
-    const t = stateT + ALPHA - 46 - i * 9;   // elles arrivent quand les compteurs ont fini (animations réduites : posées sans rebond)
-    if(t <= 0) continue;
-    const on = i === 0 || all, x = W / 2 + (i ? 30 : -30), y = b.y + 24;
-    const s = REDUCED ? 1 : easeOutBack(clamp(t / 12, 0, 1)), rot = -Math.PI / 2 + (REDUCED ? 0 : (1 - s) * 2.4);
-    // passe 2 (lot D) : plus d'anneau qui s'élargit ici (le seul du jeu est celui du tampon de fin de chapitre) ; le rebond reste
-    ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
-    if(on){ ctx.fillStyle = PAL.croute; star(0, 1.5, 11, rot); ctx.fillStyle = PAL.jaune; star(0, 0, 11, rot); }
-    else { ctx.globalAlpha *= 0.5; ctx.fillStyle = 'rgba(255,255,255,0.22)'; star(0, 0, 11, rot); }
-    ctx.restore();
-  }
+// ---------------------------------------------------------------- écran de résultats : trois étoiles qui « pop »
+// chapitre fini (Temps), toutes les pièces, gemme secrète : les trois étoiles du badge « Complété » des cartes. Manquée : en creux
+function drawClearStar(i, x, y){
+  const t = stateT + ALPHA - 46 - i * 9;   // elles arrivent quand les compteurs ont fini (animations réduites : posées sans rebond)
+  if(t <= 0) return;
+  const on = i === 0 || (i === 1 ? clearInfo.coins >= clearInfo.total && clearInfo.total > 0 : clearInfo.gem);
+  const s = REDUCED ? 1 : easeOutBack(clamp(t / 12, 0, 1)), rot = -Math.PI / 2 + (REDUCED ? 0 : (1 - s) * 2.4);
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
+  if(on){ ctx.fillStyle = PAL.croute; star(0, 1.5, 9.5, rot); ctx.fillStyle = PAL.jaune; star(0, 0, 9.5, rot); }
+  else { ctx.fillStyle = 'rgba(11,5,16,0.4)'; star(0, 0, 9.5, rot); }
+  ctx.restore();
 }
 // une étiquette (« Record », « Toutes les pièces ») qui apparaît en rebondissant
 const TAG_AT = {'Record':50, 'Toutes les pièces':60, 'Médaille d\'or':55};

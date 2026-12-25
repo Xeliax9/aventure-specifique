@@ -153,8 +153,8 @@ const CARD_IC = {
 function cardInfo(i){
   const ch = CHAPTERS[i], locked = !isUnlocked(i), best = save.bestCh[i];
   const notInDemo = demoOn() && (ch.bonus || ch.season === 2 || i > 1);
-  // badge = [texte, classe, icônes] : une étoile = chapitre fini, deux = toutes les pièces aussi
-  const badge = locked ? [notInDemo ? 'Démo' : 'Verrouillé', '', CARD_IC.lock] : best != null ? (save.allCoins[i] ? ['Complété', 'done all', CARD_IC.star + CARD_IC.star] : ['Complété', 'done', CARD_IC.star]) : isNewApp(i) ? ['Nouveau', 'new', ''] : ['Débloqué', '', ''];
+  // badge = [texte, classe, icônes] : une étoile = chapitre fini, une pour toutes les pièces, une pour la gemme
+  const badge = locked ? [notInDemo ? 'Démo' : 'Verrouillé', '', CARD_IC.lock] : best != null ? ['Complété', save.allCoins[i] || save.gems[i] ? 'done all' : 'done', CARD_IC.star + (save.allCoins[i] ? CARD_IC.star : '') + (save.gems[i] ? CARD_IC.star : '')] : isNewApp(i) ? ['Nouveau', 'new', ''] : ['Débloqué', '', ''];
   const kick = ch.season === 2 ? `Saison 2, chapitre ${ch.num}` : `Saison 1, chapitre ${i + 1}`;   // passe 2 : en casse normale
   const stat = locked ? (notInDemo ? 'Pas dans la démo' : 'Finis le chapitre d\'avant')
     : `${ch.rooms.length} salles, ${best != null ? 'record ' + fmt(best) : 'pas de record'}`;
@@ -600,6 +600,7 @@ function qualitySet(k, lite){
   k = Math.round(k * 1000) / 1000; if(k > 0.97) k = 1;
   if(k === RES_K && lite === LITE) return;
   RES_K = k; LITE = lite; perfQ.avg = Math.min(perfQ.avg, perfQ.ref * 1.2); fitCanvas();
+  OBJ_SPR.clear(); OBJ_LOT = null; OBJ_N = 0;   // les objets gardés à l'ancienne finesse ne servent plus (Firefox n'accepte que 200 toiles sur la carte graphique)
   if(qualMode() === 'auto'){ SET.qAuto = {k:RES_K, lite:LITE, v:2}; persist(); }
   else if(qualMode() === 'eco'){ SET.qAuto = {k:RES_K, lite:!!(SET.qAuto && SET.qAuto.lite), v:2}; persist(); }
 }
@@ -627,7 +628,7 @@ function autoQuality(dt){
   const mode = qualMode();
   if(mode === 'haute') return;
   // v63 : avec la limite à 60 images/s, l'intervalle normal est ~16,7 ms même sur un écran 240 Hz : ne pas le prendre pour de la lenteur
-  const ref = SET.cap60 ? Math.max(perfQ.ref, 15.5) : Math.max(perfQ.ref, 4);   // au-delà de 240 images/s, rien à gagner à baisser la qualité
+  const ref = SET.cap60 ? Math.max(perfQ.ref, 15.5) : Math.max(perfQ.ref, 5.7);   // la qualité ne baisse que sous 120 images/s environ (5,7 × 1,45 = 8,3 ms) : au-dessus, l'image reste nette
   const eco = mode === 'eco', kMax = eco ? 0.85 : 1;
   const verySlow = perfQ.avg > Math.max(SLOW_ABS, ref * 1.45);
   const kMin = verySlow || LITE ? 0.45 : 0.6;

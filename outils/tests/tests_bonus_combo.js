@@ -1,7 +1,7 @@
 // v64 : bonus « Les Étoiles », salle 3 « La Partition des Étoiles » : la nouvelle finale du bonus, une salle de vitesse
 // en enchaînements (saut précis, rebond sur un petit mur, dash dans la vitre, dalle fragile, dash entre les piques,
 // orbes et dashs, tir dans la cible et pont-levis, ressort, chauve-souris, dalle-bouton et herse, super tir et cadenas,
-// orbes du final et ficelle dorée).
+// orbe, rideau et ficelle dorée).
 // On vérifie :
 //  - la fin du bonus est passée de la salle 2 (porte au sommet) à la salle 3 (ficelle dorée), temps à battre 1 min 30 s ;
 //  - un robot (outils/robot/combo.js) JOUE la salle entière dans le vrai moteur, sans mourir, en ~17 s (budget de la
@@ -37,7 +37,7 @@ const { run } = require('../robot/combo.js');
     ok(W.some(w => w.glass) && W.some(w => w.lock && w.hp) && W.some(w => w.herse), 'une vitre, une porte au cadenas, une herse');
     ok(R.platforms.some(q => q.crumble) && R.platforms.some(q => q.bridge) && (R.plates || []).length && (R.targets || []).length, 'dalles fragiles, pont-levis + cible, dalle-bouton');
     ok((R.springs || []).length && (R.bats || []).some(t => t.ax === 0), 'un ressort, une chauve-souris-ascenseur (ax 0)');
-    ok(R.spikes.some(s => s.down) && R.spikes.some(s => !s.down) && (R.flips || []).filter(f => !f.w).length === 5 && R.flips.some(f => f.w && f.set === 1), 'couloir de piques, 5 orbes et un rideau');
+    ok(R.spikes.some(s => s.down) && R.spikes.some(s => !s.down) && (R.flips || []).filter(f => !f.w).length === 4 && R.flips.filter(f => f.w && f.set === 1).length === 2, 'couloir de piques, 4 orbes et deux rideaux');
     ok(Array.isArray(R.constellation) && R.constellation.length >= 3, 'une constellation dessine la trajectoire idéale');
     ok(!(R.enemies || []).length, 'pas d\'ennemi posé (aucun `on` à renuméroter)');
     // pas de piques sur un mur qu'on escalade : les piques du couloir et du final sont horizontales
@@ -139,6 +139,10 @@ const { run } = require('../robot/combo.js');
   await p.reload(); await p.waitForTimeout(500);
   const mig = await p.evaluate(() => [!(save.speed && save.speed[4]), save.bestCh[4], !!save.goldFicelle, save.bestCh[0], !!save.etoiles3]);
   ok(mig[0] && mig[1] === null && mig[2] && mig[3] === 1 && mig[4], `vieux record du bonus oublié (2 salles), ficelle dorée et autres chapitres gardés (${mig})`);
+
+  // ---- les grands murs ne s'escaladent plus : pas de passage par-dessus (joué dans le vrai moteur)
+  const mu = spawnSync(process.execPath, [path.resolve(__dirname, '../verif/combo_murs.js'), process.env.GAME || path.resolve(__dirname, '../../dist/aventure.html')], {encoding:'utf8'});
+  ok(mu.status === 0, 'aucun grand mur ne se passe par-dessus : ' + (mu.stdout.split('\n').filter(l => /PASSE/.test(l)).join(' ; ') || '5 murs bloqués'));
 
   // ---- 5. faisabilité, physique exacte (route2 : portes et herse comptées ouvertes, pont-levis compté baissé)
   if(!process.env.SANS_ROUTE){

@@ -2573,31 +2573,37 @@ function drawDoorBody(){
   }
 }
 
-// effets légers : la pièce qui tourne en 30 images (un tour), peintes par drawCoin lui-même à la demande, puis posées : une
-// copie au lieu d'une dizaine de tracés. Le balancement reste libre
-const PIECES = {S:0, im:[]}, PIECE_R = 18;
-toilesGardees(() => { PIECES.im = []; });
+// v0.10.01 : la pièce qui tourne : un tour complet en 45 images, peintes d'un coup par drawCoin dans UNE seule grande toile, puis
+// posées. Avant, chaque pièce posait trois ou quatre petites toiles (ruban, face, ruban) ; Firefox garde les toiles de moins de
+// 128 px au processeur et les renvoie à la carte à chaque image : 0,15 ms par pièce, un tiers du dessin de « La Partition des
+// Étoiles ». Le balancement reste libre
+const PIECES = {S:0, police:false, lum:null, im:null}, PIECE_R = 18, PIECE_N = 45, PIECE_COL = 9;
+toilesGardees(() => { PIECES.im = null; });
 let pieceCuit = false;
 function pieceLegere(c){
   const m = ctx.getTransform(), S = m.a;
   if(m.b || m.c || m.a !== m.d || Math.abs(S - SCALE) > 1e-6 || ctx.globalAlpha !== 1) return false;
-  if(PIECES.S !== S){ PIECES.S = S; PIECES.im = []; }
-  const j = Math.floor(((frame + c.t / 0.07) / 3 % 30 + 30) % 30);
-  let im = PIECES.im[j];
-  if(!im){
-    im = PIECES.im[j] = document.createElement('canvas'); im.width = im.height = Math.ceil(PIECE_R * 2 * S);
-    const prev = ctx, f = frame; ctx = toileCtx(im); ctx.setTransform(S, 0, 0, S, PIECE_R * S, (PIECE_R - Math.sin(j * 3 * 0.06) * 1.5) * S);
-    frame = j * 3; pieceCuit = true;
-    try{ drawCoin({x:0, y:0, t:0}); } finally { ctx = prev; frame = f; pieceCuit = false; }
+  const q = Math.ceil(PIECE_R * 2 * S), police = !!INTRO.fontsOk, lum = lumObj();   // éclairée selon le monde
+  if(PIECES.S !== S || PIECES.lum !== lum || PIECES.police !== police || !PIECES.im){
+    PIECES.S = S; PIECES.lum = lum; PIECES.police = police; if(PIECES.im) PIECES.im.width = PIECES.im.height = 0;   // rend la mémoire
+    const im = PIECES.im = document.createElement('canvas'); im.width = q * PIECE_COL; im.height = q * Math.ceil(PIECE_N / PIECE_COL);
+    const prev = ctx, f = frame; ctx = toileCtx(im); pieceCuit = true;
+    try{
+      for(let j = 0; j < PIECE_N; j++){
+        frame = j * 2; ctx.setTransform(S, 0, 0, S, (j % PIECE_COL) * q + PIECE_R * S, Math.floor(j / PIECE_COL) * q + (PIECE_R - Math.sin(frame * 0.06) * 1.5) * S);
+        drawCoin({x:0, y:0, t:0});
+      }
+    } finally { ctx = prev; frame = f; pieceCuit = false; }
   }
+  const j = Math.floor(((frame + c.t / 0.07) / 2 % PIECE_N + PIECE_N) % PIECE_N);
   ctx.setTransform(1, 0, 0, 1, 0, 0);
-  ctx.drawImage(im, Math.round(m.e + (c.x - PIECE_R) * S), Math.round(m.f + (c.y + Math.sin(frame * 0.06 + c.t) * 1.5 - PIECE_R) * S));
+  ctx.drawImage(PIECES.im, (j % PIECE_COL) * q, Math.floor(j / PIECE_COL) * q, q, q, Math.round(m.e + (c.x - PIECE_R) * S), Math.round(m.f + (c.y + Math.sin(frame * 0.06 + c.t) * 1.5 - PIECE_R) * S), q, q);
   ctx.setTransform(m);
   return true;
 }
 const PIECE_CLE = Array.from({length:25}, (_, i) => 'piece' + i);
 function drawCoin(c){
-  if(LITE && !CANVAS_UI && !pieceCuit && pieceLegere(c)) return;
+  if(!CANVAS_UI && !pieceCuit && pieceLegere(c)) return;
   const bob = Math.sin(frame * 0.06 + c.t) * 1.5;
   const x = c.x, y = c.y + bob;
   const R = 8.4, sp = Math.cos(frame * 0.07 + c.t);

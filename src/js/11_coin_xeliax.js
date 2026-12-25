@@ -832,6 +832,9 @@ function updatePetEv(){
       if(u % 12 === 1){
         const q = notes[Math.floor(u / 12)];
         if(q) tone(q, 0.11, 'triangle', 0.035);
+        // il s'accompagne : une basse douce tous les deux temps, une petite tierce entre les deux
+        if(u % 24 === 1) tone([131, 165, 175, 196, 196, 147, 131][Math.floor(u / 24)] || 131, 0.3, 'sine', 0.03);
+        else if(q) tone(q * 0.8, 0.07, 'sine', 0.012);
         if(q && u % 24 === 1) petPart({type:'note', x:PET.x + PU(40) + Math.random() * PU(20), y:PET.y - PU(100), vx:0.6, vy:-1, g:0, life:50, max:50});
       }
       pet.lean = Math.sin(u * 0.1) * 0.12;

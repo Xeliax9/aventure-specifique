@@ -5,11 +5,11 @@
   "chapter": "bonus-etoiles",
   "room": {
     "notes": [
-      "v64 : la finale du bonus Les Étoiles (après Le Grand Sommet) : une salle de vitesse en enchaînements, comme une partition de touches.\nXELIAX a tous les pouvoirs (allPowers : déjà rendus par giftAll dans la salle 2 ; utile si on entre directement).\n  1. saut précis sur le pilier (36 px), saut contre le petit mur, saut de mur + double saut sur son sommet (trop haut sans le rebond)\n  2. saut, dash dans la vitre (elle monte jusqu'en haut), dalle fragile, saut et dash droit entre les piques (couloir de 44 px)\n  3. drapeau 1 ; saut dans l'orbe A, dash vers B, dash vers C : on retombe au plafond, tête en bas ; le rideau remet à l'endroit\n  4. drapeau 2 ; tir en courant dans la cible : le pont-levis s'abaisse sous le linteau (sans lui, pas de passage) ;\n     au bout du pont, une marche, puis on tombe sur le ressort ; rebond sur la chauve-souris (ax 0), dash en biais sur le grand bloc\n  5. drapeau 3 ; la dalle-bouton ouvre la herse (110 images) : on fonce, saut au-dessus du trou, on passe dessous ;\n     on garde le tir en descendant les dalles fragiles : le super tir casse le cadenas à l'arrivée\n  6. drapeau 4 ; final : orbe D sous le plafond piquant, dash, orbe E, dash en biais (▲) puis double saut jusqu'au sommet : la ficelle dorée\n(route2 : un expert peut aussi passer sans les orbes, saut + dash + double saut + dash en biais ; et sans le pont, au ras du linteau)",
+      "v64 : la finale du bonus Les Étoiles (après Le Grand Sommet) : une salle de vitesse en enchaînements, comme une partition de touches.\nXELIAX a tous les pouvoirs (allPowers : déjà rendus par giftAll dans la salle 2 ; utile si on entre directement).\n  1. saut précis sur le pilier (36 px), saut contre le petit mur, saut de mur + double saut sur son sommet (trop haut sans le rebond)\n  2. saut, dash dans la vitre (elle monte jusqu'en haut), dalle fragile, saut et dash droit entre les piques (couloir de 44 px)\n  3. drapeau 1 ; saut dans l'orbe A, dash vers B, dash vers C : on retombe au plafond, tête en bas ; le rideau remet à l'endroit\n  4. drapeau 2 ; tir en courant dans la cible : le pont-levis s'abaisse sous le linteau (sans lui, pas de passage) ;\n     au bout du pont, une marche, puis on tombe sur le ressort ; rebond sur la chauve-souris (ax 0), dash en biais sur le grand bloc\n  5. drapeau 3 ; la dalle-bouton ouvre la herse (200 images : on a le temps) : on fonce, saut au-dessus du trou, on passe dessous ;\n     on garde le tir en descendant les dalles fragiles : le super tir casse le cadenas à l'arrivée\n  6. drapeau 4 ; final : saut dans l'orbe D, on court tête en bas sous le grand bloc, le rideau remet à l'endroit, double saut jusqu'à la ficelle dorée\n(murs hauts en pierre polie, slick : on ne peut plus les grimper pour passer par-dessus ; sans l'orbe D, le vide de 410 px du final ne se franchit pas)",
       "constellation : les étoiles du décor marquent les gestes de la trajectoire idéale (outils/robot/combo.js la joue en ~17 s)",
-      "coins : fil d'Ariane sur la trajectoire ; trois appâts hors de la ligne parfaite (au-dessus du petit mur, sous le rideau, sous le plafond piquant du final)",
-      "flips : 0-2 = les trois orbes de la section 3 (123 px d'écart = un dash + le temps de recharge) ; 3 = rideau ; 4-5 = le final",
-      "platforms : 10 = pont-levis (cible a), 18 = linteau au-dessus du pont, 19 = plafond piquant du final, 20 = marche au bout du pont (sans elle, on passerait sous le linteau sans le pont) ; pas d'ennemis posés (on : rien à renuméroter)"
+      "coins : fil d'Ariane sur la trajectoire ; trois appâts hors de la ligne parfaite (au-dessus du petit mur, sous le rideau, au-dessus du dernier saut)",
+      "flips : 0-2 = les trois orbes de la section 3 (123 px d'écart = un dash + le temps de recharge) ; 3 = rideau ; 4 = orbe du final, 5 = son rideau",
+      "platforms : 10 = pont-levis (cible a), 18 = linteau au-dessus du pont, 19 = grand bloc du final (on court dessous, sans piques), 20 = marche au bout du pont (sans elle, on passerait sous le linteau sans le pont) ; pas d'ennemis posés (on : rien à renuméroter)"
     ],
     "name": "La Partition des Étoiles",
     "allPowers": true,
@@ -19,10 +19,10 @@
       [[50, 326], [237, 326], [380, 266], [487, 184], [470, 23], [527, 76], [580, -8], [640, -8], [773, 196], [845, 98], [935, 98], [1015, 216]],
       [[1170, 216], [1245, 122], [1368, 122], [1491, 122], [1630, 84], [1648, 100], [1690, 226]],
       [[2330, 276], [2420, 84], [2474, 120], [2540, 70], [2560, 86], [2620, 86], [2700, 86], [2760, -11], [2840, 86]],
-      [[2910, 86], [3028, 146], [3138, 201], [3260, 246], [3376, 246], [3466, 246], [3540, 160], [3646, 132], [3700, 60], [3760, 4], [3870, 94]]
+      [[2910, 86], [3032, 146], [3146, 201], [3260, 246], [3376, 246], [3462, 246], [3535, 180], [3580, 106], [3730, 106], [3800, 60], [3970, 134]]
     ],
-    "width": 3960,
-    "keySpot": {"x": 3870, "y": 94},
+    "width": 4060,
+    "keySpot": {"x": 3970, "y": 134},
     "start": {"x": 40, "y": 300},
     "platforms": [
       {"x": 0, "y": 340, "w": 260, "h": 20, "solid": true},
@@ -30,7 +30,7 @@
       {"x": 500, "y": 90, "w": 44, "h": 270, "solid": true},
       {"x": 630, "y": 200, "w": 20, "h": 160, "solid": true},
       {"x": 740, "y": 210, "w": 60, "crumble": true},
-      {"x": 850, "y": -200, "w": 80, "h": 270, "solid": true},
+      {"x": 850, "y": -200, "w": 80, "h": 270, "solid": true, "slick": true},
       {"x": 850, "y": 132, "w": 80, "h": 228, "solid": true},
       {"x": 980, "y": 230, "w": 200, "h": 20, "solid": true},
       {"x": 1480, "y": 50, "w": 150, "h": 20, "solid": true},
@@ -39,19 +39,19 @@
       {"x": 2200, "y": 300, "w": 300, "h": 60, "solid": true},
       {"x": 2500, "y": 100, "w": 200, "h": 260, "solid": true},
       {"x": 2800, "y": 100, "w": 120, "h": 260, "solid": true},
-      {"x": 3000, "y": 160, "w": 56, "crumble": true},
-      {"x": 3110, "y": 215, "w": 56, "crumble": true},
+      {"x": 2990, "y": 160, "w": 84, "crumble": true},
+      {"x": 3104, "y": 215, "w": 84, "crumble": true},
       {"x": 3200, "y": 260, "w": 280, "h": 100, "solid": true},
-      {"x": 3790, "y": 110, "w": 160, "h": 20, "solid": true},
-      {"x": 2050, "y": -300, "w": 150, "h": 506, "solid": true},
-      {"x": 3480, "y": -300, "w": 160, "h": 390, "solid": true},
+      {"x": 3890, "y": 150, "w": 160, "h": 20, "solid": true},
+      {"x": 2050, "y": -300, "w": 150, "h": 506, "solid": true, "slick": true},
+      {"x": 3480, "y": -300, "w": 260, "h": 390, "solid": true, "slick": true},
       {"x": 2200, "y": 240, "w": 30, "h": 120, "solid": true}
     ],
     "walls": [
       {"x": 630, "y": -200, "w": 20, "h": 400, "glass": true},
-      {"x": 2850, "y": -360, "w": 20, "h": 360},
+      {"x": 2850, "y": -360, "w": 20, "h": 360, "slick": true},
       {"x": 2850, "y": 0, "w": 20, "h": 100, "herse": "b"},
-      {"x": 3360, "y": -300, "w": 32, "h": 440},
+      {"x": 3360, "y": -300, "w": 32, "h": 440, "slick": true},
       {"x": 3360, "y": 140, "w": 32, "h": 120, "hp": 1, "lock": true}
     ],
     "flips": [
@@ -59,19 +59,18 @@
       {"x": 1368, "y": 122},
       {"x": 1491, "y": 122},
       {"x": 1636, "y": 40, "w": 24, "h": 120, "set": 1},
-      {"x": 3540, "y": 160},
-      {"x": 3646, "y": 132}
+      {"x": 3535, "y": 180},
+      {"x": 3756, "y": 20, "w": 24, "h": 200, "set": 1}
     ],
     "springs": [
       {"x": 2268, "y": 300}
     ],
     "spikes": [
       {"x": 850, "y": 70, "w": 80, "down": true},
-      {"x": 850, "y": 132, "w": 80},
-      {"x": 3480, "y": 90, "w": 160, "down": true}
+      {"x": 850, "y": 132, "w": 80}
     ],
     "plates": [
-      {"x": 2600, "y": 100, "link": "b", "time": 110}
+      {"x": 2600, "y": 100, "link": "b", "time": 200}
     ],
     "targets": [
       {"x": 2212, "y": 222, "link": "a"}
@@ -91,7 +90,7 @@
       {"x": 2530, "y": 100},
       {"x": 3220, "y": 260}
     ],
-    "coins": [[90, 326], [160, 326], [300, 250], [378, 250], [455, 190], [450, 110], [480, 40], [522, 60], [600, -8], [690, 40], [770, 180], [875, 98], [905, 98], [1030, 210], [1120, 216], [1215, 120], [1306, 122], [1430, 122], [1530, 84], [1590, 84], [1680, 170], [1760, 226], [1860, 226], [1960, 226], [2110, 226], [2170, 226], [2330, 250], [2390, 140], [2470, 85], [2560, 86], [2660, 86], [2750, 10], [2880, 86], [3028, 146], [3138, 201], [3250, 246], [3420, 246], [3590, 150], [3705, 50], [522, -40], [1700, 110], [3560, 112]],
+    "coins": [[90, 326], [160, 326], [300, 250], [378, 250], [455, 190], [450, 110], [480, 40], [522, 60], [600, -8], [690, 40], [770, 180], [875, 98], [905, 98], [1030, 210], [1120, 216], [1215, 120], [1306, 122], [1430, 122], [1530, 84], [1590, 84], [1680, 170], [1760, 226], [1860, 226], [1960, 226], [2110, 226], [2170, 226], [2330, 250], [2390, 140], [2470, 85], [2560, 86], [2660, 86], [2750, 10], [2880, 86], [3032, 146], [3146, 201], [3250, 246], [3420, 246], [3610, 106], [3690, 106], [522, -40], [1700, 110], [3830, 60]],
     "door": null
   }
 }

@@ -11,15 +11,15 @@ const DEFI_BOSS = {   // champs lus par les dessins des boss, comme dans leur d�
 };
 const DEFI_AMIS = ['farine', 'gaston', 'olivia', 'levain'];
 const DEFI_SPR = new Map(), DEFI_BOX = 120, DEFI_PIED = 96;   // côté de l'image, hauteur des pieds dedans
-// l'image d'un personnage, peinte au premier besoin (une par image au plus : `budget`)
-let DEFI_AT = -1;
+// l'image d'un personnage, peinte au premier besoin (une par image dessinée au plus)
+let DEFI_DU = 1;
 toilesGardees(() => DEFI_SPR.clear());
 function defiSpr(qui, k){
   k = Math.max(1.2, Math.ceil(k * 4) / 4);
   const id = qui + '|' + k; let c = DEFI_SPR.get(id);
   if(c !== undefined) return c;
-  if(DEFI_AT === frame) return null;
-  DEFI_AT = frame;
+  if(DEFI_DU <= 0) return null;
+  DEFI_DU--;
   if(DEFI_SPR.size > 40) DEFI_SPR.clear();
   c = document.createElement('canvas'); c.width = c.height = Math.ceil(DEFI_BOX * k);
   // les dessins lisent des variables du jeu et tirent parfois au hasard : tout est rendu tel quel (les robots rejouent la partie)
@@ -83,6 +83,7 @@ function drawTribune(n, x, y, vif){
 }
 function drawTribunes(cx, cy){
   if(!isSpeedrun() || !room || (state !== 'play' && state !== 'pause')) return;
+  DEFI_DU = 1;
   const pas = 470, f = 0.55, by = (room.h - H - cy) * 0.55, haut = 300;
   const vif = clamp((player.x / Math.max(1, room.w)) * 0.6 + (rIndex / 2) * 0.4, 0, 1);   // plus il approche de la fin, plus ils s'emballent
   for(let r = 0; r * haut <= (room.h - H) * 0.55 + haut; r++){
@@ -98,10 +99,11 @@ function drawTribunes(cx, cy){
 
 // ---- l'annonce, après les résultats de la saison 2
 const defiAnnonce = () => !!(clearInfo && clearInfo.defi);
-function ouvreDefi(){ clearInfo.defi = true; clearInfo.bonusNew = false; stateT = 0; SFX.power(); }
+function ouvreDefi(){ clearInfo.defi = true; stateT = 0; SFX.power(); }
 function lanceDefi(){ SFX.menu(); newRun(DEFI_CH); }
 function quitteDefi(){ toMenu(); goPage('credits', 1); }
 function drawDefi(){
+  DEFI_DU = 1;
   const t = stateT, e = d => easeOutCubic(clamp((t - d) / 22, 0, 1));
   skyFill('defi', ['#0b0a26', '#2a1c58', '#6a3a78']);
   for(let i = 0; i < 46; i++){ ctx.globalAlpha = 0.35 + 0.45 * Math.abs(Math.sin(frame * 0.02 + i * 2.1)); ctx.fillStyle = '#fff3d0'; ctx.fillRect(hash(i * 3 + 1) * W, hash(i * 7 + 2) * 190, 1.6, 1.6); }
