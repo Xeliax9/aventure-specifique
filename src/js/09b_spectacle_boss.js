@@ -168,8 +168,12 @@ function dieTick(b, k){
 function drawCrown(){
   ctx.beginPath();
   ctx.moveTo(-14, 0); ctx.lineTo(-15, -12); ctx.lineTo(-7, -6); ctx.lineTo(0, -15); ctx.lineTo(7, -6); ctx.lineTo(15, -12); ctx.lineTo(14, 0); ctx.closePath();
-  ctx.fillStyle = '#ffcc33'; ctx.fill(); ctx.strokeStyle = '#6a4600'; ctx.lineWidth = 1.4; ctx.stroke();
-  ctx.fillStyle = '#ff4d6d'; ctx.beginPath(); ctx.arc(0, -5, 2, 0, TAU); ctx.fill();
+  ctx.lineJoin = 'round'; ctx.strokeStyle = '#6a4600'; ctx.lineWidth = 2.6; ctx.stroke(); ctx.fillStyle = '#ffcc33'; ctx.fill();
+  // facettes à l'ombre, liseré clair, bandeau martelé, boules au bout des pointes
+  ctx.fillStyle = '#d9921c'; ctx.beginPath(); ctx.moveTo(-15, -12); ctx.lineTo(-7, -6); ctx.lineTo(-9, 0); ctx.lineTo(-14, 0); ctx.moveTo(0, -15); ctx.lineTo(7, -6); ctx.lineTo(4, -3.4); ctx.lineTo(0, -3.4); ctx.moveTo(15, -12); ctx.lineTo(14, 0); ctx.lineTo(10.6, 0); ctx.fill();
+  ctx.fillStyle = '#b8720f'; ctx.fillRect(-14, -1.5, 28, 1.5); ctx.fillStyle = '#ffeea0'; ctx.fillRect(-12.4, -2.4, 24.8, 0.8);
+  ctx.fillStyle = '#ffe58a'; ctx.strokeStyle = '#6a4600'; ctx.lineWidth = 0.9; ctx.beginPath(); for(const [x, y] of [[-15, -12.4], [0, -15.4], [15, -12.4]]){ ctx.moveTo(x + 1.9, y); ctx.arc(x, y, 1.9, 0, TAU); } ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#ff4d6d'; ctx.beginPath(); ctx.arc(0, -5.6, 2.2, 0, TAU); ctx.fill(); ctx.strokeStyle = '#7a1230'; ctx.lineWidth = 0.8; ctx.stroke(); ctx.fillStyle = '#ffd0da'; ctx.beginPath(); ctx.arc(-0.7, -6.3, 0.7, 0, TAU); ctx.fill();
   ctx.fillStyle = '#2ee6ff'; ctx.beginPath(); ctx.arc(-8, -3, 1.4, 0, TAU); ctx.arc(8, -3, 1.4, 0, TAU); ctx.fill();
 }
 // à quelle hauteur elle flotte au-dessus de lui : elle arrive en retard à chaque chute (et à son entrée, bien après lui)

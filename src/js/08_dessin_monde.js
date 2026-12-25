@@ -2204,16 +2204,49 @@ function drawLavaPool(s){
   lavaBubbles(n, i => { const bx = s.x + 12 + (i + hash(i * 7 + (s.x | 0)) * 0.6) * (s.w - 24) / n; return [bx, wave(bx) + 1]; }, s.x | 0);
 }
 
-// v0.10.01 : une dent = deux facettes nettes (claire du côté de la lumière du monde, sombre de l'autre) : acier, ou cristal
-// de glace dans le Glacier. Plus de dégradé : deux aplats. Couleurs gardées par monde.
-const SPIKE_COL = {};
+// v0.10.01 : une dent forgée = trois plans francs (face éclairée, tranche, face à l'ombre), des flancs un peu creusés, une base
+// serrée dans une bague (ou prise dans la neige : glace du Glacier), une petite dent sombre derrière chaque creux. La matière
+// change selon le monde : rouille, vert-de-gris, laiton, pointe chauffée à blanc près de la lave. Couleurs gardées par monde.
+const SPIKE_COL = {}, SPIKE_USURE = {hills:'#a9673f', cave:'#3f9a8c', tower:'#a4553c', night:'#6d62a8', sky:'#d9a23c', canyon:'#bd6430', nest:'#93456a'};
 function spikeCol(){
   const d = decoOf(); let c = SPIKE_COL[d];
   if(!c){
-    const L = lumiere(d), gl = d === 'ice';
-    c = SPIKE_COL[d] = {d, lit:gl ? '#ffffff' : mixHex('#f4f6ff', L.col, 0.3), sh:gl ? '#6f9fd6' : mixHex('#7b81a3', L.ombre, 0.2), line:gl ? '#173158' : '#25273d', s:L.x > 0.1 ? 1 : -1, bas:L.y > 0};
+    const L = lumiere(d), gl = d === 'ice', feu = d === 'fortress' || d === 'ascent';
+    const lit = gl ? '#ffffff' : mixHex('#f4f6ff', L.col, 0.3), sh = gl ? '#5f93d2' : mixHex('#6b7196', L.ombre, 0.22);
+    c = SPIKE_COL[d] = {d, gl, feu, lit, sh, mid:gl ? '#bfe2fa' : mixHex(lit, sh, 0.52), fond:gl ? '#3f6db0' : mixHex('#474c6c', L.ombre, 0.35), line:gl ? '#173158' : '#1f2136',
+      use:gl ? '#d9f2ff' : feu ? '#6e2a20' : SPIKE_USURE[d] || '#a4553c', bague:gl ? '#eef9ff' : d === 'sky' ? '#b98428' : mixHex('#565b7c', L.ombre, 0.3), bagueL:gl ? '#ffffff' : d === 'sky' ? '#ffe08a' : mixHex('#a3a9c8', L.col, 0.3),
+      s:L.x > 0.1 ? 1 : -1, bas:L.y > 0};
   }
   return c;
+}
+// les dents d'une rangée, dans un repère à elle : x le long de la rangée, y négatif vers la pointe, 0 = la face du bloc.
+// lit : le côté éclairé (-1 / 1) ; fixe : la base entre dans la pierre. Irrégularités tirées de hash (rien ne tremble).
+function dentsPiques(n, sw, len, lit, fixe){
+  const K = spikeCol(), k = Math.min(1, len / 11), by = fixe ? 2.5 : 0, T = [];
+  for(let i = 0; i < n; i++){ const h = hash(i * 13 + n * 5); T.push([(i + 0.5) * sw + (hash(i * 7 + 3) - 0.5) * 0.9, -len - (h - 0.6) * 0.9 * k, h]); }
+  // le second rang : de courtes dents sombres dans les creux
+  ctx.fillStyle = K.fond; ctx.strokeStyle = K.line; ctx.lineWidth = 1; ctx.beginPath();
+  for(let i = 1; i < n; i++){ const x = i * sw, h = (4.8 + hash(i * 11 + n) * 1.6) * k; ctx.moveTo(x - 2.6, by); ctx.lineTo(x + (hash(i * 5) - 0.5) * 0.8, -h); ctx.lineTo(x + 2.6, by); }
+  ctx.fill(); ctx.stroke();
+  // les lames : tous les contours, puis les plans par couleur (quatre tracés pour toute la rangée)
+  const r = sw / 2 - 0.7, lame = g => { ctx.beginPath(); for(let i = 0; i < n; i++) g((i + 0.5) * sw, T[i][0], T[i][1], T[i][2]); };
+  const corps = () => lame((c, tx, ty) => { ctx.moveTo(c - r, by); ctx.quadraticCurveTo(c - r * 0.52, ty * 0.42, tx, ty); ctx.quadraticCurveTo(c + r * 0.52, ty * 0.42, c + r, by); });
+  corps(); ctx.strokeStyle = K.line; ctx.lineWidth = 1.8; ctx.stroke(); ctx.fillStyle = K.mid; ctx.fill();
+  ctx.fillStyle = K.sh; lame((c, tx, ty) => { ctx.moveTo(c - lit * 0.6, by); ctx.lineTo(tx, ty); ctx.quadraticCurveTo(c - lit * r * 0.52, ty * 0.42, c - lit * r, by); }); ctx.fill();
+  ctx.fillStyle = K.lit; lame((c, tx, ty) => { ctx.moveTo(c + lit * r * 0.36, by); ctx.lineTo(tx, ty); ctx.quadraticCurveTo(c + lit * r * 0.52, ty * 0.42, c + lit * r, by); }); ctx.fill();
+  if(k < 0.6) return;
+  // l'usure : rouille (ou givre) qui monte de la base, plus ou moins haut ; une ébréchure de temps en temps
+  ctx.fillStyle = K.use; ctx.globalAlpha *= K.gl ? 0.7 : 0.55; lame((c, tx, ty, h) => { const m = 1.6 + h * 2.2; ctx.moveTo(c - r + 0.2, by); ctx.lineTo(c - r * 0.66, -m * 0.7); ctx.lineTo(c - r * 0.2, -m * 0.35); ctx.lineTo(c + r * 0.2, -m); ctx.lineTo(c + r * 0.62, -m * 0.5); ctx.lineTo(c + r - 0.2, by); }); ctx.fill(); ctx.globalAlpha /= K.gl ? 0.7 : 0.55;
+  if(K.feu){ ctx.fillStyle = '#ff7a32'; lame((c, tx, ty) => { ctx.moveTo(tx, ty); ctx.lineTo(tx + 1.25, ty + 4.6); ctx.lineTo(tx, ty + 3.7); ctx.lineTo(tx - 1.25, ty + 4.6); }); ctx.fill(); ctx.fillStyle = '#ffe2a0'; lame((c, tx, ty) => { ctx.moveTo(tx, ty); ctx.lineTo(tx + 0.7, ty + 2.4); ctx.lineTo(tx - 0.7, ty + 2.4); }); ctx.fill(); }
+  ctx.strokeStyle = K.line; ctx.lineWidth = 0.8; ctx.beginPath();
+  for(let i = 0; i < n; i++) if(T[i][2] > 0.66){ const x = (i + 0.5) * sw + lit * r * 0.62, y = -len * (0.3 + T[i][2] * 0.12); ctx.moveTo(x + lit * 0.4, y); ctx.lineTo(x - lit * 1.4, y - 0.7); }
+  ctx.stroke();
+  // la base : une bague de fer par dent, ou un bourrelet de neige
+  const bh = 2.1;
+  ctx.beginPath();
+  for(let i = 0; i < n; i++){ const c = (i + 0.5) * sw; if(K.gl){ ctx.moveTo(c + sw * 0.5, by); ctx.ellipse(c, by, sw * 0.5, 2.6 + T[i][2] * 1.5, 0, 0, Math.PI, true); } else { ctx.moveTo(c - r - 0.3, by); ctx.lineTo(c - r + 0.35, by - bh); ctx.lineTo(c + r - 0.35, by - bh); ctx.lineTo(c + r + 0.3, by); ctx.closePath(); } }
+  ctx.fillStyle = K.bague; ctx.fill(); ctx.strokeStyle = K.line; ctx.lineWidth = K.gl ? 0.6 : 1; ctx.stroke();
+  if(!K.gl){ ctx.strokeStyle = K.bagueL; ctx.lineWidth = 0.7; ctx.beginPath(); for(let i = 0; i < n; i++){ const c = (i + 0.5) * sw; ctx.moveTo(c - r + 0.9, by - bh + 0.75); ctx.lineTo(c + r - 0.9, by - bh + 0.75); } ctx.stroke(); }
 }
 // v0.10 (perf) : une rangée de piques sortie et immobile est gardée en image à la résolution de l'écran, posée au pixel près
 // comme les plateformes (platCached). Avant : deux tracés par dent, à chaque image (des dizaines dans le Glacier).
@@ -2287,17 +2320,7 @@ function drawSideSpikes(s){
     // fixées au bloc : une ombre dans la pierre le long de la rangée (pas de barre) ; sinon la barre de fer d'avant
     if(f){ const bx = d > 0 ? s.x - 4 : s.x; ctx.fillStyle = 'rgba(0,0,0,0.13)'; ctx.fillRect(bx, y0, 4, hh); ctx.fillRect(d > 0 ? s.x - 2 : s.x, y0, 2, hh); }
     else { ctx.fillStyle = '#4a4d6a'; rr(s.x - 1.5, s.y, 3, s.h, 1.5); ctx.fill(); }
-    const bx = f ? s.x - d * 2.5 : s.x;   // fixées : la base des dents entre dans le bloc
-    for(let i = 0; i < n; i++){
-      const y = y0 + i * sh;
-      ctx.translate(0, y);
-      ctx.beginPath(); ctx.moveTo(bx, 0.5); ctx.lineTo(s.x + d * 11, sh / 2); ctx.lineTo(bx, sh - 0.5);
-      if(!f) ctx.closePath();
-      ctx.fillStyle = K.sh; ctx.fill(); ctx.strokeStyle = K.line; ctx.lineWidth = 1.2; ctx.stroke();
-      const ly = K.bas ? sh - 1.1 : 1.1; ctx.fillStyle = K.lit; ctx.beginPath(); ctx.moveTo(bx, ly); ctx.lineTo(s.x + d * 9.6, sh / 2); ctx.lineTo(bx, sh / 2); ctx.fill();   // facette éclairée
-      if(f){ ctx.fillStyle = 'rgba(20,14,24,0.32)'; ctx.beginPath(); ctx.moveTo(bx, 0.5); ctx.lineTo(s.x + d * 1.5, sh * 0.3); ctx.lineTo(s.x + d * 1.5, sh * 0.7); ctx.lineTo(bx, sh - 0.5); ctx.fill(); }
-      ctx.translate(0, -y);
-    }
+    ctx.save(); ctx.transform(0, 1, -d, 0, s.x, y0); ctx.lineJoin = 'round'; dentsPiques(n, sh, 11, K.bas ? 1 : -1, !!f); ctx.restore();
 }
 function drawSpikeRow(s){
   if(s.pending){
@@ -2332,7 +2355,7 @@ function drawSpikeRow(s){
 }
 function drawTeeth(s, ap){
   const f = spikeFix(s), x0 = s.x + (f ? f.d0 : 0), ww = s.w - (f ? f.d0 + f.d1 : 0);
-  const n = Math.max(1, Math.round(ww / 10)), sw = ww / n, len = 11 * ap, v = s.down ? 1 : -1;
+  const n = Math.max(1, Math.round(ww / 10)), sw = ww / n, len = 11 * ap;
   if(f){
     // v0.10.01 : fixées au bloc : une ombre dans la pierre le long de la rangée, pas de barre ; la base des dents y entre
     ctx.fillStyle = 'rgba(0,0,0,0.13)'; ctx.fillRect(x0, s.down ? s.y - 4 : s.y, ww, 4); ctx.fillRect(x0, s.down ? s.y - 2 : s.y, ww, 2);
@@ -2341,24 +2364,7 @@ function drawTeeth(s, ap){
     ctx.fillStyle = 'rgba(0,0,0,0.22)'; rr(s.x - 1, s.down ? s.y - 3 : s.y - 1, s.w + 2, 4, 2); ctx.fill();
     ctx.fillStyle = '#4a4d6a'; rr(s.x, s.y - 1.5, s.w, 3, 1.5); ctx.fill();
   }
-  const by = f ? s.y - v * 2.5 : s.y, K = spikeCol();
-  for(let i = 0; i < n; i++){
-    const x = x0 + i * sw;
-    const tipY = s.y + v * len;
-    ctx.translate(x, 0);
-    ctx.beginPath(); ctx.moveTo(0.5, by); ctx.lineTo(sw / 2, tipY); ctx.lineTo(sw - 0.5, by);
-    if(!f) ctx.closePath();
-    ctx.fillStyle = K.sh; ctx.fill();
-    ctx.strokeStyle = K.line; ctx.lineWidth = 1.2; ctx.stroke();
-    ctx.fillStyle = K.lit; ctx.beginPath(); ctx.moveTo(K.s < 0 ? 1.1 : sw - 1.1, by); ctx.lineTo(sw / 2, tipY - v * 1.4); ctx.lineTo(sw * (K.s < 0 ? 0.52 : 0.48), by); ctx.fill();   // facette éclairée
-    if(f){ ctx.fillStyle = 'rgba(20,14,24,0.32)'; ctx.beginPath(); ctx.moveTo(0.5, by); ctx.lineTo(sw * 0.3, s.y + v * 1.5); ctx.lineTo(sw * 0.7, s.y + v * 1.5); ctx.lineTo(sw - 0.5, by); ctx.fill(); }
-    ctx.translate(-x, 0);
-  }
-  if(ap > 0.6){   // l'éclat sur l'arête éclairée
-    ctx.strokeStyle = 'rgba(255,255,255,0.9)'; ctx.lineWidth = 0.9; ctx.beginPath();
-    for(let i = 0; i < n; i++){ const x = x0 + (i + 0.5) * sw, tipY = s.y + v * len; ctx.moveTo(x + K.s * sw * 0.27, s.y + v * 2.4); ctx.lineTo(x + K.s * sw * 0.07, tipY - v * 2.6); }
-    ctx.stroke();
-  }
+  ctx.save(); ctx.transform(1, 0, 0, s.down ? -1 : 1, x0, s.y); ctx.lineJoin = 'round'; dentsPiques(n, sw, len, spikeCol().s, !!f); ctx.restore();
 }
 
 function drawSpring(s){
@@ -2758,7 +2764,31 @@ function critLook(col){
   if(CRIT_LOOK[col]) return CRIT_LOOK[col];
   const g = ctx.createLinearGradient(0, -9.2, 0, 9.2);
   g.addColorStop(0, shade(col, 0.25)); g.addColorStop(1, col);
-  return CRIT_LOOK[col] = {dark:shade(col, -0.55), g};
+  return CRIT_LOOK[col] = {dark:shade(col, -0.55), g, col, dos:shade(col, -0.24), ventre:mixHex(mixHex(col, '#ffffff', 0.4), '#fff0d0', 0.5), pied:shade(col, -0.3), paup:shade(col, -0.12), k:'crit' + col};
+}
+// une boule de poils : le contour d'une ellipse, ébouriffé de petites mèches couchées vers le bas (n mèches, hauteur h)
+function poilu(rx, ry, n, h, g = 1){
+  ctx.beginPath();
+  for(let i = 0; i <= n; i++){
+    const a = -Math.PI / 2 + i * TAU / n, x = Math.cos(a), y = Math.sin(a);
+    if(!i){ ctx.moveTo(x * rx, y * ry); continue; }
+    const b = a - TAU / n * (x > 0 ? 0.18 : 0.82), k = 1 + h * (0.5 + hash(i * 3 + g) * 0.8) * (0.45 + 0.55 * Math.abs(x));
+    ctx.lineTo(Math.cos(b) * rx * k, Math.sin(b) * ry * k + 0.4); ctx.lineTo(x * rx, y * ry);
+  }
+  ctx.closePath();
+}
+// le corps de la bestiole, gardé en image : pelage, dos plus sombre en dents de scie, ventre clair, taches
+function critCorps(K, spiky){
+  objSpr(K.k + (spiky ? 'h' : ''), 0, 0, [-16, -13, 32, 26], () => {
+    ctx.save(); poilu(12, 9.2, 17, 0.13); ctx.fillStyle = K.g; ctx.fill(); ctx.clip();
+    ctx.fillStyle = K.dos; ctx.beginPath(); ctx.moveTo(-16, -13); ctx.lineTo(16, -13); ctx.lineTo(13, -1.5);
+    for(let i = 0; i <= 8; i++) ctx.lineTo(11 - i * 2.75, (i % 2 ? -4.6 : -7.4) + Math.abs(i - 4) * 0.95);
+    ctx.lineTo(-13, -1.5); ctx.fill();
+    ctx.fillStyle = K.ventre; ctx.beginPath(); ctx.moveTo(-8.6, 12); for(let i = 0; i <= 8; i++) ctx.lineTo(-8 + i * 2, (i % 2 ? 1.9 : 3.6) + Math.abs(i - 4) * 0.7); ctx.lineTo(8.6, 12); ctx.fill();
+    ctx.fillStyle = K.dos; for(const [x, y, r] of [[-9.4, 1.6, 1.1], [-7.7, 4.2, 0.8], [9.2, 2.3, 1], [7.9, 4.6, 0.7]]){ ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill(); }
+    ctx.restore();
+    poilu(12, 9.2, 17, 0.13); ctx.strokeStyle = K.dark; ctx.lineWidth = 1.5; ctx.stroke();
+  });
 }
 function drawEnemyBody(e){
   const K = critLook(CRITTER[chIndex] || '#ff8a3d'), dark = K.dark, ko = !!e.ko;
@@ -2770,27 +2800,35 @@ function drawEnemyBody(e){
   const ph = e.t * 1.2, step = Math.sin(ph), hop = ko ? 0 : Math.abs(step), bounce = hop * 2.4 + Math.abs(turn) * 1.6;
   const sq = ko ? 0 : (hop - 0.5) * 0.15;                                // < 0 : écrasé au moment où il pose le pied
   if(!ko) ombreSol(cx, base, 17 - bounce, 0.55 - bounce * 0.04, 3.4 - bounce * 0.25);
-  ctx.fillStyle = dark;
-  for(const s of [-1, 1]){   // le pied qui avance se lève
-    const lift = ko ? 0 : Math.max(0, Math.cos(ph) * s * e.dir) * 2.4;
-    ctx.beginPath(); ctx.ellipse(cx + s * 6 - s * step * 2.6, base - 1.6 - lift, 3.6, 2.1, 0, 0, TAU); ctx.fill();
+  ctx.strokeStyle = dark; ctx.lineWidth = 1.3;
+  for(const s of [-1, 1]){   // le pied qui avance se lève, la pointe en l'air
+    const lift = ko ? 0 : Math.max(0, Math.cos(ph) * s * e.dir) * 2.4, fx = cx + s * 6 - s * step * 2.6, fy = base - 2 - lift;
+    ctx.fillStyle = K.pied; ctx.beginPath(); ctx.ellipse(fx + f * 0.8, fy, 3.7, 2.1, -f * lift * 0.14, 0, TAU); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = K.ventre; ctx.beginPath(); ctx.arc(fx + f * 3, fy + 0.5 - lift * 0.3, 0.75, 0, TAU); ctx.arc(fx + f * 1, fy + 0.9, 0.75, 0, TAU); ctx.fill();
   }
   ctx.save(); ctx.translate(cx, base - 11.3 - bounce + sq * 8);
   ctx.rotate(ko ? 0 : f * 0.07 - turn * 0.09); ctx.scale(1 - sq * 0.8, 1 + sq);
   const rx = 12, ry = 9.2, sway = f * 1.5 - step * 1.1 - turn * 1.5;     // les mèches et les piquants suivent avec du retard
   if(e.spiky){
     // hedgehog: a fan of long white spines all over its back (dressées quand XELIAX est tout près)
-    ctx.strokeStyle = dark; ctx.lineWidth = 1; ctx.fillStyle = '#f4f0ff'; ctx.beginPath();
-    for(let i = -3; i <= 3; i++){
-      const a = -Math.PI / 2 + i * 0.36, ca = Math.cos(a), sa = Math.sin(a), bx = ca * rx * 0.8, by = sa * ry * 0.8, l = 8 + al * 1.6 * (1 + Math.sin(frame * 0.5 + i) * 0.3);
-      ctx.moveTo(bx - sa * 3, by + ca * 3); ctx.lineTo(ca * (rx + l) + sway * 0.6, sa * (ry + l)); ctx.lineTo(bx + sa * 3, by - ca * 3); ctx.closePath();
-    }
-    ctx.fill(); ctx.stroke();
-  } else { ctx.beginPath(); for(let i = -1; i <= 1; i++){ ctx.moveTo(i * 6 - 3, -ry + 2); ctx.lineTo(i * 6 + sway, -ry - 4.5 - al); ctx.lineTo(i * 6 + 3, -ry + 2); ctx.closePath(); } ctx.fill(); }
-  ctx.beginPath(); ctx.ellipse(0, 0, rx, ry, 0, 0, TAU); ctx.fillStyle = K.g; ctx.fill();
-  ctx.fillStyle = 'rgba(255,255,255,0.26)'; ctx.beginPath(); ctx.ellipse(0, 4, 7, 3.4, 0, 0, TAU); ctx.fill();
-  formShade(0, 0, rx, ry);   // v0.10.01 : volume et liseré du côté de la lumière (08b)
-  ctx.beginPath(); ctx.ellipse(0, 0, rx, ry, 0, 0, TAU); ctx.strokeStyle = dark; ctx.lineWidth = 1.6; ctx.stroke();
+    // deux rangs : derrière, des piquants courts et sombres ; devant, les longs, bruns à la base, la pointe claire
+    const cote = (i, da, l) => { const a = -Math.PI / 2 + (i + da) * 0.36, ca = Math.cos(a), sa = Math.sin(a), bx = ca * rx * 0.8, by = sa * ry * 0.8; return [bx - sa * 2.9, by + ca * 2.9, ca * (rx + l) + sway * 0.6, sa * (ry + l), bx + sa * 2.9, by - ca * 2.9]; };
+    const long = i => 8 + al * 1.6 * (1 + Math.sin(frame * 0.5 + i) * 0.3) - (i & 1) * 0.9;
+    ctx.lineJoin = 'round'; ctx.strokeStyle = dark; ctx.lineWidth = 1; ctx.fillStyle = K.dos; ctx.beginPath();
+    for(let i = -4; i <= 3; i++){ const q = cote(i, 0.5, 4.4 + al); ctx.moveTo(q[0], q[1]); ctx.lineTo(q[2], q[3]); ctx.lineTo(q[4], q[5]); } ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#fbf4e4'; ctx.beginPath();
+    for(let i = -3; i <= 3; i++){ const q = cote(i, 0, long(i)); ctx.moveTo(q[0], q[1]); ctx.lineTo(q[2], q[3]); ctx.lineTo(q[4], q[5]); ctx.closePath(); } ctx.fill(); ctx.stroke();
+    ctx.fillStyle = K.pied; ctx.beginPath();   // la base brune, en biseau
+    for(let i = -3; i <= 3; i++){ const q = cote(i, 0, long(i)), u = 0.42, v = 0.56; ctx.moveTo(q[0], q[1]); ctx.lineTo(q[0] + (q[2] - q[0]) * u, q[1] + (q[3] - q[1]) * u); ctx.lineTo(q[4] + (q[2] - q[4]) * v, q[5] + (q[3] - q[5]) * v); ctx.lineTo(q[4], q[5]); } ctx.fill();
+  } else {   // trois mèches souples, chacune avec un éclat
+    ctx.lineJoin = 'round'; ctx.fillStyle = K.dos; ctx.strokeStyle = dark; ctx.lineWidth = 1.3; ctx.beginPath();
+    for(let i = -1; i <= 1; i++){ const h = -ry - 4.7 - al - (i ? 0 : 0.8); ctx.moveTo(i * 5.6 - 3, -ry + 2.4); ctx.quadraticCurveTo(i * 6 - 1.8, h * 0.86, i * 6.4 + sway, h); ctx.quadraticCurveTo(i * 5.8 + 1.6 + sway * 0.3, h * 0.86, i * 5.6 + 3, -ry + 2.4); } ctx.fill(); ctx.stroke();
+  }
+  // petits bras : ils balancent en marchant, se lèvent quand il a vu XELIAX
+  ctx.strokeStyle = dark; ctx.lineWidth = 1.2; ctx.fillStyle = K.pied;
+  for(const s of [-1, 1]){ const ar = ko ? 2.3 : 0.5 + s * step * 0.35 + al * 1.5, ax = s * 10.6, ay = 1.6; ctx.beginPath(); ctx.ellipse(ax + s * Math.sin(ar) * 2.4, ay + Math.cos(ar) * 2.4, 1.7, 3.3, -s * ar, 0, TAU); ctx.fill(); ctx.stroke(); }
+  critCorps(K, e.spiky);
+  formShade(0, 0, rx, ry, 0.7);   // v0.10.01 : volume et liseré du côté de la lumière (08b)
   const ox = f * 2.2;                                                    // le visage tourne du côté où il va
   if(ko){
     for(const s of [-1, 1]){ ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.ellipse(s * 4.4, -1.5, 3.4, 3.8, 0, 0, TAU); ctx.fill(); ctx.strokeStyle = dark; ctx.lineWidth = 0.9; ctx.stroke(); }
@@ -2805,14 +2843,18 @@ function drawEnemyBody(e){
     if(shut){ ctx.lineWidth = 1.5; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(ex - 2.6, ey + 0.4); ctx.quadraticCurveTo(ex, ey + 1.8, ex + 2.6, ey + 0.4); ctx.stroke(); }
     else {
       ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.ellipse(ex, ey, 3.1 * R, 3.5 * R, 0, 0, TAU); ctx.fill();
-      ctx.lineWidth = 0.9; ctx.stroke();
-      ctx.fillStyle = '#14082a'; ctx.beginPath(); ctx.arc(ex + lx, ey + ly + 0.4, 1.5, 0, TAU); ctx.fill();
+      ctx.fillStyle = '#14082a'; ctx.beginPath(); ctx.arc(ex + lx, ey + ly + 0.4, 1.7 - al * 0.3, 0, TAU); ctx.fill();
+      ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(ex + lx - 0.55, ey + ly - 0.25, 0.55, 0, TAU); ctx.fill();
+      // la paupière : lourde quand il se promène, oblique quand il est fâché
+      const pa = Math.PI * (0.2 - al * 0.06), t = -s * al * 0.42; ctx.fillStyle = K.paup; ctx.beginPath(); ctx.ellipse(ex, ey, 3.1 * R, 3.5 * R, 0, Math.PI + pa + t, TAU - pa + t); ctx.closePath(); ctx.fill();
+      ctx.lineWidth = 0.9; ctx.beginPath(); ctx.ellipse(ex, ey, 3.1 * R, 3.5 * R, 0, 0, TAU); ctx.stroke();
     }
     ctx.lineWidth = 1.4; ctx.lineCap = 'round';                          // sourcils : froncés quand il a vu XELIAX
     ctx.beginPath(); ctx.moveTo(ex - 3 * s, ey - 5.2 + al * 1.8); ctx.lineTo(ex + 2.5 * s, ey - 3.6 - al * 1.6); ctx.stroke();
   }
   const mx = ox * 0.8;
-  if(al > 0.5){ ctx.fillStyle = dark; ctx.beginPath(); ctx.ellipse(mx, 4.6, 3.4, 1 + al * 1.3, 0, 0, TAU); ctx.fill(); }
+  if(e.spiky){ ctx.fillStyle = dark; ctx.beginPath(); ctx.ellipse(ox * 1.3, 1.5, 1.7, 1.2, 0, 0, TAU); ctx.fill(); }   // la truffe du hérisson
+  if(al > 0.5){ ctx.fillStyle = dark; ctx.beginPath(); ctx.ellipse(mx, 4.6, 3.4, 1 + al * 1.3, 0, 0, TAU); ctx.fill(); ctx.fillStyle = '#ff6b7d'; ctx.beginPath(); ctx.ellipse(mx - 0.6, 5.7, 1.8, 0.8 * al, 0, 0, TAU); ctx.fill(); }
   else { ctx.strokeStyle = dark; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(mx - 4, 4); ctx.quadraticCurveTo(mx, 2.4, mx + 4, 4); ctx.stroke(); }
   ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.moveTo(mx + 1, 3.3); ctx.lineTo(mx + 2.2, 5.2); ctx.lineTo(mx + 3.2, 3.5); ctx.closePath(); ctx.fill();
   ctx.restore();
@@ -2823,7 +2865,7 @@ const BAT_COL = ['#5a3592', '#6b44a8', '#9b7bd6'];
 function drawBat(b){
   const ko = !!b.ko, w = frame * 0.38 + b.t * 3, flap = ko ? -1 : Math.sin(w), up = ko ? 0.5 : Math.max(0, Math.cos(w));   // up : l'aile remonte, à demi repliée
   const x = ix(b) + b.w / 2, y = iy(b) + b.h / 2 + (ko ? 0 : Math.sin(w - 0.9) * -1.5);
-  const batCol = theme().bat || BAT_COL;
+  const batCol = theme().bat || BAT_COL, aileC = batCol[3] || (batCol[3] = mixHex(batCol[0], batCol[1], 0.6));
   ctx.save(); ctx.translate(x, y);
   if(!ko) ctx.rotate(clamp(Math.cos(b.t) * b.ax * b.speed * 0.13, -0.24, 0.24));
   ctx.strokeStyle = '#1e0f3a'; ctx.fillStyle = batCol[0]; ctx.lineWidth = 1.2;
@@ -2835,27 +2877,36 @@ function drawBat(b){
     ctx.quadraticCurveTo(14, tip + 3, 13, tip + 6);
     ctx.quadraticCurveTo(10, 1, 8, 4);
     ctx.quadraticCurveTo(5, 2, 2, 4);
-    ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.closePath(); ctx.fillStyle = batCol[0]; ctx.fill(); ctx.stroke();
+    ctx.fillStyle = aileC; ctx.beginPath(); ctx.moveTo(5.5, -4); ctx.quadraticCurveTo(10, -6, 15.2, tip + 0.9); ctx.quadraticCurveTo(12.6, tip + 2.6, 12, tip + 4.6); ctx.closePath(); ctx.fill();   // la membrane prend la lumière près du bord
+    ctx.fillStyle = '#f2e6c8'; ctx.beginPath(); ctx.moveTo(7.4, -5.6); ctx.lineTo(8.6, -9.2); ctx.lineTo(9.8, -5.4); ctx.closePath(); ctx.fill(); ctx.lineWidth = 0.7; ctx.stroke();   // la griffe du pouce
     // v0.10.01 : les doigts de l'aile, un peu plus clairs que la membrane
     ctx.strokeStyle = batCol[1]; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(1.5, -0.5); ctx.quadraticCurveTo(8, -6.6, 15.4, tip + 0.8); ctx.moveTo(4, -2); ctx.lineTo(12.4, tip + 4.4); ctx.moveTo(3, -1); ctx.lineTo(7.8, 2.6); ctx.stroke();
     ctx.strokeStyle = '#1e0f3a'; ctx.lineWidth = 1.2;
     ctx.restore();
   }
-  ctx.fillStyle = batCol[1];
-  const ear = ko ? 2 : flap * 0.9;
-  ctx.beginPath();
-  for(const s of [-1, 1]){ ctx.moveTo(s * 2, -5); ctx.lineTo(s * (5 + ear * 0.4), -11 + ear); ctx.lineTo(s * 6, -4); ctx.closePath(); }
+  const ear = ko ? 2 : flap * 0.9, patte = ko ? 1.5 : up * 1.4;
+  // les pattes pendent, les oreilles suivent le battement
+  ctx.lineWidth = 1.3; ctx.lineCap = 'round'; ctx.beginPath(); for(const s of [-1, 1]){ ctx.moveTo(s * 2.4, 5.5); ctx.lineTo(s * 2.6, 8.4 + patte); ctx.moveTo(s * 1.5, 9.3 + patte); ctx.lineTo(s * 2.6, 8.4 + patte); ctx.lineTo(s * 3.8, 9.3 + patte); } ctx.stroke();
+  ctx.fillStyle = batCol[1]; ctx.lineWidth = 1.2; ctx.beginPath();
+  for(const s of [-1, 1]){ ctx.moveTo(s * 1.6, -5); ctx.quadraticCurveTo(s * 2, -9 + ear, s * (5 + ear * 0.4), -11.6 + ear); ctx.quadraticCurveTo(s * 7.6, -8 + ear, s * 6.4, -3.6); ctx.closePath(); }
   ctx.fill(); ctx.stroke();
-  ctx.beginPath(); ctx.ellipse(0, 0, 7.5, 7, 0, 0, TAU); ctx.fill(); ctx.lineWidth = 1.4; ctx.stroke();
-  ctx.fillStyle = batCol[2]; ctx.beginPath(); ctx.ellipse(0, 2.5, 4, 3, 0, 0, TAU); ctx.fill();
-  formShade(0, 0, 6.8, 6.3);
+  ctx.fillStyle = '#e58aa8'; ctx.beginPath(); for(const s of [-1, 1]){ ctx.moveTo(s * 3, -5.6); ctx.lineTo(s * (4.8 + ear * 0.4), -9.6 + ear); ctx.lineTo(s * 5.6, -4.8); } ctx.fill();
+  objSpr('chauve' + batCol[1], 0, 0, [-11, -10, 22, 20], () => {   // le corps : boule de poils, collerette claire
+    ctx.save(); poilu(7.5, 7, 13, 0.16, 5); ctx.fillStyle = batCol[1]; ctx.fill(); ctx.clip();
+    ctx.fillStyle = shade(batCol[1], -0.28); ctx.beginPath(); ctx.moveTo(-9, -9); ctx.lineTo(9, -9); ctx.lineTo(8, -3); ctx.lineTo(4, -5.4); ctx.lineTo(1.6, -4); ctx.lineTo(0, -5.6); ctx.lineTo(-1.6, -4); ctx.lineTo(-4, -5.4); ctx.lineTo(-8, -3); ctx.fill();
+    ctx.fillStyle = batCol[2]; ctx.beginPath(); ctx.moveTo(-5.4, 9); for(let i = 0; i <= 6; i++) ctx.lineTo(-5.1 + i * 1.7, (i % 2 ? 0.4 : 1.9) + Math.abs(i - 3) * 0.6); ctx.lineTo(5.4, 9); ctx.fill();
+    ctx.restore(); poilu(7.5, 7, 13, 0.16, 5); ctx.strokeStyle = '#1e0f3a'; ctx.lineWidth = 1.3; ctx.stroke();
+  });
+  formShade(0, 0, 6.8, 6.3, 0.75);
   if(ko) koEyes(0, -1.5, 3, 1.5, '#ffe14d');
   else {
     const lx = clamp((player.x + player.w / 2 - x) * 0.02, -0.9, 0.9), ly = clamp((player.y + player.h / 2 - y) * 0.02, -0.8, 1), open = (frame + b.x0 * 3 | 0) % 160 < 7 ? 0.15 : 1;
     for(const s of [-1, 1]){
       const ex = s * 2.8 + b.face * 0.8;
       ctx.fillStyle = '#ffe14d'; ctx.beginPath(); ctx.ellipse(ex, -1.5, 1.9, 2.2 * open, 0, 0, TAU); ctx.fill();
-      if(open === 1){ ctx.fillStyle = '#1e0f3a'; ctx.beginPath(); ctx.arc(ex + lx, -1.3 + ly, 0.95, 0, TAU); ctx.fill(); }
+      if(open === 1){ ctx.fillStyle = '#1e0f3a'; ctx.beginPath(); ctx.ellipse(ex + lx, -1.3 + ly, 0.75, 1.25, 0, 0, TAU); ctx.fill(); }
+      ctx.strokeStyle = '#1e0f3a'; ctx.lineWidth = 1.3; ctx.beginPath(); ctx.moveTo(ex - s * 2.1, -2.5); ctx.lineTo(ex + s * 2.2, -4.2); ctx.stroke();   // l'arcade, méchante
     }
   }
   ctx.fillStyle = '#ffffff'; ctx.beginPath();
@@ -2886,21 +2937,29 @@ function drawTurret(t){
   objSpr(t.flash > 6 ? 'tourelle_blanche' : 'tourelle', 0, 0, [-14, -25, 28, 27], L => {
     rr(-12, -19, 24, 19, 5); ctx.fillStyle = t.flash > 6 ? '#ffffff' : gradV(-19, 0, th.turret[0], th.turret[1]); ctx.fill();
     if(!(t.flash > 6)){
-      ctx.fillStyle = 'rgba(16,14,34,0.3)'; ctx.fillRect(-12, -3.6, 24, 1);
+      ctx.save(); rr(-12, -19, 24, 19, 5); ctx.clip();   // la jupe de fonte, ses bandes de danger usées, une plaque rapportée
+      ctx.fillStyle = shade(th.turret[1], -0.3); ctx.fillRect(-12, -4.4, 24, 5);
+      ctx.fillStyle = '#e0a63a'; for(let i = 0; i < 4; i++){ if(i === 2) continue; const u = -8.5 + i * 5; ctx.beginPath(); ctx.moveTo(u, 0); ctx.lineTo(u + 2.2, -4); ctx.lineTo(u + 4.4, -4); ctx.lineTo(u + 2.2, 0); ctx.fill(); }
+      ctx.restore();
+      ctx.fillStyle = 'rgba(16,14,34,0.55)'; ctx.fillRect(-12, -4.9, 24, 0.9); ctx.fillStyle = shade(th.turret[0], 0.35); ctx.fillRect(-11, -5.7, 22, 0.7);
       boiteVolume(-12, -19, 24, 19, 5, L);
+      ctx.fillStyle = '#171428'; rr(-9.6, -13, 19.2, 7.2, 3.2); ctx.fill(); ctx.strokeStyle = shade(th.turret[0], 0.4); ctx.lineWidth = 0.7; ctx.stroke();   // la fente du regard
+      ctx.strokeStyle = 'rgba(16,14,34,0.5)'; ctx.lineWidth = 0.7; ctx.beginPath(); ctx.moveTo(8.5, -17); ctx.lineTo(10.4, -14.6); ctx.moveTo(-10.6, -15.5); ctx.lineTo(-9.4, -14.8); ctx.stroke();
       for(const rx of [-9, 9]){ ctx.fillStyle = 'rgba(16,14,34,0.55)'; ctx.beginPath(); ctx.arc(rx + 0.3, -1.6, 1.1, 0, TAU); ctx.fill(); ctx.fillStyle = shade(th.turret[0], 0.45); ctx.beginPath(); ctx.arc(rx, -1.9, 0.8, 0, TAU); ctx.fill(); }
     }
     rr(-12, -19, 24, 19, 5); ctx.strokeStyle = th.line; ctx.lineWidth = 1.5; ctx.stroke();
     ctx.beginPath(); ctx.arc(0, -15, 7.5, Math.PI, 0); ctx.closePath(); ctx.fillStyle = shade(th.turret[1], -0.2); ctx.fill();
     ctx.save(); ctx.clip(); formShade(0, -15, 7.5, 7.5, 1); ctx.restore();
+    if(!(t.flash > 6)){ ctx.strokeStyle = 'rgba(16,14,34,0.55)'; ctx.lineWidth = 0.8; ctx.beginPath(); ctx.moveTo(-2.4, -22); ctx.quadraticCurveTo(-3.8, -18, -3.4, -15); ctx.moveTo(2.4, -22); ctx.quadraticCurveTo(3.8, -18, 3.4, -15); ctx.stroke(); ctx.strokeStyle = th.line; ctx.lineWidth = 1.5; }
     ctx.beginPath(); ctx.arc(0, -15, 7.5, Math.PI, 0); ctx.closePath(); ctx.stroke();
   });
   const lx = clamp((player.x - x) * 0.02, -1.4, 1.4), ly = clamp((player.y - y) * 0.02, -0.8, 1), shut = charge === 0 && (frame + x | 0) % 210 < 8;
   for(const s of [-1, 1]){
-    if(shut){ ctx.strokeStyle = '#14082a'; ctx.lineWidth = 1.3; ctx.beginPath(); ctx.moveTo(s * 4.5 - 2.4, -9); ctx.lineTo(s * 4.5 + 2.4, -9); ctx.stroke(); continue; }
+    if(shut){ ctx.strokeStyle = '#8f8aa8'; ctx.lineWidth = 1.3; ctx.beginPath(); ctx.moveTo(s * 4.5 - 2.4, -9); ctx.lineTo(s * 4.5 + 2.4, -9); ctx.stroke(); continue; }
     ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.ellipse(s * 4.5, -9, 2.6, 2.8, 0, 0, TAU); ctx.fill();
     ctx.fillStyle = charge > 0.5 ? '#ff3d3d' : '#14082a'; ctx.beginPath(); ctx.arc(s * 4.5 + lx, -9 + ly, 1.3, 0, TAU); ctx.fill();
     if(charge > 0.2){ ctx.strokeStyle = '#14082a'; ctx.lineWidth = 1.5; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(s * 7.6, -13.2); ctx.lineTo(s * 1.8, -13.2 + charge * 2.4); ctx.stroke(); }
+    ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(s * 4.5 + lx - 0.5, -9.6 + ly, 0.5, 0, TAU); ctx.fill();
   }
   ctx.restore();
   if(t.hp < t.maxHp){
