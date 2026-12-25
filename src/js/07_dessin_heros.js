@@ -571,6 +571,7 @@ function drawHero(a, x, y, sc=1, o={}){
     ctx.restore();
   }
   if(o.armed && !o.ficelle) drawBlaster(tip, a);
+  if(o.lampe && plain) drawLampeMain(tip, a);
   if(o.phone) drawHandset(tip);
   if(o.ficelle){ const fp = finEatPos(o.eat || 0, tip, by); drawFicelle(fp.x, fp.y, 26, fp.rot, false, 5.5, o.ficelle === true ? false : o.ficelle); }   // o.eat : il l'approche de sa bouche (fin de la saison 1)
   ctx.restore();
@@ -1258,7 +1259,7 @@ function drawPlayerBody(x, y){
   if(player.invuln > 0 && player.hurtT <= 22 && finaleT === 0) alpha = 0.55 + 0.45 * Math.abs(Math.cos(player.invuln * 0.22));
   const flash = player.hurtT > 22 && Math.floor(player.hurtT / 3) % 2 === 0;
   const knocked = idle.phase === 'ko' || idle.phase === 'up';
-  drawHero(anim, x, y + 0.5, 1, {alpha, flash, armed:canShoot && !knocked && !(finaleT > 0 && steal), ficelle:finaleT > 0 && !(steal && steal.got) ? (key && key.gold ? key.gold : true) : false, eat:finaleT > 0 && steal ? steal.eat || 0 : 0,
+  drawHero(anim, x, y + 0.5, 1, {alpha, flash, armed:canShoot && !knocked && !(finaleT > 0 && steal), lampe:!knocked && lampeOn(), ficelle:finaleT > 0 && !(steal && steal.got) ? (key && key.gold ? key.gold : true) : false, eat:finaleT > 0 && steal ? steal.eat || 0 : 0,
     rot:idle.rot, rest:idle.phase === 'ko' && player.onGround, bandage:idle.bandage > 0 || idle.phase === 'up'});
 }
 

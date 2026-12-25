@@ -120,6 +120,7 @@ function heroPose(s){
   if(s.wall) s.look = {x:0.15, y:0.8};   // accroché au mur, il regarde en bas
   const bord = heroBord(s);
   if(bord){ s.look = {x:0.55 * bord * s.facing, y:0.85}; if(anim.faceT <= 0) setFace(anim, 'o', 4); }
+  heroHumeur(s);   // peur, joie, fatigue (07d)
   const vif = REDUCED ? 0 : anim.chocT > anim.chocM * 0.45 && anim.choc > 0.75 && Math.abs(s.vx) < 1 ? 0.9 : s.dash ? 0.38 : s.charge ? 0.3 * s.charge : 0;   // yeux serrés à l'impact, plissés en dash et quand il charge
   const lid = vif || (fid === 'yawn' ? 0.6 : fid === 'stretch' ? 0.5 : g === 'atchoum' && u > 12 && u < 36 ? 0.7 : 0);
   if(lid || anim.lid > 0.005) anim.lid = (anim.lid || 0) + (lid - (anim.lid || 0)) * (vif ? 0.4 : 0.14); else anim.lid = 0;

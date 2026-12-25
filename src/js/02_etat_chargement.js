@@ -228,6 +228,7 @@ function stepHero(){
     think:idle.phase === 'think', ko:idle.phase === 'ko', wall:player.sliding, dash:player.dashT > 0,
   }));
   heroSquash(anim, player);
+  if(lampeOn() && !(player.dashT > 0) && player.hurtT <= 0 && !idle.phase) lampePose(anim, player.vx);
   anim.gv = (anim.gv === undefined ? 1 : anim.gv) + (gdir - (anim.gv === undefined ? 1 : anim.gv)) * 0.28;
 }
 

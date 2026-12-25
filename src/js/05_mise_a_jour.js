@@ -97,6 +97,7 @@ function step(){
       resetPlayer();
       // a climb against rising lava starts again from the bottom
       if(room.lava && !room.boss){ lavaY = room.lava.start; lavaDelay = room.lava.delay; lavaT = 0; }
+      if(enFuite()) lavaY = Math.max(lavaY, player.y + player.h + FUITE_RECUL);   // la fuite : jamais dans la lave (fuiteAppui, 03)
       player.invuln = 90;
       anim.appear = 0;
       ring(player.x + player.w/2, player.y + player.h/2, HERO.light, 4, 36, 24);
@@ -107,6 +108,7 @@ function step(){
     return;
   }
   if(!colonneStep()) updatePlayer();   // colonne de ressorts : 05i_colonne_ressorts.js
+  if(state === 'play') fuiteAppui();
   srTick();
   if(state === 'play') updateIdle();
   stepHero();
@@ -414,6 +416,7 @@ function startLaunch(){
   const t = room.launchTo;
   launch = {t:0, dur:46, x0:player.x, y0:player.y, x1:t.x - player.w / 2, y1:t.y - player.h};
   lavaY = room.hotFloor ? Math.min(lavaY, room.hotFloor.y + 4) : lavaY;   // v55 : la lave déjà montée pendant la fin du boss ne redescend pas
+  checkpoint = {x:launch.x1, y:launch.y1, g:1};   // le premier point de reprise de la fuite (fuiteAppui, 03)
   player.invuln = Math.max(player.invuln, 90); player.vx = player.vy = 0;
   addShake(10); SFX.thud();
   burst(player.x + player.w / 2, player.y + player.h, 24, '#ff8a3c', 4, 40, 0.1, 4);

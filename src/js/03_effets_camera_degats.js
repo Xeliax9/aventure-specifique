@@ -141,6 +141,20 @@ function hurt(fromX){
 }
 
 // spikes, pits, lava pools: lose a life and respawn at the last checkpoint
+// v0.10.01 : la fuite finale (demande de l'utilisateur) : une mort par les piques ou une coulée faisait réapparaître
+// tout en bas du puits, sous la lave. On reprend au dernier appui sûr, et la lave recule assez pour laisser repartir
+const enFuite = () => !!(room && room.lava && boss && boss.mode === 'ascent' && !boss.alive);
+const FUITE_RECUL = 240;   // px entre ses pieds et la lave quand il réapparaît
+function fuiteAppui(){
+  const p = player.standingOn;
+  if(!enFuite() || launch || player.dead || !player.onGround || gdir < 0 || !p || !platforms.includes(p)) return;
+  if(p.move || p.crumble || p.bridge || p.fall || p.gone) return;
+  if(player.x < p.x || player.x + player.w > p.x + p.w || player.x < 0 || player.x + player.w > room.w) return;
+  const near = {x:player.x - 24, y:player.y - 20, w:player.w + 48, h:player.h + 24};
+  if(spikes.some(s => !s.pending && overlap(near, spikeBox(s))) || (room.pours || []).some(o => overlap(near, o))) return;
+  if(enemies.some(e => e.alive && overlap(near, e))) return;
+  checkpoint = {x:player.x, y:p.y - player.h, g:1};
+}
 function killPlayer(){
   if(player.dead) return;
   if(srOneHit()){ idleReset(); srDeath(); return; }

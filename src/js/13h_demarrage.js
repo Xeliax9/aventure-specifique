@@ -70,7 +70,8 @@ function updateIntro(){
   INTRO.t++;
   const P = INTRO.pie;
   if(P.on){ P.t++; P.x -= REDUCED ? 1.4 : 2.1; P.y = TITLE_MOON.y - 2 + Math.sin(P.t * 0.05) * 5; if(P.x < -70){ P.on = false; P.wait = 540; } }
-  else if(--P.wait <= 0){ P.on = true; P.t = 0; P.x = W + 50; }
+  else if(save.bestCh[STORY_END] != null && --P.wait <= 0){   // pas avant la fin de la saison 1 : elle dévoilerait la voleuse
+    P.on = true; P.t = 0; P.x = W + 50; }
   // XELIAX regarde la pie quand elle passe, sinon sa ficelle
   if(P.on && P.x < W - 10 && P.x > 20){ const dx = P.x - 286, dy = P.y - 250, l = Math.hypot(dx, dy) || 1; TITLE_LOOK.x = dx / l * 0.9; TITLE_LOOK.y = dy / l * 0.9; }
   else { TITLE_LOOK.x = 0.85; TITLE_LOOK.y = 0.3; }

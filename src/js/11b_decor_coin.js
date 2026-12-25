@@ -71,8 +71,6 @@ function dcNoeud(x, y, r, c = 'rgba(100,54,25,0.5)'){ dcF(dcO(x, y, r, r * 0.62)
 function dcClou(x, y){ dcF(dcO(x, y, 1.1, 1), '#6a5346', {w:0}); ctx.fillStyle = 'rgba(255,240,210,0.7)'; ctx.fillRect(x - 0.6, y - 0.7, 0.7, 0.6); }
 
 // ---------------------------------------------------------------- le fond
-// ce que XELIAX sait déjà : tant que la saison 1 n'est pas finie, pas un mot sur la pie (comme pour les coups de téléphone)
-const petPieVue = () => save.bestCh[3] != null;
 // les quatre carreaux de la fenêtre
 function petVitres(){
   const w = PET_WIN.w / 2 - 4, h = PET_WIN.h / 2 - 4;
@@ -179,27 +177,19 @@ function dcAccroches(night){
   dcF(dcR(-32.4, -16.6, 65, 34), '#3f4640', {w:0.9});
   dcF([[-30, 8], [-8, 3], [14, 9], [30, 4], [30, 15], [-30, 15]], 'rgba(228,232,216,0.1)', {w:0}); dcF([[-28, -13], [-6, -15], [6, -9], [-20, -7]], 'rgba(228,232,216,0.09)', {w:0});   // la craie effacée d'hier
   dcBois(-36, 17.4, 72, 4, 2, 77); dcBois(-36, -21, 72, 4, 2, 78);
-  const [a, b] = petPieVue() ? ['Ne pas ouvrir', 'à la pie !'] : ['Ne pas jongler', 'avec les olives !'];
+  const [a, b] = ['Ne pas jongler', 'avec les olives !'];
   ctx.rotate(-0.03); txt(a, 0, -2.6, 9.2, '#efeada', 600); txt(b, 0, 8.8, 9.2, '#efeada', 600);
   dcL([[-16, 12.6], [2, 11.4], [17, 12.4]], 0.9, 'rgba(239,234,218,0.85)', 0.9);
   dcF(dcR(19, 16, 8, 2.4), '#efeada', {w:0.6}); ctx.restore();   // la craie, posée sur le cadre
-  if(!petPieVue()){   // la marque claire d'un cadre enlevé, et son clou
-    dcF(dcR(383, 62, 40, 54), night ? 'rgba(226,196,176,0.34)' : 'rgba(255,242,208,0.62)', {w:0.7, t:'rgba(120,70,34,0.34)'}); dcClou(403, 59); dcL([[403, 60], [403.6, 66]], 0.6, 'rgba(120,70,34,0.5)');
-    return;
-  }
-  // l'avis de recherche : XELIAX a dessiné la pie de mémoire
+  // son dessin : la ficelle aux olives (avant : un avis de recherche de la pie, qui dévoilait la suite)
   ctx.save(); ctx.translate(404, 88); ctx.rotate(0.045);
   const f = [[-23, -30], [23, -31], [23.6, 26], [18, 31], [-22, 30]];
   ombre(f, 2.4, 3); dcF(f, '#f3e4bf', {w:1.1}); dcF([[23.6, 26], [18, 31], [17, 25]], '#d9bd8c', {w:0.9});   // un coin corné
-  txt('Recherchée', 0, -20.6, 8.2, '#8e2a22', 700); dcL([[-18, -17.4], [2, -18], [18, -17]], 0.9, '#8e2a22', 0.7);
-  const n = '#2c2740';
-  dcF([[-6, 3], [-18, 11], [-16.6, 13.6], [-3, 8]], n, {w:0.6, t:n});   // la queue
-  dcF(dcO(0, 3, 8.4, 6.2, 0, TAU, 0.3), n, {w:0.8, t:n}); dcF(dcO(3, 6.4, 4.2, 2.8, 0, TAU, 0.4), '#f7efdc', {w:0});
-  dcF(dcO(7, -5, 5, 4.6), n, {w:0.8, t:n}); dcF([[11, -6.6], [18.6, -4], [11, -2.6]], '#d99a35', {w:0.7});
-  dcF(dcO(8, -6, 1.7, 1.8), '#ffffff', {w:0}); dcF(dcO(8.4, -5.8, 0.8, 0.8), n, {w:0}); dcL([[4.6, -9.4], [9.8, -8]], 1.1, '#8e2a22', 0.2);   // l'air méchant
-  dcL([[-5, 1], [0, 5], [-7, 7]], 0.8, '#5a68a4', 0.5); dcL([[-1, 9], [-2, 14]], 0.8, '#c07f28', 0.3); dcL([[3, 9], [4, 14]], 0.8, '#c07f28', 0.3);
-  dcF([[13, -1.6], [21, -4.6], [21.6, -2.6], [13.6, 0.6]], '#d69a4c', {w:0.7});   // la ficelle, dans son bec
-  txt('Prime : 1 olive', -2, 23.6, 7, '#5a2a10', 600);
+  txt('Ma ficelle', 0, -18.6, 8.2, '#8e2a22', 700); dcL([[-17, -15], [2, -15.8], [17, -14.8]], 0.9, '#8e2a22', 0.7);
+  dcF([[-18, 8], [-15, 3], [12, -9.6], [17, -10], [18.4, -6.4], [15, -2.6], [-12, 10.4], [-16.6, 11]], '#d69a4c', {w:0.9});
+  for(const [x, y] of [[-10, 4.6], [-2, 1], [6, -2.8], [12.6, -5.8]]){ dcF(dcO(x, y, 2.1, 1.7), '#7c8f2e', {w:0.6}); dcF(dcO(x + 0.4, y - 0.3, 0.6, 0.6), '#c23a2a', {w:0}); }
+  for(const [x, y] of [[-14, -5], [14, 6]]) dcL([[x - 3, y], [x, y - 3], [x + 3, y]], 0.8, '#e0a020', 0.5);
+  txt('Miam !', 0, 23.6, 7.6, '#5a2a10', 600);
   dcF([[-4.6, -33], [5, -34], [5.4, -28.6], [-4.4, -27.8]], 'rgba(214,170,96,0.92)', {w:0.6});   // le papier collant
   ctx.restore();
 }

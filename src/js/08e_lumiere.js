@@ -64,6 +64,7 @@ const LUM_TIR = {acid:'#9dff5a', goldfall:'#ffe066', spit:'#9dff5a', wave:'#ffbe
 const LUM_BOSS = {arena:'#c86aff', ascent:'#ff5a7a', swoop:'#ffb45a', slime:'#9df07a', magpie:'#ffd9a8', yeti:'#cfeeff', gecko:'#ffd98a'};
 function lumSources(){
   const G = POWER_COLORS.gravity;
+  if(lampeOn() && !player.dead) lumAdd(lampeX(), lampeY(), 150, 120, '#ffc870', 0.95, 0.15 * lumVac(5));   // sa lampe (07d)
   for(const s of spikes) if(s.lava && !s.pending) lumAdd(s.x + s.w / 2, s.y - 4, s.w * 0.62 + 70, 104, '#ff7a2c', 0.95, 0.34 * lumVac(s.x));
   if(room.lava && lavaY < 1e8) lumAdd(viewX + W / 2, lavaY + 10, W, 190, '#ff7a2c', 1, 0.42 * lumVac(1));
   const hf = room.hotFloor;

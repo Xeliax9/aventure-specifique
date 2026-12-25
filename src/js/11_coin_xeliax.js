@@ -973,7 +973,7 @@ function updatePet(){
 // et cuit une seule fois (refait si la nuit tombe, si la baguette de l'étagère est tombée ou si l'écran change de taille).
 // v0.10.01 (perf) : seulement la partie au-dessus du comptoir, dans une image opaque, à la finesse de l'écran
 function drawPetRoom(){
-  const key = petNight() + '|' + (pet.shelfGone > 0) + '|' + petPieVue();
+  const key = petNight() + '|' + (pet.shelfGone > 0);
   // lampe éteinte : le même fond, sombre, sauf les quatre carreaux de la fenêtre
   if(pet.darkK < 0.99) petBackLayer('coin', key, false);
   if(pet.darkK > 0.01){ ctx.save(); ctx.globalAlpha = pet.darkK; petBackLayer('coinNuit', key, true); ctx.restore(); }
