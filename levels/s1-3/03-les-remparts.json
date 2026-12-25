@@ -53,7 +53,7 @@
     "plates": [
       {"x": 300, "y": 740, "w": 40, "link": "a", "time": 0, "note": "découverte : ouvre la herse pour toujours"},
       {"x": 764, "y": 539, "w": 40, "link": "b", "time": 300, "note": "5 s pour courir jusqu'à la herse (460 px, deux pierres fragiles)"},
-      {"x": 2080, "y": 740, "w": 40, "link": "c", "time": 480, "note": "8 s : le robot arrive à la herse avec 2,5 à 3 s d'avance par le haut, 2 à 2,5 s par le bas (tests_tour_forteresse.js)"},
+      {"x": 2080, "y": 740, "w": 40, "link": "c", "time": 780, "note": "13 s (v0.10.01 : 5 s de plus, demande de l'utilisateur ; avant 8 s, où le robot arrivait à la herse avec 2,5 à 3 s d'avance par le haut, 2 à 2,5 s par le bas ; tests_tour_forteresse.js)"},
       {"x": 1410, "y": 740, "w": 40, "link": "d", "time": 50}
     ],
     "turrets": [

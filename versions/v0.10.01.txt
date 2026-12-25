@@ -254,3 +254,5 @@ Graphismes et lumière (22 décembre 2026)
 - La pie n'a plus toujours la ficelle au bec dans les cinématiques et les menus : on la lui voit seulement quand elle la vole et pendant son combat.
 - Trois étoiles dans un chapitre : un halo doré s'allume autour du panneau de fin, et sa carte est cerclée d'or.
 - Forteresse, première salle : plus de trou inutile entre la tour et le rempart, et le petit bloc du bout fait partie du rempart.
+- Les Remparts : 5 secondes de plus pour atteindre la dernière herse.
+- La touche de la bulle « Parler » est bien au milieu ; les tourelles accrochées à un mur n'ont plus d'ombre au sol.
