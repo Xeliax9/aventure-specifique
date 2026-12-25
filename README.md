@@ -7,6 +7,11 @@ Le héros, XELIAX, avait posé sa ficelle aux olives sur son coussin. Le lendema
 
 Gratuit, dans le navigateur, sur ordinateur, au clavier ou à la manette. Rien à installer.
 
+## Attention
+Le jeu comporte des chutes de fps, si c'est votre cas, il vous faut quitter le niveau et re-cliquer sur le lien ci dessus. (tout est sauvegardé ne vous inquiétez pas) cela devraient redescendre considérablement les fps vous permettant à nouveau de jouer.
+____
+
+
 ![Les Plaines : XELIAX saute au-dessus des champs, devant un village et un moulin](docs/plaines.jpg)
 
 | Les Grottes | La Tour | La Forteresse |
