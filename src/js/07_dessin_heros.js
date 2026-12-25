@@ -261,7 +261,7 @@ const LIMB_OMBRE = [[-0.09, 0.82, 0.2], [-0.14, 0.72, 0.2], [-0.2, 0.6, 0.24], [
 // De près, le fondu des membres est une image (peinte une fois par couleur), posée en tranches le long de la courbe. Avant : une vingtaine
 // de grands traits par membre, tous neufs à chaque image ; Firefox finissait par passer tout le jeu au processeur (15 images/s dans le coin)
 // Colonnes : l'angle entre le membre et la lumière ; rangées : l'ombre du corps à la racine, de la plus forte à rien
-const BANDE = {S:33, R:9, w:4, h:96, pad:4}, BANDES = new Map();
+const BANDE = {S:81, R:9, w:4, h:96, pad:4}, BANDES = new Map();
 toilesGardees(() => BANDES.clear());
 function limbBandeIm(kc, ko){
   const M = MEMBRE, key = heroFill + M.ombre + M.clair + kc + '|' + ko, B = BANDE; let c = BANDES.get(key);
@@ -272,7 +272,7 @@ function limbBandeIm(kc, ko){
   for(let r = 0; r < B.R; r++) for(let s = 0; s < B.S; s++){
     const x = s * B.w, y0 = r * (B.h + B.pad * 2), m = s / (B.S - 1) * 2 - 1;
     g.save(); g.beginPath(); g.rect(x, y0, B.w, B.h + B.pad * 2); g.clip(); g.fillStyle = heroFill; g.fillRect(x, y0, B.w, B.h + B.pad * 2);
-    const bande = (l, col, a) => { g.fillStyle = col; for(const [o, w, q] of l){ g.globalAlpha = a * q; g.fillRect(x, y0 + B.pad + (0.5 + m * o - w / 2) * B.h, B.w, w * B.h); } };
+    const bande = (l, col, a) => { g.fillStyle = col; for(const [o, w, q] of l)for(let e = 0; e < 6; e++){ const v = w + (e - 2.5) * 0.024; g.globalAlpha = a * q / 6; g.fillRect(x, y0 + B.pad + (0.5 + m * o - v / 2) * B.h, B.w, v * B.h); } };
     bande(LIMB_OMBRE, M.ombre, ko); bande(LIMB_CLAIR, M.clair, kc);
     g.globalAlpha = 0.5 * Math.pow(1 - r / (B.R - 1), 1.3); g.fillStyle = M.ombre; g.fillRect(x, y0, B.w, B.h + B.pad * 2);
     g.restore();
@@ -280,7 +280,7 @@ function limbBandeIm(kc, ko){
   BANDES.set(key, c); return c;
 }
 function limbBande(pts, thick, kc, ko){
-  const M = MEMBRE, B = BANDE, c = limbBandeIm(kc, ko), n = pts.length - 1, N = 40, H = B.h + B.pad * 2, ga = ctx.globalAlpha, haut = thick * 0.97;
+  const M = MEMBRE, B = BANDE, c = limbBandeIm(kc, ko), n = pts.length - 1, N = 48, H = B.h + B.pad * 2, ga = ctx.globalAlpha, haut = thick * 0.97;
   // la même courbe que le contour (milieux des points, arrondis)
   const P = u => { const e = u * n, i = clamp(Math.round(e), 1, n - 1), q = clamp(e - i + 0.5, 0, 1), A = i === 1 ? pts[0] : [(pts[i - 1][0] + pts[i][0]) / 2, (pts[i - 1][1] + pts[i][1]) / 2], C = i === n - 1 ? pts[n] : [(pts[i + 1][0] + pts[i][0]) / 2, (pts[i + 1][1] + pts[i][1]) / 2], k = pts[i];
     const t = i === 1 ? clamp(e / 1.5, 0, 1) : i === n - 1 ? clamp((e - n + 1.5) / 1.5, 0, 1) : q, v = 1 - t;
@@ -347,16 +347,19 @@ function drawMouth(a, by){
   ctx.lineCap = 'round'; ctx.lineJoin = 'round';
   ctx.strokeStyle = HERO.line; ctx.lineWidth = 1.15;
   if(f === 'open'){
-    const mouthPath = () => {
-      ctx.beginPath();
-      ctx.moveTo(-10.2, by - 1.6);
-      ctx.bezierCurveTo(-7, by + 8.4, 7, by + 8.8, 10.6, by - 0.6);
-      ctx.quadraticCurveTo(0, by + 1.8, -10.2, by - 1.6);
-      ctx.closePath();
-    };
-    enForme(0, by + 3, 12.5, () => { mouthPath(); ctx.fillStyle = HERO.mouth; ctx.fill(); }, () => { ctx.fillStyle = HERO.tongue; ctx.beginPath(); ctx.ellipse(1, by + 6.4, 4.4, 2.6, 0, 0, TAU); ctx.fill(); });
-    // v54 : retracer la bouche avant le contour (sinon on cernait la langue : un rond « oh » qui dépassait sous le sourire)
-    mouthPath(); ctx.stroke();
+    // toujours la même forme : gardée en image (la découpe de la langue, refaite à chaque image, ralentissait les gros plans)
+    ctx.drawImage(legendPeint('bouche', 26, 14, () => {
+      const mouthPath = () => {
+        ctx.beginPath();
+        ctx.moveTo(-10.2, -4.6);
+        ctx.bezierCurveTo(-7, 5.4, 7, 5.8, 10.6, -3.6);
+        ctx.quadraticCurveTo(0, -1.2, -10.2, -4.6);
+        ctx.closePath();
+      };
+      mouthPath(); ctx.fillStyle = HERO.mouth; ctx.fill();
+      ctx.save(); ctx.clip(); ctx.fillStyle = HERO.tongue; ctx.beginPath(); ctx.ellipse(1, 3.4, 4.4, 2.6, 0, 0, TAU); ctx.fill(); ctx.restore();
+      ctx.lineCap = 'round'; ctx.strokeStyle = HERO.line; ctx.lineWidth = 1.15; mouthPath(); ctx.stroke();
+    }, 20), -13, by + 3 - 7, 26, 14);
   } else if(f === 'o'){
     ctx.beginPath(); ctx.ellipse(1.5, by + 2.6, 2.4, 3, 0, 0, TAU);
     ctx.fillStyle = HERO.mouth; ctx.fill(); ctx.stroke();
@@ -860,7 +863,7 @@ function legendTex(id, w, h, draw, K = LEGEND_K){
 }
 // Les formes qui tournent ou changent de taille sans arrêt (planète, cristaux, étincelles) sont des images, pas des tracés : Firefox refait
 // et garde chaque tracé, et après quelques secondes tout le jeu tombait à 20-50 img/s, même avec une autre couleur ensuite
-function legendPeint(id, w, h, paint){ return legendTex(id, w, h, g => { const keep = ctx; ctx = g; g.translate(w / 2, h / 2); g.lineJoin = 'round'; try{ paint(); } finally { ctx = keep; } }); }
+function legendPeint(id, w, h, paint, K){ return legendTex(id, w, h, g => { const keep = ctx; ctx = g; g.translate(w / 2, h / 2); g.lineJoin = 'round'; try{ paint(); } finally { ctx = keep; } }, K); }
 function glintIm(x, y, r){
   const col = ctx.fillStyle, c = legendPeint('glint' + col, 6, 6, () => { ctx.fillStyle = col; glint(0, 0, 2.8); }), k = r / 2.8 * 3;
   ctx.drawImage(c, x - k, y - k, k * 2, k * 2);
