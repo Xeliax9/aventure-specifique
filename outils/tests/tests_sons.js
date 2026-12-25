@@ -129,6 +129,7 @@ ok(total < 1.5 * 1024 * 1024, `poids total des sons raisonnable : ${(total / 102
       ok(cris === 3 && bruits === 0, `saut, double saut, saut de mur : sa voix seule, à chaque fois (${cris} cris, ${bruits} bruitages)`);
       raz(); SET.voix = false; for(const k of noms) sonSaut(k); SET.voix = true; ok(bruits === 3 && !dits(), 'voix coupée : les bruitages reviennent');
       for(const k of noms) SFX[k] = S[k]; }
+    raz(); voixDit('coup'); { const c = VOIX.gain.gain.value; raz(); voixDit('saut'); ok(c < VOIX.gain.gain.value * 0.6, 'un monstre battu : sa voix est plus discrète que ses sauts'); }
     raz(); voixDit('coup'); ok(voixDit('saut') === false && VOIX.q === 'coup', 'un saut ne coupe pas la réplique en cours');
     const cb = CHAPTERS.findIndex(c => c.rooms.some(r => r.boss)); salle(cb, CHAPTERS[cb].rooms.findIndex(r => r.boss)); boss.inv = 0; bossDamage();
     ok(dits() === 'coup', 'un coup réussi sur un boss : « coup »');

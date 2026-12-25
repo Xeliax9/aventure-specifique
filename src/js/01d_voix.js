@@ -6,6 +6,7 @@
 const VOIX_RANG = {saut:1, coup:2, couleur:2, touche:3, parle:3, telOui:4, telNon:4, telHesite:4, telBeurk:4, chapitre:4, combat:4, lave:4, mort:5, fin:6, ficelle:6, oiseau:7, etoiles:7};
 const VOIX = {src:null, gain:null, q:'', rang:0, fin:0, dernier:{}, quand:{}, h:7, debut:false, etoiles:false};
 const VOIX_VOL = 0.42;
+const VOIX_FORCE = {saut:0.9, coup:0.45};   // « coup » (monstre battu) : plus discret, demande de l'utilisateur
 function voixCles(q){ return Object.keys(SND.buf).filter(k => k.startsWith('voix_' + q) && /^\d+$/.test(k.slice(5 + q.length))).sort(); }
 function voixTais(){
   if(!VOIX.src) return;
@@ -23,7 +24,7 @@ function voixDit(q, pause = 0, retard = 0){
   VOIX.h = (VOIX.h * 1103515245 + 12345) & 0x7fffffff;
   let i = (VOIX.h >> 8) % cles.length; if(cles.length > 1 && cles[i] === VOIX.dernier[q]) i = (i + 1) % cles.length;   // jamais deux fois la même de suite
   const k = cles[i], b = SND.buf[k], s = ac.createBufferSource(), g = ac.createGain(), off = SND.off[k] || 0;
-  s.buffer = b; g.gain.value = VOIX_VOL * (q === 'saut' ? 0.9 : 1); s.connect(g); g.connect(AU.sfx);
+  s.buffer = b; g.gain.value = VOIX_VOL * (VOIX_FORCE[q] || 1); s.connect(g); g.connect(AU.sfx);
   s.onended = () => { try{ g.disconnect(); }catch(e){} if(VOIX.src === s) VOIX.src = null; };
   s.start(t + retard, off);
   VOIX.src = s; VOIX.gain = g; VOIX.q = q; VOIX.rang = rang; VOIX.fin = t + retard + b.duration - off; VOIX.dernier[q] = k; VOIX.quand[q] = t;
