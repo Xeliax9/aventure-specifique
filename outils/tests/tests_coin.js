@@ -1,6 +1,6 @@
 // v64 : le coin de XELIAX (état 'pet') en plan rapproché : toutes les fonctions d'avant (nourrir, caresser, chatouiller,
 // téléphone, lampe, fenêtre, étagère, Retour) et leurs zones cliquables, le regard qui suit la souris, la touche à
-// l'endroit touché, le décor flou cuit une seule fois, aucune erreur.
+// l'endroit touché, le décor cuit une seule fois, aucune erreur.
 // usage : node outils/tests/tests_coin.js (après node outils/build.js)
 const { chromium } = require('playwright');
 (async () => {
@@ -66,9 +66,9 @@ const { chromium } = require('playwright');
     petPointer(trayX(ti) + TRAY.w / 2, TRAY.y + TRAY.h / 2); run(130); ok(pet.phone && pet.phone.stage === 'listen', 'il répond à la question');
     pet.phone = null; pet.after = [];
     petPointer(trayX(1) + 10, TRAY.y + 10); ok(!!pet.flight && pet.flight.f.id === 'pain', 'clic sur la baguette : elle vole vers sa bouche'); run(100);
-    // le fond flou n'est cuit qu'une fois
+    // le décor n'est cuit qu'une fois
     const L = BAKED_BACKS.get('coin'), k = L && L.key; let cuit = 0; const pbs = drawPetBackSharp; drawPetBackSharp = l => { cuit++; pbs(l); }; run(60); drawPetBackSharp = pbs;
-    ok(L && L.key === k && !cuit, 'décor flou cuit une fois (image \'coin\' inchangée en 60 images)');
+    ok(L && L.key === k && !cuit, 'décor cuit une fois (image \'coin\' inchangée en 60 images)');
     // entre deux pas du jeu, rien n’est redessiné (écrans à plus de 60 Hz)
     let dessins = 0; const dh = drawHero; drawHero = (...a) => { dessins++; dh(...a); };
     render(0.2); render(0.5); render(0.8); const vide = dessins; step(); render(1); drawHero = dh;
