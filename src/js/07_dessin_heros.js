@@ -133,6 +133,7 @@ function coinBand(x, y, front, size=1){
 // La pièce des textes (prix, tirelire, « +1 ») : la même que dans les niveaux, prise dans son bandeau. Une seule image par
 // taille réelle, posée au pixel près ; le nom n'est écrit que si ses lettres font au moins 11,5 pixels, sinon ruban nu.
 const PIECE_IC = new Map(), PIECE_IC_K = 0.05, PIECE_IC_NOM = 11.5;   // K : taille de la pièce en part de la taille du texte
+toilesGardees(() => PIECE_IC.clear());
 function coinTxtIcon(x, y, size){
   const m = ctx.getTransform(), a = Math.hypot(m.a, m.b), k = Math.max(0.5, Math.round(a * size * PIECE_IC_K * 32) / 32), key = k + (INTRO.fontsOk ? 'p' : '');
   if(a * size < 1) return;   // « +1 » qui vient de naître
@@ -140,7 +141,7 @@ function coinTxtIcon(x, y, size){
   if(!c){
     if(PIECE_IC.size > 40) PIECE_IC.clear();
     c = document.createElement('canvas'); c.width = Math.ceil(24 * k); c.height = Math.ceil(20 * k);
-    const g = c.getContext('2d'), nom = 5.6 * k >= PIECE_IC_NOM, keep = ctx;
+    const g = toileCtx(c), nom = 5.6 * k >= PIECE_IC_NOM, keep = ctx;
     g.setTransform(k, 0, 0, k, c.width / 2, c.height / 2);
     coinBandPaint(g, false, nom);
     ctx = g; try{ coinIcon(0, 0, 8.4); } finally { ctx = keep; }
@@ -356,6 +357,7 @@ function drawBlaster(tip, a){
 // Fantôme : dessiné opaque dans une toile gardée, puis posé transparent d'un seul bloc (sinon chaque morceau est transparent à
 // part : on voit ses jambes, ses bras et ses contours à travers son corps). Le coin de XELIAX (11) fait la même chose (o.pres)
 const FANTOME_A = 0.8, HERO_BLOC = {c:null, g:null};
+toilesGardees(() => { HERO_BLOC.c = HERO_BLOC.g = null; });
 const heroFondu = a => a.exit ? 1 - clamp((a.exit - 0.55) / 0.45, 0, 1) : 1;
 function drawHeroBloc(a, x, y, sc, o){
   const m = ctx.getTransform(), S = HERO_BLOC, tourne = a.spin > 0 || o.rot, L = tourne ? 52 : 44, T = tourne ? 70 : 58, B = tourne ? 34 : 9;
@@ -368,7 +370,7 @@ function drawHeroBloc(a, x, y, sc, o){
   x0 = Math.max(0, Math.floor(x0)); y0 = Math.max(0, Math.floor(y0)); x1 = Math.min(ctx.canvas.width, Math.ceil(x1)); y1 = Math.min(ctx.canvas.height, Math.ceil(y1));
   const w = x1 - x0, h = y1 - y0;
   if(w < 1 || h < 1) return;
-  if(!S.c){ S.c = document.createElement('canvas'); S.c.width = S.c.height = 160; S.g = S.c.getContext('2d'); }
+  if(!S.c){ S.c = document.createElement('canvas'); S.c.width = S.c.height = 160; S.g = toileCtx(S.c); }
   if(S.c.width < w || S.c.height < h){ const W2 = Math.max(S.c.width, w), H2 = Math.max(S.c.height, h); S.c.width = W2; S.c.height = H2; }   // ne fait que grandir
   const keep = ctx; ctx = S.g;
   try{

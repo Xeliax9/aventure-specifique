@@ -11,8 +11,8 @@
 //   - une toile témoin est relue de temps en temps (jamais en pleine partie), au cas où le navigateur ne dirait rien ;
 //   - les images neuves se vident encore ? Deux échecs de suite, et les toiles suivantes sont dessinées au processeur : plus lent,
 //     mais rien ne s'efface (jusqu'au prochain chargement de la page).
-const TOILES = {n:0, oublis:[], apres:[], vieilles:[], jeter:false, perdueA:0, jeteeA:-1e9, echecs:0, cpu:false, temoin:null, verif:3000, vu:0, vite:false};
-const TOILE_REPRISE = 1500;     // ms : sans nouvelle du navigateur après une perte, on repeint quand même
+const TOILES = {n:0, oublis:[], apres:[], vieilles:[], jeter:false, perdueA:0, jeteeA:-1e9, echecs:0, cpu:false, temoin:null, verif:3000, vu:0, vite:false, jeuA:-1e9}, JEU_CTX = ctx, jeuPerdu = () => !!JEU_CTX.isContextLost && JEU_CTX.isContextLost();
+const TOILE_REPRISE = 5000;     // ms : sans nouvelle du navigateur après une perte, on repeint quand même
 const TOILE_RECHUTE = 20000;    // ms : une image neuve perdue avant ce délai = un échec
 const TOILE_VEILLE = 10000;     // ms entre deux coups d'œil au témoin, hors partie
 function toilesGardees(oublie){ TOILES.oublis.push(oublie); }
@@ -25,7 +25,7 @@ function toileCtx(c, o){
 }
 // une toile d'avant le dernier grand ménage ne compte plus ; celles de la page (le jeu, les cartes des chapitres) comptent toujours
 const toileCompte = c => c === canvas || c.isConnected || c._age === TOILES.n;
-function toilePerdue(e){ if(toileCompte(e.target) && !TOILES.perdueA) TOILES.perdueA = performance.now(); }
+function toilePerdue(e){ if(e.target === canvas) TOILES.jeuA = performance.now(); if(toileCompte(e.target) && !TOILES.perdueA) TOILES.perdueA = performance.now(); }
 function toileRendue(e){
   const c = e.target;
   if(!toileCompte(c)){ c.width = c.height = 1; return; }   // déjà remplacée : rend la mémoire
@@ -60,14 +60,18 @@ function toileTemoin(){
   const g = toileCtx(n); g.fillStyle = '#ff8a3c'; g.fillRect(0, 0, 160, 160);
   return true;
 }
-// à chaque image, avant de dessiner (boucle, 14) ; calme = pas en pleine partie
+// à chaque image, avant de dessiner (boucle, 14) ; calme = pas en pleine partie. Vrai : ne rien faire de cette image
 function toilesTic(calme){
   const t = performance.now();
   if(TOILES.vu && t - TOILES.vu > 2000) { TOILES.verif = Math.min(TOILES.verif, t + 300); TOILES.vite = true; }   // retour de veille ou d'un autre onglet : coup d'œil bientôt
   TOILES.vu = t;
   if(!TOILES.temoin) toileTemoin();
-  if(TOILES.jeter || (TOILES.perdueA && t - TOILES.perdueA > TOILE_REPRISE)){ jeteImages(); return; }
-  if(t < TOILES.verif || TOILES.perdueA || !(calme || TOILES.vite || t - TOILES.jeteeA < 5000)) return;
+  // panne en cours : on ne dessine rien (et le jeu attend). Firefox ne rend jamais un canvas dans lequel on continue de dessiner
+  if(TOILES.perdueA && !TOILES.jeter && t - TOILES.perdueA < TOILE_REPRISE) return true;
+  if(jeuPerdu() && t - TOILES.jeuA < TOILE_REPRISE) return true;
+  if(TOILES.jeter || (TOILES.perdueA && t - TOILES.perdueA > TOILE_REPRISE)){ jeteImages(); return false; }
+  if(t < TOILES.verif || TOILES.perdueA || !(calme || TOILES.vite || t - TOILES.jeteeA < 5000)) return false;
   TOILES.verif = t + TOILE_VEILLE; TOILES.vite = false;
   if(!toileTemoin()) jeteImages();
+  return false;
 }

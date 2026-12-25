@@ -676,7 +676,7 @@ function loop(ts){
   RAF_LIVE--;
   // v63 (perf) : onglet caché (si le navigateur appelle encore la boucle) : la partie est en pause, rien ne s'accumule
   if(document.hidden){ last = null; lastDraw = null; rafLoop(); return; }
-  toilesTic(state !== 'play');   // v0.10.01 : la carte graphique a perdu des images ? On les repeint (00c)
+  if(toilesTic(state !== 'play')){ last = lastDraw = null; rafLoop(); return; }   // v0.10.01 : la carte graphique a perdu des images ? On les repeint (00c)
   if(last === null) last = ts;
   if(decorNoir(ts)){ last = ts; lastDraw = null; rafLoop(); return; }   // v0.10.01 : le noir du fondu attend que le décor soit peint (08f)
   acc += Math.min(ts - last, 100);

@@ -47,7 +47,7 @@ const banc = async (s, attente, photo) => {
     const f0 = frame, t0 = performance.now(); if(window.__suis) __suis();
     // Firefox se bloque parfois pour de bon si une toile est posée pendant la coupure (drawImage qui attend le processus arrêté) : le jeu attend qu'il l'annonce
     const vrai = render; render = () => {}; const reprend = () => { render = vrai; }; for(const w of __toiles){ const e = w.deref(); if(e) e.addEventListener('contextlost', reprend); } canvas.addEventListener('contextlost', reprend); setTimeout(reprend, 4000);
-    await dit({tue:1}); const bat = []; while(performance.now() - t0 < attente){ await att(500); bat.push(Math.round((performance.now() - t0) / 100) / 10 + "s:" + (frame - f0) + "/" + __raf); if(window.__pouls) await dit({pouls:bat[bat.length - 1], ev:{...__ev}}); }
+    await dit({tue:1}); const bat = []; while(performance.now() - t0 < attente){ await att(500); bat.push(Math.round((performance.now() - t0) / 100) / 10 + "s:" + (frame - f0) + "/" + __raf); if(window.__pouls) await dit({pouls:bat[bat.length - 1], perdu:canvas.getContext('2d').isContextLost(), ev:{...__ev}}); }
     await envoie('apres', copie(canvas)); await dit({apres:vides(), events:{...__ev}, jeu_perdu:canvas.getContext('2d').isContextLost(), images_jouees:frame - f0, ...(window.TOILES || typeof TOILES !== 'undefined' ? {menages:TOILES.n, processeur:TOILES.cpu} : {}), erreurs:__err.slice(0, 3)});
   } catch(e){ await dit({erreur:String(e && e.stack || e)}); }
   await dit({fini:1});
