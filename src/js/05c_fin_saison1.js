@@ -213,6 +213,11 @@ function drawPie(x, y, face, sc, o){
   ctx.fillStyle = '#f4f2ff'; ctx.beginPath(); ctx.ellipse(1, 7, 13, 7.5, -0.1, 0, TAU); ctx.fill();
   ctx.fillStyle = 'rgba(160,150,200,0.45)'; ctx.beginPath(); ctx.ellipse(-2, 11, 12, 3, 0, 0, TAU); ctx.fill();
   ctx.fillStyle = 'rgba(80,220,200,0.18)'; ctx.beginPath(); ctx.ellipse(-4, -8, 12, 3, -0.1, 0, TAU); ctx.fill();
+  if(!o.hit){   // le plumage : la bavette noire en dents de scie sur le ventre blanc, le duvet, l'épaule blanche
+    ctx.fillStyle = '#17122c'; ctx.beginPath(); ctx.moveTo(19, -4); ctx.lineTo(17, 6); ctx.lineTo(12.6, 5.2); ctx.lineTo(11.6, 8); ctx.lineTo(8.6, 4.6); ctx.lineTo(6.6, 6.4); ctx.lineTo(5, 0); ctx.fill();
+    ctx.strokeStyle = 'rgba(120,108,170,0.75)'; ctx.lineWidth = 0.9; ctx.beginPath(); for(const [x, y] of [[-7, 5.4], [-2.4, 7.4], [2.6, 8.8], [-5, 9], [0.4, 10.4], [6.6, 10]]){ ctx.moveTo(x - 1.6, y - 0.8); ctx.quadraticCurveTo(x - 0.4, y + 1.2, x + 1.6, y); } ctx.stroke();
+    ctx.fillStyle = '#f4f2ff'; ctx.beginPath(); ctx.moveTo(-10, -4.4); ctx.quadraticCurveTo(-3, -8.6, 5, -5.4); ctx.quadraticCurveTo(-2, -3.4, -8, -1.4); ctx.fill();
+  }
   });
   // aile de devant
   pieWing(1, -3, fl, false, o);
@@ -222,6 +227,7 @@ function drawPie(x, y, face, sc, o){
   const gh = ctx.createRadialGradient(4, -7, 1, 2, -3, 11); gh.addColorStop(0, '#34306a'); gh.addColorStop(1, '#100c20');
   ctx.fillStyle = o.hit ? '#ffffff' : gh; ctx.fill(); ctx.strokeStyle = '#05030a'; ctx.lineWidth = 1.4; ctx.stroke();
   ctx.strokeStyle = 'rgba(110,240,220,0.5)'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(2, -3, 7, -2.6, -1.4); ctx.stroke();
+  if(!o.hit){ ctx.strokeStyle = 'rgba(96,88,170,0.7)'; ctx.lineWidth = 1; ctx.beginPath(); for(const [x, y] of [[-4.4, -1], [-2.6, 2.4], [1, 3.6], [-1.4, -0.4]]){ ctx.moveTo(x - 1.2, y - 1); ctx.quadraticCurveTo(x - 0.6, y + 0.8, x + 1, y + 0.8); } ctx.stroke(); }
   // œil : blanc, pupille, reflet ; sourcil narquois ; clin d'œil
   if(o.wink){ ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.arc(5, -4, 3, 0.2 * Math.PI, 0.8 * Math.PI); ctx.stroke(); }
   else if(o.eye === 'spiral'){
@@ -231,8 +237,9 @@ function drawPie(x, y, face, sc, o){
     ctx.stroke();
   } else {
     ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(5, -4.5, 3.6, 0, TAU); ctx.fill();
-    ctx.fillStyle = o.eye === 'red' ? '#ff2d5a' : '#14082a'; ctx.beginPath(); ctx.arc(6.2, -4.3, 1.9, 0, TAU); ctx.fill();
-    ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(5.6, -5.1, 0.7, 0, TAU); ctx.fill();
+    ctx.fillStyle = o.eye === 'red' ? '#ff2d5a' : '#14082a'; ctx.beginPath(); ctx.arc(6.1, -4.3, 2.1, 0, TAU); ctx.fill();
+    ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(5.5, -5.1, 0.8, 0, TAU); ctx.fill();
+    ctx.fillStyle = '#2a2550'; ctx.beginPath(); ctx.arc(5, -4.5, 3.6, Math.PI * 1.12, Math.PI * 1.98); ctx.closePath(); ctx.fill();   // la paupière, qui la rend fourbe
   }
   ctx.strokeStyle = '#000000'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(0.5, -10); ctx.lineTo(9, -7.5); ctx.stroke();
   // v63 : la ficelle tenue par un bout, pincée au bout du bec et pendant un peu vers l'avant (avant : centrée sur le bec,
