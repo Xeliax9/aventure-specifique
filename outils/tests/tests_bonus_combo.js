@@ -134,7 +134,7 @@ const { run } = require('../robot/combo.js');
 
   // ---- 4. un vieux record (bonus à 2 salles) est oublié une fois, la ficelle dorée gagnée reste
   await p.evaluate(() => {
-    localStorage.setItem(SAVE_KEY, JSON.stringify(Object.assign(freshSave(), {speed:{4:{t:62000, splits:[30000], ghost:[0, 1, 2, 1], medal:'or'}}, bestCh:[1, 2, 3, 4, 62000, null, null, null, null], goldFicelle:true})));
+    localStorage.setItem(SAVE_KEY, JSON.stringify(Object.assign(freshSave(), {speed:{4:{t:62000, splits:[30000], ghost:[0, 1, 2, 1], medal:'or'}}, bestCh:[1, 2, 3, 4, 62000, null, null, null, null], goldFicelle:true, resetV1:true})));
   });
   await p.reload(); await p.waitForTimeout(500);
   const mig = await p.evaluate(() => [!(save.speed && save.speed[4]), save.bestCh[4], !!save.goldFicelle, save.bestCh[0], !!save.etoiles3]);
