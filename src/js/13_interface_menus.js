@@ -672,6 +672,7 @@ function resetProgress(){
   for(const k of Object.keys(save)) delete save[k];
   Object.assign(save, freshSave());
   save.settings = keep;
+  if(isV1(VERSION)) save.resetV1 = true;   // sinon la remise à zéro de la 1.0.0 effacerait encore tout au lancement suivant
   persist(); applySettings();
   menuSel = defaultChapter(); loadRoom(menuSel, 0);
   showToast('Progression effacée : on repart de zéro.', 130);

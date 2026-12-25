@@ -27,8 +27,8 @@ jobs:
           node-version: 20
 
       - name: Assembler le jeu
-        # --demo : version démo (chapitres 1 et 2 seulement) ; enlever --demo pour mettre le jeu complet en ligne
-        run: node outils/build.js --demo
+        # --saison1 : la saison 1 complète et l'annonce de la saison 2 (fermée) ; enlever --saison1 pour mettre le jeu complet en ligne
+        run: node outils/build.js --saison1
 
       - name: Préparer le site
         run: |
