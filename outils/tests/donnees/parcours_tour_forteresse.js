@@ -62,8 +62,17 @@ const FIN = [...PIERRES, ...BAS, ...NAVETTE];
 // 4-4 (v1.0.0) : le boss est battu, la lave monte ; on reprend sur la grande plateforme
 const BATTU="for(let i=0;i<4&&cine;i++)finishCine();lives=5;for(let i=0;i<40&&boss.alive&&!boss.dying;i++){boss.inv=0;bossDamage();step();}let l=false;for(let i=0;i<600&&!(l&&!launch);i++){step();if(launch)l=true;}lavaT=566;lavaY=1650;player.x=200;player.y=1231;player.vx=player.vy=0;lives=99;";
 const DROITE=[['stomp',1,70],['until','player.onGround',0],['walkh',338],['jump',1],['until','player.y<1195',1],['release'],['until','player.x>408',1],['dj',1],['steer',530],['info','[player.x|0,player.y|0]'],['jump',1],['dj',1],['steer',595],['info','[player.x|0,player.y|0]'],['jump',0],['dj',0],['steer',575],['info','[player.x|0,player.y|0]'],['jump',0],['until',"linkOn('a')",0,60],['until','player.onGround',0],['info','[player.x|0,player.y|0]'],['jump',-1],['steer',440],['info','[player.x|0,player.y|0]']];
-const CADENAS=[['walkh',200],['face',-1],['charge',60,-1],['wait',30],['info','solids.filter(w=>w.gate).map(w=>w.hp+"/"+!!w.gone)'],['walkh',90],['face',-1],['jump',0],['until','player.y<1030',0],['shoot',-1],['until','player.onGround',0],['info',"MECH.links.b&&MECH.links.b.t"],['go',170],['until','player.onGround',0],['jump',0],['dj',0],['steer',210],['info','[player.x|0,player.y|0,MECH.links.b.t]'],['walk',372],['jump',0],['steer',376],['expect','player.y+player.h===856','pierre ajoutée'],['jump',1],['steer',480],['until','player.onGround',0],['expect','player.y+player.h===760','sur la tour'],['info','[player.x|0,player.y|0]']];
-const PUITS_R=[['walk',560],['face',1],['jump',0],['until','player.y<700',0],['shoot',1],['until','player.onGround',0],['info',"linkOn('c')"],['walk',530],['jump',0],['dj',0],['steer',530],['info','[player.x|0,player.y|0]'],['jump',-1],['dj',-1],['steer',310],['info','[player.x|0,player.y|0]'],['walk',100],['hold',-1,30],['info','[player.x|0,player.y|0,player.vy]'],['until','player.y<160',0,400],['info','[player.x|0,player.y|0]'],['steer',66],['expect','player.y+player.h===180','en haut du puits'],['jump',1],['dj',1],['steer',185],['expect','player.y+player.h===130','devant les herses de bois'],['info','[player.x|0,player.y|0]'],['face',1],['shoot',1],['wait',20],['shoot',1],['wait',20],['shoot',1],['wait',20],['shoot',1],['wait',20],['shoot',1],['wait',20],['shoot',1],['wait',20],['walk',333],['jump',0],['wait',20]];
+// version de 17 h 07 (25 décembre 2026) : cadenas, cible, pont, étages à hérissons, cible du couloir, puits à ressorts, herses de bois
+const MONTEE=[['walkh',200],['face',-1],['charge',60,-1],['wait',30],['walkh',90],['face',-1],['jump',0],['until','player.y<1030',0],['shoot',-1],['until','player.onGround',0],
+ ['jump',0],['dj',0],['until','player.onGround',0],
+ ['js','window.libre=(i,x,m)=>{const e=enemies[i],c=e.x+e.w/2,n=window.__h||(window.__h={});const v=c-(n[i]??c);n[i]=c;return Math.abs(c-x)>m&&Math.abs(c+v*30-x)>m;}'],
+ ['walk',300],['until','libre(4,300,62)',0,300],['jump',0],['dj',0],['until','player.onGround',0],
+ ['expect','player.y+player.h===780','etage 2'],['walk',312],
+ ['until','enemies[6].x+enemies[6].w/2<290',0,400],['jump',1],['steer',392],['expect','player.y+player.h===710','etage 3'],
+ ['walk',560],['face',1],['shoot',1],['wait',15],['expect',"linkOn('c')",'cible c'],
+ ['walk',395],['until','libre(7,395,60)',0,400],['jump',0],['dj',0],['steer',395],['until','player.onGround',0],['expect','player.y+player.h===570','sommet'],
+ ['walk',100],['hold',-1,30],['until','player.y<160',0,400],['steer',66],['expect','player.y+player.h===180','en haut du puits'],['jump',1],['dj',1],['steer',185],['expect','player.y+player.h===130','devant les herses'],
+ ...[1,2,3,4,5,6].flatMap(()=>[['face',1],['shoot',1],['wait',20]]),['walk',333],['jump',0],['wait',20],];
 module.exports = [
   // ---------------------------------------------------------------- 3-1 Le Pied de la Tour (refaite par l'utilisateur, v0.10.01)
   {room:'3-1', name:'de la porte à la sortie (contrepoids, puis dalle fragile et monte-charge sous la tourelle)', dodge:true, cmds:[
@@ -130,9 +139,12 @@ module.exports = [
     ['walk', 1500], ['jump', 0], ['dj', 0], ['until', 'player.onGround', 0],
   ]},
   // ---------------------------------------------------------------- 4-4 L'Ascension : la dalle du plafond et le pont (avant : impossibles sans traverser le plancher)
-  {room:'4-4', name:'le haut de la fuite, la lave aux trousses : dalle du plafond, cadenas, cible, pont, puits à ressorts, herses de bois, ficelle', from:[200, 1260], setup:BATTU, max:4000, cmds:[
-    ...DROITE, ...CADENAS, ['expect', 'lavaY - player.y > 250', 'la lave reste loin d un robot sans erreur'], ...PUITS_R,
+  {room:'4-4', name:'le haut de la fuite, la lave aux trousses : dalle du plafond, cadenas, cible, pont, étages à hérissons, puits à ressorts, herses de bois, ficelle', from:[200, 1260], setup:BATTU, max:4000, cmds:[
+    ...DROITE, ...MONTEE, ['expect', 'lavaY - player.y > 250', 'la lave reste loin d un robot sans erreur'],
   ], expect:'finaleT > 0'},
+  {room:'4-4', name:'la lave monte jusque sous la dernière plateforme, où l on reste à l abri', from:[200, 1260], setup:BATTU + 'lavaDelay=0;lavaY=170;player.x=400;player.y=102;', cmds:[
+    ['wait', 90], ['expect', 'lavaY === room.lava.min && lavaY <= 150', 'la lave est tout en haut'], ['expect', '!player.dead && lives === 99', 'à l abri'],
+  ], expect:'player.y + player.h === 130'},
   {room:'4-4', name:'une dalle de plafond sans `tete` (posée dans l éditeur) marche aussi d un coup de tête', from:[200, 1260], setup:BATTU + 'for(const pl of MECH.plates) delete pl.tete;', cmds:DROITE, expect:"linkOn('a')"},
   {room:'4-4', name:'sans ouvrir la herse, on ne passe pas (le plancher est plein)', from:[200, 1260], setup:BATTU, cmds:[
     ['walkh', 300], ['jump', 0], ['dj', 0], ['until', 'player.onGround', 0], ['expect', 'player.y > 1200', 'le plancher arrête XELIAX'],

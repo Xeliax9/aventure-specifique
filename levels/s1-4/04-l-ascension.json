@@ -13,7 +13,7 @@
     "armed": true,
     "shootUp": true,
     "finale": true,
-    "lava": {"start": 2350, "speed": 0.4, "min": 620, "delay": 0, "surge": 3.4, "surgeT": 60, "note": "25 décembre 2026, demande de l'utilisateur : la lave monte bien plus haut (1360 → 620, au pied du puits à ressorts), mais bien plus doucement (1,35 → 0,4)"},
+    "lava": {"start": 2350, "speed": 0.4, "min": 150, "delay": 0, "surge": 3.4, "surgeT": 60, "note": "25 décembre 2026, demandes de l'utilisateur : la lave monte doucement, jusque sous la toute dernière plateforme (y 130)"},
     "barrierY": 1970,
     "hotFloor": {"y": 2280, "x0": 0, "x1": 640, "lava": true},
     "launchTo": {"x": 175, "y": 1750},
@@ -32,15 +32,12 @@
       {"x": 290, "y": 2210, "w": 60},
       {"x": 150, "y": 1496, "w": 80, "h": 14},
       {"x": 0, "y": 1110, "w": 470, "h": 20, "solid": true, "note": "pleine : on n'y monte plus par-dessous, il faut ouvrir la herse à droite"},
-      {"x": 420, "y": 760, "w": 220, "h": 190, "solid": true},
-      {"x": 130, "y": 950, "w": 290, "bridge": "left", "link": "b", "h": 18},
-      {"x": 0, "y": 950, "w": 120, "h": 15, "crumble": true},
-      {"x": 490, "y": 640, "w": 80, "h": 20, "crumble": true},
+      {"x": 420, "y": 710, "w": 220, "h": 240, "solid": true},
+      {"x": -30, "y": 950, "w": 450, "bridge": "left", "link": "b", "h": 18},
       {"x": 160, "y": 130, "w": 340, "h": 20},
       {"x": 500, "y": 1230, "w": 70, "h": 15, "crumble": true},
       {"x": 530, "y": 1030, "w": 70, "h": 15, "crumble": true},
       {"x": 560, "y": 1130, "w": 70, "h": 15, "crumble": true},
-      {"x": 0, "y": 570, "w": 330, "h": 300, "solid": true, "slick": true},
       {"x": 230, "y": 170, "w": 200, "h": 40, "solid": true},
       {"x": 250, "y": 200, "w": 70, "h": 70, "solid": true},
       {"x": 340, "y": 200, "w": 70, "h": 70, "solid": true},
@@ -50,7 +47,15 @@
       {"x": 160, "y": -30, "w": 70, "h": 80, "solid": true},
       {"x": 230, "y": -20, "w": 210, "h": 50, "solid": true},
       {"x": 430, "y": -30, "w": 70, "h": 80, "solid": true},
-      {"x": 345, "y": 856, "w": 62, "h": 15, "crumble": true, "note": "entre le pont et la tour : sans elle il y a 190 px, plus que le double saut"}
+      {"x": 250, "y": 850, "w": 200, "h": 20},
+      {"x": 0, "y": 570, "w": 270, "h": 300, "solid": true},
+      {"x": 420, "y": 570, "w": 220, "h": 90, "solid": true},
+      {"x": 250, "y": 780, "w": 200, "h": 20},
+      {"x": 240, "y": 710, "w": 200, "h": 20},
+      {"x": 240, "y": 640, "w": 200, "h": 20},
+      {"x": 230, "y": 570, "w": 200, "h": 20},
+      {"x": 163, "y": 290, "w": 40, "h": 10},
+      {"x": 453, "y": 290, "w": 40, "h": 10}
     ],
     "walls": [
       {"x": 420, "y": 950, "w": 50, "h": 160, "herse": "a"},
@@ -80,7 +85,11 @@
       {"on": 4, "from": 0, "to": 80, "speed": 1.5},
       {"on": 7, "from": 0, "to": 150, "speed": 1.8},
       {"on": 11, "from": 280, "to": 400, "speed": 1.2},
-      {"on": 11, "from": 170, "to": 290, "speed": 1.2}
+      {"on": 11, "from": 170, "to": 290, "speed": 1.2},
+      {"on": 27, "from": 20, "to": 170, "speed": 1, "spiky": true},
+      {"on": 30, "from": 100, "to": 170, "speed": 1, "spiky": true},
+      {"on": 31, "from": 30, "to": 100, "speed": 1, "spiky": true},
+      {"on": 32, "from": 30, "to": 180, "speed": 1, "spiky": true}
     ],
     "powerUps": [],
     "coins": [[165, 2170], [515, 2155], [190, 1720], [580, 1570], [270, 1480], [308, 1518], [100, 1220], [170, 1170]],
@@ -88,8 +97,12 @@
       {"x": 540, "y": 950, "w": 40, "link": "a", "ceil": true, "tete": true, "note": "un coup de tête en sautant l'enfonce : ouvre la herse pour toujours"}
     ],
     "targets": [
-      {"x": 20, "y": 1042, "link": "b", "time": 160},
-      {"x": 618, "y": 700, "link": "c"}
+      {"x": 20, "y": 1042, "link": "b", "time": 360, "note": "6 s : à 160 images le pont se refermait avant qu'on puisse attendre le hérisson"},
+      {"x": 616, "y": 686, "link": "c"}
+    ],
+    "pours": [
+      {"x": 460, "y": 170, "w": 26, "h": 120, "period": 180, "on": 70},
+      {"x": 170, "y": 170, "w": 26, "h": 120, "period": 180, "on": 70}
     ],
     "boss": {"mode": "ascent", "name": "Le Seigneur Pourpre", "hp": 12, "x": 300, "y": 2100, "w": 40, "h": 40},
     "door": null
