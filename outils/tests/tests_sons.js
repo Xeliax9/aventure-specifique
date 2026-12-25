@@ -40,8 +40,11 @@ ok(total < 1.5 * 1024 * 1024, `poids total des sons raisonnable : ${(total / 102
     const names = Object.keys(SONS_B64 || {});
     const bad = names.filter(k => SND.bad[k] || !SND.buf[k]);
     ok(SND.started && SND.wait === 0 && !bad.length, 'chaque son intégré se décode' + (bad.length ? ' — en échec : ' + bad.join(', ') : ''));
-    const odd = names.filter(k => SND.buf[k] && (SND.buf[k].duration < 0.02 || SND.buf[k].duration > (k.startsWith('voix_') ? 3.6 : 2.2)));
-    ok(!odd.length, 'durées entre 20 ms et 2 s (voix : 3,6 s)' + (odd.length ? ' — ' + odd.map(k => `${k} ${SND.buf[k].duration.toFixed(2)} s`).join(', ') : ''));
+    // durée la plus longue permise, réplique par réplique (secondes) : un cri reste un cri
+    const VOIX_MAX = {saut:0.6, coup:0.8, couleur:0.8, telOui:0.8, telNon:0.8, telHesite:1.2, telBeurk:1, lave:1.4, touche:2.1, ficelle:4.6, oiseau:2.8, etoiles:9};
+    const maxi = k => k.startsWith('voix_') ? VOIX_MAX[k.slice(5).replace(/\d+$/, '')] || 3.6 : 2.2;
+    const odd = names.filter(k => SND.buf[k] && (SND.buf[k].duration < 0.02 || SND.buf[k].duration > maxi(k)));
+    ok(!odd.length, 'durées entre 20 ms et 2 s (voix : le maximum de chaque moment)' + (odd.length ? ' — ' + odd.map(k => `${k} ${SND.buf[k].duration.toFixed(2)} s`).join(', ') : ''));
     const late = names.filter(k => (SND.off[k] || 0) > 0.03);
     ok(!late.length, 'aucun blanc au début (départ au premier vrai son, ≤ 30 ms de retard du codeur)' + (late.length ? ' — ' + late.join(', ') : ''));
     const loud = names.filter(k => { const d = SND.buf[k] && SND.buf[k].getChannelData(0); if(!d) return false; let pk = 0; for(const v of d) pk = Math.max(pk, Math.abs(v)); return pk < 0.2 || pk > 1.05; });
@@ -89,6 +92,71 @@ ok(total < 1.5 * 1024 * 1024, `poids total des sons raisonnable : ${(total / 102
     return o;
   });
   res.push(...out);
+  // ---- la voix de XELIAX (01d) : chaque moment déclenche la bonne réplique, dans le vrai moteur
+  res.push(...await p.evaluate(() => {
+    const o = []; const ok = (c, m) => o.push((c ? 'PASS ' : 'FAIL ') + m);
+    let osc = 0; const co = ac.createOscillator.bind(ac); ac.createOscillator = () => { osc++; return co(); };
+    const raz = () => { voixTais(); VOIX.quand = {}; VOIX.dernier = {}; VOIX.fin = 0; osc = 0; };
+    const dits = () => Object.keys(VOIX.dernier).join(' ');
+    const salle = (c, r) => { newRun(c); startChapter(c); loadRoom(c, r); cine = null; heartFill = null; bossDemo = null; fade = 0; fadeDir = 0; hitStop = 0; VOIX.debut = false; setState('play'); raz(); };
+    const pas = (n, stop) => { for(let i = 0; i < n; i++){ if(stop && stop()) return i; step(); } return n; };
+    const copie = JSON.stringify(save), voix0 = SET.voix;
+    muted = false; SET.voix = true;
+    const orphelines = Object.keys(SND.buf).filter(k => k.startsWith('voix_') && !VOIX_RANG[k.slice(5).replace(/\d+$/, '')]);
+    ok(!orphelines.length && voixCles('saut').length === 4 && voixCles('coup').length === 3, 'chaque réplique a son moment ; 4 sauts, 3 « coup réussi »' + (orphelines.length ? ' — ' + orphelines : ''));
+    // le téléphone : la voix dit ce qui est écrit, sans le petit son par-dessus
+    const attendu = {'Oui.':'telOui', 'Non.':'telNon', 'Beurk…':'telBeurk', 'J\'hésite…':'telHesite'};
+    const faux = [], vus = [];
+    for(const A of [...PHONE_ANSWERS, ...PHONE_RARE]){
+      raz(); pet.phone = {stage:'think', t:39, ans:A}; updatePhone();
+      const veut = attendu[A.text] || ''; if(veut) vus.push(A.text);
+      if(dits() !== veut || (veut ? osc > 0 : osc === 0) || !pet.bubble) faux.push(`${A.text} → ${dits() || 'petit son'}`);
+    }
+    ok(!faux.length && vus.length === 4, `téléphone : ${vus.join(' ')} disent leur réplique, les autres gardent le petit son` + (faux.length ? ' — ' + faux.join(', ') : ''));
+    SET.voix = false; raz(); pet.phone = {stage:'think', t:39, ans:PHONE_ANSWERS[0]}; updatePhone();
+    ok(!dits() && osc > 0, 'téléphone, voix coupée : le petit son'); SET.voix = true; pet.phone = null;
+    // un monstre battu, un coup sur un boss
+    salle(0, 0);
+    let e = enemies.find(x => x.alive && !x.spiky) || null;
+    if(!e){ for(let r = 0; r < CHAPTERS[0].rooms.length && !e; r++){ salle(0, r); e = enemies.find(x => x.alive && !x.spiky) || null; } }
+    player.invuln = 0; player.x = e.x + e.w / 2 - player.w / 2; player.y = e.y - player.h - 3; player.vy = 6; player.onGround = false;
+    pas(6, () => !e.alive);
+    ok(!e.alive && dits() === 'coup', 'saut sur un petit monstre : « coup »' + (e.alive ? ' — toujours vivant' : ` (${dits()})`));
+    const d1 = VOIX.dernier.coup; VOIX.src = null; VOIX.fin = 0; killFx(e); ok(VOIX.dernier.coup === d1 && !VOIX.src, 'un autre monstre aussitôt après : pas de nouvelle réplique');
+    raz(); voixDit('coup'); ok(voixDit('saut') === false && VOIX.q === 'coup', 'un saut ne coupe pas la réplique en cours');
+    const cb = CHAPTERS.findIndex(c => c.rooms.some(r => r.boss)); salle(cb, CHAPTERS[cb].rooms.findIndex(r => r.boss)); boss.inv = 0; bossDamage();
+    ok(dits() === 'coup', 'un coup réussi sur un boss : « coup »');
+    // la lave : la course-poursuite, sa reprise, Le Grand Sommet
+    const ra = CHAPTERS[STORY_END].rooms.findIndex(r => r.boss && r.boss.mode === 'ascent'); salle(STORY_END, ra);
+    boss.hp = 0; boss.dying = 1;
+    const quandLave = pas(400, () => 'lave' in VOIX.dernier), y0 = lavaY; pas(20);
+    ok(quandLave < 200 && boss.dying && lavaY < y0, `course-poursuite : « la lave » quand elle se met à monter (image ${quandLave})`);
+    raz(); restartPhase(false); fade = 0; fadeDir = 0; const rep = pas(400, () => 'lave' in VOIX.dernier); ok(rep < 200, 'à la reprise de la course-poursuite : encore');
+    const bi = CHAPTERS.findIndex(c => c.rooms.some(r => r.lava) && c.bonus), br = CHAPTERS[bi].rooms.findIndex(r => r.lava);
+    salle(bi, br); timerRunning = true; lavaDelay = 2; pas(4); ok('lave' in VOIX.dernier, 'Le Grand Sommet : « la lave » quand elle part');
+    VOIX.src = null; VOIX.dernier = {}; lavaDelay = 2; pas(4); ok(!('lave' in VOIX.dernier), 'et pas répétée aussitôt');
+    // la ficelle, puis la pie
+    salle(STORY_END, ra); boss.alive = false; boss.dying = 0; startEscape(false); launch = null; startFinale();
+    ok(dits() === 'ficelle' && !!steal, 'il attrape la ficelle : « la bonne ficelle aux olives »');
+    ok(SND.buf.voix_ficelle1.duration * 60 < FIN.bring, 'elle est finie avant que la tension monte');
+    pas(1000, () => finaleT >= FIN.snatch - 1); const avant = dits(); pas(40);
+    ok(avant === 'ficelle' && VOIX.q === 'oiseau' && 'oiseau' in VOIX.dernier && steal.got, 'la pie vole la ficelle : « l\'oiseau, arrête ! », pas avant');
+    // les trois étoiles
+    const bilan = trois => { salle(0, 0); save.gems[0] = trois; save.allCoins[0] = trois; chGem = false; chapterClear(); };
+    bilan(true); const teaser = !!clearInfo.teaser; pas(100); const pendant = dits();
+    pas(400, () => 'etoiles' in VOIX.dernier);
+    ok(teaser && !pendant && dits() === 'etoiles' && !clearInfo.teaser && state === 'chapter', 'trois étoiles : la réplique attend les résultats (rien pendant l\'indice), à la place de « fin »');
+    pas(60); const tient = !!VOIX.src; confirmAction(); pas(2);
+    ok(tient && !VOIX.src, 'elle s\'arrête dès qu\'on quitte les résultats');
+    fade = 0; fadeDir = 0; pendingAction = null;
+    bilan(false); ok(dits() === 'fin', 'sans les trois étoiles : la réplique de fin d\'avant'); pas(400); ok(!('etoiles' in VOIX.dernier), 'et jamais celle des étoiles');
+    // le son coupé en pleine réplique
+    raz(); voixDit('parle'); muted = true; step(); const coupe = !VOIX.src; const refuse = !voixDit('lave'); muted = false;
+    ok(coupe && refuse, 'son coupé : la réplique en cours s\'arrête, aucune autre ne part');
+    raz(); SET.voix = false; ok(!voixDit('ficelle') && !VOIX.src, 'voix coupée dans les Paramètres : rien');
+    SET.voix = voix0; ac.createOscillator = co; for(const k in save) delete save[k]; Object.assign(save, JSON.parse(copie));
+    return o;
+  }));
   // le jeu tourne avec les sons : quelques secondes de jeu, sans erreur
   await p.evaluate(() => { newRun(0); startChapter(0); loadRoom(0, 0); fade = 0; fadeDir = 0; setState('play'); for(let i = 0; i < 240; i++){ input.right = i % 60 < 40; input.jumpPressed = i % 30 === 0; step(); } input.right = false; });
   ok(!errs.length, 'aucune erreur JS' + (errs.length ? ' : ' + errs.slice(0, 3).join(' | ') : ''));

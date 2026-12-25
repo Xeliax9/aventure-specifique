@@ -45,8 +45,8 @@ function finSuspense(t){
   if(t === FIN.sniff + 10) SFX.finTension(1, 1.6);
   if(t === FIN.wind + 4) SFX.finTension(2, (FIN.bite - FIN.wind - 12) / 60);   // et silence net juste avant la bouchée
   if(t === FIN.open) SFX.ting();
-  if(t === FIN.snatch) SFX.finChoc();
-  if(t === FIN.leave + 40) SFX.finTriste();
+  if(t === FIN.snatch){ SFX.finChoc(); voixDit('oiseau', 0, 0.28); }   // le choc d'abord, puis « Mais non, l'oiseau, arrête ! »
+  if(t === FIN.leave + (SET.voix ? 56 : 40)) SFX.finTriste();          // (avec la voix : quand il a fini de crier)
   // il salive, bouche grande ouverte
   if(t >= FIN.open + 14 && t < FIN.bite && (t - FIN.open) % 22 === 14)
     particles.push({x:player.x + player.w / 2 + player.facing * 7, y:player.y + player.h - 12, vx:player.facing * 0.1, vy:0.1, life:26, max:26, color:'#bfe9ff', grav:0.05, size:1.5, type:'dot'});

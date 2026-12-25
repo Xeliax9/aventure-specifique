@@ -444,7 +444,7 @@ function updateWorld(){
   if(room.lava){
     if(boss && boss.alive){ /* the lava waits until the boss is beaten */ }
     else if(giftHold()){ /* salle giftAll : la lave attend que le chrono reprenne */ }
-    else if(lavaDelay > 0){ if(--lavaDelay === 0) showToast('La lave monte ! Grimpe !', 100); }
+    else if(lavaDelay > 0){ if(--lavaDelay === 0){ showToast('La lave monte ! Grimpe !', 100); voixDit('lave', 30); } }
     else lavaY = Math.max(room.lava.min, lavaY - lavaSpeed(room.lava, lavaT++));
     if(frame % 6 === 0) particles.push({x:Math.random()*W, y:lavaY, vx:0, vy:-0.8 - Math.random(), life:30, max:30, color:'#ffb347', grav:0.02, size:2.5, type:'dot'});
   }
@@ -1218,7 +1218,7 @@ function updatePlayer(){
         if(t.hp <= 0){
           t.alive = false; score += 50; addBank(3);
           popup(t.x + 12, t.y, '+3 {i:coin}', '#ffd54a');
-          turretFx(t);
+          turretFx(t); voixCoup();
           addShake(5); SFX.stomp();
         }
       }

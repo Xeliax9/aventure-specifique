@@ -861,7 +861,7 @@ function killFx(e, flat = false){
   const col = bat ? '#6b44a8' : (CRITTER[chIndex] || '#ff8a3d');
   burst(e.x + e.w/2, e.y + e.h/2, 7, col, 3, 28, 0.18, 2.6, 'goo');
   burst(e.x + e.w/2, e.y + e.h/2, 5, '#ffffff', 2.4, 20, 0.05, 2.5, 'star');
-  corpseFx(e, flat);
+  corpseFx(e, flat); voixCoup();
   popup(e.x + e.w/2, e.y - 4, '+25', '#ffffff');
 }
 

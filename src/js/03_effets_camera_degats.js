@@ -182,7 +182,7 @@ function bossDamage(){
   b.hp--; b.hitT = 12;
   b.inv = (b.mode === 'arena' || b.mode === 'ascent') ? 60 : b.mode === 'slime' ? 120 : 50;   // the final boss can only be hit once per second ; v51 : Roi Gluant protégé 2 s
   addShake(6);
-  SFX.bossHit();
+  SFX.bossHit(); voixCoup();
   burst(b.x + b.w/2, b.y + b.h/2, 14, '#ffffff', 3, 24, 0.1, 3, 'star');
   bossImpact(b);   // v0.10.01 : petit arrêt, éclat, grimace (09b_spectacle_boss.js)
   popup(b.x + b.w/2, b.y - 6, 'Touché !', '#ffd54a');
@@ -256,7 +256,7 @@ function updateAscentOutro(b, k){
   if(k === 34){ b.shout = 1; SFX.bossFlee(); addShake(5); }
   if(b.shout) b.shout++;
   if(k > 34 && k < ASCENT_LAVA && k % 9 === 0) tone(140 + (k % 18) * 6, 0.12, 'sawtooth', 0.03, 90);   // il gronde
-  if(k === ASCENT_LAVA){ b.shout = 0; SFX.thud(); addShake(12); ring(cx, cy, '#ff8a3c', 8, 110, 32); burst(cx, cy, 26, '#ff6a3c', 5, 45); }
+  if(k === ASCENT_LAVA){ voixDit('lave'); b.shout = 0; SFX.thud(); addShake(12); ring(cx, cy, '#ff8a3c', 8, 110, 32); burst(cx, cy, 26, '#ff6a3c', 5, 45); }
   // les bras levés : la lave du sol se met à monter (assez peu pour ne toucher personne sur les corniches)
   if(k >= ASCENT_LAVA && room.hotFloor){
     const base = room.hotFloor.y + 4;
@@ -412,7 +412,7 @@ function startFinale(){
   const cx = key.x + key.w / 2, cy = key.y + key.h / 2;
   sparkle(cx, cy, 24, '#ffe066'); ring(cx, cy, '#ffe066', 6, 60, 30); confetti(cx, cy, 40);
   setFace(anim, 'open', 200);
-  SFX.key();
+  SFX.key(); voixDit('ficelle');
   if(chIndex === STORY_END && !key.gold && !room.ending2) steal = {x:0, y:0, w:48, h:40, state:'hover', phase:1, face:-1, hitT:0, inv:0, lost:true, got:false, on:false};
   const late = chapter.bonus && chapter.parTime && elapsed - chStartTime > chapter.parTime;
   if(late) showToast(`Trop lent. Il fallait moins de ${fmt(chapter.parTime)} : réessaie.`, 200);

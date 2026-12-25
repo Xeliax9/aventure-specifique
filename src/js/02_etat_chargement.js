@@ -354,7 +354,7 @@ function startChapter(ci, advancing){
 }
 
 function newRun(ci){
-  save.seen[ci] = true; VOIX.debut = true;
+  save.seen[ci] = true; VOIX.debut = true; VOIX.etoiles = false;
   score = 0; elapsed = 0; timerRunning = false; continues = 0;
   runFromStart = ci === 0 || ci === S2_FIRST;
   save.lastSeason = seasonOf(ci);
@@ -456,7 +456,9 @@ function chapterClear(){
     setState('chapter');
     startTeaser();   // v54 : un indice du chapitre suivant avant les résultats
   }
-  SFX.win(); voixDit('fin');
+  SFX.win();
+  VOIX.etoiles = !!SET.voix && !!save.gems[chIndex] && !!save.allCoins[chIndex];   // ses trois étoiles : une autre réplique, aux résultats (voixTick, 01d)
+  if(!VOIX.etoiles) voixDit('fin');
   persist();
 }
 
