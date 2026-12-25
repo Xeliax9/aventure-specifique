@@ -8,6 +8,7 @@
     "sky": ["#16070f", "#5a1a2a"],
     "deco": "fortress",
     "tint": "#2a0d17",
+    "starTime": 105000,
     "grants": {"dj": true, "shoot": true},
     "rooms": [
       "01-les-portes",

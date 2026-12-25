@@ -5,4 +5,4 @@ VERSION 1.0.1 — Petites réparations
 - L'Ascension : le trou dans le mur de droite, vers la fin de la montée, est bouché.
 - Même réparation dans les menus et la boutique.
 - Quand on recommence un chapitre, le chrono repart à 0:00 et attend le premier mouvement. Il montre le temps du chapitre.
-- La première étoile se gagne au temps : Les Plaines en moins de 40 secondes, Les Grottes en moins de 55 secondes, La Tour en moins de 3 minutes.
+- La première étoile se gagne au temps : Les Plaines en moins de 40 secondes, Les Grottes en moins de 55 secondes, La Tour en moins de 3 minutes, La Forteresse en moins de 1 minute 45.

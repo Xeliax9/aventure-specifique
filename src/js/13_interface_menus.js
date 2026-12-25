@@ -2464,8 +2464,9 @@ function drawWin(){
   { const t = s2 ? 'Saison 2 terminée !' : 'Victoire !', sz = s2 ? 32 : 38; heading(t, W / 2 + 1, b.y + 63.5, sz, '#fff0c4', 'center', false); heading(t, W / 2, b.y + 62, sz, '#4a2306', 'center', false); }
   txt(s2 ? 'La pie a rendu la ficelle aux olives.' : 'XELIAX a retrouvé la ficelle aux olives.', W / 2, b.y + 83, 13, '#5a3510', 600);
   const rows = [
-    ['Temps total', fmt(counted(elapsed, 10))],
-    ['Record', runFromStart ? (clearInfo.runBest ? 'nouveau record' : fmt(s2 ? save.bestRun2 : save.bestRun)) : 'compté depuis le chapitre 1'],
+    // v1.0.1 : le temps du chapitre et son étoile (starTime), comme à la fin des autres chapitres
+    [chapter.starTime ? `${chapter.name} < ${tempsCourt(chapter.starTime)}` : chapter.name, fmt(counted(clearInfo.time, 10))],
+    ['Toute la saison', runFromStart ? (clearInfo.runBest ? `${fmt(elapsed)}, record` : `${fmt(elapsed)} (record ${fmt(s2 ? save.bestRun2 : save.bestRun)})`) : 'compté depuis le chapitre 1'],
     ['Gemmes', `${gemsOf(s2 ? 2 : 1)} sur 4`],
     s2 ? ['Pouvoirs', 'gravité, murs, dash'] : ['Recette', recipeShort()],
     ['Score', String(Math.round(counted(score, 30)))],
@@ -2476,6 +2477,7 @@ function drawWin(){
     if(i > 0){ ctx.fillStyle = 'rgba(122,74,18,0.3)'; ctx.fillRect(b.x + 52, ry - 15, b.w - 104, 1); }   // filets de 1 px
     txt(k, b.x + 52, ry, 12.5, '#5a3510', 600, 'left');
     txt(v, b.x + b.w - 52, ry, 13, PAL.encre, 700, 'right');
+    if(i === 0) drawClearStar(0, b.x + b.w - 34, ry - 4.5);
     ctx.restore();
   });
   if(clearInfo.bonusNew && stateT > 60){
