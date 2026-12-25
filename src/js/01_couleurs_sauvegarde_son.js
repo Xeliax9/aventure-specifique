@@ -84,7 +84,7 @@ try{ const s = JSON.parse(localStorage.getItem(SAVE_KEY)); if(s) save = Object.a
 const isV1 = v => /^v?([1-9]\d*)\./.test(v || '');
 if(isV1(VERSION) && !save.resetV1){
   const old = save.settings || {}, keep = {};
-  for(const k of ['vol', 'volMus', 'sound', 'music', 'voix', 'shake', 'reduced', 'timer', 'keys', 'padKeys', 'autoJump', 'fps', 'cap60', 'quality', 'qAuto']) if(k in old) keep[k] = old[k];
+  for(const k of ['vol', 'volMus', 'sound', 'music', 'voix', 'voixV', 'shake', 'reduced', 'timer', 'keys', 'padKeys', 'autoJump', 'fps', 'cap60', 'quality', 'qAuto']) if(k in old) keep[k] = old[k];
   save = freshSave();
   save.settings = keep;
   save.resetV1 = true;
@@ -184,6 +184,9 @@ function addBank(n){ save.bank = (save.bank || 0) + n; SAVE_DIRTY = true; }   //
 // sauf chez qui avait choisi son volume lui-même
 if(save.settings && save.settings.vol != null && save.settings.volMus == null){ save.settings.volMus = save.settings.vol; if(save.settings.vol === 8) save.settings.vol = 6; }
 save.settings = Object.assign({vol:6, volMus:8, sound:true, voix:true, shake:true, reduced:false, timer:true, skin:'indigo', creator:false, creatorFound:false}, save.settings || {});
+// la voix de XELIAX : allumée pour tous. Le premier réglage par défaut (« non ») était resté dans les sauvegardes : rallumée une fois,
+// ensuite le choix du joueur est gardé
+if(!save.settings.voixV){ save.settings.voix = true; save.settings.voixV = 1; }
 delete save.settings.lives;   // v54 : plus de choix du nombre de vies (les anciennes sauvegardes à 3, 7 ou 9 repartent à 5)
 const SET = save.settings;
 // v54 : la Nuit (gratuite avant) prend la place et le prix de Corail ; qui l'avait déjà sur lui la garde
