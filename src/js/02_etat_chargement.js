@@ -304,7 +304,7 @@ function loadRoom(ci, ri){
   resetPlayer();
   snapCamera();
   bannerT = ri === 0 ? 240 : 150;
-  if(room.shootUp && !room.boss) showToast('Tête en bas, tes tirs partent vers le haut.', 170);
+  if(room.shootUp && !room.boss) showToast('Pendant ce combat, tes tirs partent vers le haut.', 170);
   if(boss) startCine('intro');   // every boss makes an entrance before the fight starts
   if(boss && !srOneHit()) heartFill = 0;   // v55 : cœurs vides pendant la présentation, ils se remplissent juste après (startReady)
   if(boss && state === 'play') maybeBossDemo(false);   // the first time: how to beat it

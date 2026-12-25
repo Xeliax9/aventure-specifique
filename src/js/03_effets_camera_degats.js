@@ -780,7 +780,7 @@ function finishCine(){
   if((k === 'intro' || k === 'glue') && b && b.alive && !b.dying && !srOneHit()){ startReady(); return; }
   fightPop = 60;
   SFX.power();
-  if((k === 'intro' || k === 'ready') && room.shootUp) showToast('Tête en bas, tes tirs partent vers le haut.', 170);
+  if((k === 'intro' || k === 'ready') && room.shootUp) showToast('Pendant ce combat, tes tirs partent vers le haut.', 170);
 }
 
 // season 2, start of the gorges: the double jump floats above XELIAX like a glowing bubble; the magpie dives,
