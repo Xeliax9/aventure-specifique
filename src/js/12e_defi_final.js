@@ -74,21 +74,23 @@ function drawTribune(n, x, y, vif){
   T.q.forEach((q, i) => defiPerso(q, x + (i - 1) * 48, y + 4, 0.78, n * 3 + i, vif, i === 2 ? -1 : 1));
   tribPiece('Devant' + n, x - L / 2, y - 8, L, 26, () => {
     ctx.save(); ctx.translate(x, y);
-    ctx.fillStyle = '#5b4230'; ctx.fillRect(-L / 2 + 2, -7, L - 4, 4); ctx.fillStyle = '#8a6a48'; ctx.fillRect(-L / 2 + 2, -7, L - 4, 1.2);
-    ctx.fillStyle = '#d8c9a8'; ctx.fillRect(-L / 2 + 10, -4, L - 20, 19); ctx.fillStyle = 'rgba(43,33,64,0.25)'; ctx.fillRect(-L / 2 + 10, 12, L - 20, 3);   // la banderole
+    ctx.fillStyle = '#3a2c4e'; ctx.fillRect(-L / 2 + 2, -7, L - 4, 4); 
+    ctx.fillStyle = '#a99cb4'; ctx.fillRect(-L / 2 + 10, -4, L - 20, 19); ctx.fillStyle = 'rgba(43,33,64,0.25)'; ctx.fillRect(-L / 2 + 10, 12, L - 20, 3);   // la banderole
     txt(T.t, 0, 10, 13, '#2b2140', 700);
     ctx.restore();
   });
 }
 function drawTribunes(cx, cy){
-  if(!isSpeedrun() || LITE || !room || (state !== 'play' && state !== 'pause')) return;
+  if(!isSpeedrun() || !room || (state !== 'play' && state !== 'pause')) return;
   const pas = 470, f = 0.55, by = (room.h - H - cy) * 0.55, haut = 300;
   const vif = clamp((player.x / Math.max(1, room.w)) * 0.6 + (rIndex / 2) * 0.4, 0, 1);   // plus il approche de la fin, plus ils s'emballent
   for(let r = 0; r * haut <= (room.h - H) * 0.55 + haut; r++){
     const y = 232 + by - r * haut; if(y < -40 || y > H + 80) continue;
     for(let k = Math.floor((cx * f - 100) / pas); k * pas - cx * f < W + 100; k++){
       const x = k * pas - cx * f + 330 + (r & 1 ? 200 : 0) + rIndex * 60;
-      if(x > -90 && x < W + 90) drawTribune(((k + r * 2 + rIndex) % 4 + 4) % 4, x, y + Math.sin(frame * 0.02 + k) * 2, vif);
+      if(x < -90 || x > W + 90) continue;
+      ctx.save(); ctx.translate(x, y + Math.sin(frame * 0.02 + k) * 2); ctx.scale(0.84, 0.84);   // plus petites que le monde : on voit qu'elles sont loin
+      drawTribune(((k + r * 2 + rIndex) % 4 + 4) % 4, 0, 0, vif); ctx.restore();
     }
   }
 }

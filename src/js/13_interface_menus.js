@@ -12,7 +12,7 @@ const STORY = [
   'Des plumes noires sur la glace… elle n\'est plus très loin.',
   'Le nid de la pie est là-haut, en plein orage.',
 ];
-const chName = i => CHAPTERS[i].bonus ? 'Bonus secret' : CHAPTERS[i].season === 2 ? `Saison 2, chapitre ${CHAPTERS[i].num}` : `Chapitre ${i + 1}`;
+const chName = i => CHAPTERS[i].bonus ? 'Défi final' : CHAPTERS[i].season === 2 ? `Saison 2, chapitre ${CHAPTERS[i].num}` : `Chapitre ${i + 1}`;
 const roomTag = () => CHAPTERS[chIndex].bonus ? `B-${rIndex + 1}` : CHAPTERS[chIndex].season === 2 ? `S2 ${CHAPTERS[chIndex].num}-${rIndex + 1}` : `${chIndex + 1}-${rIndex + 1}`;
 // how much of the ficelle recipe the people of the world have taught XELIAX
 function recipeCount(){ return save.recipe.filter(Boolean).length; }
@@ -424,7 +424,7 @@ const BONUS_CH = CHAPTERS.map((c, i) => i).filter(i => CHAPTERS[i].bonus);
 const PAGE_PARENT = {chapters:'home', settings:'home', son:'settings', jeu:'settings', look:'settings', controls:'settings', bonus:'settings', test:'settings'};
 const PAGE_DIM = {home:0, settings:0.5, son:0.56, jeu:0.56, look:0.44, controls:0.58, credits:0.62, bonus:0.4, test:0.56};
 const PAGE_LAMPE = new Set(['settings', 'son', 'jeu', 'controls', 'bonus', 'test']);
-const PAGE_NAME = {home:'Accueil', chapters:'Chapitres', settings:'Paramètres', son:'Son', jeu:'Jeu', look:'Couleur de XELIAX', controls:'Commandes', credits:'Crédits', bonus:'Bonus secret', test:'Tester (admin)'};
+const PAGE_NAME = {home:'Accueil', chapters:'Chapitres', settings:'Paramètres', son:'Son', jeu:'Jeu', look:'Couleur de XELIAX', controls:'Commandes', credits:'Crédits', bonus:'Défi final', test:'Tester (admin)'};
 const TAGLINE = ['Un cristal dans l\'herbe', 'Sous terre, un roi gluant', 'Grimpe jusqu\'au Gardien', 'La ficelle est tout en haut',
   'Course contre le chrono', 'On marche au plafond', 'Glisse et saute sur les murs', 'Le dash, enfin', 'Rattrape la pie voleuse'];
 const menu = {
@@ -558,7 +558,7 @@ function settingsRows(){
     if(SET.creator){ setSetting('creator', false); showToast('Admin déconnecté', 90); SFX.menu(); } else openAdmin();
   }});
   if(SET.creator) rows.push({kind:'link', id:'test', label:'Tester une salle ou un boss', icon:'game', tile:'#ffb020', to:'test'});
-  if(bonusVisible()) rows.push({kind:'link', id:'bonus', label:'Bonus secret', icon:'secret', tile:'#c9930e', to:'bonus',
+  if(bonusVisible()) rows.push({kind:'link', id:'bonus', label:'Défi final', icon:'secret', tile:'#c9930e', to:'bonus',
     value:(n => `${n} défi${n > 1 ? 's' : ''}`)(BONUS_CH.filter(isUnlocked).length), badge:!save.bonusFolderSeen});
   // démo : seuls Son, Jeu et Commandes s'ouvrent ; le reste dit « Pas disponible dans la démo »
   if(demoOn()) for(const r of rows) if(!['son', 'jeu', 'controls', 'admin'].includes(r.id)){ r.demoOff = true; r.value = 'Démo {i:lock}'; r.badge = false; }
