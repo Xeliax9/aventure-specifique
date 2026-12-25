@@ -2807,9 +2807,12 @@ function drawEnemyBody(e){
   const dx = player.x + player.w / 2 - cx, dy = player.y + player.h / 2 - base + 11;
   if(e.vf === undefined){ e.vf = e.dir; e.al = 0; }
   else if(fxTick && !ko){ e.vf += (e.dir - e.vf) * 0.16; e.al += ((Math.abs(dx) < 105 && Math.abs(dy) < 60 && !player.dead ? 1 : 0) - e.al) * 0.15; }
+  // il sursaute quand il aperçoit XELIAX : un petit bond, étiré, puis il retombe tassé
+  if(fxTick && !ko && !REDUCED){ const vu = e.al > 0.5; if(vu && !e.vu) e.bond = 18; e.vu = vu; if(e.bond > 0) e.bond--; }
+  const bu = e.bond > 0 && !ko ? 1 - e.bond / 18 : 0, saut = bu > 0 ? Math.sin(Math.min(1, bu * 1.5) * Math.PI) : 0, tasse = bu > 0.66 ? Math.sin((bu - 0.66) * 3 * Math.PI) : 0;
   const f = e.vf, al = ko ? 0 : e.al, turn = e.dir - f;                  // turn : il vient de faire demi-tour (2 → 0)
-  const ph = e.t * 1.2, step = Math.sin(ph), hop = ko ? 0 : Math.abs(step), bounce = hop * 2.4 + Math.abs(turn) * 1.6;
-  const sq = ko ? 0 : (hop - 0.5) * 0.15;                                // < 0 : écrasé au moment où il pose le pied
+  const ph = e.t * 1.2, step = Math.sin(ph), hop = ko ? 0 : Math.abs(step), bounce = hop * 2.4 + Math.abs(turn) * 1.6 + saut * 4;
+  const sq = ko ? 0 : (hop - 0.5) * 0.17 + saut * 0.12 - tasse * 0.16;                                // < 0 : écrasé au moment où il pose le pied
   if(!ko) ombreSol(cx, base, 17 - bounce, 0.55 - bounce * 0.04, 3.4 - bounce * 0.25);
   ctx.strokeStyle = dark; ctx.lineWidth = 1.3;
   for(const s of [-1, 1]){   // le pied qui avance se lève, la pointe en l'air
@@ -2920,6 +2923,10 @@ function drawBat(b){
       ctx.strokeStyle = '#1e0f3a'; ctx.lineWidth = 1.3; ctx.beginPath(); ctx.moveTo(ex - s * 2.1, -2.5); ctx.lineTo(ex + s * 2.2, -4.2); ctx.stroke();   // l'arcade, méchante
     }
   }
+  // elle ouvre une grande gueule quand XELIAX passe tout près
+  if(fxTick && !ko) b.gueule = (b.gueule || 0) + ((Math.abs(player.x + player.w / 2 - x) < 80 && Math.abs(player.y + player.h / 2 - y) < 70 && !player.dead ? 1 : 0) - (b.gueule || 0)) * 0.16;
+  const go = ko ? 0.7 : b.gueule || 0;
+  if(go > 0.08){ ctx.fillStyle = '#2a0a1e'; ctx.beginPath(); ctx.ellipse(0, 3.4 + go * 0.8, 2.9, 2.5 * go, 0, 0, TAU); ctx.fill(); ctx.fillStyle = '#ff6b8a'; ctx.beginPath(); ctx.ellipse(0, 4.6 + go, 1.5, 0.9 * go, 0, 0, TAU); ctx.fill(); }
   ctx.fillStyle = '#ffffff'; ctx.beginPath();
   for(const s of [-1, 1]){ ctx.moveTo(s * 2, 3); ctx.lineTo(s * 1.2, 5.5); ctx.lineTo(s * 0.4, 3); }
   ctx.fill();
@@ -2938,6 +2945,8 @@ function drawTurret(t){
   const kx = -Math.cos(a) * kick * 1.8 * mv + (charge > 0.35 ? Math.sin(frame * 1.7) * 0.5 * charge * mv : 0), sq = (charge * 0.08 - kick * 0.07) * mv;
   // v0.10.01 : une ombre au sol seulement si elle est posée sur quelque chose (collée au mur : aucune)
   if(platforms.some(p => !p.gone && cx > ix(p) - 4 && cx < ix(p) + p.w + 4 && Math.abs(iy(p) - y - 24) < 5)) ombreSol(cx, y + 24, 16, 0.55, 3.4);
+  // le coup parti, la bouche du canon fume
+  if(fxTick && t.t > 0 && t.t < 26 && t.t % 5 === 1 && fxPlace()) fxAdd('puff', cx + Math.cos(a) * 17, cy + Math.sin(a) * 17, Math.cos(a) * 0.5 + fxS() * 0.2, Math.sin(a) * 0.4 - 0.35, 24, '#cfc8d8', 2.6 + fxR() * 1.4, -0.01, 0, 0, 0.93);
   ctx.save(); ctx.translate(cx + kx, cy); ctx.rotate(a);
   // v0.10.01 : canon rond (dégradés gardés), bouche cerclée
   rr(3 - recoil, -3.6, 13, 7.2, 3); ctx.fillStyle = gradGarde('canon', () => gradV(-3.6, 3.6, '#4b4e6c', '#8a8fb0', '#2b2d45', '#1b1c2e')); ctx.fill();

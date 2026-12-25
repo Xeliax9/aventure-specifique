@@ -48,6 +48,7 @@ const GAME = url.pathToFileURL(process.env.GAME || path.resolve(__dirname, '../.
   ok(!s.saved, 'bon PC : rien n\'est noté dans la sauvegarde');
 
   // b) un PC à 8 img/s : effets légers en moins d'une seconde (après la courte grâce d'une salle neuve)
+  await T(() => { perfQ.vite = 0; });   // un autre PC, jamais vu rapide
   await play(1, 0);
   let tLite = -1;
   for(let t = 125; t <= 4000; t += 125){ await T(() => __screen(8, 125)); if((await q()).lite){ tLite = t; break; } }

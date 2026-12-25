@@ -37,7 +37,9 @@ function heroLand(impact){
   const x = player.x + player.w / 2, y = heroFeet(), n = impact > 9 ? 4 : impact > 6 ? 3 : 2;
   for(const s of [-1, 1]) for(let i = 0; i < n; i++)
     solPuff(x + s * (6 + i * 3 * Math.random()), y - gdir * (1 + Math.random() * 2), s * (0.5 + i * 0.6 + Math.random() * 0.5) * (0.7 + impact / 20), -gdir * (0.1 + Math.random() * 0.7) * (i ? 1 : 1.6), [3.4, 2.4, 1.7, 1.3][i] * (0.8 + Math.random() * 0.4) + impact * 0.06, 15 + i * 3 + Math.random() * 5);   // le plus gros près des pattes, les petits partent loin
+  if(impact > 9.8 && !REDUCED){ if(Math.abs(player.vx) < 1) anim.lid = 0.85; airRing(x, y, solOf().c[0], 5, 14 + impact * 1.6, 14); }   // v0.10.01 : grosse chute : il ferme les yeux, l'air s'écarte à ses pattes
   if(impact > 8) solBits(x, y, 4, gdir);
+  anim.choc = clamp((impact - 4) / 7.5, 0, 1); anim.chocT = anim.chocM = Math.round(8 + 18 * anim.choc);   // la réception dure selon la hauteur (dessin seulement : il peut repartir tout de suite)
   if(impact > 5) for(const s of [-1, 1]) fxBits(x + s * 8, y, impact > 9 ? 4 : 2, gdir, s * 0.9);   // v0.10.01 : la matière du sol jaillit
 }
 // la course : un petit nuage à chaque foulée ; dérapage quand il change de sens
@@ -59,12 +61,20 @@ function heroSquash(a, p){
   if(REDUCED || a.qx === undefined){ a.qx = a.sx = p.sx; a.qy = a.sy = p.sy; a.qvx = a.qvy = 0; a.psx = p.sx; a.psy = p.sy; return; }
   if(Math.abs(p.sx - a.psx) > 0.09 || Math.abs(p.sy - a.psy) > 0.09){ a.qx = p.sx; a.qy = p.sy; a.qvx = a.qvy = 0; }
   a.psx = p.sx; a.psy = p.sy;
+  // v0.10.01 : le départ d'un dash le fait jaillir (étincelles et souffle derrière lui), sa fin le tasse en avant ; un tir le secoue
+  const dash = p.dashT > 0;
+  if(dash && !a.dash0){
+    const cx = p.x + p.w / 2, cy = p.y + p.h / 2, d = p.dashDir || 1, v = p.dashDY || 0;
+    fxSparks(cx - d * 8, cy - v * 8, 6, POWER_COLORS.dash, 3.4, -d * 0.8, -v * 0.8);
+    if(p.onGround) for(let i = 0; i < 3 && fxPlace(); i++) fxAdd('sol', cx - d * (6 + i * 4), heroFeet() - gdir * 2, -d * (1.4 + i * 0.7 + fxR() * 0.5), -gdir * (0.2 + fxR() * 0.5), 18 + i * 3, solOf().c[i & 1], 3 - i * 0.5, 0, 0, 0, 0.9);
+  } else if(!dash && a.dash0){ a.qvx -= 0.09; a.qvy += 0.09; }
+  a.dash0 = dash;
   let tx = 1, ty = 1;
   if(p.dashT > 0){ tx = 1.22; ty = 0.84; }
   else if(p.sliding){ tx = 0.93; ty = 1.06; }
   else if(!p.onGround){ const f = clamp((p.vy * gdir - 3) * 0.018, 0, 0.12); ty += f; tx -= f * 0.7; }
   else if(canShoot && p.charge > 10){ const k = Math.min(1, p.charge / CHARGE_FULL); tx += 0.07 * k; ty -= 0.09 * k; }
-  a.qvx = (a.qvx + (tx - a.qx) * 0.2) * 0.68; a.qvy = (a.qvy + (ty - a.qy) * 0.2) * 0.68;
+  a.qvx = (a.qvx + (tx - a.qx) * 0.22) * 0.74; a.qvy = (a.qvy + (ty - a.qy) * 0.22) * 0.74;   // v0.10.01 : un rebond de plus, plus vif
   a.qx += a.qvx; a.qy += a.qvy; a.sx = a.qx; a.sy = a.qy;
 }
 // ce que regarde XELIAX à l'arrêt : le boss, sinon l'ennemi le plus proche (cherché 6 fois par seconde)
@@ -85,26 +95,119 @@ function heroWatch(){
   const dx = heroEye.x + heroEye.w / 2 - player.x - player.w / 2, dy = (heroEye.y + heroEye.h / 2 - player.y - player.h / 2) * gdir, d = Math.hypot(dx, dy) || 1;
   return {x:dx / d * 0.85 * player.facing, y:dy / d * 0.7};
 }
-// une attente entre 4 s et 30 s : toutes les 5 s, un petit geste (il s'étire, tape du pied, regarde derrière lui, bâille)
-const FIDGET_FROM = 240, FIDGET_EVERY = 300, FIDGETS = [['stretch', 70], ['tap', 100], ['back', 80], ['yawn', 75]];
+// une attente entre 4 s et 30 s : toutes les 3 à 4 s, un petit geste (il s'étire, sautille, se retourne, éternue, danse, tape du pied, bâille, fait signe)
+const FIDGET_FROM = 240, FIDGET_EVERY = 210, FIDGETS = [['stretch', 70], ['saute', 66], ['back', 80], ['atchoum', 64], ['danse', 126], ['tap', 100], ['yawn', 75], ['wave', 80]];
 function heroFidget(){
   if(REDUCED || idle.phase !== '' || idle.t < FIDGET_FROM) return '';
   const u = (idle.t - FIDGET_FROM) % FIDGET_EVERY, f = FIDGETS[Math.floor((idle.t - FIDGET_FROM) / FIDGET_EVERY) % FIDGETS.length];
+  anim.gesteT = u;
   return u < f[1] ? f[0] : '';
 }
 function heroPose(s){
-  const fid = heroFidget();
+  const fid = heroFidget(), g = anim.geste = fid, u = anim.gesteT || 0;
+  s.jeu = true;
   s.charge = canShoot && player.charge > 10 ? Math.min(1, player.charge / CHARGE_FULL) : 0;
   s.dashA = player.dashT > 0 && player.dashDY ? player.dashDir * player.dashDY * gdir : 0;
   if(anim.joyT > 0){ anim.joyT--; s.joy = true; }
   if(fid === 'stretch') s.stretch = true;
   else if(fid === 'tap') s.tap = true;
-  else if(fid === 'back') s.look = {x:-0.95, y:0};
+  else if(fid === 'back'){ s.facing = -s.facing; s.look = {x:0.9, y:-0.1}; }   // v0.10.01 : il se retourne vraiment
+  else if(fid === 'wave') s.wave = true;
+  else if(fid === 'atchoum'){ if(u === 36) setFace(anim, 'hurt', 9); s.look = {x:0.2, y:-0.7}; }
+  else if(fid === 'danse' || fid === 'saute'){ if(anim.faceT <= 0) setFace(anim, 'open', 4); }
   else if(fid === 'yawn'){ if(anim.faceT <= 0) setFace(anim, 'o', 12); }
-  else if(s.onGround && Math.abs(s.vx) < 0.2 && !s.hurt && !s.think && !s.ko){ const l = heroWatch(); if(l) s.look = l; }
-  const lid = fid === 'yawn' ? 0.6 : fid === 'stretch' ? 0.5 : 0;
-  if(lid || anim.lid > 0.005) anim.lid = (anim.lid || 0) + (lid - (anim.lid || 0)) * 0.14; else anim.lid = 0;
+  else if(s.onGround && Math.abs(s.vx) < 0.2 && !s.hurt && !s.think && !s.ko){ const l = heroWatch(); if(l) s.look = l; else if(anim.arriveT > 0) s.look = {x:anim.arriveT > 26 ? -0.95 : 0.95, y:-0.1}; }   // à peine revenu, il regarde autour de lui
+  if(s.wall) s.look = {x:0.15, y:0.8};   // accroché au mur, il regarde en bas
+  const bord = heroBord(s);
+  if(bord){ s.look = {x:0.55 * bord * s.facing, y:0.85}; if(anim.faceT <= 0) setFace(anim, 'o', 4); }
+  const vif = REDUCED ? 0 : anim.chocT > anim.chocM * 0.45 && anim.choc > 0.75 && Math.abs(s.vx) < 1 ? 0.9 : s.dash ? 0.38 : s.charge ? 0.3 * s.charge : 0;   // yeux serrés à l'impact, plissés en dash et quand il charge
+  const lid = vif || (fid === 'yawn' ? 0.6 : fid === 'stretch' ? 0.5 : g === 'atchoum' && u > 12 && u < 36 ? 0.7 : 0);
+  if(lid || anim.lid > 0.005) anim.lid = (anim.lid || 0) + (lid - (anim.lid || 0)) * (vif ? 0.4 : 0.14); else anim.lid = 0;
   return s;
+}
+
+// au bord du vide, à l'arrêt : de quel côté il penche (-1, 1), 0 s'il est bien posé (regardé toutes les 8 images)
+function heroBord(s){
+  const p = player.standingOn;
+  if(REDUCED || cine || !s.onGround || Math.abs(s.vx) > 0.2 || s.hurt || s.ko || s.charge || s.shooting || !p || p.gone) return anim.bord = 0;
+  if(frame % 8 === 0 || !anim.bord){
+    const cx = player.x + player.w / 2, d = cx < p.x + 1 ? -1 : cx > p.x + p.w - 1 ? 1 : 0, y = heroFeet() + 4 * gdir, x = cx + d * 5;
+    anim.bord = d && ![platforms, solids].some(l => l.some(w => !w.gone && x > w.x && x < w.x + w.w && y > w.y && y < w.y + w.h)) ? d : 0;
+  }
+  return anim.bord;
+}
+// v0.10.01 : ce qui fait vivre XELIAX entre deux poses. Tout est du dessin : a.dx, a.dy (décalage), a.roll (bascule, autour des
+// pattes au sol et du ventre en l'air), a.kx, a.ky (étirement), lus par drawHero. Rien n'attend la fin d'un geste : une touche
+// appuyée agit à la même image qu'avant. s.jeu : le XELIAX qu'on joue (les autres respirent et courent, rien de plus)
+function vers(a, A0, A1, L0, L1, q = 2.4){
+  const l = [a.arms[0], a.arms[1], a.legs[0], a.legs[1]];
+  [A0, A1, L0, L1].forEach((p, i) => { if(p) blendLimb(l[i], {a:p[0], c:p[1], amp:p[2] || 0.08, spd:0, q}); });
+}
+const baisse = (a, k) => a[k] > 0 ? a[k]-- : 0;
+function heroVie(a, s){
+  if(REDUCED || s.ko){ a.dx = a.dy = a.roll = 0; a.kx = a.ky = 1; a.gros = a.chocT = a.arriveT = 0; return; }
+  const sol = !!s.onGround, vx = s.vx || 0, vy = s.vy || 0, f = s.facing || 1, m = Math.sign(vx), k = Math.min(1, Math.abs(vx) / RUN), t = a.t, court = sol && Math.abs(vx) > 0.4;
+  let roll = 0, dx = 0, dy = 0, ky = 1, vite = 0.3;
+  if(court){ roll = m * 0.045 * k + Math.sin(a.legPhase) * 0.045 * k; ky = 1 + (Math.abs(Math.sin(a.legPhase)) - 0.5) * 0.07 * k; }   // il roule des épaules et rebondit à chaque foulée
+  else if(sol && s.sleep) ky = 1 + Math.sin(t * 0.04) * 0.035;
+  else if(sol){ roll = Math.sin(t * 0.031) * 0.022; ky = 1 + a.breath * 0.018; }                                                        // il respire et se dandine d'une patte sur l'autre
+  if(s.jeu){
+    const p = player, cx = p.x + p.w / 2, cy = p.y + p.h / 2;
+    // ---- ce qui vient d'arriver
+    if(!sol && a.sol0 && vy < -4) a.sautT = 9;
+    if(a.mur0 && !s.wall && !sol && p.wallLock > 0) a.murT = 15;
+    if(a.dash1 && !s.dash) a.finDash = 12;
+    if(a.spin1 > 0 && !a.spin) a.ouvre = 12;
+    if(s.hurt && !a.mal0) for(let i = 0; i < 4 && fxPlace(); i++){ const an = -Math.PI / 2 + (i - 1.5) * 0.7; fxAdd('star', cx, cy - 8 * gdir, Math.cos(an) * 2, Math.sin(an) * 2.2 * gdir, 28, i & 1 ? '#ffffff' : '#ffe066', 4, 0.07 * gdir, an, 0.18, 0.96); }
+    if(a.shootT > (a.tir0 || 0)){
+      a.recul = a.ch0 >= 1 ? 1 : 0.42; a.reculT = 12; if(a.ch0 >= 1) a.gros = 12;
+      if(a.ch0 >= 1){   // le super tir souffle : fumée au canon, poussière sous les pattes
+        for(let i = 0; i < 3 && fxPlace(); i++) fxAdd('puff', cx + (s.up ? 0 : f * 22), cy + (s.up ? -22 * gdir : 0), (s.up ? fxS() * 0.5 : f * (0.5 + i * 0.5)), (s.up ? -gdir * (0.5 + i * 0.4) : -0.2 - fxR() * 0.4), 22 + i * 3, i ? '#ffe9b8' : '#ffffff', 5 - i, -0.01, 0, 0, 0.9);
+        if(sol) for(let i = 0; i < 2 && fxPlace(); i++) fxAdd('sol', cx - f * (6 + i * 5), heroFeet() - 2 * gdir, -f * (1.2 + i * 0.8), -gdir * 0.3, 18, solOf().c[i], 3.2 - i, 0, 0, 0, 0.9);
+      }
+    }
+    if(a.appear < 1) a.arriveT = 52; else baisse(a, 'arriveT');
+    a.tir0 = a.shootT; a.ch0 = s.charge || 0; a.dash1 = s.dash; a.mur0 = s.wall; a.spin1 = a.spin; a.mal0 = s.hurt; a.sol0 = sol;
+    // ---- la pose qui en découle (une seule à la fois ; le tir garde son bras)
+    const dir = (input.right ? 1 : 0) - (input.left ? 1 : 0), retourne = Math.abs((a.gv === undefined ? 1 : a.gv) - gdir) > 0.2;
+    let P = null;
+    if(!sol && !s.wall) roll = clamp(vx * 0.014 + m * k * vy * 0.013, -0.2, 0.2);   // le nez en l'air en montant, vers le sol en tombant
+    if(s.wall){ dy = Math.sin(t * 0.9) * 0.4; roll = Math.sin(t * 0.2) * 0.025; }
+    else if(s.dash || s.hurt){ if(s.hurt){ roll = Math.sin(p.hurtT * 0.62) * 0.16; vite = 0.5; } else roll = 0; }
+    else if(retourne) P = [[-0.9 + Math.sin(t * 0.7) * 0.5, 0.3, 0.4], [-0.7 - Math.sin(t * 0.7) * 0.5, 0.3, 0.4], [-0.95, 0.6], [0.95, -0.6]];         // la gravité change : il bat des quatre pattes
+    else if(a.spin > 0){ P = [[0.7, 2.3], [0.7, 2.3], [-0.2, 2.7], [0.2, -2.7]]; roll = 0; ky = 0.93; if(t % 3 === 0 && fxPlace()){ const an = a.spin * TAU * f; fxAdd('star', cx + Math.cos(an) * 17, cy + Math.sin(an) * 17, 0, 0, 16, POWER_COLORS.doubleJump, 3, 0, an, 0.1, 1); } }   // double saut : en boule
+    else if(a.murT > 0){ P = [[-0.1, 0.3], [-0.75, 0.1], [-1.2, 0.1], [-0.8, 0.5]]; roll = f * 0.24 * a.murT / 15; ky = 1.06; }                          // il se détend loin du mur, les pattes en arrière
+    else if(a.ouvre > 0 && !sol) P = [[-0.35, -0.2], [-0.35, -0.2], [-0.8, 0.2], [0.8, -0.2]];                                                                // la culbute finie, il s'ouvre en étoile
+    else if(a.finDash > 0){ const u = a.finDash / 12; roll = -f * 0.24 * u; ky = 1 + 0.07 * u; P = sol ? [[-0.7, 0.4], [-0.3, -0.3], [0.45, 0.2], [0.95, 0.2]] : [[-0.8, 0.5], [-0.5, -0.3], [0.3, 0.7], [0.65, 0.5]]; }   // sortie de dash : les pattes devant, il freine
+    else if(a.sautT > 0) P = a.sautT > 5 ? [[1.1, 0.2], [1.1, 0.2], [-0.12, 0.1], [0.12, -0.1]] : [[-1.3, 0.2], [-1.35, 0.2], [-0.3, 0.2], [0.05, 0.1]];      // décollage : pattes tendues, puis les bras tirent vers le haut
+    else if(sol && !cine && Math.abs(vx) > 0.9 && dir !== m){ const d = m * f; roll = -m * 0.17 * Math.max(0.5, k); P = [[-0.5 + Math.sin(t * 0.5) * 0.35, 0.3], [-0.4 - Math.sin(t * 0.5) * 0.35, 0.3], [0.5 * d, 0.2 * d], [0.95 * d, 0.1 * d]]; }   // freinage, demi-tour : planté sur ses pattes
+    else if(a.chocT > 0 && sol && !court){
+      const c = a.choc, u = a.chocT / a.chocM;
+      if(u > 0.45) P = [[0.6 + 0.6 * c, -0.3], [0.5 + 0.6 * c, -0.2], [-0.7 - 0.4 * c, 1.2], [0.7 + 0.4 * c, -1.2]]; else if(c > 0.75) roll = Math.sin(a.chocT * 1.15) * 0.13;   // tassé, les mains au sol ; après une grosse chute, il se secoue
+      if(u > 0.45) ky = 1 - 0.16 * c;
+    }
+    else if(a.bord){ const w = Math.sin(t * 0.42); P = [[-0.35 + w * 0.95, 0.2], [-0.35 - w * 0.95, 0.2], null, null]; roll = a.bord * (0.11 + Math.sin(t * 0.21) * 0.09); }   // au bord du vide : il mouline des bras
+    else if(a.geste){
+      const u = a.gesteT, b = Math.abs(Math.sin(u * 0.142));
+      if(a.geste === 'saute'){ dy = -9 * b; ky = 0.92 + 0.14 * b; P = [[-0.3 - b, 0.3], [-0.3 - b, 0.3], [-0.2 - 0.3 * b, 0.3 + b], [0.2 + 0.3 * b, -0.3 - b]]; }
+      else if(a.geste === 'danse'){ const w = Math.sin(u * 0.2), e = Math.abs(w); roll = w * 0.2; dy = -2.5 * e; ky = 1.04 - 0.1 * (1 - e); P = [[w > 0 ? -1.3 : 0.6, 0.3], [w > 0 ? 0.6 : -1.3, 0.3], [-0.2 - Math.max(0, -w) * 0.7, 0.4], [0.2 + Math.max(0, w) * 0.7, -0.4]]; }
+      else if(a.geste === 'atchoum'){
+        if(u < 36){ const q = u / 36; roll = -f * 0.16 * q; ky = 1 + 0.1 * q; }
+        else { const q = Math.max(0, 1 - (u - 36) / 16); roll = f * 0.34 * q; ky = 1 - 0.2 * q; vite = 0.6; P = [[-0.5, 0.2], [-0.4, 0.2], null, null]; if(u === 37) for(let i = 0; i < 3 && fxPlace(); i++) fxAdd('puff', cx + f * 14, cy - 4 * gdir, f * (1.4 + i * 0.6), fxS() * 0.4, 18, '#ffffff', 2.6, 0, 0, 0, 0.88); }
+      }
+    }
+    if(P){ if(s.shooting || s.charge) P[1] = null; vers(a, P[0], P[1], P[2], P[3], 2.4); }
+    if(a.appear < 1) vers(a, [-1.1, 0.2], [-1.1, 0.2], [-0.7, 0.2], [0.7, -0.2], 3);
+    if(s.charge){ const c = s.charge; dx += Math.sin(t * 2.1) * 0.55 * c; if(sol && !court){ vers(a, null, null, [-0.55 * c - 0.15, 0.4], [0.5 * c + 0.12, -0.4], 1.6); if(!s.up) roll -= f * 0.07 * c; } if(c >= 1) ky += Math.sin(t * 0.5) * 0.035; }   // il s'arc-boute, prêt à lâcher le super tir
+    if(a.reculT > 0){ const u = a.reculT / 12, r = a.recul * u * u; if(s.up){ dy += 5 * r; ky -= 0.14 * r; } else { dx -= f * 6 * r; roll -= f * 0.26 * r; } vite = 0.55; }   // recul : petit pour un tir, tout le corps pour un super tir
+    for(const c of ['sautT', 'murT', 'finDash', 'ouvre', 'chocT', 'reculT', 'gros']) baisse(a, c);
+  } else if(a.hero && s.cheer && sol){   // victoire : il bondit de joie
+    const b = Math.abs(Math.sin(t * 0.12)), w = Math.sin(t * 0.12);
+    dy = -9 * b; ky = 0.9 + 0.16 * b; roll = w * 0.12; vers(a, null, null, [-0.2 - 0.5 * b, 0.4 + b], [0.2 + 0.5 * b, -0.4 - b], 1.6);
+  }
+  a.roll = (a.roll || 0) + (roll - (a.roll || 0)) * vite; a.dx = dx; a.dy = (a.dy || 0) + (dy - (a.dy || 0)) * 0.6;
+  a.ky = (a.ky || 1) + (ky - (a.ky || 1)) * 0.4; a.kx = 1 - (a.ky - 1) * 0.7;
+  a.piv = (a.piv || 0) + ((sol ? 0 : 1) - (a.piv || 0)) * 0.3;
 }
 
 // ---------------------------------------------------------------- la traînée du dash
@@ -180,6 +283,7 @@ function corpseFx(e, flat){
   const bat = e.ax !== undefined, d = Math.sign(e.x + e.w / 2 - player.x - player.w / 2) || 1, c = {...e, ko:true, px:undefined, py:undefined};
   // v0.10.01 : écrasé, l'air et la poussière filent de chaque côté
   if(flat && !bat) for(const s of [-1, 1]) for(let i = 0; i < fxN(2); i++) fxAdd('sol', e.x + e.w / 2 + s * e.w * 0.4, e.ceil ? e.y + 2 : e.y + e.h - 2, s * (1.6 + i + fxR() * 0.6), (e.ceil ? 1 : -1) * (0.1 + fxR() * 0.4), 18 + i * 3, solOf().c[i & 1], 3.4 - i, 0, 0, 0, 0.88);
+  if(!REDUCED) for(let i = 0; i < 3 && fxPlace(); i++){ const a = -Math.PI / 2 + (i - 1) * 0.8; fxAdd('star', e.x + e.w / 2, e.y + e.h / 2, Math.cos(a) * 1.5 + d * 0.5, Math.sin(a) * 2, 30, '#ffe066', 4, 0.06, a, 0.16, 0.96); }   // des étoiles lui sortent de la tête
   if(flat && !bat) particles.push({type:'corpse', e:c, flat:true, x:e.x + e.w / 2, y:e.ceil ? e.y : e.y + e.h, vx:0, vy:0, grav:0, life:26, max:26, color:'', size:1, rot:0});
   else particles.push({type:'corpse', e:c, bat, x:e.x + e.w / 2, y:e.y + e.h / 2, vx:flat ? d * 0.5 : d * 2.2, vy:flat ? 1.5 : -3.4, grav:0.32, life:44, max:44, color:'', size:1, rot:0, vr:REDUCED ? 0 : d * (flat ? 0.12 : 0.2), drag:0.99});
 }

@@ -14,6 +14,17 @@
 const DECOR = {monde:null, M:null, N:null, prep:null, room:null, noir:null, scene:null, t0:0, calme:0, dt:16, avant:0, g:null, rw:0, ch:null, va:''};
 const DECOR_TR = 420000, DECOR_TR_LITE = 110000;   // pixels par tranche, au plus
 const DECOR_NOIR = 300;                            // ms : attente la plus longue, écran noir
+// v0.10.01 : au LANCEMENT d'un chapitre : un vrai chargement. Tout est dessiné sous le noir jusqu'à 14 images de suite au bon rythme
+// (les images du décor sont alors sur la carte graphique), 3 s au plus. Un mot « Chargement » n'apparaît que si ça dure
+const DECOR_LANCE = 3000, DECOR_SUITE = 14;
+function decorChargement(ms){
+  const a = clamp((ms - 250) / 200, 0, 1); if(a <= 0) return;
+  ctx.save(); ctx.setTransform(SCALE, 0, 0, SCALE, 0, 0); ctx.globalAlpha = a;
+  heading(chapter.name, W / 2, H / 2 - 4, 26, PAL.creme);
+  txt('Chargement', W / 2, H / 2 + 24, 13, PAL.texte2, 500);
+  for(let i = 0; i < 3; i++){ const k = REDUCED ? 0.6 : 0.5 + 0.5 * Math.sin(ms * 0.008 - i * 0.9); ctx.globalAlpha = a * (0.3 + 0.7 * k); ctx.fillStyle = PAL.jaune; ctx.beginPath(); ctx.arc(W / 2 - 12 + i * 12, H / 2 + 42 - k * 3, 2.6, 0, TAU); ctx.fill(); }
+  ctx.restore();
+}
 const decorMonde = () => { const d = decoOf(); return d === 'ascent' ? 'fortress' : d; };
 const decorJeu = (k, lite) => ({cle:k + '|' + lite, k, lite, s1:new Map(), bandes:new Map(), s2:new Map(), pret:null, suiv:null});
 function decorVide(S){   // rend la mémoire tout de suite, sans attendre le ramasse-miettes
@@ -136,14 +147,20 @@ function decorNoir(ts){
   if(DECOR.avant !== ts){ DECOR.dt = Math.min(200, ts - DECOR.avant); DECOR.avant = ts; }
   if(DECOR.noir !== platforms){   // (une liste neuve à chaque loadRoom, même pour la salle déjà vue derrière les cartes)
     DECOR.noir = platforms; DECOR.t0 = fade >= 0.9 && fadeDir < 0 && decorEcran() && !document.hidden ? performance.now() : 0; DECOR.calme = 0;
+    if(DECOR.t0){ DECOR.long = !!DECOR.lance; DECOR.lance = false; DECOR.suite = 0; DECOR.neuve = false; }
   }
   if(!DECOR.t0) return false;
-  if(performance.now() - DECOR.t0 > DECOR_NOIR || fade < 0.9 || !decorEcran()){ DECOR.t0 = 0; return false; }
+  const ms = performance.now() - DECOR.t0;
+  if(ms > (DECOR.long ? DECOR_LANCE : DECOR_NOIR) || fade < 0.9 || !decorEcran()){ DECOR.t0 = 0; return false; }
   canvasModeSync(uiCanvas());
   if(decorPrete(6, 12)){
     const f = fade; fade = 1; try{ render(1); } finally { fade = f; }   // toute la scène sous le noir : blocs, ennemis, lueurs…
     DECOR.calme = PL_BAKE_N === 0 ? DECOR.calme + 1 : 0;
-    if(DECOR.calme >= 2 && (DECOR.dt < 22 || DECOR.calme >= 4)) DECOR.t0 = 0;
-  } else { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.fillStyle = '#0d0820'; ctx.fillRect(0, 0, canvas.width, canvas.height); }
+    if(DECOR.long){
+      DECOR.suite = PL_BAKE_N === 0 && DECOR.dt < 21 ? DECOR.suite + 1 : 0;
+      if(ms > 1500 && !DECOR.neuve && !DECOR.suite){ DECOR.neuve = true; canvas.width = canvas.width; }   // toujours lent : une toile neuve, sous le noir
+      if(DECOR.suite >= DECOR_SUITE) DECOR.t0 = 0; else decorChargement(ms);
+    } else if(DECOR.calme >= 2 && (DECOR.dt < 22 || DECOR.calme >= 4)) DECOR.t0 = 0;
+  } else { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.fillStyle = '#0d0820'; ctx.fillRect(0, 0, canvas.width, canvas.height); if(DECOR.long) decorChargement(ms); }
   return true;
 }

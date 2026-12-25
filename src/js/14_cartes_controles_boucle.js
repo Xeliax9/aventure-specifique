@@ -158,7 +158,7 @@ function cardInfo(i){
   const kick = ch.season === 2 ? `Saison 2, chapitre ${ch.num}` : `Saison 1, chapitre ${i + 1}`;   // passe 2 : en casse normale
   const stat = locked ? (notInDemo ? 'Pas dans la démo' : 'Finis le chapitre d\'avant')
     : `${ch.rooms.length} salles, ${best != null ? 'record ' + fmt(best) : 'pas de record'}`;
-  return {locked, badge, kick, stat, gem:!locked && !!save.gems[i]};
+  return {locked, badge, kick, stat, gem:!locked && !!save.gems[i], trois:best != null && !!save.gems[i] && !!(save.allCoins && save.allCoins[i])};
 }
 // passe 2 (lot F) : l'aide du bas de la page Chapitres en touches dessinées (<kbd>, même rendu que keycap) séparées par
 // des espaces. Le « : » après les touches n'est lu que par les lecteurs d'écran (classe .lu) : « A : jouer ».
@@ -212,7 +212,7 @@ function syncDeck(){
     const info = cardInfo(c.i), key = info.badge[0] + info.badge[1] + info.stat + info.locked + info.gem;
     if(key !== c.key){   // textes écrits par le jeu (pas par le joueur) : innerHTML sans risque
       c.key = key; c.badge.innerHTML = info.badge[0] + info.badge[2]; c.badge.className = 'badge ' + info.badge[1];
-      c.kick.textContent = info.kick; c.stat.innerHTML = info.stat + (info.gem ? CARD_IC.gem : ''); c.el.classList.toggle('locked', info.locked); c.el.classList.toggle('trois', !info.locked && !!save.allCoins[c.i] && !!save.gems[c.i] && save.bestCh[c.i] != null);
+      c.kick.textContent = info.kick; c.stat.innerHTML = info.stat + (info.gem ? CARD_IC.gem : ''); c.el.classList.toggle('locked', info.locked); c.el.classList.toggle('trois', !info.locked && info.trois);
     }
     setText(c.tag, tagline(c.i));   // v54 : la phrase change quand le pouvoir du monde est reçu
     // v54 : la carte du milieu est redessinée 1 image sur 3, ses voisines 1 sur 8, les autres presque jamais
@@ -575,7 +575,7 @@ function rafLoop(){ RAF_LIVE++; requestAnimationFrame(loop); }
 // v54 : qualité automatique. perfQ.ref = durée d'un rafraîchissement de l'écran (≈4,2 ms à 240 Hz, 16,7 ms à 60 Hz),
 // mesurée en continu ; si les images prennent nettement plus longtemps pendant ~1 s, on dessine en plus petit.
 // v63 (perf) : room = la salle où l'on mesure ; down = salle de la dernière baisse ; up = salle de la dernière remontée
-const perfQ = {avg:16.7, slow:0, ref:16.7, fast:0, drops:0, room:null, down:null, up:null};
+const perfQ = {avg:16.7, slow:0, ref:16.7, fast:0, drops:0, room:null, down:null, up:null, vite:0, neuf:null, essai:null, vain:0};
 const UI_STATES = new Set(['intro', 'title', 'pause', 'chapter', 'win', 'over', 'pet']);   // v62 : écrans d'interface, toujours nets
 // v0.10.01 (petits PC) : deux leviers. RES_K (résolution du jeu) et LITE (« effets légers », 00_bases.js). Le temps se
 // compte en millisecondes et non plus en images (à 8 img/s, « 60 images » faisaient 7 s avant la première baisse) :
@@ -588,7 +588,7 @@ const QUAL_MODES = ['auto', 'haute', 'eco'];
 const qualMode = () => QUAL_MODES.includes(SET.quality) ? SET.quality : 'auto';
 const SLOW_ABS = 25;   // ms : une image plus longue que ça en moyenne (moins de 40 img/s), le PC n'arrive vraiment pas à suivre
 function qualityStart(){
-  const m = qualMode(), q = SET.qAuto && SET.qAuto.v === 2 ? SET.qAuto : null;   // v 2 : un niveau noté avant la correction de la lenteur dans Firefox est oublié (l'image serait restée floue pour rien)
+  const m = qualMode(), q = SET.qAuto && SET.qAuto.v === 3 ? SET.qAuto : null;   // v 3 : un niveau noté avant la correction de la lenteur dans Firefox est oublié (l'image serait restée floue pour rien)
   if(m === 'haute'){ RES_K = 1; LITE = false; }
   else if(m === 'eco'){ LITE = true; RES_K = q && q.k > 0 ? clamp(q.k, 0.45, 0.85) : 0.85; }
   else if(q && q.k > 0){ RES_K = clamp(q.k, 0.45, 1); LITE = !!q.lite; }
@@ -601,10 +601,24 @@ function qualitySet(k, lite){
   if(k === RES_K && lite === LITE) return;
   RES_K = k; LITE = lite; perfQ.avg = Math.min(perfQ.avg, perfQ.ref * 1.2); fitCanvas();
   OBJ_SPR.clear(); OBJ_LOT = null; OBJ_N = 0;   // les objets gardés à l'ancienne finesse ne servent plus (Firefox n'accepte que 200 toiles sur la carte graphique)
-  if(qualMode() === 'auto'){ SET.qAuto = {k:RES_K, lite:LITE, v:2}; persist(); }
-  else if(qualMode() === 'eco'){ SET.qAuto = {k:RES_K, lite:!!(SET.qAuto && SET.qAuto.lite), v:2}; persist(); }
+  if(qualMode() === 'auto'){ SET.qAuto = {k:RES_K, lite:LITE, v:3}; persist(); }
+  else if(qualMode() === 'eco'){ SET.qAuto = {k:RES_K, lite:!!(SET.qAuto && SET.qAuto.lite), v:3}; persist(); }
+}
+// v0.10.01 : dans Firefox, un bon PC peut rester lent plusieurs secondes au lancement (la toile du jeu passe au processeur). Baisser la
+// qualité refaisait alors toutes les images, et le lag durait 20 secondes. Un PC déjà vu rapide (vite : ms passées au-dessus de 110
+// images/s) essaie donc d'abord une toile neuve ; puis chaque baisse est jugée sur 1,5 s : si elle n'apporte rien, retour à la pleine
+// qualité, et on n'y touche plus pendant 45 s
+const PC_VITE = 2000, ESSAI_MS = 1500;
+function essaiQualite(dt){   // vrai : rien d'autre à décider pour cette image
+  const E = perfQ.essai; if(!E) return false;
+  E.t += dt; if(E.t > 400){ E.s += dt; E.n++; }
+  if(E.t < ESSAI_MS || E.n < 4) return true;
+  perfQ.essai = null;
+  if(E.s / E.n > E.avant * 0.8 && E.s / E.n > 9){ perfQ.vain = performance.now() + 45000; perfQ.down = null; qualitySet(1, false); PERF_GRACE = Math.max(PERF_GRACE, 60); }
+  return true;
 }
 function autoQuality(dt){
+  if(dt < 9) perfQ.vite = Math.min(60000, perfQ.vite + dt);
   // v62 : les menus restent toujours nets. v0.10.01 : les images de 100 à 250 ms comptent aussi (avant, un PC à moins de
   // 10 img/s n'était jamais vu comme lent : la qualité ne baissait pas du tout)
   if(dt > 240 || document.hidden || state === 'pause') return;
@@ -627,6 +641,7 @@ function autoQuality(dt){
   perfQ.avg = perfQ.avg * 0.95 + dt * 0.05;
   const mode = qualMode();
   if(mode === 'haute') return;
+  if(mode === 'auto' && (essaiQualite(dt) || performance.now() < perfQ.vain)) return;
   // v63 : avec la limite à 60 images/s, l'intervalle normal est ~16,7 ms même sur un écran 240 Hz : ne pas le prendre pour de la lenteur
   const ref = SET.cap60 ? Math.max(perfQ.ref, 15.5) : Math.max(perfQ.ref, 5.7);   // la qualité ne baisse que sous 120 images/s environ (5,7 × 1,45 = 8,3 ms) : au-dessus, l'image reste nette
   const eco = mode === 'eco', kMax = eco ? 0.85 : 1;
@@ -636,6 +651,9 @@ function autoQuality(dt){
     perfQ.fast = 0;
     perfQ.slow += dt;
     if(perfQ.slow > (verySlow ? 300 : 900)){
+      const bon = mode === 'auto' && perfQ.vite > PC_VITE;
+      if(bon && perfQ.neuf !== room){ perfQ.neuf = room; perfQ.slow = 0; perfQ.avg = ref; canvas.width = canvas.width; PERF_GRACE = 30; return; }
+      if(bon) perfQ.essai = {avant:perfQ.avg, t:0, s:0, n:0};
       perfQ.drops++; perfQ.slow = 0; perfQ.down = room;
       if(verySlow && !LITE) qualitySet(Math.min(RES_K, 0.85), true);   // d'abord les effets légers (le plus gros gain)
       else qualitySet(Math.max(kMin, RES_K * (verySlow ? 0.8 : 0.85)), LITE);
