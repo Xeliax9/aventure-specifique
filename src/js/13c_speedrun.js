@@ -136,3 +136,13 @@ function srChrono(t, best, medal){
     }
   }
 }
+// (écran des résultats, 13) une petite médaille : deux rubans en V, le disque à la couleur du métal, un trait encre
+function srMedalIcon(x, y, col){
+  ctx.fillStyle = PAL.indigo;
+  ctx.beginPath(); ctx.moveTo(x - 6, y - 6); ctx.lineTo(x - 2, y - 6); ctx.lineTo(x + 1.5, y + 3); ctx.lineTo(x - 2.5, y + 3); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = PAL.tomate;
+  ctx.beginPath(); ctx.moveTo(x + 6, y - 6); ctx.lineTo(x + 2, y - 6); ctx.lineTo(x - 1.5, y + 3); ctx.lineTo(x + 2.5, y + 3); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x, y + 8, 6, 0, TAU); ctx.fill();
+  ctx.strokeStyle = PAL.encre; ctx.lineWidth = 1.3; ctx.stroke();
+  ctx.fillStyle = PAL.encre; star4(x, y + 8, 3);
+}
