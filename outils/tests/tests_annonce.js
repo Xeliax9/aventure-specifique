@@ -1,4 +1,4 @@
-// v0.10 : annonce de la saison 2 (« SAISON 2 — 26 DÉCEMBRE », src/js/12d_annonce_saison2.js), dans le vrai moteur.
+// v0.10 : annonce de la saison 2 (« SAISON 2 — BIENTÔT », src/js/12d_annonce_saison2.js), dans le vrai moteur.
 // usage : node outils/tests/tests_annonce.js   (après node outils/build.js et node outils/build.js --demo --out dist/demo.html)
 const path = require('path');
 const { chromium } = require('playwright');
