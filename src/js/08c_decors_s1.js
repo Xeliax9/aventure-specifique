@@ -135,21 +135,36 @@ function s1Nuage(n, x, y, s, light, dark, a){
 }
 // une mer de nuages : moutonnement continu, clair en haut, qui se fond dans le bas
 // rim (facultatif) : liseré de l'astre sur le dessus droit de chaque boule
+// v0.10.01 : de vrais cumulus : des tas bombés de hauteurs différentes, chacun d'une seule masse éclairée par le haut (avant : une
+// rangée de boules presque toutes à la même hauteur, l'air écrasées)
+const S1_TAS = [   // [x, y, rayon] : le tas fait environ 2 de demi-largeur ; y = 0 au pied
+  [[-1.75, -0.15, 0.62], [-1.0, -0.62, 0.82], [0.05, -1.25, 1.0], [1.0, -0.72, 0.84], [1.8, -0.18, 0.6], [0, 0, 1.1]],
+  [[-1.8, -0.1, 0.6], [-1.15, -0.5, 0.74], [-0.35, -0.95, 0.86], [0.62, -1.5, 0.78], [1.15, -0.75, 0.86], [1.85, -0.1, 0.66], [0.2, 0, 1.1]],
+  [[-1.85, -0.05, 0.62], [-0.95, -0.45, 0.8], [0.1, -0.62, 0.9], [1.05, -0.4, 0.76], [1.8, 0, 0.6]],
+  [[-1.7, -0.2, 0.7], [-0.85, -1.15, 0.84], [-0.1, -1.85, 0.74], [0.55, -1.1, 0.92], [1.35, -0.45, 0.76], [2, 0, 0.55], [-0.2, 0, 1.2]],
+];
 function s1Mer(key, f, cx, base, light, dark, seed, r0, rim){
-  s1Band('mer|' + key, f, cx, base, -r0 * 2.1, 60, (g, x0, x1) => {
-    const step = r0 * 0.9, i0 = Math.floor(x0 / step) - 3;
-    const boule = i => ({r:r0 * (0.55 + hash(i * 7 + seed) * 0.6), x:i * step + hash(i * 3 + seed) * step * 0.5, y:-r0 * 0.15 + Math.sin(i * 0.55 + seed) * r0 * 0.28});
-    const omb = mixHex(light, dark, 0.62);
-    for(const [dy, k, m] of [[0, 1, 0], [r0 * 0.95, 1.25, 1]]){   // deux rangs : chacun s'éclaire en haut et se perd dans l'ombre
-      g.fillStyle = s1Grad(g, dy - r0 * 0.3, dy + r0 * 0.9, rgba(omb, 0), omb); g.fillRect(x0, dy - r0 * 0.3, x1 - x0, 64);
-      for(let n = 0; n < 2; n++) for(let i = i0; i * step < x1 + r0 * 3; i++){
-        if((i & 1) !== n || (m && hash(i * 5 + seed) < 0.35)) continue;
-        const b = boule(i), r = b.r * k, x = b.x + m * step * 0.5, y = b.y + dy, q = g.createLinearGradient(x + r * 0.45, y - r * 0.9, x - r * 0.3, y + r * 0.75);
-        q.addColorStop(0, rim || light); q.addColorStop(rim ? 0.22 : 0.4, light); q.addColorStop(1, rgba(omb, 0)); g.fillStyle = q; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill();
+  const haut = -r0 * 3.6;
+  s1Band('mer|' + key, f, cx, base, haut, 60, (g, x0, x1) => {
+    const pas = r0 * 2.5, omb = mixHex(light, dark, 0.7);
+    for(let m = 0; m < 3; m++){   // trois rangs, du plus loin (haut) au plus près (bas)
+      const by = m * r0 * 0.85, lu = m ? mixHex(light, omb, m * 0.2) : light;
+      for(let q = 0; q < 2; q++) for(let i = Math.floor(x0 / pas) - 2; i * pas < x1 + pas * 2; i++){
+        if((i & 1) !== q) continue;
+        const h = n => hash(i * 13 + n * 7 + seed + m * 41), X = i * pas + (h(1) - 0.5) * pas * 0.5 + (m & 1 ? pas * 0.5 : 0);
+        const e = r0 * (0.72 + h(2) * 0.42) * (m ? 0.95 : 1.05), sens = h(3) < 0.5 ? -1 : 1, bl = S1_TAS[Math.floor(h(4) * 3.99)];
+        const top = Math.min(...bl.map(b => b[1] - b[2])) * e;
+        g.beginPath(); for(const [a, b, r] of bl){ const u = X + a * e * sens, v = by + b * e; g.moveTo(u + r * e, v); g.arc(u, v, r * e, 0, TAU); }
+        g.fillStyle = s1Grad(g, by + top, by + e * 0.9, mixHex(lu, omb, 0.18), omb); g.fill();   // la masse
+        for(const [a, b, r] of bl){   // chaque bosse prend un peu de lumière par le haut, sans bord
+          const u = X + a * e * sens, v = by + b * e, R = r * e, k = clamp(1.05 + (b * e) / (top * 1.1) * 0.5 - 0.5, 0.35, 1);
+          const c = g.createRadialGradient(u + R * 0.28, v - R * 0.5, R * 0.05, u + R * 0.1, v - R * 0.12, R);
+          c.addColorStop(0, rgba(rim || lu, k)); c.addColorStop(0.5, rgba(lu, k * 0.6)); c.addColorStop(1, rgba(lu, 0)); g.fillStyle = c; g.beginPath(); g.arc(u, v, R, 0, TAU); g.fill();
+        }
       }
     }
-    g.fillStyle = s1Grad(g, r0 * 0.9, r0 * 1.9, rgba(omb, 0), omb); g.fillRect(x0, r0 * 0.9, x1 - x0, 64);
-    s1Voile(g, x0, x1, -r0 * 2.1, 62, -r0 * 0.4, 46, rgba(dark, 0), dark);
+    g.fillStyle = s1Grad(g, r0 * 1.5, r0 * 2.2, rgba(omb, 0), omb); g.fillRect(x0, r0 * 1.5, x1 - x0, 64);
+    s1Voile(g, x0, x1, haut, 62, -r0 * 0.2, 48, rgba(dark, 0), dark);
   }, dark);
 }
 // vol d'oiseaux très loin : petits « v » qui battent des ailes

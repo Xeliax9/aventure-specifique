@@ -145,7 +145,8 @@ const CARD_SVG = (vb, d) => `<svg viewBox="${vb}" aria-hidden="true" style="widt
 const CARD_IC = {
   lock:CARD_SVG('0 0 20 24', '<path d="M5.5 11V7.5a4.5 4.5 0 0 1 9 0V11" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><rect x="1.5" y="10" width="17" height="13" rx="3.5" fill="currentColor"/>'),
   star:CARD_SVG('-10 -10 20 20', '<path d="M0-10L2.7-2.7L10 0L2.7 2.7L0 10L-2.7 2.7L-10 0L-2.7-2.7Z" fill="currentColor"/>'),
-  gem:CARD_SVG('-10 -10 20 20', '<path d="M-8-2.5L-4-8H4L8-2.5L0 10Z" fill="currentColor"/>')
+  // la gemme du jeu, taillée : couronne claire, trois facettes dessous (elle dit « gemme trouvée » : elle a sa vraie couleur)
+  gem:CARD_SVG('-10 -10 20 20', '<path d="M-8.5-2.5L-4.5-8H4.5L8.5-2.5L0 9Z" fill="#0f5f86" stroke="#0f5f86" stroke-width="2" stroke-linejoin="round"/><path d="M-8.5-2.5L-4.5-8L-3-2.5Z" fill="#8fe6ff"/><path d="M-4.5-8H4.5L3-2.5H-3Z" fill="#d8f8ff"/><path d="M4.5-8L8.5-2.5H3Z" fill="#6fd0f2"/><path d="M-8.5-2.5H-3L0 9Z" fill="#55c4ec"/><path d="M-3-2.5H3L0 9Z" fill="#86defa"/><path d="M3-2.5H8.5L0 9Z" fill="#2f9cc9"/>')
 };
 function cardInfo(i){
   const ch = CHAPTERS[i], locked = !isUnlocked(i), best = save.bestCh[i];
@@ -289,6 +290,7 @@ function drawScene(cx, cy){
   ctx.save();
   ctx.translate(sx, sy);
   drawBackground(cx, cy);
+  drawTribunes(cx, cy);   // défi final : le public (12e)
   ctx.save();
   worldCam(cx, cy);   // v55 : ctx.translate(-cx, -cy), ou le gros plan de la fin du Seigneur Pourpre
   drawWorld();
@@ -393,6 +395,8 @@ function confirmAction(){
   if(state === 'win'){
     // end of season 2: after the ending, the credits roll
     const s2 = clearInfo && clearInfo.season === 2;
+    if(s2 && !demoOn() && !defiAnnonce()){ ouvreDefi(); return true; }   // v0.10.01 : le défi final (12e)
+    if(s2 && defiAnnonce()){ lanceDefi(); return true; }
     toMenu();
     if(s2) goPage('credits', 1);
     return true;
@@ -470,6 +474,7 @@ window.addEventListener('keydown', e => {
   if(k === 'j' && !e.repeat && state === 'play'){ input.shootPressed = true; input.shootHeld = true; }
   if((k === 'k' || k === 'shift') && !e.repeat && state === 'play') input.dashPressed = true;
   if((k === 'e' || k === 's' || k === 'arrowdown') && !e.repeat) interact();
+  if(k === 'escape' && !e.repeat && state === 'win' && defiAnnonce() && stateT >= 45){ e.preventDefault(); quitteDefi(); return; }
   if((k === 'p' || k === 'escape') && !e.repeat){
     if(bossDemo && state === 'play'){ if(bossDemo.i > 0){ bossDemo.i--; bossDemo.t = 12; } else bossDemo = null; SFX.menu(); }   // tuto du boss : Échap = page précédente, puis fermer
     else if(state === 'talk') endTalk(); else togglePause();

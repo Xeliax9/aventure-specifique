@@ -602,14 +602,23 @@ function crystalCluster(x, y, s, col, alpha){
   const ga = ctx.globalAlpha; ctx.globalAlpha = ga * 0.38 * alpha * (0.6 + 0.4 * pulse);
   ctx.drawImage(glowSprite(col, true), x - 42 * s, y - 56 * s, 84 * s, 84 * s);
   ctx.globalAlpha = ga;
-  const shards = [[0, 28, 7, 0], [-8, 18, 5, -0.35], [8, 20, 5, 0.3]];
-  for(const [dx, h, w, rot] of shards){
-    ctx.save(); ctx.translate(x + dx * s, y); ctx.rotate(rot);
-    ctx.beginPath(); ctx.moveTo(-w * s, 0); ctx.lineTo(-w * 0.6 * s, -h * s * 0.75); ctx.lineTo(0, -h * s); ctx.lineTo(w * 0.6 * s, -h * s * 0.75); ctx.lineTo(w * s, 0); ctx.closePath();
-    ctx.fillStyle = rgba(col, 0.55 * alpha); ctx.fill();
-    ctx.strokeStyle = rgba('#ffffff', 0.35 * alpha); ctx.lineWidth = 1; ctx.stroke();
+  // v0.10.01 : des cristaux pleins, taillés à facettes (avant : trois formes transparentes dont on voyait les bords se croiser).
+  // Ceux de derrière d'abord ; face éclairée à gauche, arête, face à l'ombre, pointe claire
+  const gris = shade(col, -0.5), clair = mixHex(col, '#ffffff', 0.55), mi = mixHex(col, gris, 0.25), fonce = mixHex(col, gris, 0.72);
+  ctx.save(); ctx.globalAlpha = ga * alpha; ctx.translate(x, y); ctx.scale(s, s); ctx.lineJoin = 'round';
+  for(const [dx, h, w, rot] of [[-5, 25, 4.2, -0.34], [6, 22, 4, 0.42], [-9, 14, 3.6, -0.72], [0, 34, 6, 0.03], [10, 12, 3.4, 0.75], [3.5, 15, 4, 0.2]]){
+    const e = -h * 0.74, a = -w * 0.22;   // e : hauteur de l'épaule ; a : place de l'arête
+    const face = (c, ...pts) => { ctx.fillStyle = c; ctx.beginPath(); pts.forEach(([u, v], k) => k ? ctx.lineTo(u, v) : ctx.moveTo(u, v)); ctx.closePath(); ctx.fill(); };
+    ctx.save(); ctx.translate(dx, 0); ctx.rotate(rot);
+    ctx.beginPath(); ctx.moveTo(-w * 0.72, 1); ctx.lineTo(-w, e); ctx.lineTo(a, -h); ctx.lineTo(w, e + h * 0.07); ctx.lineTo(w * 0.72, 1); ctx.closePath(); ctx.strokeStyle = gris; ctx.lineWidth = 1.5; ctx.stroke();
+    face(col, [-w * 0.72, 1], [-w, e], [a, e + h * 0.12], [a, 1]);
+    face(fonce, [a, 1], [a, e + h * 0.12], [w, e + h * 0.07], [w * 0.72, 1]);
+    face(clair, [-w, e], [a, -h], [a, e + h * 0.12]);
+    face(mi, [a, -h], [w, e + h * 0.07], [a, e + h * 0.12]);
+    face(rgba('#ffffff', 0.5), [-w * 0.72, e * 0.86], [-w * 0.5, e * 0.88], [-w * 0.42, e * 0.3], [-w * 0.56, e * 0.28]);   // le reflet le long de la face
     ctx.restore();
   }
+  ctx.restore();
 }
 
 function bgCave(cx, by, th){

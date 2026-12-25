@@ -1306,7 +1306,16 @@ function drawWorldPage(ox){
   // étape prenait plus de 50 ms par image)
   // v0.10.01 : sur un écran où les images n'arrivent pas à temps (plus de 19 ms en moyenne, sans être un « petit PC »),
   // ce monde est peint une fois, en pleine résolution et voile compris ; la poussière continue de flotter devant
-  if(!LITE && !menu.lourd && menu.t >= 1 && menu.page === 'chapters' && perfQ.avg > Math.max(perfQ.ref, 16.7) * 1.15 && PERF_GRACE <= 0) menu.lourd = true;
+  // la vitesse est mesurée sur cette page seulement (une lenteur venue du jeu ne compte pas), et le fond repart tout seul : une
+  // seconde de lenteur le pose, trois secondes sans lenteur le relancent, deux fois au plus par visite
+  const ici = performance.now(), dl = ici - (menu.lentA || 0); menu.lentA = ici;
+  if(dl > 240 || menu.t < 1 || menu.page !== 'chapters'){ if(dl > 1000){ menu.lourd = false; menu.lentN = 0; } menu.lentM = 0; menu.lentT = 0; }
+  else if(!LITE){
+    menu.lentM = menu.lentM ? menu.lentM * 0.95 + dl * 0.05 : dl;
+    const lent = menu.lentM > Math.max(perfQ.ref, 16.7) * 1.15;
+    menu.lentT = lent !== !!menu.lourd ? menu.lentT + dl : 0;
+    if(menu.lentT > (menu.lourd ? 3000 : 1000) && (lent || menu.lentN < 3)){ menu.lourd = lent; menu.lentN = (menu.lentN || 0) + (lent ? 1 : 0); menu.lentT = 0; }
+  }
   // monde tout juste choisi : l'ancien reste affiché tant que le nouveau n'est pas prêt (08f)
   if(!PAGE_K || PAGE_K.r === room || frame - PAGE_K.at > 12 || decorPage()){
     if(PAGE_K && PAGE_K.r !== room) menu.bgFlash = 1;
@@ -2304,6 +2313,7 @@ function winCrumbs(b){
   ctx.restore();
 }
 function drawWin(){
+  if(defiAnnonce()){ drawDefi(); return; }
   overlayDim(0.55);
   drawWinRain();
   if(!clearInfo) return;
@@ -2335,10 +2345,10 @@ function drawWin(){
   if(clearInfo.bonusNew && stateT > 60){
     ctx.save(); ctx.globalAlpha = clamp((stateT - 60) / 20, 0, 1);
     ctx.fillStyle = PAL.croute; star(b.x + 43, b.y + 207.5, 6, -Math.PI / 2);
-    txt('Un bonus secret s\'est caché dans les Paramètres.', b.x + 54, b.y + 212, 12, '#5a3510', 700, 'left');
+    txt('Tes amis te préparent un défi final…', b.x + 54, b.y + 212, 12, '#5a3510', 700, 'left');
     ctx.restore();
   }
-  if(stateT >= 45) promptLine([{key:'Espace'}, {text:'retour au menu'}], b.y + b.h - 14, PAL.encre);
+  if(stateT >= 45) promptLine([{key:'Espace'}, {text:s2 && !demoOn() ? 'continuer' : 'retour au menu'}], b.y + b.h - 14, PAL.encre);
   winCrumbs(b);
   ctx.restore();
 }
