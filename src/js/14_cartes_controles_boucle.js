@@ -614,7 +614,7 @@ const PC_VITE = 2000, ESSAI_MS = 1500;
 const FIREFOX = /Firefox\//.test(navigator.userAgent), NEUF = {t:-1e9, n:0};
 function toutNeuf(){
   const t = performance.now(); if(!FIREFOX || t - NEUF.t < 12000 || NEUF.n >= 6) return false;
-  NEUF.t = t; NEUF.n++; jeteImages(true); canvas.width = canvas.width;
+  NEUF.t = t; NEUF.n++; jeteImages(true); toileJeuNeuve();
   perfQ.slow = perfQ.fast = 0; perfQ.avg = Math.min(perfQ.avg, 8); PERF_GRACE = Math.max(PERF_GRACE, 30);
   return true;
 }

@@ -41,7 +41,26 @@ function shade(hex, amt){
 // =====================================================================
 //  CANVAS (crisp at any size: backing store follows the CSS size)
 // =====================================================================
-const canvas = document.getElementById('game');
+let canvas = document.getElementById('game');
+// v0.10.01 : Firefox peut mettre la toile du jeu au processeur pour toujours ; seule une toile toute neuve en sort (toileJeuNeuve).
+// Ses écouteurs sont notés pour être reposés sur la nouvelle
+const TOILE_JEU = {ecoute:[], suivi:null};
+function toileJeuSuivie(c){
+  const pose = c.addEventListener;
+  c.addEventListener = (...a) => { TOILE_JEU.ecoute.push(a); pose.apply(c, a); };
+}
+toileJeuSuivie(canvas);
+function toileJeuNeuve(){
+  const v = canvas, n = v.cloneNode(false), actif = document.activeElement === v;
+  n.width = v.width; n.height = v.height;
+  for(const a of TOILE_JEU.ecoute) n.addEventListener(...a);
+  toileJeuSuivie(n);
+  if(ctx.canvas === v) ctx = n.getContext('2d');
+  canvas = n; v.replaceWith(n);
+  if(TOILE_JEU.suivi) TOILE_JEU.suivi(v, n);
+  v.width = v.height = 1;
+  if(actif) n.focus({preventScroll:true});
+}
 let ctx = canvas.getContext('2d');      // swapped briefly to paint the chapter cards
 const W = 640, H = 360;
 let SCALE = 1;
@@ -100,7 +119,8 @@ if(window.ResizeObserver){
     DEV_PX = d ? [Math.round(d.inlineSize), Math.round(d.blockSize)] : null;
     fitCanvas();
   });
-  try{ ro.observe(canvas, {box:'device-pixel-content-box'}); }catch(e){ ro.observe(canvas); }
+  const suis = () => { try{ ro.observe(canvas, {box:'device-pixel-content-box'}); }catch(e){ ro.observe(canvas); } };
+  suis(); TOILE_JEU.suivi = v => { ro.unobserve(v); suis(); };
 }
 window.addEventListener('resize', onCanvasBox);
 if(window.visualViewport) visualViewport.addEventListener('resize', onCanvasBox);
