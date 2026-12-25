@@ -424,7 +424,7 @@ function updateLaunch(){
   player.vx = 0; player.vy = 0; player.onGround = false; anim.spin = k * TAU;
   if(frame % 2 === 0) particles.push({x:player.x + player.w / 2, y:player.y + player.h, vx:(Math.random() - 0.5), vy:1.5, life:24, max:24, color:'#ffb347', grav:0.05, size:3, type:'dot'});
   stepHero(); updateCamera();
-  if(k >= 1){ launch = null; anim.spin = 0; player.vy = 0; showToast('La lave monte vite ! Tu tires de nouveau droit devant.', 150); }
+  if(k >= 1){ launch = null; anim.spin = 0; player.vy = 0; showToast('La lave monte ! Tu tires de nouveau droit devant.', 150); }
 }
 
 // v63 : la vitesse de la lave, t images après le début de sa montée. Avec `surge` (la fuite finale), elle part
