@@ -407,6 +407,8 @@ function updateBats(){
 
 // the final escape: the lava surges and throws XELIAX up onto a ledge, then the race begins
 
+// v0.10.01 : contre le Seigneur Pourpre, les tirs partent vers le haut ; dans la course-poursuite qui suit, ils partent droit devant
+const tirHaut = () => !!(room && room.shootUp) && !(boss && boss.mode === 'ascent' && (boss.dying || !boss.alive));
 function startLaunch(){
   const t = room.launchTo;
   launch = {t:0, dur:46, x0:player.x, y0:player.y, x1:t.x - player.w / 2, y1:t.y - player.h};
@@ -421,7 +423,7 @@ function updateLaunch(){
   player.vx = 0; player.vy = 0; player.onGround = false; anim.spin = k * TAU;
   if(frame % 2 === 0) particles.push({x:player.x + player.w / 2, y:player.y + player.h, vx:(Math.random() - 0.5), vy:1.5, life:24, max:24, color:'#ffb347', grav:0.05, size:3, type:'dot'});
   stepHero(); updateCamera();
-  if(k >= 1){ launch = null; anim.spin = 0; player.vy = 0; showToast('La lave monte vite ! Cours, grimpe !', 120); }
+  if(k >= 1){ launch = null; anim.spin = 0; player.vy = 0; showToast('La lave monte vite ! Tu tires de nouveau droit devant.', 150); }
 }
 
 // v63 : la vitesse de la lave, t images après le début de sa montée. Avec `surge` (la fuite finale), elle part
@@ -1103,7 +1105,7 @@ function updatePlayer(){
       player.shotBuf = 0;
       player.shotCD = SHOT_COOLDOWN;
       anim.shootT = 12;
-      if(room.shootUp){
+      if(tirHaut()){
         shots.push({x:player.x + player.w/2 - 3, y:player.y - 12, w:6, h:12, vx:0, vy:-9});
       } else {
         shots.push({x:player.facing > 0 ? player.x + player.w : player.x - 10, y:G > 0 ? player.y + 12 : player.y + player.h - 17, w:10, h:5, vx:player.facing * SHOT_SPEED, vy:0});
@@ -1124,7 +1126,7 @@ function updatePlayer(){
   } else {
     if((player.charge || 0) >= CHARGE_FULL && canShoot && state === 'play'){
       anim.shootT = 14; addShake(3); SFX.superTir();
-      if(room.shootUp) shots.push({x:player.x + player.w / 2 - 7, y:player.y - 20, w:14, h:22, vx:0, vy:-10, big:true, hits:new Set()});
+      if(tirHaut()) shots.push({x:player.x + player.w / 2 - 7, y:player.y - 20, w:14, h:22, vx:0, vy:-10, big:true, hits:new Set()});
       else {
         shots.push({x:player.facing > 0 ? player.x + player.w : player.x - 22, y:G > 0 ? player.y + 8 : player.y + player.h - 20, w:22, h:12, vx:player.facing * 9, vy:0, big:true, hits:new Set()});
         player.vx -= player.facing * 2.2;

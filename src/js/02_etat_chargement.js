@@ -224,7 +224,7 @@ function stepCharAnim(a, s){
 function stepHero(){
   stepCharAnim(anim, heroPose({   // heroPose, heroSquash : 07b_animations.js
     vx:player.vx, vy:player.vy * gdir, onGround:player.onGround, facing:player.facing,
-    hurt:player.hurtT > 0, shooting:anim.shootT > 0, up:!!(room && room.shootUp),
+    hurt:player.hurtT > 0, shooting:anim.shootT > 0, up:tirHaut(),
     think:idle.phase === 'think', ko:idle.phase === 'ko', wall:player.sliding, dash:player.dashT > 0,
   }));
   heroSquash(anim, player);

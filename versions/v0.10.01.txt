@@ -260,3 +260,4 @@ Graphismes et lumière (22 décembre 2026)
 - Qualité automatique : dans Firefox, le jeu refait d'abord ses images au lieu de baisser la netteté ; si baisser n'apporte rien, il revient en pleine qualité.
 - XELIAX est bien plus vivant : respiration, petits gestes, freinage, demi-tour, double saut en boule, réceptions selon la hauteur, recul au tir, retour après une chute.
 - Bestioles, chauves-souris, tourelles et boss : de nouvelles animations.
+- Course-poursuite contre la lave : XELIAX tire de nouveau droit devant lui (vers le haut seulement pendant le combat contre le Seigneur Pourpre).

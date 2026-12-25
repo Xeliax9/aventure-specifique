@@ -46,12 +46,12 @@ function playEscape(opt){
       // un ennemi devant, tout près : il lui saute dessus, comme un joueur
       if(P.onGround && enemies.some(e => e.alive && Math.abs(e.y + e.h - feet()) < 12 && (e.x - P.x) * dir > 0 && Math.abs(e.x + e.w / 2 - cx()) < 62)){ input.jumpPressed = true; input.jumpHeld = true; }
     } else {
-      // la herse de bois (x 151, sur la plateforme 12) ne se casse que d'un tir vers le haut, depuis le bord gauche de la
-      // plateforme 4 (le tir est tiré tout droit au-dessus de XELIAX) : 3 tirs
+      // la herse de bois (x 151, sur la plateforme 12) : depuis la v0.10.01 les tirs de la fuite partent droit devant.
+      // Le robot se pose sur la plateforme 12, se tourne vers elle et tire : 3 tirs
       const gate = solids.find(w => w.gate && !w.gone);
-      if(gate && route[idx] === 5 && P.onGround && P.standingOn === platforms[4]){
-        const d = 160 - P.x; input.left = d < -2; input.right = d > 2;
-        if(Math.abs(d) <= 3 && f % 6 === 0) input.shootPressed = true;
+      if(gate && route[idx] === 8 && P.onGround && P.standingOn === platforms[12]){
+        const d = 190 - P.x; input.left = d < -3 || (P.facing > 0 && d <= 3); input.right = d > 3;
+        if(P.facing < 0 && f % 6 === 0) input.shootPressed = true;
         if(opt.trace) log.push('herse f' + f + ' x' + Math.round(P.x) + ' pv' + gate.hp);
         step(); { const m = lavaY - feet(); margin = Math.min(margin, m); if(f < 60) firstSec = Math.min(firstSec, m); }
         continue;
