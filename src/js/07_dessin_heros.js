@@ -146,7 +146,7 @@ function coinBandPaint(g, front, nom = true){   // nom = false : petite icône, 
 }
 toilesGardees(() => BAND_SPR.clear());
 function coinBand(x, y, front, size=1){
-  const k = Math.max(0.5, Math.round(Math.abs(ctx.getTransform().a) * size * 8) / 8), key = k * 2 + (front ? 1e4 : 0);
+  const a = Math.abs(ctx.getTransform().a) * size, k = zoomVif() ? Math.pow(2, Math.ceil(Math.log2(Math.max(0.5, a)) - 0.01)) : Math.max(0.5, Math.round(a * 8) / 8), key = k * 2 + (front ? 1e4 : 0);   // gros plan : un cran par doublement (08b)
   let c = BAND_SPR.get(key);
   const w = BAND.rx + BAND.pad, h = BAND.h / 2 + BAND.ry + BAND.pad;
   if(!c){

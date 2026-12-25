@@ -79,7 +79,7 @@ function decorPasse(S, cx, cy, n, ms){
 // JOUER ne repeint alors rien). fround : une transformation du canvas arrondit ses nombres, SCALE non
 function decorVoulu(sc){
   const kMax = S2_BG[decoOf()] ? S2_K : S1_BACK_K;
-  if(LITE && CANVAS_UI && state === 'title') return [Math.min(kMax, Math.fround(canvasTaille(false)[0] / W)), true];
+  if(LITE && CANVAS_UI && (state === 'title' || state === 'intro')) return [Math.min(kMax, Math.fround(canvasTaille(false)[0] / W)), true];
   return [Math.min(kMax, Math.fround(sc)), LITE && !CANVAS_UI];
 }
 function decorCherche(k, lite){   // le jeu d'images demandé : celui qui sert, ou celui qui se prépare
@@ -137,6 +137,7 @@ const decorPage = () => decorPrete(0, 0) && (LITE || DECOR.scene === platforms);
 const decorEcran = () => state === 'play' || (state === 'title' && menu.page === 'chapters');
 // à chaque image affichée (boucle, 14)
 function decorPompe(){
+  if(INTRO.file) introPrepare();   // pendant le démarrage (13h)
   if(!decorEcran()) return;
   if(state === 'title'){ if(decorPrete(1, 5) && !LITE && DECOR.g) decorScene(); }
   else decorSuivante();

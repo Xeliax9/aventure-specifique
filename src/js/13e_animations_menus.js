@@ -205,8 +205,8 @@ function drawClearStar(i, x, y){
   const on = i === 0 || (i === 1 ? clearInfo.coins >= clearInfo.total && clearInfo.total > 0 : clearInfo.gem);
   const s = REDUCED ? 1 : easeOutBack(clamp(t / 12, 0, 1)), rot = -Math.PI / 2 + (REDUCED ? 0 : (1 - s) * 2.4);
   ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
-  if(on){ ctx.fillStyle = PAL.croute; star(0, 1.5, 9.5, rot); ctx.fillStyle = PAL.jaune; star(0, 0, 9.5, rot); }
-  else { ctx.fillStyle = 'rgba(11,5,16,0.4)'; star(0, 0, 9.5, rot); }
+  if(on){ ctx.fillStyle = PAL.croute; star(0, 1.5, 8, rot); ctx.fillStyle = PAL.jaune; star(0, 0, 8, rot); }
+  else { ctx.fillStyle = 'rgba(11,5,16,0.4)'; star(0, 0, 8, rot); }
   ctx.restore();
 }
 // v0.10.01 : les trois étoiles d'un coup : un halo doré s'allume derrière le panneau quand la dernière se pose, puis respire,

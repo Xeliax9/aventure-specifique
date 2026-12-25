@@ -251,7 +251,7 @@ function updateAscentOutro(b, k){
     if(k % 20 === 0) tone(70, 0.3, 'sawtooth', 0.035, 50);
   }
   if(k % 6 === 0) burst(b.x + Math.random() * b.w, b.y + Math.random() * b.h, 3, Math.random() < 0.5 ? '#ff6b6b' : '#ffd54a', 1.6, 18, 0, 2.6, 'star');
-  if(k >= ASCENT_OUTRO){ camZoom.z = 1; finishBoss(b); }
+  if(k >= ASCENT_OUTRO){ camZoom.z = 1; zoomRendu(); finishBoss(b); }
 }
 // la caméra du monde, avec le gros plan (z > 1 : on zoome vers fx, fy et on le ramène au centre de l'écran)
 function worldCam(cx, cy){
@@ -401,7 +401,7 @@ function startFinale(){
   if(chIndex === STORY_END && !key.gold && !room.ending2) steal = {x:0, y:0, w:48, h:40, state:'hover', phase:1, face:-1, hitT:0, inv:0, lost:true, got:false, on:false};
   const late = chapter.bonus && chapter.parTime && elapsed - chStartTime > chapter.parTime;
   if(late) showToast(`Trop lent. Il fallait moins de ${fmt(chapter.parTime)} : réessaie.`, 200);
-  else showToast(key.gold ?'La ficelle dorée ! Défi bonus réussi.' : 'XELIAX a retrouvé la ficelle aux olives !', 170);
+  else showToast(key.gold ?'La ficelle dorée ! Défi final réussi.' : 'XELIAX a retrouvé la ficelle aux olives !', 170);
 }
 
 function barrierOn(){ return !!(room && room.barrierY && boss && boss.alive); }
@@ -780,7 +780,7 @@ function finishCine(){
   if((k === 'intro' || k === 'glue') && b && b.alive && !b.dying && !srOneHit()){ startReady(); return; }
   fightPop = 60;
   SFX.power();
-  if((k === 'intro' || k === 'ready') && room.shootUp) showToast('Tête en bas, tes tirs partent vers le haut.', 170);
+  if((k === 'intro' || k === 'ready') && room.shootUp) showToast('Pendant ce combat, tes tirs partent vers le haut.', 170);
 }
 
 // season 2, start of the gorges: the double jump floats above XELIAX like a glowing bubble; the magpie dives,

@@ -59,16 +59,25 @@ function ombreSol(cx, y, rx, a = 0.5, ry = 3){
 // autour de (0, 0) et reçoit la lumière. fixe : calé sur les pixels de l'écran (objets qui ne bougent pas : bien nets)
 const OBJ_SPR = new Map();   // finesse × monde → (clé → image) : une seule petite clé cherchée par objet et par image
 let OBJ_N = 0, OBJ_L = null, OBJ_K = 0, OBJ_LOT = null;
-toilesGardees(() => { OBJ_SPR.clear(); OBJ_LOT = null; OBJ_N = 0; });
+// GROS PLAN (camZoom : la mort du Seigneur Pourpre) : la taille change à chaque image. Chaque pièce y était refaite à tous les crans, on
+// montait à 288 grandes images (Firefox en garde 200 sur la carte graphique) et la fuite tombait à 80-100 img/s. Pendant le gros plan,
+// un seul cran par doublement ; après, ces images-là sont rendues tout de suite (zoomRendu).
+const ZOOM_LOTS = new Set();
+const zoomVif = () => camZoom.z > 1.001;
+function zoomRendu(){
+  for(const id of ZOOM_LOTS){ const lot = OBJ_SPR.get(id); if(!lot) continue; for(const c of lot.values()){ OBJ_N--; for(const q of [c, ...(c.suite || [])]) q.width = q.height = 1; } OBJ_SPR.delete(id); }
+  ZOOM_LOTS.clear(); OBJ_LOT = null; OBJ_N = Math.max(0, OBJ_N);
+}
+toilesGardees(() => { OBJ_SPR.clear(); ZOOM_LOTS.clear(); OBJ_LOT = null; OBJ_N = 0; });
 // Aucune image posée dans le jeu ne dépasse IMG_MAX pixels de côté : au-delà de 5280, Firefox quitte la carte graphique et
 // redessine tout l'écran au processeur (Grand Sommet : un mur de 2300 unités de haut, 50 img/s au lieu de 400). Au-delà : des morceaux
 const IMG_MAX = 4096;
 function objSpr(key, x, y, box, paint, fixe = false){
   const m = fixe || !PL_M ? ctx.getTransform() : null, L = lumObj();
-  const k = PL_M ? PL_M.a : Math.pow(2, Math.ceil(Math.log2(Math.max(0.25, Math.hypot(m.a, m.b))) * 4 - 0.01) / 4);
+  const k = PL_M ? PL_M.a : Math.pow(2, Math.ceil(Math.log2(Math.max(0.25, Math.hypot(m.a, m.b))) * (zoomVif() ? 1 : 4) - 0.01) / (zoomVif() ? 1 : 4));
   if(L !== OBJ_L || k !== OBJ_K || !OBJ_LOT){
     const id = L.col + L.ombre + k; OBJ_L = L; OBJ_K = k;
-    OBJ_LOT = OBJ_SPR.get(id); if(!OBJ_LOT) OBJ_SPR.set(id, OBJ_LOT = new Map());
+    OBJ_LOT = OBJ_SPR.get(id); if(!OBJ_LOT){ OBJ_SPR.set(id, OBJ_LOT = new Map()); if(zoomVif()) ZOOM_LOTS.add(id); }
   }
   let c = OBJ_LOT.get(key);
   if(!c){

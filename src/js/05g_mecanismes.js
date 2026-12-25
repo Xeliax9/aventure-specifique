@@ -4,7 +4,7 @@
 //    poulies. Le poids de XELIAX (ou d'un ennemi) fait descendre l'une et monter l'autre, d'au plus `drop` px ;
 //    sans poids, elles reviennent à l'équilibre. Tête en bas, XELIAX pousse vers le haut : ça part dans l'autre sens.
 //    `top` (facultatif, sur l'une des deux) = hauteur des poulies.
-//  - interrupteurs : dalle-bouton `plates:[{x, y, w, link, time, ceil}]` (on s'y pose) et cible
+//  - interrupteurs : dalle-bouton `plates:[{x, y, w, link, time, ceil, tete}]` (on s'y pose) et cible
 //    `targets:[{x, y, link, time}]` (on tire dessus). Ils ouvrent tout ce qui porte le même `link` :
 //    herses `walls:[{…, herse:'a'}]` (elles montent) et ponts-levis `platforms:[{…, bridge:'left'|'right', link:'a'}]`
 //    (ils s'abaissent). `time` = images d'ouverture (0 ou absent = pour toujours). Une dalle tenue garde ouvert.
@@ -85,7 +85,9 @@ function mechUpdate(){
   // dalles-boutons : XELIAX debout dessus (pieds sur la dalle, ou tête en bas sous une dalle au plafond)
   for(const pl of M.plates){
     const feet = G > 0 ? player.y + player.h : player.y;
-    const on = !player.dead && player.onGround && player.x + player.w > pl.x + 2 && player.x < pl.x + pl.w - 2 && Math.abs(feet - pl.y) < 3 && (!!pl.ceil === G < 0);
+    let on = !player.dead && player.onGround && player.x + player.w > pl.x + 2 && player.x < pl.x + pl.w - 2 && Math.abs(feet - pl.y) < 3 && (!!pl.ceil === G < 0);
+    // `tete` : une dalle de plafond qu'on enfonce d'un coup de tête en sautant (saison 1 : pas de gravité à l'envers)
+    if(pl.tete && !on && G > 0 && !player.dead && !player.onGround && player.x + player.w > pl.x - 4 && player.x < pl.x + pl.w + 4 && Math.abs(player.y - pl.y) < 3) on = true;
     if(on && !pl.on){ SFX.dalle(); dust(pl.x + pl.w / 2, pl.y, 4, G); }
     pl.on = on;
     pl.down = on ? Math.min(1, pl.down + 0.3) : Math.max(0, pl.down - 0.08);

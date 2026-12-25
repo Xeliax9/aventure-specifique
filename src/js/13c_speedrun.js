@@ -93,10 +93,12 @@ function drawSrHud(){
   if(state === 'play' && !cine){
     const cap = PAD.on ? '@select' : 'R', kw = capW(cap);
     ctx.font = `600 12px ${FU}`;
-    const rw = ctx.measureText('recommencer').width, bw = kw + rw + 22, bx = W - (SET.fps ? 88 : 11) - bw;   // à gauche du compteur d'images/s, s'il est affiché
-    cartouche(bx, H - 35, bw, 26, HUD_PLAQUE);
-    keycap(cap, bx + 8, H - 17.5);
-    txt('recommencer', bx + 8 + kw + 6, H - 18, 12, PAL.creme, 600, 'left');
+    const rw = ctx.measureText('recommencer').width, bw = kw + rw + 22, bx = W / 2 + 122, by = 9;   // v0.10.01 : à droite du chrono (en bas à droite, elle cachait XELIAX au départ de B-2)
+    const hx = player.x - viewX, hy = player.y - viewY;
+    if(hx + player.w + 12 > bx && hx - 12 < bx + bw && hy - 12 < by + 28) ctx.globalAlpha = 0.35;   // XELIAX passe derrière : on le voit au travers
+    cartouche(bx, by, bw, 26, HUD_PLAQUE);
+    keycap(cap, bx + 8, by + 17.5);
+    txt('recommencer', bx + 8 + kw + 6, by + 17, 12, PAL.creme, 600, 'left');
   }
   ctx.restore();
 }

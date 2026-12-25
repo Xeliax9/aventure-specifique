@@ -6,7 +6,7 @@
 // La gemme du chapitre (3-4 et 4-2) est aussi attrapée, par la montée visible.
 // usage : node outils/tests/tests_tour_forteresse.js [3-1|3-2|…] [-v]   (après node outils/build.js)
 const { chromium } = require('playwright');
-const ROUTES = require('./donnees/parcours_tour_forteresse.js');
+const ROUTES = require(process.env.PARCOURS || './donnees/parcours_tour_forteresse.js');
 (async () => {
   const only = process.argv.slice(2).find(a => /^\d-\d$/.test(a)), verbose = process.argv.includes('-v');
   const b = await chromium.launch(); const p = await b.newPage({viewport:{width:1280, height:720}});
@@ -53,6 +53,16 @@ const ROUTES = require('./donnees/parcours_tour_forteresse.js');
           dodge();
           if(Math.abs(d) < 3 && player.onGround && Math.abs(player.vx) < 0.4){ dir = 0; next = true; }
           if(++t > 600) { log.push('walkj bloqué'); break; }
+        }
+        else if(k === 'walkh'){   // comme walk, en sautant par-dessus les ennemis au sol devant lui (les hérissons)
+          const d = c[1] - cx(); dir = Math.abs(d) > 1.5 ? Math.sign(d) : 0;
+          const e = enemies.find(e => e.alive && Math.abs(e.y + e.h - player.y - player.h) < 30 && (e.x + e.w / 2 - cx()) * (dir || Math.sign(e.x + e.w / 2 - cx())) > 0 && Math.abs(e.x + e.w / 2 - cx()) < (c[2] || 58));
+          if(player.onGround) input.jumpHeld = false;
+          const sous = !player.onGround && player.vy >= 0 && !player.usedDJ && enemies.some(e => e.alive && e.y > player.y && e.y - player.y < 150 && Math.abs(e.x + e.w / 2 - cx()) < 58);   // un hérisson encore dessous : double saut
+          if(sous){ input.jumpPressed = true; input.jumpHeld = true; }
+          const hop = e && player.onGround; if(hop){ input.jumpPressed = true; input.jumpHeld = true; }
+          if(!hop && Math.abs(d) < 4 && player.onGround && Math.abs(player.vx) < 0.4){ dir = 0; next = !c[3] || ev(c[3]); }   // c[3] : attend sur place, en sautant ceux qui passent
+          if(++t > 700){ log.push('walkh bloqué'); break; }
         }
         else if(k === 'stomp'){   // saute sur l'ennemi c[1] quand il est à moins de c[2] px, puis le suit jusqu'à l'écraser
           const e = enemies[c[1]];

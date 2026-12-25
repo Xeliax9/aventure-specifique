@@ -260,6 +260,8 @@ function loadRoom(ci, ri){
   mechLoad();   // v64 : contrepoids, herses, ponts-levis, dalles, cibles, mâchicoulis (05g_mecanismes.js)
   solids = platforms.filter(p => p.solid);
   enemies = (room.enemies || []).map(e => ({...e, off:e.from, dir:1, w:24, h:18, x:0, y:0, alive:true, t:Math.random()*6}));
+  // v0.10.01 : posés tout de suite sur leur plateforme (sous la démo d'un boss rien n'est mis à jour : ils restaient dans le coin de l'écran)
+  for(const e of enemies){ const p = platforms[e.on]; if(p){ e.x = p.x + e.off; e.y = e.ceil ? p.y + p.h : p.y - e.h; } }
   bats = (room.bats || []).map(b => ({...b, x0:b.x, y0:b.y, t:Math.random()*6, w:24, h:16, alive:true, face:1}));
   turrets = (room.turrets || []).map(t => ({...t, w:24, h:24, t:Math.floor(Math.random()*t.rate), hp:t.hp || 3, maxHp:t.hp || 3, alive:true, flash:0}));
   springs = (room.springs || []).map(s => ({x:s.x, y:s.y - 10, w:20, h:10, base:s.y, t:0, anim:0}));
@@ -302,7 +304,7 @@ function loadRoom(ci, ri){
   resetPlayer();
   snapCamera();
   bannerT = ri === 0 ? 240 : 150;
-  if(room.shootUp && !room.boss) showToast('Tête en bas, tes tirs partent vers le haut.', 170);
+  if(room.shootUp && !room.boss) showToast('Pendant ce combat, tes tirs partent vers le haut.', 170);
   if(boss) startCine('intro');   // every boss makes an entrance before the fight starts
   if(boss && !srOneHit()) heartFill = 0;   // v55 : cœurs vides pendant la présentation, ils se remplissent juste après (startReady)
   if(boss && state === 'play') maybeBossDemo(false);   // the first time: how to beat it
