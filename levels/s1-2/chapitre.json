@@ -8,6 +8,7 @@
     "sky": ["#0e0b1f", "#2b2050"],
     "deco": "cave",
     "tint": "#1a1433",
+    "starTime": 55000,
     "grants": {"dj": true},
     "rooms": [
       "01-pointes",

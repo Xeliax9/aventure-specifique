@@ -154,12 +154,13 @@ function cardInfo(i){
   const ch = CHAPTERS[i], locked = !isUnlocked(i), best = save.bestCh[i];
   const notInDemo = demoOn() && (ch.bonus || ch.season === 2 || i > 1);
   const plusTard = s1On() && (ch.bonus || ch.season === 2);   // --saison1 : annoncée, pas encore ouverte
-  // badge = [texte, classe, icônes] : une étoile = chapitre fini, une pour toutes les pièces, une pour la gemme
-  const badge = locked ? [notInDemo ? 'Démo' : plusTard ? 'Bientôt' : 'Verrouillé', '', CARD_IC.lock] : best != null ? ['Complété', save.allCoins[i] || save.gems[i] ? 'done all' : 'done', CARD_IC.star + (save.allCoins[i] ? CARD_IC.star : '') + (save.gems[i] ? CARD_IC.star : '')] : isNewApp(i) ? ['Nouveau', 'new', ''] : ['Débloqué', '', ''];
+  // badge = [texte, classe, icônes] : une étoile = fini à temps, une pour toutes les pièces, une pour la gemme
+  const rapide = etoileTemps(i, best);
+  const badge = locked ? [notInDemo ? 'Démo' : plusTard ? 'Bientôt' : 'Verrouillé', '', CARD_IC.lock] : best != null ? ['Complété', rapide || save.allCoins[i] || save.gems[i] ? 'done all' : 'done', (rapide ? CARD_IC.star : '') + (save.allCoins[i] ? CARD_IC.star : '') + (save.gems[i] ? CARD_IC.star : '')] : isNewApp(i) ? ['Nouveau', 'new', ''] : ['Débloqué', '', ''];
   const kick = ch.season === 2 ? `Saison 2, chapitre ${ch.num}` : `Saison 1, chapitre ${i + 1}`;   // passe 2 : en casse normale
   const stat = locked ? (notInDemo ? 'Pas dans la démo' : plusTard ? 'Pas encore ouvert' : 'Finis le chapitre d\'avant')
-    : `${ch.rooms.length} salles, ${best != null ? 'record ' + fmt(best) : 'pas de record'}`;
-  return {locked, badge, kick, stat, gem:!locked && !!save.gems[i], trois:best != null && !!save.gems[i] && !!(save.allCoins && save.allCoins[i])};
+    : `${ch.rooms.length} salles, ${best != null ? 'record ' + fmt(best) : 'pas de record'}${ch.starTime && !rapide ? `, étoile sous ${tempsCourt(ch.starTime)}` : ''}`;
+  return {locked, badge, kick, stat, gem:!locked && !!save.gems[i], trois:rapide && !!save.gems[i] && !!(save.allCoins && save.allCoins[i])};
 }
 // passe 2 (lot F) : l'aide du bas de la page Chapitres en touches dessinées (<kbd>, même rendu que keycap) séparées par
 // des espaces. Le « : » après les touches n'est lu que par les lecteurs d'écran (classe .lu) : « A : jouer ».

@@ -198,11 +198,11 @@ function uiLookPreview(px, py){
 }
 
 // ---------------------------------------------------------------- écran de résultats : trois étoiles qui « pop »
-// chapitre fini (Temps), toutes les pièces, gemme secrète : les trois étoiles du badge « Complété » des cartes. Manquée : en creux
+// chapitre fini sous le temps demandé (Temps), toutes les pièces, gemme secrète : les trois étoiles du badge « Complété » des cartes. Manquée : en creux
 function drawClearStar(i, x, y){
   const t = stateT + ALPHA - 46 - i * 9;   // elles arrivent quand les compteurs ont fini (animations réduites : posées sans rebond)
   if(t <= 0) return;
-  const on = i === 0 || (i === 1 ? clearInfo.coins >= clearInfo.total && clearInfo.total > 0 : clearInfo.gem);
+  const on = i === 0 ? etoileTemps(chIndex, clearInfo.time) : (i === 1 ? clearInfo.coins >= clearInfo.total && clearInfo.total > 0 : clearInfo.gem);
   const s = REDUCED ? 1 : easeOutBack(clamp(t / 12, 0, 1)), rot = -Math.PI / 2 + (REDUCED ? 0 : (1 - s) * 2.4);
   ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
   if(on){ ctx.fillStyle = PAL.croute; star(0, 1.5, 8, rot); ctx.fillStyle = PAL.jaune; star(0, 0, 8, rot); }
@@ -211,7 +211,7 @@ function drawClearStar(i, x, y){
 }
 // v0.10.01 : les trois étoiles d'un coup : un halo doré s'allume derrière le panneau quand la dernière se pose, puis respire,
 // et des éclats courent sur son bord. La lueur est peinte une fois, puis posée
-function troisEtoiles(){ return !!clearInfo && !clearInfo.bonus && clearInfo.gem && clearInfo.total > 0 && clearInfo.coins >= clearInfo.total; }
+function troisEtoiles(){ return !!clearInfo && !clearInfo.bonus && etoileTemps(chIndex, clearInfo.time) && clearInfo.gem && clearInfo.total > 0 && clearInfo.coins >= clearInfo.total; }
 function haloOr(x, y, w, h){
   if(!troisEtoiles()) return;
   const t = stateT + ALPHA - 70; if(t <= 0) return;

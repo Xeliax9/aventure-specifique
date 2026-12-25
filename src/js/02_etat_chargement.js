@@ -413,6 +413,9 @@ function resumeChapter(ci){
   return true;
 }
 
+// v1.0.1 : la 1re étoile se gagne au temps (`starTime` du chapitre, ms, choisi par l'utilisateur) ; sans starTime, il suffit de finir
+const etoileTemps = (i, t) => t != null && !(CHAPTERS[i].starTime && t >= CHAPTERS[i].starTime);
+const tempsCourt = ms => `${Math.floor(ms / 60000)}:${String(Math.round(ms / 1000) % 60).padStart(2, '0')}`;
 function chapterClear(){
   if(save.resume) delete save.resume[chIndex];
   const t = elapsed - chStartTime;

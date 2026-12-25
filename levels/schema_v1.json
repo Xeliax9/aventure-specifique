@@ -56,6 +56,7 @@
         "deco": {"$ref": "#/$defs/deco"},
         "tint": {"$ref": "#/$defs/color"},
         "bonus": {"const": true, "description": "Chapitre bonus = mode speedrun (13c_speedrun.js)."},
+        "starTime": {"$ref": "#/$defs/int", "description": "1re étoile du chapitre : le finir en moins de ce temps, en ms (absent : il suffit de le finir)."},
         "parTime": {"$ref": "#/$defs/int", "description": "Temps à battre du bonus, en ms."},
         "grants": {
           "type": "object", "additionalProperties": false,

@@ -8,6 +8,7 @@
     "sky": ["#0b1d3a", "#2e5f8f"],
     "deco": "hills",
     "tint": "#123354",
+    "starTime": 40000,
     "grants": {},
     "rooms": [
       "01-premiers-pas",
