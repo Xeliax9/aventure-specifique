@@ -35,6 +35,7 @@ if(window.parent === window){
 
 // ---- la vraie sauvegarde est intouchable (deuxième verrou, après la clé changée par le build)
 persist = function(){};
+save.bossMort = {slime:1, swoop:1, arena:1, ascent:1, gecko:1, yeti:1, magpie:1}; save.demoSeen = {...save.bossMort};   // l'éditeur montre toujours les panneaux des salles de boss, jamais la fiche
 try{
   const setItem = Storage.prototype.setItem, removeItem = Storage.prototype.removeItem;
   Storage.prototype.setItem = function(k, v){ if(k === 'platformer_save_v2') return; return setItem.call(this, k, v); };

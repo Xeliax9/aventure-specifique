@@ -533,6 +533,7 @@ canvas.addEventListener('pointerdown', ev => {
   if(state === 'pause'){ try{ canvas.setPointerCapture(ev.pointerId); }catch(e){} pausePointer(x, y); return; }
   if(state === 'over' || state === 'chapter' || state === 'win' || state === 'talk') confirmAction();
   else if(state === 'play'){
+    if(bossDemo){ confirmAction(); return; }   // fiche du boss : un clic = page suivante
     if(idle.phase === 'ko'){ idleWake(); return; }
     if(finaleT > 0){ input.jumpPressed = true; return; }
     if(nearNpc){ interact(); return; }

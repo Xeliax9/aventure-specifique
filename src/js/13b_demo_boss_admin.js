@@ -153,6 +153,12 @@ function startBossDemo(mode){
 }
 // v0.10.01 : la fiche « comment battre ce boss » : plus à la première rencontre, seulement après une mort contre lui
 // (save.bossMort, posé au game over), une seule fois ; toujours depuis la page admin
+// Même règle pour les autres conseils (flèche « frappe ici », panneaux, messages, bulles) : avant cette mort, le jeu dit ce que
+// fait le boss, jamais comment le battre. Restent toujours : son nom, « Prêt ? », les marques au sol, les tirs vers le haut
+const bossAide = () => !!(room && room.boss && save.bossMort && save.bossMort[room.boss.mode]);
+function conseil(court, long, t){ const s = bossAide() ? long : court; if(s) showToast(s, t); }
+// le panneau de la pie rappelle la gravité (la règle de la salle), pas la façon de la battre : il reste
+const panneauxVus = () => !room.boss || room.boss.mode === 'magpie' || bossAide();
 function maybeBossDemo(force){
   if(!room || !room.boss) return;
   const m = room.boss.mode;

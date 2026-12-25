@@ -583,7 +583,8 @@ function drawCine(){
       titleCard({cx:W / 2, cy, title:boss.name, size:32, rise, kicker:room.label || 'Combat de boss', kickerCol:CART.boss,
         sub:BOSS_EPITHET[boss.mode] || '', subCol:CART.soft, minW:260});
     } else {
-      const tip = c.kind === 'phase3' ? 'Elle enchaîne les plongeons : quand elle est coincée, dash dedans.'
+      const tip = !bossAide() && (c.kind === 'phase3' || boss.mode === 'magpie') ? ''
+        : c.kind === 'phase3' ? 'Elle enchaîne les plongeons : quand elle est coincée, dash dedans.'
         : boss.mode === 'magpie' ? 'Armure de babioles : un dash la sonne, puis tire.'
         : boss.mode === 'swoop' ? 'Attention : les plateformes des côtés deviennent fragiles'
         : room.phase2Spikes ? 'Attention : des pics vont sortir du sol' : '';
