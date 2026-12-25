@@ -19,6 +19,9 @@ const PREM = {t:0, x:-100, px:-100, vx:0, h:0, ph:0, vh:0, lance:0, sel:0, fondu
 // à chaque lancement tant que la salle 1-1 n'est pas finie (demande de l'utilisateur) : save.salle1 est posé quand XELIAX en
 // passe la porte (updateExit, 05) ; une sauvegarde d'avant ce champ se reconnaît à ce qui est plus loin dans le jeu
 const debutNeuf = () => !save.salle1 && !(save.unlocked > 1) && !save.bestCh.some(b => b != null) && !(save.resume && save.resume[0] && save.resume[0].ri > 0);
+// une sauvegarde d'avant salle1 : on l'écrit tout de suite, sinon la trace (la reprise) pouvait disparaître (game over, chapitre
+// recommencé) et la scène revenait à quelqu'un qui avait passé la porte
+if(!save.salle1 && !debutNeuf()) save.salle1 = true;
 function premStart(){
   Object.assign(PREM, {t:0, x:-100, px:-100, vx:0, h:0, ph:0, vh:0, lance:0, sel:0, fondu:false, credits:0, mx:menu.mx, my:menu.my, vu:999});
 }
