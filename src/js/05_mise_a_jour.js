@@ -943,7 +943,7 @@ function updatePlayer(){
       if(springOff(s) || s.col) continue;   // sa plateforme s'est effondrée : plus de ressort
       if(player.x + player.w > s.x && player.x < s.x + s.w && prevBottom <= s.base + 1 && player.y + player.h >= s.y){
         player.y = s.y - player.h;
-        player.vy = SPRING_V; player.buffer = 0; player.djWait = 0; player.coyote = 0; player.noCut = true; player.usedDJ = false; player.dashReady = true; player.dashT = 0;
+        player.vy = SPRING_V; player.buffer = 0; player.djWait = 0; player.coyote = 0; player.noCut = true; player.usedDJ = false; player.dashReady = true; player.dashT = 0; player.saute = false;
         player.sx = 0.7; player.sy = 1.35;
         s.t = 12; s.anim = 1;
         anim.wobV -= 0.5; setFace(anim, 'open', 30);
@@ -1007,7 +1007,8 @@ function updatePlayer(){
     player.sx = 1 + 0.35*k; player.sy = 1 - 0.3*k;
     anim.wobV += Math.min(impact, 12) * 0.05;
     if(impact > 4) heroLand(impact);   // 07b_animations.js
-    if(impact > 6) SFX.land();
+    if(impact > 6) sonReception();
+    player.saute = false;
   }
   player.coyote = player.onGround ? COYOTE : Math.max(0, player.coyote - 1);
 
