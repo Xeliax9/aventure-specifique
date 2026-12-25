@@ -7,7 +7,7 @@ const { chromium } = require('playwright');
   const errs = [];
   p.on('pageerror', e => errs.push(e.message + ' ' + (e.stack || '').split('\n')[1]));
   await p.goto(require('url').pathToFileURL(process.env.GAME || require('path').resolve(__dirname, '../../dist/aventure.html')).href); await p.waitForTimeout(400);
-  await p.evaluate(() => { localStorage.clear(); save.orVu = true; save.demoSeen = {slime:1, swoop:1, arena:1, ascent:1, gecko:1, yeti:1, magpie:1}; localStorage.setItem('platformer_save_v2', JSON.stringify({salle1:true})); });   // salle1 : pas la toute première ouverture (tests_premiere.js)
+  await p.evaluate(() => { localStorage.clear(); save.orVu = true; save.demoSeen = {slime:1, swoop:1, arena:1, ascent:1, gecko:1, yeti:1, magpie:1}; localStorage.setItem('platformer_save_v2', JSON.stringify({salle1:true, resetV1:true})); });   // salle1 : pas la toute première ouverture (tests_premiere.js)
   await p.reload(); await p.waitForTimeout(400);
   await p.evaluate(() => { window.requestAnimationFrame = () => 0; });
   await p.waitForTimeout(100);

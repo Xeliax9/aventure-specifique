@@ -4,7 +4,7 @@ const file = url.pathToFileURL(path.join(__dirname, '..', '..', 'dist', 'aventur
 (async () => {
   const b = await chromium.launch(), out = [], errs = [], ok = (c, m) => out.push((c ? 'PASS ' : 'FAIL ') + m);
   const p = await b.newPage({viewport:{width:1280, height:720}}); p.on('pageerror', e => errs.push(e.message));
-  await p.addInitScript(() => { if(!localStorage.getItem('platformer_save_v2')) localStorage.setItem('platformer_save_v2', JSON.stringify({salle1:true, settings:{vol:8, sound:true}})); });
+  await p.addInitScript(() => { if(!localStorage.getItem('platformer_save_v2')) localStorage.setItem('platformer_save_v2', JSON.stringify({salle1:true, resetV1:true, settings:{vol:8, sound:true}})); });
   await p.goto(file); await p.waitForTimeout(400);
   const T = (f, a) => p.evaluate(f, a), key = k => p.keyboard.press(k), shots = process.argv[2];
   const S = () => T(() => ({st:state, pg:PAUSE.page, n:pauseRows().length, sel:PAD.sel, v:SET.vol, m:SET.volMus, r:rIndex}));
