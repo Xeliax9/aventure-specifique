@@ -106,7 +106,7 @@ function step(){
     clearPresses();
     return;
   }
-  updatePlayer();
+  if(!colonneStep()) updatePlayer();   // colonne de ressorts : 05i_colonne_ressorts.js
   srTick();
   if(state === 'play') updateIdle();
   stepHero();
@@ -936,7 +936,7 @@ function updatePlayer(){
   // (avant : seulement en tombant par le dessus, et on pouvait rester debout dedans sans être lancé)
   if(player.vy >= 0 && G > 0){
     for(const s of springs){
-      if(springOff(s)) continue;   // sa plateforme s'est effondrée : plus de ressort
+      if(springOff(s) || s.col) continue;   // sa plateforme s'est effondrée : plus de ressort
       if(player.x + player.w > s.x && player.x < s.x + s.w && prevBottom <= s.base + 1 && player.y + player.h >= s.y){
         player.y = s.y - player.h;
         player.vy = SPRING_V; player.buffer = 0; player.djWait = 0; player.coyote = 0; player.noCut = true; player.usedDJ = false; player.dashReady = true; player.dashT = 0;

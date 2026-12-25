@@ -132,7 +132,7 @@
         "platforms": {"type": "array", "items": {"$ref": "#/$defs/platform"}},
         "walls": {"type": "array", "items": {"$ref": "#/$defs/wall"}},
         "flips": {"type": "array", "items": {"$ref": "#/$defs/flip"}},
-        "springs": {"type": "array", "items": {"$ref": "#/$defs/point"}, "description": "Ressort : x = gauche, y = sol (20 × 10 au-dessus)."},
+        "springs": {"type": "array", "items": {"$ref": "#/$defs/point"}, "description": "Ressort : x = gauche, y = sol (20 × 10 au-dessus). Cinq ressorts empilés ou plus (même x, 24 px d'écart au plus) forment une colonne qui lance XELIAX sur la plateforme voisine du sommet."},
         "spikes": {"type": "array", "items": {"$ref": "#/$defs/spike"}},
         "plates": {"type": "array", "items": {"$ref": "#/$defs/plate"}, "description": "v64 Dalles-boutons (05g_mecanismes.js)."},
         "targets": {"type": "array", "items": {"$ref": "#/$defs/target"}, "description": "v64 Cibles à tirer (05g_mecanismes.js)."},

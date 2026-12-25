@@ -202,7 +202,7 @@ const SFX_SYN = {
     sv('triangle', 500 * p, 250 * p, t, 0.07, 0.025); sn(t, 0.03, 0.012, 'highpass', 4000, null, 0.7); },
   ting(){ if(!sOn()) return; const t = sT(), p = pv(0.02);
     sv('sine', 1800 * p, 1760 * p, t, 0.3, 0.035); sv('sine', 1800 * 2.76 * p, null, t, 0.09, 0.011); },
-  spring(){ if(!sOn()) return; const t = sT(), p = pv(0.05);
+  spring(q = 1){ if(!sOn()) return; const t = sT(), p = pv(0.05) * q;
     sv('triangle', 200 * p, 900 * p, t, 0.26, 0.07, {glide:0.18}); sv('sine', 204 * p, 910 * p, t, 0.26, 0.035, {glide:0.2});
     sn(t, 0.05, 0.02, 'bandpass', 2500, null, 2); },
   crumble(){ if(!sOn()) return; const t = sT(), p = pv(0.1);

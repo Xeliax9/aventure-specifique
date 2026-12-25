@@ -265,7 +265,7 @@ function loadRoom(ci, ri){
   bats = (room.bats || []).map(b => ({...b, x0:b.x, y0:b.y, t:Math.random()*6, w:24, h:16, alive:true, face:1}));
   turrets = (room.turrets || []).map(t => ({...t, w:24, h:24, t:Math.floor(Math.random()*t.rate), hp:t.hp || 3, maxHp:t.hp || 3, alive:true, flash:0}));
   springs = (room.springs || []).map(s => ({x:s.x, y:s.y - 10, w:20, h:10, base:s.y, t:0, anim:0}));
-  springRiders();   // v0.10.01 : un ressort suit sa plateforme (05_mise_a_jour.js)
+  springRiders(); colonnesLoad();   // v0.10.01 : un ressort suit sa plateforme (05_mise_a_jour.js)
   spikes = (room.spikes || []).map(s => ({...s}));
   spikeRiders();   // v64 : piques posées sur une plateforme mobile : elles bougent avec elle (05_mise_a_jour.js)
   fires = []; fireTold = false;

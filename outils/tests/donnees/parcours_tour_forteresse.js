@@ -69,9 +69,8 @@ const MONTEE=[['walkh',200],['face',-1],['charge',60,-1],['wait',30],['walkh',90
  ['walk',300],['until','libre(4,300,62)',0,300],['jump',0],['dj',0],['until','player.onGround',0],
  ['expect','player.y+player.h===780','etage 2'],['walk',312],
  ['until','enemies[6].x+enemies[6].w/2<290',0,400],['jump',1],['steer',392],['expect','player.y+player.h===710','etage 3'],
- ['walk',560],['face',1],['shoot',1],['wait',15],['expect',"linkOn('c')",'cible c'],
  ['walk',395],['until','libre(7,395,60)',0,400],['jump',0],['dj',0],['steer',395],['until','player.onGround',0],['expect','player.y+player.h===570','sommet'],
- ['walk',100],['hold',-1,30],['until','player.y<160',0,400],['steer',66],['expect','player.y+player.h===180','en haut du puits'],['jump',1],['dj',1],['steer',185],['expect','player.y+player.h===130','devant les herses'],
+ ['walk',30],['jump',0],['until','!!tube',0,40],['js','window.__vus=new Set();window.__col=0;'],['until','(()=>{for(const s of colonnes[0].L)if(s.anim>0)__vus.add(s);__col=__vus.size;return !tube})()',0,140],['expect','window.__col === colonnes[0].L.length && colonnes[0].L.length >= 25','les ressorts de la colonne se compriment tous'],['until','player.onGround',0,10],['expect','player.y+player.h===130','devant les herses'],
  ...[1,2,3,4,5,6].flatMap(()=>[['face',1],['shoot',1],['wait',20]]),['walk',333],['jump',0],['wait',20],];
 module.exports = [
   // ---------------------------------------------------------------- 3-1 Le Pied de la Tour (refaite par l'utilisateur, v0.10.01)
@@ -139,7 +138,7 @@ module.exports = [
     ['walk', 1500], ['jump', 0], ['dj', 0], ['until', 'player.onGround', 0],
   ]},
   // ---------------------------------------------------------------- 4-4 L'Ascension : la dalle du plafond et le pont (avant : impossibles sans traverser le plancher)
-  {room:'4-4', name:'le haut de la fuite, la lave aux trousses : dalle du plafond, cadenas, cible, pont, étages à hérissons, puits à ressorts, herses de bois, ficelle', from:[200, 1260], setup:BATTU, max:4000, cmds:[
+  {room:'4-4', name:'le haut de la fuite, la lave aux trousses : dalle du plafond, cadenas, cible, pont, étages à hérissons, colonne de ressorts, herses de bois, ficelle', from:[200, 1260], setup:BATTU, max:4000, cmds:[
     ...DROITE, ...MONTEE, ['expect', 'lavaY - player.y > 250', 'la lave reste loin d un robot sans erreur'],
   ], expect:'finaleT > 0'},
   {room:'4-4', name:'la lave monte jusque sous la dernière plateforme, où l on reste à l abri', from:[200, 1260], setup:BATTU + 'lavaDelay=0;lavaY=170;player.x=400;player.y=102;', cmds:[
