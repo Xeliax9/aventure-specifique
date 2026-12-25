@@ -24,6 +24,8 @@ const si = A.indexOf('--saut'), SAUT = si >= 0; if(SAUT) A.splice(si, 1);
 const qi = A.indexOf('--toiles'), QUI = qi >= 0; if(QUI) A.splice(qi, 1);
 const li = A.indexOf('--lourd'), LOURD = li >= 0; if(LOURD) A.splice(li, 1);
 const [tw, th] = opt('taille', '1707x1000').split('x').map(Number), scenes = opt('scenes', 'menu,1:0:fin,1:1').split(','), fns = opt('fn', '').split(',').filter(Boolean), duree = +opt('ms', 2500), skin = opt('skin', ''), js = opt('js', ''), avant = opt('avant', ''), joue = +opt('joue', 0), prefs = opt('prefs', ''), dpr = opt('dpr', ''), qualite = opt('qualite', 'haute'), sans = opt('sans', '').split(',').filter(Boolean), limite = Math.min(110000, +opt('limite', 45000));
+const vi = A.indexOf('--vrai'), VRAI = vi >= 0; if(VRAI) A.splice(vi, 1);   // --vrai : comme chez le joueur, fichier ouvert directement (file://), images synchronisées à l'écran, plein écran (kiosque)
+const ONGLETS = +opt('onglets', 0);   // --onglets n : n autres onglets du jeu ouverts dans la même fenêtre, avec beaucoup d'images gardées
 const T_DEBUT = Date.now();
 let fermer = null, fini = true, dossier = '';
 // arrêté de l'extérieur : Firefox est fermé avant de partir
@@ -32,7 +34,7 @@ const FF = [process.env.FIREFOX, 'C:/Program Files/Mozilla Firefox/firefox.exe']
 // posé avant le jeu : compte les canvas encore vivants
 const compteur = () => { const L = window.__toiles = [], c0 = document.createElement; document.createElement = function(t, ...a){ const e = c0.call(this, t, ...a); if(String(t).toLowerCase() === 'canvas') { L.push(new WeakRef(e)); if(window.__qui) e.__qui = new Error().stack.split('\n').slice(1, 5).map(l => l.split('@')[0]).join('<'); } return e; }; };
 const banc = async (scenes, fns, duree, skin, js, avant, joue, sans, lourd, quiToiles, saut, qualite) => {
-  const env = {}; const dit = o => fetch('/r', {method:'POST', body:JSON.stringify(o)}), att = ms => new Promise(r => setTimeout(r, ms));
+  const env = {}; const dit = o => fetch((window.__RAPPORT || '') + '/r', {method:'POST', mode:'no-cors', body:JSON.stringify(o)}), att = ms => new Promise(r => setTimeout(r, ms));
   try{
     await att(1500);
     const gl = document.createElement('canvas').getContext('webgl'), ex = gl && gl.getExtension('WEBGL_debug_renderer_info');
@@ -120,7 +122,7 @@ function menage(){
   menage();
   for(const f of A){
     const dir = dossier = fs.mkdtempSync(path.join(os.tmpdir(), 'ff-mesure-'));
-    fs.writeFileSync(path.join(dir, 'user.js'), ['"layout.frame_rate", 0', '"widget.windows.window_occlusion_tracking.enabled", false', '"browser.shell.checkDefaultBrowser", false', '"browser.aboutwelcome.enabled", false', '"datareporting.policy.dataSubmissionEnabled", false', '"toolkit.telemetry.reportingpolicy.firstRun", false', '"app.update.enabled", false', '"browser.startup.homepage_override.mstone", "ignore"', '"termsofuse.bypassNotification", true', '"privacy.reduceTimerPrecision", false', '"media.volume_scale", "0.0"', '"gfx.canvas.accelerated.debug", true', ...(dpr ? [`"layout.css.devPixelsPerPx", "${dpr}"`] : []), ...prefs.split(',').filter(Boolean).map(p => `"${p.split('=')[0]}", ${p.split('=')[1]}`)].map(p => `user_pref(${p});`).join('\n'));
+    fs.writeFileSync(path.join(dir, 'user.js'), [...(VRAI ? [] : ['"layout.frame_rate", 0']), '"widget.windows.window_occlusion_tracking.enabled", false', '"browser.shell.checkDefaultBrowser", false', '"browser.aboutwelcome.enabled", false', '"datareporting.policy.dataSubmissionEnabled", false', '"toolkit.telemetry.reportingpolicy.firstRun", false', '"app.update.enabled", false', '"browser.startup.homepage_override.mstone", "ignore"', '"termsofuse.bypassNotification", true', '"privacy.reduceTimerPrecision", false', '"media.volume_scale", "0.0"', '"gfx.canvas.accelerated.debug", true', ...(dpr ? [`"layout.css.devPixelsPerPx", "${dpr}"`] : []), ...prefs.split(',').filter(Boolean).map(p => `"${p.split('=')[0]}", ${p.split('=')[1]}`)].map(p => `user_pref(${p});`).join('\n'));
     const page = fs.readFileSync(f, 'utf8').replace(/<head[^>]*>/, m => `${m}<script>(${compteur})()</script>`).replace(/<\/body>(?![\s\S]*<\/body>)/, () => `<script>(${banc})(${JSON.stringify(scenes)},${JSON.stringify(fns)},${duree},${JSON.stringify(skin)},${JSON.stringify(js)},${JSON.stringify(avant)},${joue},${JSON.stringify(sans)},${LOURD},${QUI},${SAUT},${JSON.stringify(qualite)})</script></body>`);
     console.log('== ' + f);
     await new Promise(fin => {
@@ -132,7 +134,8 @@ function menage(){
       const to = setTimeout(() => { console.log('trop long, arrêt'); stop(); }, Math.max(1000, Math.min(limite, 112000 - (Date.now() - T_DEBUT))));
       fermer = stop; fini = false;
       srv.listen(0, '127.0.0.1', () => {
-        ff = spawn(FF, [...(FEN ? [] : ['-headless']), '-no-remote', '-wait-for-browser', '-profile', dir, '-width', String(tw), '-height', String(th), `http://127.0.0.1:${srv.address().port}/jeu?skipIntro=1`], {stdio:'ignore', env:{...process.env, MOZ_HEADLESS_WIDTH:String(tw), MOZ_HEADLESS_HEIGHT:String(th)}});
+        const jeu = path.join(dir, 'jeu.html'); if(VRAI) fs.writeFileSync(jeu, page.replace(/<head[^>]*>/, m => `${m}<script>window.__RAPPORT = 'http://127.0.0.1:${srv.address().port}'</script>`));
+        ff = spawn(FF, [...(FEN ? [] : ['-headless']), ...(VRAI && FEN ? ['--kiosk'] : []), '-no-remote', '-wait-for-browser', '-profile', dir, '-width', String(tw), '-height', String(th), ...Array.from({length:VRAI ? ONGLETS : 0}, (_, i) => { const n = path.join(dir, `autre${i}.html`); fs.writeFileSync(n, fs.readFileSync(f, 'utf8').replace(/<\/body>(?![\s\S]*<\/body>)/, () => `<script>window.__plein = Array.from({length:90}, () => { const c = document.createElement('canvas'); c.width = c.height = 300; const g = c.getContext('2d'); g.fillRect(0, 0, 300, 300); return c; }); setTimeout(() => { for(const c of __plein) ctx.drawImage(c, 0, 0); }, 1500);</script></body>`)); return require('url').pathToFileURL(n).href + '?skipIntro=1'; }), VRAI ? require('url').pathToFileURL(jeu).href + '?skipIntro=1' : `http://127.0.0.1:${srv.address().port}/jeu?skipIntro=1`], {stdio:'ignore', env:{...process.env, MOZ_HEADLESS_WIDTH:String(tw), MOZ_HEADLESS_HEIGHT:String(th)}});
       });
     });
     await new Promise(r => setTimeout(r, 800)); try{ fs.rmSync(dir, {recursive:true, force:true, maxRetries:5, retryDelay:300}); } catch(e){}
