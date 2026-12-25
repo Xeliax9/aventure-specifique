@@ -46,7 +46,7 @@ function updatePremiere(){
     if(t === 60) initAudio(true);
     if(REDUCED){ if(t >= PREM_T.pan0 + 24) premTitre(true); return; }
     if(t < PREM_T.court) return;
-    // il arrive vite (sous Firefox, un dessin à cheval sur le bord de l'écran coûte cher), court, freine devant le coussin, puis lance la ficelle dessus d'un petit saut
+    // il arrive vite, court, freine devant le coussin, puis lance la ficelle dessus d'un petit saut
     const d = PREM_X - PREM.x;
     PREM.vx = PREM.x < 34 ? 7.5 : d > 26 ? Math.max(4, PREM.vx * 0.965) : d > 0.4 ? Math.max(0.35, d * 0.15) : 0;
     PREM.x = PREM.vx ? Math.min(PREM_X, PREM.x + PREM.vx) : PREM_X;
