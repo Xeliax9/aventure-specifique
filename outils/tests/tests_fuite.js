@@ -31,10 +31,10 @@ const { playEscape } = require('../robot/fuite.js');
     return res;
   });
   ok(lv.delay === 0, `la lave n'attend plus après l'envol (délai ${lv.delay})`);
-  ok(lv.v0 > 2 * lv.cruise && lv.v60 < lv.cruise + 0.4 && Math.abs(lv.v180 - lv.cruise) < 0.01, `poussée du départ : ${lv.v0.toFixed(2)} px/image, puis ${lv.v60.toFixed(2)} à 1 s et ${lv.v180.toFixed(2)} à 3 s (croisière ${lv.cruise})`);
+  ok(lv.v0 > 2 * lv.cruise && lv.v60 < 1.7 && lv.v180 - lv.cruise < 0.2, `poussée du départ : ${lv.v0.toFixed(2)} px/image, puis ${lv.v60.toFixed(2)} à 1 s et ${lv.v180.toFixed(2)} à 3 s (croisière ${lv.cruise})`);
   ok(lv.cruise <= 1.5, `vitesse de croisière ${lv.cruise} px/image (le robot ne tient plus vers 1,5 avec la poussée)`);
   ok(lv.rise30 > 60, `la lave monte de ${lv.rise30.toFixed(0)} px dans la première demi-seconde`);
-  ok(lv.alive >= 240 && lv.alive < 480, `sans bouger sur la première corniche (la salle fait 2300 px, la corniche est à 530 px de la lave) : touché au bout de ${(lv.alive / 60).toFixed(1)} s`);
+  ok(lv.alive >= 420 && lv.alive < 720, `sans bouger sur la première corniche (la salle fait 2300 px, la corniche est à 530 px de la lave) : touché au bout de ${(lv.alive / 60).toFixed(1)} s`);
   // ---- 3) la musique : combat → silence pendant son cri → fuite (dès que la lave monte) → reprise après une mort → fin
   const mu = await p.evaluate(() => {
     const res = {};

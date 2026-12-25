@@ -26,8 +26,8 @@ function playEscape(opt){
   // ---- la montée : liste des plateformes visées (indices de room.platforms)
   // v10 (salle refaite par l'utilisateur, 2300 px) : la lave s'arrête à `min` sous la grande plateforme 9 ; au-dessus, c'est
   // le casse-tête (herse, cible, dalles fragiles) sans lave : le robot s'arrête donc sur la plateforme 9.
-  const drop = opt.drop || {12:true}, hop = {};
-  const route = opt.route || [4, 5, 6, 7, 12, 8, 9];
+  const drop = opt.drop || {10:true}, hop = {};
+  const route = opt.route || [2, 3, 4, 5, 10, 6, 7];
   const P = player, cx = () => P.x + P.w / 2, feet = () => P.y + P.h;
   let idx = 0, phase = 'ground', dir = 0, djDone = false, f = 0, margin = 1e9, firstSec = 1e9, hit = false, reached = false, jumpF = 0, airT = 0;
   const L0 = lives, steps = [];
@@ -37,7 +37,7 @@ function playEscape(opt){
     if(idx >= route.length && !opt.toKey){ reached = true; log.push('FIN DE LA LAVE @' + f); break; }
     if(state !== 'play'){ log.push('ÉTAT ' + state + ' @' + f); break; }
     // 8 : le ressort (x 10) la lance bien au-dessus : on vise alors la grande plateforme 9
-    if(route[idx] === 8 && P.x < 80 && P.vy < -13){ steps.push(Math.round(lavaY - feet())); if(V) log.push('ressort @' + f + ', lave ' + Math.round(lavaY - feet())); idx++; phase = 'air'; djDone = false; }
+    if(route[idx] === 6 && P.x < 80 && P.vy < -13){ steps.push(Math.round(lavaY - feet())); if(V) log.push('ressort @' + f + ', lave ' + Math.round(lavaY - feet())); idx++; phase = 'air'; djDone = false; }
     const tgt = idx < route.length ? platforms[route[idx]] : null;
     if(!tgt){
       // sur la dernière plateforme : on court vers la ficelle (et on tire devant, au cas où)
@@ -48,8 +48,8 @@ function playEscape(opt){
     } else {
       // la herse de bois (x 151, sur la plateforme 12) : depuis la v0.10.01 les tirs de la fuite partent droit devant.
       // Le robot se pose sur la plateforme 12, se tourne vers elle et tire : 3 tirs
-      const gate = solids.find(w => w.gate && !w.gone);
-      if(gate && route[idx] === 8 && P.onGround && P.standingOn === platforms[12]){
+      const gate = solids.find(w => w.gate && !w.gone && w.x === 151);
+      if(gate && route[idx] === 6 && P.onGround && P.standingOn === platforms[10]){
         const d = 190 - P.x; input.left = d < -3 || (P.facing > 0 && d <= 3); input.right = d > 3;
         if(P.facing < 0 && f % 6 === 0) input.shootPressed = true;
         if(opt.trace) log.push('herse f' + f + ' x' + Math.round(P.x) + ' pv' + gate.hp);
@@ -85,7 +85,7 @@ function playEscape(opt){
         if(P.onGround && (gap < (opt.reach || 90) || (stuck && gap < (opt.reachEdge || 175)))){ input.jumpPressed = true; input.jumpHeld = true; phase = 'air'; djDone = false; jumpF = f; }
         if(f % 10 === 0) input.shootPressed = true;
       } else {
-        const d = (tgt.x + tgt.w / 2 + vx * 6 + (route[idx] === 9 ? (opt.aim9 || 0) : 0)) - cx();
+        const d = (tgt.x + tgt.w / 2 + vx * 6 + (route[idx] === 7 ? (opt.aim9 || 0) : 0)) - cx();
         dir = Math.abs(d) > 3 ? Math.sign(d) : 0;
         // double saut si l'on n'arrive pas assez haut pour passer au-dessus de la cible
         const over = cx() > tgt.x + 3 && cx() < tgt.x + tgt.w - 3;

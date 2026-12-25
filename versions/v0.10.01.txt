@@ -267,8 +267,13 @@ Graphismes et lumière (22 décembre 2026)
 - Crédits : la pie reste une ombre avec « ??? » tant que la saison 2 n'est pas arrivée ; plus de texte sous les touches du bas.
 - Les 15 couleurs de XELIAX sont plus soignées : du volume dans les bras et les pattes, Émeraude vraiment taillée, Or poli, Lave fissurée, Galaxie étoilée, Cristal à facettes.
 - Le Chemin de Ronde : le puits aux hérissons de XELIAX9, avec 8 secondes pour remonter ; la suite est refaite : pierres fragiles, route du bas sous les tirs ou route du haut par le créneau, plateforme à piques, drapeau sur le pilier.
-- L'Ascension : la dalle du plafond s'enfonce d'un coup de tête et ouvre la herse ; on ne traverse plus le plancher pour l'éviter ; deux marches et un pont un peu plus bas rendent la montée possible jusqu'à la ficelle.
+- L'Ascension : la dalle du plafond s'enfonce d'un coup de tête et ouvre la herse ; on ne traverse plus le plancher pour l'éviter.
 - Défi final : « recommencer » est à côté du chrono et ne cache plus XELIAX au départ.
 - Le nom d'une salle ne se pose plus sur XELIAX (La Descente), ni « Victoire ! » à la fin de la saison 1 ; plus de monstre coupé dans le coin pendant les explications du Seigneur Pourpre.
 - Course-poursuite : elle reste fluide. Le gros plan sur le Seigneur Pourpre fabriquait trop d'images, et tout ralentissait ensuite.
 - Démarrage : pendant les crédits, le jeu prépare l'accueil, la page des chapitres et le premier décor ; la page des chapitres s'ouvre avec bien moins de saccades.
+- Menus sous Firefox : si l'accueil reste coincé vers 60 images par seconde sur un écran rapide, le jeu refait sa toile tout seul.
+- Émeraude et Galaxie : la planète, les cristaux et les étincelles ne font plus chuter les images par seconde, ni dans la boutique ni après.
+- L'Ascension : la nouvelle montée de XELIAX9 (cadenas, puits à ressorts, herses de bois devant la ficelle). La lave monte beaucoup plus haut, mais bien plus doucement.
+- Dalles au plafond : dans une salle sans orbe de gravité, un coup de tête suffit toujours à les enfoncer, même pour une dalle posée dans l'éditeur.
+- Mamie Farine, Gaston, Olivia et Maître Levain sont redessinés : vrais bras, costumes, accessoires et petits gestes à chacun. La lampe de Gaston n'éclaire plus Olivia dans les crédits.

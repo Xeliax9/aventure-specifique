@@ -637,6 +637,14 @@ function autoQuality(dt){
   // v0.10.01 : dans les menus (toujours en pleine résolution), seuls les effets légers peuvent s'allumer, si le PC est
   // vraiment lent (moins de 40 img/s pendant 0,6 s) : le monde derrière les cartes des chapitres est alors allégé (13)
   if(CANVAS_UI){
+    // Firefox : un menu coincé vers 60 images/s sur un écran rapide (avant, rien n'était tenté au-dessus de 40). On refait la toile et les
+    // images, comme en jeu. Un écran à 60 Hz n'est jamais concerné : son intervalle le plus court (ref) est déjà de 16,7 ms
+    if(FIREFOX && !SET.cap60 && state === 'title' && PERF_GRACE <= 0){
+      if(dt > 2.5) perfQ.ref = Math.min(perfQ.ref + 0.002, dt);
+      perfQ.menu = (perfQ.menu || dt) * 0.97 + dt * 0.03;
+      perfQ.menuT = perfQ.menu > Math.max(9.5, perfQ.ref * 1.6) ? (perfQ.menuT || 0) + dt : 0;
+      if(perfQ.menuT > 1200){ perfQ.menuT = 0; if(toutNeuf()){ perfQ.menu = 0; return; } }
+    }
     if(state !== 'title' || LITE || qualMode() !== 'auto' || PERF_GRACE > 0){ if(PERF_GRACE > 0) PERF_GRACE -= Math.max(1, dt / 16.7); perfQ.slow = 0; return; }
     perfQ.avg = perfQ.avg * 0.95 + dt * 0.05;
     if(perfQ.avg > SLOW_ABS){ perfQ.slow += dt; if(perfQ.slow > 600){ if(toutNeuf()) return; perfQ.slow = 0; perfQ.drops++; qualitySet(Math.min(RES_K, 0.85), true); } }

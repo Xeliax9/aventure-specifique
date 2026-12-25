@@ -86,8 +86,9 @@ function mechUpdate(){
   for(const pl of M.plates){
     const feet = G > 0 ? player.y + player.h : player.y;
     let on = !player.dead && player.onGround && player.x + player.w > pl.x + 2 && player.x < pl.x + pl.w - 2 && Math.abs(feet - pl.y) < 3 && (!!pl.ceil === G < 0);
-    // `tete` : une dalle de plafond qu'on enfonce d'un coup de tête en sautant (saison 1 : pas de gravité à l'envers)
-    if(pl.tete && !on && G > 0 && !player.dead && !player.onGround && player.x + player.w > pl.x - 4 && player.x < pl.x + pl.w + 4 && Math.abs(player.y - pl.y) < 3) on = true;
+    // `tete` : une dalle de plafond qu'on enfonce d'un coup de tête en sautant. Dans une salle sans orbe de gravité, toute dalle
+    // de plafond marche ainsi : autrement rien ne pourrait jamais l'enfoncer.
+    if((pl.tete || pl.ceil && !flips.length && room.startG !== -1) && !on && G > 0 && !player.dead && !player.onGround && player.x + player.w > pl.x - 4 && player.x < pl.x + pl.w + 4 && Math.abs(player.y - pl.y) < 3) on = true;
     if(on && !pl.on){ SFX.dalle(); dust(pl.x + pl.w / 2, pl.y, 4, G); }
     pl.on = on;
     pl.down = on ? Math.min(1, pl.down + 0.3) : Math.max(0, pl.down - 0.08);
