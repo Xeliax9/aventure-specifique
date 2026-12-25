@@ -24,10 +24,15 @@ function decorVide(S){   // rend la mémoire tout de suite, sans attendre le ram
   S.s1.clear(); S.s2.clear(); S.bandes.clear(); S.pret = S.suiv = null;
 }
 function decorPrends(S){ DECOR.M = S; S1_SPR = S.s1; S1_BANDES = S.bandes; S2D.spr = S.s2; }
+// les décors perdus : on repart d'un jeu d'images neuf (repeint tout de suite, comme en arrivant dans la salle)
+toilesGardees(() => {
+  decorVide(DECOR.M); decorVide(DECOR.N); DECOR.M = DECOR.N = DECOR.monde = DECOR.scene = DECOR.g = null;
+  S1_SPR = new Map(); S1_BANDES = new Map(); S2D.spr = new Map();
+});
 // une image à peindre en tranches ; fait = tranches déjà peintes
 function decorToile(w, h){
   const c = document.createElement('canvas'); c.width = Math.max(1, Math.ceil(w)); c.height = Math.max(1, Math.ceil(h));
-  c.tr = Math.max(1, Math.ceil(c.width * c.height / (DECOR.M && DECOR.M.lite ? DECOR_TR_LITE : DECOR_TR))); c.fait = 0; c.g = c.getContext('2d');
+  c.tr = Math.max(1, Math.ceil(c.width * c.height / (DECOR.M && DECOR.M.lite ? DECOR_TR_LITE : DECOR_TR))); c.fait = 0; c.g = toileCtx(c);
   return c;
 }
 // peint ce qui manque ; paint(g, x0, x1) : la toile, et la tranche en pixels. Pendant une passe : quelques tranches, puis stop
@@ -46,7 +51,7 @@ function decorCuit(c, paint){
 }
 // une passe : n tranches au plus, en ms millisecondes au plus ; vrai quand tout ce que montre (cx, cy) est peint
 function decorPasse(S, cx, cy, n, ms){
-  if(!DECOR.g){ const c = document.createElement('canvas'); c.width = c.height = 1; DECOR.g = c.getContext('2d');
+  if(!DECOR.g){ const c = document.createElement('canvas'); c.width = c.height = 1; DECOR.g = toileCtx(c);
     // rien n'est jamais montré de cette toile : n'y poser aucune image. Firefox la garde au processeur (trop petite pour la carte
     // graphique) et relisait chaque grande image pour l'y poser (4 à 10 ms) : tout le temps de la passe y partait, rien n'avançait
     DECOR.g.drawImage = () => {}; }

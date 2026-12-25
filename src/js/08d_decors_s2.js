@@ -10,6 +10,7 @@
 const S2_BG = {sky:s2Sky, canyon:s2Canyon, ice:s2Ice, nest:s2Nest};
 const S2_W = 960, S2_K = 2;                 // largeur d'une bande, pixels par unité (le lointain reste un peu doux)
 const S2D = {world:null, spr:new Map(), g:1, m:null, cv:null, cg:null, room:null, t:-1, cx:0, cy:0, by:0, age:0, cv2:null, cg2:null, demi:null, fait:false};
+toilesGardees(() => { S2D.cv = S2D.cg = S2D.cv2 = S2D.cg2 = S2D.demi = S2D.room = null; });
 
 // ---- outils
 // Le fond est composé dans une petite toile (2 pixels par unité au plus, la finesse des bandes : rien à gagner au-delà),
@@ -30,7 +31,7 @@ function smallBack(kMax, cx, cy, by, paint){
   // était deux fois plus petite et l'agrandir avec lissage coûtait 1,1 ms par image, plus que tout ce qu'elle épargnait
   const m = ctx.getTransform(), sc = Math.hypot(m.a, m.b) || 1, S = decorSert(sc), lite = S.lite, k = S.k;   // S : les images de ce monde à cette finesse (08f)
   const net = k === sc && m.b === 0 && m.c === 0, pad = net ? Math.ceil(S2_PAD * k) : S2_PAD * k, w = Math.ceil(W * k + 2 * pad), h = Math.ceil(H * k + 2 * pad);
-  if(!S2D.cv){ S2D.cv = document.createElement('canvas'); S2D.cg = S2D.cv.getContext('2d', {alpha:false}); }
+  if(!S2D.cv){ S2D.cv = document.createElement('canvas'); S2D.cg = toileCtx(S2D.cv, {alpha:false}); }
   const t = REDUCED ? 0 : frame;
   if(S2D.cv.width !== w || S2D.cv.height !== h){ S2D.cv.width = w; S2D.cv.height = h; S2D.room = null; }
   const compose = (g, t, x0, x1) => {   // peint le fond dans la toile de g, entre les pixels x0 et x1 (ou en entier)
@@ -51,7 +52,7 @@ function smallBack(kMax, cx, cy, by, paint){
     const D = S2D.demi, x = w >> 1;
     if(D){ S2D.demi = null; S2D.fait = true; paint = D.paint; const f0 = frame; frame = D.f; try{ compose(S2D.cg2, D.t, x, w); } finally { frame = f0; } [S2D.cv, S2D.cv2] = [S2D.cv2, S2D.cv]; [S2D.cg, S2D.cg2] = [S2D.cg2, S2D.cg]; S2D.t = D.t; S2D.cx = D.cx; S2D.cy = D.cy; S2D.by = D.by; S2D.age = 0; }
     else if(++S2D.age >= (moved ? 1 : 3) && (moved || S2D.t !== t)){
-      if(!S2D.cv2){ S2D.cv2 = document.createElement('canvas'); S2D.cg2 = S2D.cv2.getContext('2d', {alpha:false}); }
+      if(!S2D.cv2){ S2D.cv2 = document.createElement('canvas'); S2D.cg2 = toileCtx(S2D.cv2, {alpha:false}); }
       if(S2D.cv2.width !== w || S2D.cv2.height !== h){ S2D.cv2.width = w; S2D.cv2.height = h; }
       S2D.demi = {paint, t, f:frame, cx, cy, by}; S2D.fait = true; compose(S2D.cg2, t, 0, x);
     }

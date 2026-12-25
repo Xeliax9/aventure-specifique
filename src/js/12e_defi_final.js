@@ -13,6 +13,7 @@ const DEFI_AMIS = ['farine', 'gaston', 'olivia', 'levain'];
 const DEFI_SPR = new Map(), DEFI_BOX = 120, DEFI_PIED = 96;   // côté de l'image, hauteur des pieds dedans
 // l'image d'un personnage, peinte au premier besoin (une par image au plus : `budget`)
 let DEFI_AT = -1;
+toilesGardees(() => DEFI_SPR.clear());
 function defiSpr(qui, k){
   k = Math.max(1.2, Math.ceil(k * 4) / 4);
   const id = qui + '|' + k; let c = DEFI_SPR.get(id);
@@ -23,7 +24,7 @@ function defiSpr(qui, k){
   c = document.createElement('canvas'); c.width = c.height = Math.ceil(DEFI_BOX * k);
   // les dessins lisent des variables du jeu et tirent parfois au hasard : tout est rendu tel quel (les robots rejouent la partie)
   const keep = {ctx, boss, hasard:Math.random}; let ok = true;
-  ctx = c.getContext('2d'); ctx.setTransform(k, 0, 0, k, 0, 0); Math.random = () => 0.5;
+  ctx = toileCtx(c); ctx.setTransform(k, 0, 0, k, 0, 0); Math.random = () => 0.5;
   try{
     if(DEFI_BOSS[qui]){
       const b = Object.assign({mode:qui, alive:true, appear:1, phase:1, hp:3, maxHp:3, inv:0, hitT:0, t:0, face:1, state:'hover', side:-1, rdir:1, cdir:1, shotsLeft:3, shots:0,

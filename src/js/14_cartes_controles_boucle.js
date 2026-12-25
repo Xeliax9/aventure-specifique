@@ -22,7 +22,7 @@ function buildDeck(){
     const kick = deckEl('div', 'kick', body), name = deckEl('div', 'name', body, CHAPTERS[i].name), tag = deckEl('div', 'tag', body, tagline(i));
     const stat = deckEl('div', 'stat', c), shade = deckEl('div', 'shade', c), ring = deckEl('div', 'ring', c);
     c.style.setProperty('--c', CH_ACCENT[i]); kick.style.color = CH_ACCENT[i];
-    deck.cards.push({i, el:c, cv, g:cv.getContext('2d'), badge, kick, name, tag, stat, shade, painted:-99, key:'', fit:false});
+    deck.cards.push({i, el:c, cv, g:toileCtx(cv), badge, kick, name, tag, stat, shade, painted:-99, key:'', fit:false});
   }
   deck.play = deckEl('button', 'play', st, 'Jouer'); deck.play.tabIndex = -1;
   deck.hint = deckEl('div', 'hint', st);   // rempli par syncDeck (deckHint) : des touches dessinées en <kbd>
@@ -103,6 +103,8 @@ adminInput.addEventListener('keydown', ev => {
 });
 const deckLive = () => state === 'title' && menu.page === 'chapters' && menu.t >= 1 && fade < 0.3 && !menu.reveal;   // v55 : caché pendant la révélation de la saison 2
 // v54 : on ne relit la taille de l'écran qu'au besoin (la relire à chaque image forçait le navigateur à tout recalculer)
+// les cartes sont des toiles de la page : elles restent en place, on les repeint
+toilesGardees(() => { for(const c of deck.cards){ c.painted = -99; if(TOILES.cpu){ const n = c.cv.cloneNode(); c.cv.replaceWith(n); c.cv = n; c.g = toileCtx(n); } } });
 function placeDeck(){
   if(deck.placed && deck.canvasW === canvas.width) return;
   deck.canvasW = canvas.width;
@@ -243,6 +245,7 @@ function drawVersion(){
 // l'opacité et la découpe en cours. Deux couches au plus : « monde » (jeu sous un écran d'interface, monde derrière les
 // cartes des chapitres) et « accueil » (le ciel de l'accueil et des pages du menu).
 const LAYERS = new Map();
+toilesGardees(() => LAYERS.clear());
 // s < 1 (v0.10.01, petits PC) : le calque est peint en plus petit (s × la taille du canvas), puis agrandi
 function cachedLayer(name, key, draw, s = 1){
   const m0 = ctx.getTransform(), m = s === 1 ? m0 : new DOMMatrix([m0.a * s, m0.b * s, m0.c * s, m0.d * s, m0.e * s, m0.f * s]);
@@ -311,9 +314,10 @@ function drawScene(cx, cy){
 // de l'écran, refaite une image sur quatre (la pièce tourne à 15 images par seconde, on ne le voit pas), aussitôt si un
 // cœur, une pièce ou le boss change ; le reste du temps, une simple copie. Trois fois moins cher qu'avant
 const HUD_BANDE = {c:null, g:null, k:'', age:0}, HUD_BANDE_H = 84;
+toilesGardees(() => { HUD_BANDE.c = HUD_BANDE.g = null; HUD_BANDE.k = ''; });
 function hudLeger(){
   const B = HUD_BANDE, w = canvas.width, h = Math.ceil(HUD_BANDE_H * SCALE);
-  if(!B.c){ B.c = document.createElement('canvas'); B.g = B.c.getContext('2d'); }
+  if(!B.c){ B.c = document.createElement('canvas'); B.g = toileCtx(B.c); }
   updateHudFade();   // une plaquette qui s'efface au passage de XELIAX : suivie à chaque étape
   const F = HUD_FADE.k, k = `${w}|${state}|${F[0]}|${F[1]}|${F[2]}|${lives}|${heartFill}|${chCoins}|${chGem}|${hasKey}|${gdir}|${chIndex}|${rIndex}|${boss && boss.alive ? boss.hp : ''}|${player.dashReady && player.dashCD <= 0}`;
   // pas dans la même image qu'un morceau du fond (S2D.fait, 08d), sauf s'il a déjà trop attendu
@@ -327,11 +331,15 @@ function hudLeger(){
   const m = ctx.getTransform(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(B.c, 0, 0); ctx.setTransform(m);
 }
 let LITE_DECK = 0;
+function fondPlein(col){ ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.fillStyle = col; ctx.fillRect(0, 0, canvas.width, canvas.height); }
 function render(alpha){
   if(alpha !== undefined) ALPHA = alpha;
   if(!room) return;
   fxTick = frame !== lastRenderFrame; lastRenderFrame = frame;
   syncDeck();
+  // v0.10.01 : sous un écran figé, une couleur pleine : si son fond gardé s'est vidé, rien ne s'accumule (pas de traînées). La page des
+  // chapitres repart de l'image d'avant (PAGE_K, 13), le coin s'en charge lui-même (il ne redessine pas toujours)
+  if(UI_STATES.has(state) && state !== 'pet' && !(state === 'title' && (LITE || menu.page === 'chapters' || menu.from === 'chapters'))) fondPlein(PAL.nuit);
   if(state === 'pet'){ drawPet(); drawIris(); return; }
   if(state === 'ending'){ drawEnding(); drawEndSkip(); drawIris(); return; }
   if(state === 'annonce'){ drawAnnonce(); drawIris(); return; }   // v0.10 : annonce de la saison 2 (12d)
@@ -673,6 +681,7 @@ function loop(ts){
   RAF_LIVE--;
   // v63 (perf) : onglet caché (si le navigateur appelle encore la boucle) : la partie est en pause, rien ne s'accumule
   if(document.hidden){ last = null; lastDraw = null; rafLoop(); return; }
+  if(toilesTic(state !== 'play')){ last = lastDraw = null; rafLoop(); return; }   // v0.10.01 : la carte graphique a perdu des images ? On les repeint (00c)
   if(last === null) last = ts;
   if(decorNoir(ts)){ last = ts; lastDraw = null; rafLoop(); return; }   // v0.10.01 : le noir du fondu attend que le décor soit peint (08f)
   acc += Math.min(ts - last, 100);

@@ -19,13 +19,14 @@ function lumLocal(m, L){
 // ombrage doux d'une forme ronde : une image par monde, lumière venant de la droite, tournée au moment de la poser.
 // plein : sans découpe ronde ni liseré (à poser sous la découpe d'une forme quelconque)
 const FORME_SPR = new Map();
+toilesGardees(() => FORME_SPR.clear());
 function formeSprite(L, plein){
   const key = L.col + L.ombre + (plein ? 'p' : '');
   let c = FORME_SPR.get(key);
   if(c) return c;
   const R = 96;
   c = document.createElement('canvas'); c.width = c.height = R * 2;
-  const g = c.getContext('2d'); g.translate(R, R); g.scale(R, R);
+  const g = toileCtx(c); g.translate(R, R); g.scale(R, R);
   if(!plein){ g.beginPath(); g.arc(0, 0, 0.98, 0, TAU); g.clip(); }
   const o = g.createRadialGradient(0.42, 0, 0.3, 0.42, 0, 1.5), a = L.force < 0.6 ? 0.34 : 0.36 + 0.16 * L.force;
   o.addColorStop(0, rgba(L.ombre, 0)); o.addColorStop(0.45, rgba(L.ombre, a * 0.3)); o.addColorStop(1, rgba(L.ombre, a));
@@ -58,6 +59,7 @@ function ombreSol(cx, y, rx, a = 0.5, ry = 3){
 // autour de (0, 0) et reçoit la lumière. fixe : calé sur les pixels de l'écran (objets qui ne bougent pas : bien nets)
 const OBJ_SPR = new Map();   // finesse × monde → (clé → image) : une seule petite clé cherchée par objet et par image
 let OBJ_N = 0, OBJ_L = null, OBJ_K = 0, OBJ_LOT = null;
+toilesGardees(() => { OBJ_SPR.clear(); OBJ_LOT = null; OBJ_N = 0; });
 // Aucune image posée dans le jeu ne dépasse IMG_MAX pixels de côté : au-delà de 5280, Firefox quitte la carte graphique et
 // redessine tout l'écran au processeur (Grand Sommet : un mur de 2300 unités de haut, 50 img/s au lieu de 400). Au-delà : des morceaux
 const IMG_MAX = 4096;
@@ -75,7 +77,7 @@ function objSpr(key, x, y, box, paint, fixe = false){
     const cw = Math.max(1, Math.ceil(box[2] * k)), ch = Math.max(1, Math.ceil(box[3] * k)), keep = ctx, kp = PL_PASS, T = [];
     for(let Y = 0; Y < ch; Y += IMG_MAX) for(let X = 0; X < cw; X += IMG_MAX){
       c = document.createElement('canvas'); c.width = Math.min(IMG_MAX, cw - X); c.height = Math.min(IMG_MAX, ch - Y); c.X = X; c.Y = Y;
-      ctx = c.getContext('2d'); ctx.setTransform(k, 0, 0, k, -box[0] * k - X, -box[1] * k - Y); ctx.lineJoin = 'round';
+      ctx = toileCtx(c); ctx.setTransform(k, 0, 0, k, -box[0] * k - X, -box[1] * k - Y); ctx.lineJoin = 'round';
       try{ paint(L); } finally { ctx = keep; PL_PASS = kp; }
       T.push(c);
     }
@@ -136,12 +138,13 @@ function pierre(x, y, w, h, L, q, a = 1, flip = 1){
 // et l'envoie à la carte graphique (jusqu'à 2 ms par découpe). Ici : une petite toile, « source-atop », puis une copie.
 // Ailleurs que dans le canvas du jeu (image gardée, peinte une fois) : une découpe ordinaire. Un clip RECTANGULAIRE ne coûte rien.
 const FORME = {c:null, g:null, n:0, pris:false};
+toilesGardees(() => { FORME.c = FORME.g = null; FORME.n = 0; });
 function enForme(cx, cy, R, forme, dedans, P){   // P : la forme en Path2D (sinon, le dernier tracé de forme())
   if(ctx.canvas !== canvas || FORME.pris){ forme(); ctx.save(); if(P) ctx.clip(P); else ctx.clip(); try{ dedans(); } finally { ctx.restore(); } return; }
   const m = ctx.getTransform(), k = Math.max(Math.hypot(m.a, m.b), Math.hypot(m.c, m.d)), F = FORME;
   const n = Math.min(2048, Math.ceil(2 * R * k) + 4), X = Math.round(m.a * cx + m.c * cy + m.e - n / 2), Y = Math.round(m.b * cx + m.d * cy + m.f - n / 2);
   if(X > canvas.width || Y > canvas.height || X + n < 0 || Y + n < 0) return;
-  if(!F.c){ F.c = document.createElement('canvas'); F.g = F.c.getContext('2d'); }
+  if(!F.c){ F.c = document.createElement('canvas'); F.g = toileCtx(F.c); }
   if(F.n < n){ F.n = Math.ceil(n / 64) * 64; F.c.width = F.c.height = F.n; }
   const g = F.g, prev = ctx;
   g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, n, n);
@@ -153,11 +156,12 @@ function enForme(cx, cy, R, forme, dedans, P){   // P : la forme en Path2D (sino
 
 // la lave : une bande de croûte sombre et de coulées claires (512 px, se répète), posée sous la surface et qui dérive
 let LAVE_BANDE = null;
+toilesGardees(() => { LAVE_BANDE = null; });
 const LAVE_W = 512, LAVE_H = 40, LAVE_K = 3;
 function laveBande(){
   if(LAVE_BANDE) return LAVE_BANDE;
   const c = document.createElement('canvas'); c.width = LAVE_W * LAVE_K; c.height = LAVE_H * LAVE_K;
-  const g = c.getContext('2d'); g.scale(LAVE_K, LAVE_K); g.lineCap = g.lineJoin = 'round';
+  const g = toileCtx(c); g.scale(LAVE_K, LAVE_K); g.lineCap = g.lineJoin = 'round';
   const tour = f => { for(const d of [-LAVE_W, 0, LAVE_W]){ g.save(); g.translate(d, 0); f(); g.restore(); } };
   // coulées claires, entre les plaques
   for(let i = 0; i < 22; i++){

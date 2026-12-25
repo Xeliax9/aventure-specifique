@@ -287,11 +287,12 @@ function drawSwoop(b){
 // v0.10.01 (petits PC) : effets légers : le Seigneur Pourpre (une vingtaine de tracés lissés) est peint dans une petite image,
 // une fois sur deux, puis posé à sa place exacte à chaque image. Entrée, mort et gros plan (échelle) : comme d'habitude
 const BOSS_IMG = {c:null, g:null, R:96, age:0, S:0, k:''};
+toilesGardees(() => { BOSS_IMG.c = BOSS_IMG.g = null; BOSS_IMG.S = 0; });
 function bossLeger(b){
   const m = ctx.getTransform(), S = m.a, B = BOSS_IMG, R = B.R;
   if(!LITE || CANVAS_UI || m.b || m.c || Math.abs(S - SCALE) > 1e-6 || m.d !== S || ctx.globalAlpha !== 1 || cine || b.dying){ drawEyeBoss(b); return; }
   const cx = ix(b) + b.w / 2, cy = iy(b) + b.h / 2, n = Math.ceil(R * 2 * S), k = b.hitT > 0 ? 'touché' : '';
-  if(!B.c){ B.c = document.createElement('canvas'); B.g = B.c.getContext('2d'); }
+  if(!B.c){ B.c = document.createElement('canvas'); B.g = toileCtx(B.c); }
   if(++B.age >= 2 || B.S !== S || B.k !== k){
     if(B.c.width !== n){ B.c.width = B.c.height = n; } else { B.g.setTransform(1, 0, 0, 1, 0, 0); B.g.clearRect(0, 0, n, n); }
     const g = ctx; ctx = B.g; ctx.setTransform(S, 0, 0, S, (R - cx) * S, (R - cy) * S);
@@ -466,11 +467,12 @@ function drawLavaHeat(cy){
 // v0.10.01 (fluidité) : l'éclair est dessiné une fois en quatre images (de la largeur de l'écran), montrées tour à tour, trois
 // étapes chacune comme avant ; la lueur qui pulse est une colonne étirée. Deux drawImage au lieu de deux tracés de 65 points
 const BARRIERE = {k:0, img:[], lueur:null};
+toilesGardees(() => { BARRIERE.k = 0; });
 function barriereImages(k){
   BARRIERE.k = k; BARRIERE.img = [];
   for(let v = 0; v < 4; v++){
     const c = document.createElement('canvas'); c.width = Math.ceil((W + 40) * k); c.height = Math.ceil(28 * k);
-    const g = c.getContext('2d'); g.setTransform(k, 0, 0, k, 0, 14 * k);
+    const g = toileCtx(c); g.setTransform(k, 0, 0, k, 0, 14 * k);
     for(const [col, lw, amp] of [['rgba(255,120,180,0.9)', 3, 4], ['#ffffff', 1.2, 2.5]]){
       g.strokeStyle = col; g.lineWidth = lw; g.beginPath();
       for(let x = 0; x <= W + 50; x += 10) g.lineTo(x, (hash(x * 3 + v * 101) - 0.5) * amp * 2);
@@ -479,7 +481,7 @@ function barriereImages(k){
     BARRIERE.img.push(c);
   }
   const c = BARRIERE.lueur = document.createElement('canvas'), h = Math.ceil(28 * k); c.width = 1; c.height = h;
-  const g = c.getContext('2d'), q = g.createLinearGradient(0, 0, 0, h);
+  const g = toileCtx(c), q = g.createLinearGradient(0, 0, 0, h);
   q.addColorStop(0, 'rgba(255,60,120,0)'); q.addColorStop(0.5, 'rgba(255,60,120,1)'); q.addColorStop(1, 'rgba(255,60,120,0)');
   g.fillStyle = q; g.fillRect(0, 0, 1, h);
 }
@@ -580,12 +582,14 @@ function spikesOnView(s){
 // v0.10.01 (petits PC) : effets légers : un bassin de lave (vagues, croûte, bulles : une cinquantaine de tracés) est peint dans
 // un calque un peu plus large que l'écran, refait une image sur trois (la vague avance à 20 images par seconde), ou dès que
 // la vue a glissé de plus de 20 unités ; le reste du temps, une simple copie. draw(o) le dessine comme d'habitude
-const CALQUES = new WeakMap(), CALQUE_M = 24;
+let CALQUES = new WeakMap();
+const CALQUE_M = 24;
+toilesGardees(() => { CALQUES = new WeakMap(); });
 function calqueLent(o, x, y, w, draw){
   const m = ctx.getTransform(), S = m.a;
   if(!LITE || CANVAS_UI || m.b || m.c || m.a !== m.d || Math.abs(S - SCALE) > 1e-6 || ctx.globalAlpha !== 1){ draw(o); return; }
   let L = CALQUES.get(o);
-  if(!L){ L = {c:document.createElement('canvas'), age:9, S:0, vx:0, vy:0}; L.g = L.c.getContext('2d'); CALQUES.set(o, L); }
+  if(!L){ L = {c:document.createElement('canvas'), age:9, S:0, vx:0, vy:0}; L.g = toileCtx(L.c); CALQUES.set(o, L); }
   if(++L.age >= 3 || L.S !== S || L.lava !== o.lava || Math.abs(viewX - L.vx) > 20 || Math.abs(viewY - L.vy) > 20){
     L.x = Math.max(x - 40, viewX - CALQUE_M); L.y = Math.max(y - 60, viewY - CALQUE_M);
     const cw = Math.ceil((Math.min(x + w + 40, viewX + W + CALQUE_M) - L.x) * S), ch = Math.ceil((viewY + H + CALQUE_M - L.y) * S);

@@ -10,6 +10,7 @@
 const VIG_FICHIERS = /*@VIGNETTES*/null, VIG_PRETES = new Map();
 for(const i in VIG_FICHIERS || {}){ const im = new Image(); im.src = 'data:image/webp;base64,' + VIG_FICHIERS[i]; im.decode().then(() => VIG_PRETES.set(+i, im), () => {}); }
 const VIG_ART = new Map();   // chapitre → {c : l'image, px : son côté, pw : pouvoirs dessinés}
+toilesGardees(() => VIG_ART.clear());
 // x : bord gauche du cadre dans le décor (640 de large)
 const VIG_VUE = {hills:150, cave:170, tower:96, fortress:178, sky:20, canyon:36, ice:60, nest:104, night:236};
 const VIG_W = 454, VIG_BANDE = 10.3;   // largeur montrée ; haut de la partie visible (carré de 100)
@@ -26,10 +27,10 @@ function vigScene(i, w, k){
     Object.assign(S2D, {world:null, spr:new Map(), m:null, cv:null, cg:null, room:null, t:-1});
     chapter = ch; chIndex = i; rIndex = 0; room = Object.assign({}, r, {w:r.width || W, h:r.height || H});
     LITE = true; CANVAS_UI = false;
-    ctx = c.getContext('2d', {alpha:false});
+    ctx = toileCtx(c, {alpha:false});
     // smallBack travaille à la moitié de l'échelle reçue (LITE) : on lui donne le double, puis on repose à la bonne taille
     const big = document.createElement('canvas'); big.width = Math.ceil(W * k * 2); big.height = Math.ceil(H * k * 2);
-    const out = ctx; ctx = big.getContext('2d', {alpha:false}); ctx.setTransform(k * 2, 0, 0, k * 2, 0, 0);
+    const out = ctx; ctx = toileCtx(big, {alpha:false}); ctx.setTransform(k * 2, 0, 0, k * 2, 0, 0);
     drawBackground(0, room.h - H);
     out.imageSmoothingQuality = 'high';
     out.drawImage(big, VIG_VUE[ch.deco] * k * 2, 0, w * k * 2, H * k * 2, 0, 0, w * k, H * k);
@@ -51,7 +52,7 @@ function vigArt(i, need){
   const sq = CHAPTERS[i].bonus, w = sq ? H : VIG_W, k = px / w;
   const sc = VIG_PRETES.get(i) || vigScene(i, w, k), c = document.createElement('canvas'); c.width = c.height = px;
   const keep = ctx, u = px / 100;
-  ctx = c.getContext('2d', {alpha:false});
+  ctx = toileCtx(c, {alpha:false});
   try{
     ctx.setTransform(u, 0, 0, u, 0, 0);
     ctx.fillStyle = lumiere(CHAPTERS[i].deco).ombre; ctx.fillRect(0, 0, 100, 100);

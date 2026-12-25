@@ -7,6 +7,7 @@
 // =====================================================================
 const TZ_LEN = 230;
 const TZ_ART_K = 2; let TZ_ART = null;   // v63 (perf) : canvas de l'image du prochain chapitre (drawTeaser)
+toilesGardees(() => { TZ_ART = null; });
 function startTeaser(){
   const next = chIndex + 1;
   if(!clearInfo || !CHAPTERS[next] || CHAPTERS[next].bonus || CHAPTERS[next].season !== chapter.season) return;
@@ -63,7 +64,7 @@ function drawTeaser(){
   const kk = Math.min(SCALE, TZ_ART_K), cw = Math.ceil(fw * kk), ch = Math.ceil(fh * kk);
   if(!TZ_ART) TZ_ART = document.createElement('canvas');
   if(TZ_ART.width !== cw || TZ_ART.height !== ch){ TZ_ART.width = cw; TZ_ART.height = ch; }
-  const keep = ctx; ctx = TZ_ART.getContext('2d');
+  const keep = ctx; ctx = toileCtx(TZ_ART);
   try{
     ctx.setTransform(kk, 0, 0, kk, 0, 0); ctx.clearRect(0, 0, fw, fh);
     ctx.translate(fw / 2, fh / 2); ctx.scale(zm, zm); ctx.translate(-50, -56);

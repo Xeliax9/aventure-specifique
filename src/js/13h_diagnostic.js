@@ -40,13 +40,14 @@ function diagUpdate(){
   return true;
 }
 // dessiné après render(), en coordonnées du jeu (640 × 360), à x 8, y 40 (le HUD occupe y 8 à 32)
+toilesGardees(() => { DIAG.img = null; });
 function drawDiag(){
   const changed = diagUpdate();
   const k = SCALE, L = DIAG.lines, lh = 12, w = 214, h = 8 + L.length * lh;
   if(changed || !DIAG.img || DIAG.imgK !== k){
     const c = DIAG.img || (DIAG.img = document.createElement('canvas'));
     c.width = Math.ceil((w + 4) * k); c.height = Math.ceil((h + 4) * k);
-    const keep = ctx; ctx = c.getContext('2d');
+    const keep = ctx; ctx = toileCtx(c);
     try{
       ctx.setTransform(k, 0, 0, k, 0, 0); ctx.clearRect(0, 0, w + 4, h + 4);
       cartouche(0, 0, w, h, {r:4, d:2, fill:PAL.prune});

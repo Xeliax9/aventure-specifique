@@ -26,10 +26,11 @@ const uiNow = () => frame + ALPHA;
 // [[arrêt, couleur], …] ou trois couleurs (comme skyGradient) ; refaite seulement quand `key` ou l'échelle change
 // (elle ne pèse rien : la refaire ne coûte rien non plus). opaque = faux pour un voile transparent.
 const SKY_STRIPS = new Map();
+toilesGardees(() => SKY_STRIPS.clear());
 function skyFill(id, stops, key = '', opaque = true){
   const m = ctx.getTransform(), k = m.d, h = Math.ceil((H + 40) * k);
   let s = SKY_STRIPS.get(id);
-  if(!s){ s = {c:document.createElement('canvas'), h:0, key:null}; s.g = s.c.getContext('2d', {alpha:!opaque}); SKY_STRIPS.set(id, s); }
+  if(!s){ s = {c:document.createElement('canvas'), h:0, key:null}; s.g = toileCtx(s.c, {alpha:!opaque}); SKY_STRIPS.set(id, s); }
   if(s.h !== h || s.key !== key){
     if(s.h !== h){ s.c.width = 1; s.c.height = s.h = h; }
     const g = s.g, gr = g.createLinearGradient(0, 0, 0, H);
@@ -57,12 +58,13 @@ function toilePrete(o, cw, ch, opaque = false){
   const serie = Math.abs(frame - o.f) < TOILE_SERIE; o.f = frame;
   if(!o.c || (o.n = (o.n || 0) + 1) > TOILE_VIE && !serie){
     if(o.c) o.c.width = o.c.height = 0;   // rend la mémoire tout de suite
-    o.c = document.createElement('canvas'); o.c.width = cw; o.c.height = ch; o.g = o.c.getContext('2d', {alpha:!opaque}); o.n = 1;
+    o.c = document.createElement('canvas'); o.c.width = cw; o.c.height = ch; o.g = toileCtx(o.c, {alpha:!opaque}); o.n = 1;
   } else if(o.c.width !== cw || o.c.height !== ch){ o.c.width = cw; o.c.height = ch; }
   else { o.g.setTransform(1, 0, 0, 1, 0, 0); o.g.clearRect(0, 0, cw, ch); }
 }
 // le cas général : le rectangle x, y, w, h (plus `pad` de chaque côté)
 const BAKED_BACKS = new Map();
+toilesGardees(() => BAKED_BACKS.clear());
 function bakedFree(id){ const B = BAKED_BACKS.get(id); if(B){ B.c.width = B.c.height = 0; BAKED_BACKS.delete(id); } }   // rend la mémoire (un écran vu une fois)
 function bakedBack(id, x, y, w, h, pad, dx, dy, draw, key = '', opaque = false){
   const m = ctx.getTransform(), k = m.a, x0 = Math.floor((x - pad) * k), y0 = Math.floor(y * k), cw = Math.ceil((x + w + pad) * k) - x0, ch = Math.ceil((y + h) * k) - y0;

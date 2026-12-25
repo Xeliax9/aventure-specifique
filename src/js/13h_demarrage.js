@@ -119,18 +119,20 @@ function introSnapshot(){
   const cw = canvas.width, ch = canvas.height;
   if(!INTRO.snap){ INTRO.snap = document.createElement('canvas'); }
   if(INTRO.snap.width !== cw || INTRO.snap.height !== ch){ INTRO.snap.width = cw; INTRO.snap.height = ch; }
-  const g = INTRO.snap.getContext('2d'), prev = ctx;
+  const g = toileCtx(INTRO.snap), prev = ctx;
   ctx = g; ctx.setTransform(SCALE, 0, 0, SCALE, 0, 0); ctx.globalAlpha = 1;
   try{ ctx.save(); drawTitleScreen(true); ctx.restore(); }catch(e){}
   finally{ ctx = prev; }
 }
+// (l'image figée de l'ouverture est reprise si on la regardait)
+toilesGardees(() => { INTRO.scratch = INTRO.grain = INTRO.grainP = INTRO.pieC = null; if(INTRO.snap){ INTRO.snap = null; if(menu.splash) TOILES.apres.push(introSnapshot); } });
 function introFree(){ bakedFree('titreButte'); bakedFree('titreLune'); opFree(); if(INTRO.snap){ INTRO.snap.width = INTRO.snap.height = 0; INTRO.snap = null; } }
 // un dessin fait « à blanc » dans un tout petit canvas : il remplit les caches (bandes de collines, ciels,
 // panneaux, couches) sans rien montrer
 function introOffscreen(fn){
   if(!INTRO.scratch){ INTRO.scratch = document.createElement('canvas'); INTRO.scratch.width = INTRO.scratch.height = 4; }
   const prev = ctx;
-  ctx = INTRO.scratch.getContext('2d'); ctx.setTransform(SCALE, 0, 0, SCALE, 0, 0); ctx.globalAlpha = 1;
+  ctx = toileCtx(INTRO.scratch); ctx.setTransform(SCALE, 0, 0, SCALE, 0, 0); ctx.globalAlpha = 1;
   try{ ctx.save(); fn(); ctx.restore(); }catch(e){}
   finally{ ctx = prev; }
 }
@@ -154,7 +156,7 @@ function introCreditsAlpha(){
 function introGrain(){
   if(!INTRO.grain){
     const c = document.createElement('canvas'), n = 128; c.width = c.height = n;
-    const g = c.getContext('2d'), im = g.createImageData(n, n);
+    const g = toileCtx(c), im = g.createImageData(n, n);
     for(let i = 0; i < n * n; i++){ const v = Math.floor(hash(i * 7 + 13) * 255); im.data[i * 4] = im.data[i * 4 + 1] = im.data[i * 4 + 2] = v; im.data[i * 4 + 3] = 255; }
     g.putImageData(im, 0, 0);
     INTRO.grain = c;
@@ -285,7 +287,7 @@ function drawTitleKnoll(){
 function drawPieSilhouette(x, y, s){
   const m = ctx.getTransform(), k = clamp(Math.hypot(m.a, m.b), 0.25, 6) * s, w = 72, h = 60;
   let C = INTRO.pieC;
-  if(!C){ C = INTRO.pieC = {c:document.createElement('canvas')}; C.g = C.c.getContext('2d'); }
+  if(!C){ C = INTRO.pieC = {c:document.createElement('canvas')}; C.g = toileCtx(C.c); }
   const cw = Math.ceil(w * k), ch = Math.ceil(h * k);
   if(C.c.width !== cw || C.c.height !== ch){ C.c.width = cw; C.c.height = ch; }
   else { C.g.setTransform(1, 0, 0, 1, 0, 0); C.g.clearRect(0, 0, cw, ch); }

@@ -1088,6 +1088,7 @@ function drawPet(){
     return;
   }
   PET_VU = vu;
+  fondPlein('#e6cba0'); ctx.setTransform(SCALE, 0, 0, SCALE, 0, 0);   // la couleur du mur : sans son image, le coin reste propre
   drawPetRoom();
   const h = pet.hero, ev = pet.ev;
   if(ev && ev.type === 'bird') drawBird(ev);
@@ -1095,15 +1096,17 @@ function drawPet(){
   drawPetTop();
 }
 let PET_VU = '';
+toilesGardees(() => { PET_VU = ''; });
 // XELIAX. Fantôme : dessiné opaque dans une toile gardée puis posé transparent d'un seul bloc (sinon, de si près, on voit ses
 // bras et ses contours à travers son corps). Lampe éteinte : assombri dans la même toile. Elle ne couvre que lui.
 const PET_LUI = {c:null, g:null};
+toilesGardees(() => { PET_LUI.c = PET_LUI.g = null; });
 function drawPetHero(h, x, y, recolor){
   const sk = HERO.skin || {}, k = petNuit(), o = {recolor, phone:onPhone(), pres:true};
   if(!sk.ghost && !k){ drawHero(h, x, y, PET.s, o); return; }
   const m = ctx.getTransform(), S = PET_LUI, sx = Math.max(1, h.sx || 1), sy = Math.max(1, h.sy || 1);
   const L = Math.ceil(76 * 1.3 * PET.s * m.a), T = Math.ceil((PET_COUNTER + 4) * m.a);
-  if(!S.c){ S.c = document.createElement('canvas'); S.g = S.c.getContext('2d'); }
+  if(!S.c){ S.c = document.createElement('canvas'); S.g = toileCtx(S.c); }
   if(S.c.width !== L || S.c.height !== T){ S.c.width = L; S.c.height = T; }
   // la partie utile : au repos il est bas ; bras en l'air, galipette, téléphone ou accessoire haut : toute la hauteur
   const haut = h.spin > 0 || o.phone || pet.ev || pet.dance > 0 || pet.spicy > 0 || pet.leaving || (sk.acc && !sk.ghost);

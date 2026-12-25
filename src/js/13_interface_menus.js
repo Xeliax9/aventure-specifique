@@ -96,6 +96,7 @@ function woodBoard(x, y, w, h, r = 7, step = 0, id = 'bois'){
 // puis posé d'un seul drawImage à chaque image, avec la transformation et l'opacité en cours (zoom d'entrée, panneau
 // penché…). Refait seulement quand sa clé (taille, couleur…) ou l'échelle change. Une entrée par `id`.
 const SKIN_CACHE = new Map();
+toilesGardees(() => SKIN_CACHE.clear());
 // v63 (perf) : l'échelle de cuisson est arrondie au quart d'octave supérieur autour de SCALE. Avant, la clé suivait
 // l'échelle exacte : pendant le zoom d'entrée d'un panneau (0,88 → 1, avec dépassement), le canvas était réalloué et le
 // décor repeint en pleine résolution à CHAQUE image (≈ 20 Mpx en une demi-seconde sur un écran de 2100 px).
@@ -1292,6 +1293,7 @@ function drawWorldView(poussiere = true){
   bakedBack('chapitresLumiere', 0, 0, W, H, 0, 0, 0, () => drawLighting(W / 2, H / 2), String(menuSel));
 }
 let PAGE_K = null;   // le monde affiché derrière les cartes (r : sa salle)
+toilesGardees(() => { PAGE_K = null; });
 function drawWorldPage(ox){
   ctx.save();
   ctx.beginPath(); ctx.rect(ox, 0, W, H); ctx.clip();
@@ -1776,6 +1778,7 @@ function drawControls(act){
 // les boss des crédits : on appelle les vraies fonctions de dessin avec un faux boss au repos (phase 1, sans flash) ;
 // le joueur est déplacé le temps du dessin (les yeux regardent droit devant) et fxTick coupé (aucune particule)
 const CRED_SIL = {};
+toilesGardees(() => { for(const k in CRED_SIL) delete CRED_SIL[k]; });
 function drawCreditBoss(mode, x, y, sc, hidden){
   const w = {slime:64, swoop:56, arena:40, gecko:40, yeti:52}[mode], h = {slime:48, swoop:40, arena:40, gecko:40, yeti:54}[mode];
   if(hidden){
@@ -1784,7 +1787,7 @@ function drawCreditBoss(mode, x, y, sc, hidden){
     let c = CRED_SIL[mode];
     if(!c){
       c = CRED_SIL[mode] = document.createElement('canvas'); c.width = c.height = R * 8;
-      const keep = ctx, g = c.getContext('2d');
+      const keep = ctx, g = toileCtx(c);
       ctx = g; g.setTransform(4, 0, 0, 4, R * 4, R * 6);
       try { drawCreditBoss(mode, 0, 0, sc, false); } finally { ctx = keep; }
       g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-in'; g.fillStyle = '#0b0620'; g.fillRect(0, 0, c.width, c.height);
