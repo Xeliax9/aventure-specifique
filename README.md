@@ -21,7 +21,7 @@ ____
 ## La saison 1 est complète
 
 - Quatre chapitres, trois boss, et une course-poursuite contre la lave.
-- Trois étoiles par chapitre : le finir, ramasser toutes les pièces, trouver la gemme secrète.
+- Trois étoiles par chapitre : le finir à temps, ramasser toutes les pièces, trouver la gemme secrète.
 - Quinze couleurs pour XELIAX, à gagner ou à acheter avec les pièces.
 - Le coin de XELIAX : on le nourrit, on le chatouille, on lui téléphone.
 - XELIAX parle, avec une vraie voix.
