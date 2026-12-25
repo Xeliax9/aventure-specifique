@@ -1,12 +1,12 @@
 // =====================================================================
-//  v0.10 : ANNONCE DE LA SAISON 2 (« SAISON 2 — 26 DÉCEMBRE »)
+//  v0.10 : ANNONCE DE LA SAISON 2 (« SAISON 2 — BIENTÔT »)
 //  Après la fin de la saison 1 (la pie vole la ficelle, carton « À suivre… », Espace), avant l'écran des résultats.
 //  Toute la scène est pilotée par ANN.t (images à 60/s, mises à jour par la boucle à pas fixe : une baisse d'images
 //  par seconde ne désynchronise rien, il n'y a aucun setTimeout).
 //   Acte 1   0-210  fondu au noir qui s'ouvre, braises, « SAISON 1 — TERMINÉE », les 4 médaillons s'allument tour à tour
 //   Acte 2 210-420  la caméra monte : la saison 1 descend, l'horizon s'ouvre, la constellation de la pie s'éveille,
 //                   un balayage de lumière, la pie passe devant, les mondes de la saison 2 sortent de l'ombre
-//   Acte 3 420-600  « L'aventure continue… », « SAISON 2 » (onde de choc), « 26 DÉCEMBRE » (cartouche, ficelle qui se déroule)
+//   Acte 3 420-600  « L'aventure continue… », « SAISON 2 » (onde de choc), « BIENTÔT » (cartouche, ficelle qui se déroule)
 //   Acte 4   600-   tableau vivant (braises, respiration de la date, parallaxe à la souris) ; boutons
 //                   « Rejouer l'animation » et « Continuer » (◀ ▶, Espace / Entrée, clic)
 //  Passer : Espace, Entrée, Échap ou clic, seulement après 2 s (pas de passage par erreur) ; va au tableau final.
@@ -409,19 +409,19 @@ function drawAnnonce(){
       ctx.restore();
     }
     annTitle('SAISON 2', W / 2, 162, 66, 460, t, 3);
-    // la date : cartouche crème, texte encre (le plus lisible possible), qui respire doucement à la fin
+    // le « BIENTÔT » (pas de date promise) : cartouche crème, texte encre (le plus lisible possible), qui respire doucement à la fin
     const dq = ann(t, 516, 22);
     if(dq > 0){
       const br = t >= ANN_END && !REDUCED ? 1 + Math.sin((t - ANN_END) * 0.05) * 0.018 : 1;
       const s = (REDUCED ? 1 : 0.6 + 0.4 * easeOutBack(dq)) * br;
       ctx.save(); ctx.globalAlpha = Math.min(1, dq * 1.5); ctx.translate(W / 2, 205); ctx.scale(s, s);
-      cartouche(-130, -22, 260, 44, {fill:PAL.creme, shadow:PAL.ombre, d:4, edge:'#1d1442', lw:2.5});
+      cartouche(-98, -23, 196, 46, {fill:PAL.creme, shadow:PAL.ombre, d:4, edge:'#1d1442', lw:2.5});
       ctx.save(); if('letterSpacing' in ctx) ctx.letterSpacing = '2px';
-      txt('26 DÉCEMBRE', 1, 10, 26, '#1d1442', 400, 'center', FD);
+      txt('BIENTÔT', 1, 11, 26, '#1d1442', 400, 'center', FD);
       if('letterSpacing' in ctx) ctx.letterSpacing = '0px';
       ctx.restore();
       ctx.restore();
-      annFicelle(W / 2 - 138, W / 2 + 138, 242, REDUCED ? 1 : ann(t, 536, 50));
+      annFicelle(W / 2 - 106, W / 2 + 106, 242, REDUCED ? 1 : ann(t, 536, 50));
     }
   }
   ctx.restore();

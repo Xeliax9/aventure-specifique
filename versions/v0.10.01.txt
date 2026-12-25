@@ -83,7 +83,7 @@ Annonce de la saison 2
 - Après la fin de la saison 1 (la pie vole la ficelle, « À suivre… »), une nouvelle cinématique d'une dizaine de
   secondes : « SAISON 1 — TERMINÉE » et les médaillons des 4 chapitres qui s'allument ; puis la caméra monte, l'horizon
   s'ouvre, la constellation de la pie s'éveille, la pie passe et les mondes de la saison 2 sortent de l'ombre ;
-  enfin « L'aventure continue… », « SAISON 2 » et la date, « 26 DÉCEMBRE », soulignée par la ficelle aux olives.
+  enfin « L'aventure continue… », « SAISON 2 » et « BIENTÔT », souligné par la ficelle aux olives.
 - On peut la passer après 2 secondes (Espace, Entrée, Échap ou clic). À la fin : « Rejouer l'animation » ou
   « Continuer » (l'écran des résultats). Avec les animations réduites, on voit directement l'image finale.
 - Pour la revoir sans refaire la saison 1 : ajouter ?ending=1 à l'adresse du jeu (ou taper annonceS2() dans la
