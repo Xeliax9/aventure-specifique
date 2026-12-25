@@ -18,7 +18,7 @@ const VIG_W = 454, VIG_BANDE = 10.3;   // largeur montrée ; haut de la partie v
 // le décor du chapitre i dans une image de w unités sur 360. Les caches du décor en cours (celui derrière les cartes)
 // sont mis de côté puis rendus : peindre une carte ne fait rien repeindre d'autre. Finesse réduite (LITE le temps du
 // dessin : les bandes de la saison 2 sont peintes à la taille utile, trois fois plus vite)
-function vigScene(i, w, k){
+function vigScene(i, w, k, x0 = VIG_VUE[CHAPTERS[i].deco]){   // x0 : bord gauche du cadre
   const c = document.createElement('canvas'); c.width = Math.ceil(w * k); c.height = Math.ceil(H * k);
   const keep = {ctx, room, chapter, chIndex, rIndex, LITE, CANVAS_UI, S1_M, S1_K, BG_SPR_ROOM, s2:Object.assign({}, S2D), s1:[...S1_SPR], bands:[...BANDS], bg:[...BG_SPR]};
   const ch = CHAPTERS[i], r = ch.rooms[0];
@@ -33,7 +33,7 @@ function vigScene(i, w, k){
     const out = ctx; ctx = toileCtx(big, {alpha:false}); ctx.setTransform(k * 2, 0, 0, k * 2, 0, 0);
     drawBackground(0, room.h - H);
     out.imageSmoothingQuality = 'high';
-    out.drawImage(big, VIG_VUE[ch.deco] * k * 2, 0, w * k * 2, H * k * 2, 0, 0, w * k, H * k);
+    out.drawImage(big, x0 * k * 2, 0, w * k * 2, H * k * 2, 0, 0, w * k, H * k);
     big.width = big.height = 0;
     for(const s of S2D.spr.values()) s.width = 0;
     if(S2D.cv) S2D.cv.width = 0;
