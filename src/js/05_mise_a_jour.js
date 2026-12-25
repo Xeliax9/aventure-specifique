@@ -77,7 +77,7 @@ function step(){
   if(exitT > 0){ updateExit(); updateCamera(); stepHero(); clearPresses(); return; }
   if(finaleT > 0){
     // a little celebration, then XELIAX waits with the ficelle until Space is pressed
-    const go = finaleT >= finaleEnd() && input.jumpPressed;
+    const go = finSuite() ? finaleT >= FIN.noir : finaleT >= finaleEnd() && input.jumpPressed;   // fin de la saison 1 : l'annonce s'enchaîne toute seule
     finaleT++;
     updateCamera();
     updatePlayer();           // controls are ignored during the finale
@@ -86,7 +86,7 @@ function step(){
     if(!room.ending2) updateFireworks(finaleT);
     if(steal) updateSteal(finaleT);
     else if(frame % 22 === 0) confetti(player.x + player.w / 2, player.y - 6, finaleT < finaleEnd() ? 12 : 4);
-    if(go){ SFX.menu(); if(room.ending2) startEnding(); else chapterClear(); }
+    if(go){ if(!finSuite()) SFX.menu(); if(room.ending2) startEnding(); else chapterClear(); }
     clearPresses();
     return;
   }
@@ -175,7 +175,7 @@ function drawFinaleOverlay(cx, cy){
 
 function finaleEnd(){ return room && room.ending2 ? 80 : steal ? STEAL_END : 150; }   // STEAL_END : voir 05c_fin_saison1.js
 function drawFinalePrompt(){
-  if(state !== 'play' || finaleT < finaleEnd() || fadeDir !== 0) return;
+  if(state !== 'play' || finSuite() || finaleT < finaleEnd() || fadeDir !== 0) return;
   const a = Math.min(1, (finaleT - finaleEnd() + 1) / 14);   // v0.10 : fixe une fois apparue (plus de pulsation)
   ctx.save(); ctx.globalAlpha = a;
   // au-dessus de la bande noire de cinématique du bas (22 px), pour ne plus être coupée
