@@ -285,3 +285,4 @@ Graphismes et lumière (22 décembre 2026)
 - Coin de XELIAX : il reste fluide, même après une longue partie et avec Émeraude ou Galaxie (Firefox tombait à 25 images par seconde).
 - Annonce de la saison 2, entièrement refaite : XELIAX traverse les quatre mondes, qui deviennent des tableaux avec leur médaille, puis poursuit la pie jusque devant la lune. Rien de la suite n'est montré.
 - « Effacer la progression » : finir un chapitre juste après ne bloque plus le jeu.
+- Gros plan sur XELIAX et sa ficelle : le jeu ne refabrique plus ses images à chaque pas du zoom, la scène reste fluide.

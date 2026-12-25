@@ -48,7 +48,9 @@ ok(total < 1.5 * 1024 * 1024, `poids total des sons raisonnable : ${(total / 102
     ok(!loud.length, 'niveaux égalisés (crête entre 0,2 et 1)' + (loud.length ? ' — ' + loud.join(', ') : ''));
     // chaque SFX a son son (directement ou par une variante) et un volume
     const args = {dashDiag:true, gravity:-1, heart:2, tic:true, planche:true};
-    const unmapped = Object.keys(SFX_SYN).filter(k => { const v = SON_VAR[k] ? SON_VAR[k](args[k])[0] : k; return !SONS_B64[v] || !SON_VOL[v]; });
+    // les bruits de la scène de la ficelle (05c) sont composés dans le code, calés sur l'image : pas d'échantillon
+    const COMPOSES = new Set(['finCoeur', 'finTension', 'finChoc', 'finTriste']);
+    const unmapped = Object.keys(SFX_SYN).filter(k => { if(COMPOSES.has(k)) return false; const v = SON_VAR[k] ? SON_VAR[k](args[k])[0] : k; return !SONS_B64[v] || !SON_VOL[v]; });
     ok(!unmapped.length, `chaque SFX (${Object.keys(SFX).length}) a un vrai son et un volume` + (unmapped.length ? ' — manquent : ' + unmapped.join(', ') : ''));
     const unused = names.filter(k => !k.startsWith('voix_') && !Object.keys(SFX_SYN).some(s => (SON_VAR[s] ? SON_VAR[s](args[s])[0] : s) === k));
     ok(!unused.length, 'chaque son intégré sert' + (unused.length ? ' — inutilisés : ' + unused.join(', ') : ''));
@@ -59,7 +61,9 @@ ok(total < 1.5 * 1024 * 1024, `poids total des sons raisonnable : ${(total / 102
     ac.createOscillator = () => { osc++; return co(); };
     const play = k => { made = []; osc = 0; SFX[k](args[k]); return {src:made.filter(s => s.buffer && s.buffer !== AU.noise).length, osc:osc + made.filter(s => s.buffer === AU.noise).length}; };
     muted = false; if(!(VOL > 0)) VOL = 1;
-    const viaOsc = Object.keys(SFX).filter(k => { const r = play(k); return r.src !== 1 || r.osc !== 0; });
+    const muets = [...COMPOSES].filter(k => { try{ return play(k).osc === 0; }catch(e){ return true; } });
+    ok(!muets.length, 'les bruits composés sonnent' + (muets.length ? ' — ' + muets.join(', ') : ''));
+    const viaOsc = Object.keys(SFX).filter(k => { if(COMPOSES.has(k)) return false; const r = play(k); return r.src !== 1 || r.osc !== 0; });
     ok(!viaOsc.length, 'SFX.nom() joue le vrai son (une source, aucun oscillateur)' + (viaOsc.length ? ' — ' + viaOsc.join(', ') : ''));
     // repli : un son retiré → l'ancien son du code
     const keep = SND.buf.jump; delete SND.buf.jump;

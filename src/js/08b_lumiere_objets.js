@@ -73,11 +73,11 @@ toilesGardees(() => { OBJ_SPR.clear(); ZOOM_LOTS.clear(); OBJ_LOT = null; OBJ_N 
 // redessine tout l'écran au processeur (Grand Sommet : un mur de 2300 unités de haut, 50 img/s au lieu de 400). Au-delà : des morceaux
 const IMG_MAX = 4096;
 function objSpr(key, x, y, box, paint, fixe = false){
-  const m = fixe || !PL_M ? ctx.getTransform() : null, L = lumObj();
-  const k = PL_M ? PL_M.a : Math.pow(2, Math.ceil(Math.log2(Math.max(0.25, Math.hypot(m.a, m.b))) * (zoomVif() ? 1 : 4) - 0.01) / (zoomVif() ? 1 : 4));
+  const zv = zoomVif(), m = fixe || !PL_M || zv ? ctx.getTransform() : null, L = lumObj();   // gros plan : jamais à l'échelle exacte (elle change à chaque image)
+  const k = PL_M && !zv ? PL_M.a : Math.pow(2, Math.ceil(Math.log2(Math.max(0.25, Math.hypot(m.a, m.b))) * (zv ? 1 : 4) - 0.01) / (zv ? 1 : 4));
   if(L !== OBJ_L || k !== OBJ_K || !OBJ_LOT){
     const id = L.col + L.ombre + k; OBJ_L = L; OBJ_K = k;
-    OBJ_LOT = OBJ_SPR.get(id); if(!OBJ_LOT){ OBJ_SPR.set(id, OBJ_LOT = new Map()); if(zoomVif()) ZOOM_LOTS.add(id); }
+    OBJ_LOT = OBJ_SPR.get(id); if(!OBJ_LOT){ OBJ_SPR.set(id, OBJ_LOT = new Map()); if(zv) ZOOM_LOTS.add(id); }
   }
   let c = OBJ_LOT.get(key);
   if(!c){
