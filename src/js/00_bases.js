@@ -4,6 +4,10 @@
 const DEMO = /*@DEMO*/false;
 // la démo bloque tant que l'admin n'est pas connecté (Paramètres → Connexion admin) : connecté, tout s'ouvre pour tester
 function demoOn(){ return DEMO && !(save.settings && save.settings.creator); }
+// SAISON1 : la sortie du jeu (node outils/build.js --saison1) : toute la saison 1 et l'annonce de la saison 2 ; la saison 2 et
+// le défi final restent fermés (« Bientôt »), sauf pour l'admin connecté ; le build remplace false par true
+const SAISON1 = /*@SAISON1*/false;
+function s1On(){ return SAISON1 && !(save.settings && save.settings.creator); }
 // numéro de version affiché en bas à gauche des menus : le build met celui du dernier fichier versions/vNN.txt
 const VERSION = /*@VERSION*/'';
 // =====================================================================

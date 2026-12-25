@@ -418,6 +418,7 @@ const ALL_MAIN = CHAPTERS.map((c, i) => i).filter(i => !CHAPTERS[i].bonus);
 // la saison 2 n'apparaît dans le menu qu'une fois la saison 1 finie (ou si on l'a déjà commencée, ou en mode créateur)
 // démo : jamais de saison 2, même avec une sauvegarde du jeu complet (les deux fichiers partagent la même sauvegarde)
 const s2Visible = () => !demoOn() && (SET.creator || save.bestCh[STORY_END] != null || save.unlocked2 > 1 || ALL_MAIN.some(i => CHAPTERS[i].season === 2 && save.bestCh[i] != null));
+const s2Ouverte = () => s2Visible() && !s1On();   // --saison1 : les cartes de la saison 2 se voient, le reste (noms des boss, phrases) attend
 const MAIN_CH = [];
 function refreshMainCh(){ MAIN_CH.length = 0; for(const i of ALL_MAIN) if(CHAPTERS[i].season !== 2 || s2Visible()) MAIN_CH.push(i); }
 refreshMainCh();
@@ -453,7 +454,7 @@ const PAGE_FOOT = {
 };
 
 function defaultChapter(){
-  return save.lastSeason === 2 && s2Visible() ? S2_FIRST + Math.min(3, save.unlocked2 - 1) : Math.min(save.unlocked - 1, STORY_END);
+  return save.lastSeason === 2 && s2Ouverte() ? S2_FIRST + Math.min(3, save.unlocked2 - 1) : Math.min(save.unlocked - 1, STORY_END);
 }
 function nearestApp(s){
   let best = 0, bd = 1e9;
@@ -557,9 +558,9 @@ function homeLine(){
   if(!menu.saidHi){ menu.saidHi = true; return 'Salut ! On joue ?'; }
   if(bonusVisible() && !save.bonusFolderSeen && Math.random() < 0.6) return 'Psst… les paramètres cachent un secret !';
   const pool = PAD.on ? HOME_LINES.filter(l => !l.startsWith('Clique')) : HOME_LINES.slice();
-  if(s2Visible()) pool.push(...HOME_LINES_S2);
+  if(s2Ouverte()) pool.push(...HOME_LINES_S2);
   if(skinOf().id !== 'indigo') pool.push('Tu aimes ma nouvelle couleur ?');
-  if(save.s2Done && !demoOn()) pool.push('Ma ficelle est bien rangée. Personne n\'y touche !');
+  if(save.s2Done && !demoOn() && !s1On()) pool.push('Ma ficelle est bien rangée. Personne n\'y touche !');
   return pick(pool);
 }
 
@@ -583,6 +584,7 @@ function switchSeason(s){
 function lockText(i){
   const c = CHAPTERS[i];
   if(demoOn() && (c.bonus || c.season === 2 || i > 1)) return 'Pas disponible dans la démo';
+  if(s1On() && (c.bonus || c.season === 2)) return 'La saison 2 arrive bientôt';
   if(c.bonus) return 'Finis la saison 2 pour débloquer ce bonus';
   return 'Termine le chapitre précédent pour le débloquer';
 }
@@ -804,7 +806,8 @@ function updateMenu(){
   if(menu.bubble){ if(--menu.bubble.t <= 0) menu.bubble = null; }
   else if(p === 'home' && --menu.bubbleT <= 0){ const l = homeLine(), t = frTypo(l); menu.bubble = {text:t, t:230, max:230, s2:HOME_LINES_S2.includes(l) || l.startsWith('Ma ficelle')}; menu.bubbleT = 520 + Math.random() * 380; }
   // admin déconnecté ou mode créateur coupé (démo) : ce qui dévoile la saison 2 disparaît aussitôt, même en plein vol
-  if(!s2Visible()){ menu.fly = null; if(menu.bubble && menu.bubble.s2) menu.bubble = null; }
+  if(!s2Visible()) menu.fly = null;
+  if(!s2Ouverte() && menu.bubble && menu.bubble.s2) menu.bubble = null;
   // now and then the magpie crosses the sky
   if(menu.fly){ menu.fly.x += menu.fly.vx; menu.fly.t++; if(menu.fly.x < -100) menu.fly = null; }
   // la pie ne traverse le ciel de l'accueil qu'une fois la saison 2 débloquée (sinon : spoiler)
@@ -1915,7 +1918,7 @@ function drawCreditItem(c, cy, act){
       txt(n, x, cy + 62, 14, '#ffffff', 600);
     });
   } else if(c.k === 'villains2'){
-    const shown = s2Visible();
+    const shown = s2Ouverte();
     [['gecko', 'Le Gecko Géant', 1.45], ['yeti', 'Le Yéti des Glaces', 1.0]].forEach(([m, n, sc], j) => {
       const x = W / 2 + (j ? 110 : -110);
       drawCreditBoss(m, x, cy + (m === 'gecko' ? 10 : 22), sc, !shown);
@@ -1923,7 +1926,7 @@ function drawCreditItem(c, cy, act){
     });
   } else if(c.k === 'magpie'){
     // v0.10.01 : comme le Gecko et le Yéti : une ombre et « ??? » tant que la saison 2 n'est pas là
-    const shown = s2Visible();
+    const shown = s2Ouverte();
     drawCreditBoss('magpie', W / 2, cy - 14 + (shown ? Math.sin(frame * 0.06) * 4 : 0), 1.2, !shown);
     txt(shown ? 'Et La Pie Voleuse' : '???', W / 2, cy + 30, shown ? 17 : 14, shown ? '#ffffff' : PAL.texte3, 600);
     if(shown) txt(save.s2Done ? '(elle a fini par rendre la ficelle)' : '(rends-nous la ficelle !)', W / 2, cy + 48, 12, PAL.texte2, 500);

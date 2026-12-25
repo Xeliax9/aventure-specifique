@@ -119,6 +119,7 @@ if(save.bestCh[3] != null) save.unlocked = Math.max(save.unlocked, 5);   // fini
 const isUnlocked = i => {
   const c = CHAPTERS[i];
   if(demoOn() && (c.bonus || c.season === 2 || i > 1)) return false;   // démo : chapitres 1 et 2 seulement
+  if(s1On() && (c.bonus || c.season === 2)) return false;   // sortie de la saison 1 : la suite est fermée, quelle que soit la sauvegarde
   if(SET.creator) return true;
   if(c.bonus) return !!save.s2Done;
   return c.season === 2 ? c.num <= save.unlocked2 : i < save.unlocked;

@@ -2,7 +2,8 @@
 //  RÉVÉLATION DE LA SAISON 2 (v55) : la première fois qu'on ouvre les chapitres
 //  après avoir fini la saison 1, l'écran s'assombrit, « SAISON 2 » surgit, la pie
 //  arrive en semant ses plumes, lâche les 4 nouveaux chapitres un par un, puis se pose sur « SAISON 2 » (v61).
-//  Jouée une seule fois (save.s2Revealed) ; jamais dans la démo.
+//  Jouée une seule fois (save.s2Revealed) ; jamais dans la démo,
+//  ni dans la sortie de la saison 1 (--saison1 : elle attend, intacte, l'ouverture de la saison 2).
 //  Bloquée 1,5 s, puis Espace / clic pour passer ; seule au bout de 9 s.
 // =====================================================================
 const RV_LOCK = 90, RV_LEN = 540, RV_OUT = 24;
@@ -26,7 +27,7 @@ function rvPie(t){
 
 // la saison 1 est finie et la saison 2 n'a jamais été montrée ; un joueur qui l'a déjà commencée ne la revoit pas
 function revealDue(){
-  if(DEMO || save.s2Revealed || save.bestCh[STORY_END] == null) return false;
+  if(DEMO || s1On() || save.s2Revealed || save.bestCh[STORY_END] == null) return false;
   if(save.s2Seen || save.unlocked2 > 1 || save.bestCh.some((v, i) => i >= S2_FIRST && i <= S2_END && v != null)){ save.s2Revealed = true; persist(); return false; }
   return true;
 }

@@ -9,7 +9,7 @@ const iJ = args.indexOf('--jobs'), JOBS = iJ >= 0 ? +args[iJ + 1] || 5 : 5;
 const noms = args.filter((a, i) => !a.startsWith('--') && !(iJ >= 0 && i === iJ + 1)).map(a => a.replace(/\.js$/, ''));
 fs.mkdirSync(LOG, {recursive:true});
 
-if(!opt('--sans-build')) for(const a of [[], ['--demo', '--out', path.join(ROOT, 'dist', 'demo.html')], ['--editeur']]){
+if(!opt('--sans-build')) for(const a of [[], ['--demo', '--out', path.join(ROOT, 'dist', 'demo.html')], ['--saison1', '--out', path.join(ROOT, 'dist', 'saison1.html')], ['--editeur']]){
   const r = spawnSync(process.execPath, [path.join(ROOT, 'outils', 'build.js'), ...a], {cwd:ROOT, encoding:'utf8'});
   if(r.status){ console.log('ÉCHEC du build ' + a.join(' ') + '\n' + r.stderr); process.exit(1); }
 }
