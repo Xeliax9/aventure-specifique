@@ -30,7 +30,9 @@ function voixDit(q, pause = 0, retard = 0){
   return true;
 }
 // un saut : sa voix toute seule, à chaque saut (demande de l'utilisateur) ; le bruitage seulement quand la voix est coupée
-function sonSaut(bruit){ if(SET.voix && voixCles('saut').length) voixDit('saut'); else SFX[bruit](); }
+function sonSaut(bruit){ player.saute = true; if(SET.voix && voixCles('saut').length) voixDit('saut'); else SFX[bruit](); }
+// la réception d'un saut : muette aussi avec la voix (« seulement ma voix ») ; une chute sans avoir sauté, un ressort gardent leur bruit
+function sonReception(){ if(!(player.saute && SET.voix && voixCles('saut').length)) SFX.land(); }
 // un monstre abattu, un coup réussi sur un boss : pas à chaque fois quand ils s'enchaînent
 const voixCoup = () => voixDit('coup', 3);
 function voixTick(){

@@ -156,6 +156,15 @@ ok(total < 1.5 * 1024 * 1024, `poids total des sons raisonnable : ${(total / 102
     ok(tient && !VOIX.src, 'elle s\'arrête dès qu\'on quitte les résultats');
     fade = 0; fadeDir = 0; pendingAction = null;
     bilan(false); ok(dits() === 'fin', 'sans les trois étoiles : la réplique de fin d\'avant'); pas(400); ok(!('etoiles' in VOIX.dernier), 'et jamais celle des étoiles'); fade = 0; fadeDir = 0; pendingAction = null; bilan(false, true); pas(400); ok(!('etoiles' in VOIX.dernier), 'chapitre déjà complété, rejoué sans tout reprendre : pas « trois étoiles »');
+    // avec la voix, un saut ne fait entendre que la voix : ni au départ, ni en retombant
+    const bruits = []; const sauve = {}; for(const k of ['jump', 'flip', 'walljump', 'land']){ sauve[k] = SFX[k]; SFX[k] = () => bruits.push(k); }
+    const saute = (double) => { salle(0, 0); enemies.length = 0; pas(90); bruits.length = 0; raz(); input.jumpHeld = true; input.jumpPressed = true; pas(12); if(double){ input.jumpPressed = true; pas(1); } pas(150, () => player.onGround); input.jumpHeld = false; return player.onGround; };
+    SET.voix = true; const s1 = saute(false), b1 = bruits.join(' '), s2 = saute(true), b2 = bruits.join(' ');
+    ok(s1 && s2 && !b1 && !b2 && dits() === 'saut', 'saut et double saut avec la voix : aucun bruitage, même à la réception' + (b1 || b2 ? ` — ${b1} / ${b2}` : ''));
+    bruits.length = 0; player.y -= 150; player.onGround = false; player.vy = 0; player.coyote = 0; pas(150, () => player.onGround);
+    ok(bruits.join(' ') === 'land', 'une chute sans avoir sauté garde son bruit (' + bruits.join(' ') + ')');
+    SET.voix = false; saute(false); ok(bruits.join(' ') === 'jump land', 'voix coupée : les bruitages reviennent (' + bruits.join(' ') + ')');
+    SET.voix = true; Object.assign(SFX, sauve);
     // le son coupé en pleine réplique
     raz(); voixDit('parle'); muted = true; step(); const coupe = !VOIX.src; const refuse = !voixDit('lave'); muted = false;
     ok(coupe && refuse, 'son coupé : la réplique en cours s\'arrête, aucune autre ne part');
