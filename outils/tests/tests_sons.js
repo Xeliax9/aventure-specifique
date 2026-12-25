@@ -41,7 +41,7 @@ ok(total < 1.5 * 1024 * 1024, `poids total des sons raisonnable : ${(total / 102
     const bad = names.filter(k => SND.bad[k] || !SND.buf[k]);
     ok(SND.started && SND.wait === 0 && !bad.length, 'chaque son intégré se décode' + (bad.length ? ' — en échec : ' + bad.join(', ') : ''));
     // durée la plus longue permise, réplique par réplique (secondes) : un cri reste un cri
-    const VOIX_MAX = {saut:0.7, coup:0.8, couleur:0.8, telOui:0.8, telNon:0.8, telHesite:1.2, telBeurk:1, lave:1.4, touche:2.1, ficelle:4.6, oiseau:2.8, etoiles:9};
+    const VOIX_MAX = {saut:0.8, coup:0.8, couleur:0.8, telOui:0.8, telNon:0.8, telHesite:1.2, telBeurk:1, lave:1.4, touche:2.1, ficelle:4.6, oiseau:2.8, etoiles:9};
     const maxi = k => k.startsWith('voix_') ? VOIX_MAX[k.slice(5).replace(/\d+$/, '')] || 3.6 : 2.2;
     const odd = names.filter(k => SND.buf[k] && (SND.buf[k].duration < 0.02 || SND.buf[k].duration > maxi(k)));
     ok(!odd.length, 'durées entre 20 ms et 2 s (voix : le maximum de chaque moment)' + (odd.length ? ' — ' + odd.map(k => `${k} ${SND.buf[k].duration.toFixed(2)} s`).join(', ') : ''));

@@ -22,6 +22,7 @@ Enregistrée par xeliax9 pour le jeu (pas un son libre). Répliques découpées 
 | voix_saut2 | saut, double saut, saut de mur |
 | voix_saut3 | saut, double saut, saut de mur |
 | voix_saut4 | saut, double saut, saut de mur |
+| voix_saut5 | saut, double saut, saut de mur |
 | voix_telBeurk1 | au téléphone, réponse « Beurk… » |
 | voix_telHesite1 | au téléphone, réponse « J’hésite… » |
 | voix_telNon1 | au téléphone, réponse « Non. » |
