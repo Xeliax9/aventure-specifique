@@ -575,7 +575,7 @@ function rafLoop(){ RAF_LIVE++; requestAnimationFrame(loop); }
 // v54 : qualité automatique. perfQ.ref = durée d'un rafraîchissement de l'écran (≈4,2 ms à 240 Hz, 16,7 ms à 60 Hz),
 // mesurée en continu ; si les images prennent nettement plus longtemps pendant ~1 s, on dessine en plus petit.
 // v63 (perf) : room = la salle où l'on mesure ; down = salle de la dernière baisse ; up = salle de la dernière remontée
-const perfQ = {avg:16.7, slow:0, ref:16.7, fast:0, drops:0, room:null, down:null, up:null, vite:0, neuf:null, essai:null, vain:0};
+const perfQ = {avg:16.7, slow:0, ref:16.7, fast:0, drops:0, room:null, down:null, up:null, vite:0, essai:null, vain:0};
 const UI_STATES = new Set(['intro', 'title', 'pause', 'chapter', 'win', 'over', 'pet']);   // v62 : écrans d'interface, toujours nets
 // v0.10.01 (petits PC) : deux leviers. RES_K (résolution du jeu) et LITE (« effets légers », 00_bases.js). Le temps se
 // compte en millisecondes et non plus en images (à 8 img/s, « 60 images » faisaient 7 s avant la première baisse) :
@@ -609,6 +609,15 @@ function qualitySet(k, lite){
 // images/s) essaie donc d'abord une toile neuve ; puis chaque baisse est jugée sur 1,5 s : si elle n'apporte rien, retour à la pleine
 // qualité, et on n'y touche plus pendant 45 s
 const PC_VITE = 2000, ESSAI_MS = 1500;
+// Firefox : quand le jeu rame, c'est le plus souvent que la toile principale et les images gardées ne sont plus ensemble sur la carte
+// graphique (chaque image est alors relue par le processeur). Tout refaire d'un coup prend un dixième de seconde ; au plus toutes les 12 s, 6 fois
+const FIREFOX = /Firefox\//.test(navigator.userAgent), NEUF = {t:-1e9, n:0};
+function toutNeuf(){
+  const t = performance.now(); if(!FIREFOX || t - NEUF.t < 12000 || NEUF.n >= 6) return false;
+  NEUF.t = t; NEUF.n++; jeteImages(true); canvas.width = canvas.width;
+  perfQ.slow = perfQ.fast = 0; perfQ.avg = Math.min(perfQ.avg, 8); PERF_GRACE = Math.max(PERF_GRACE, 30);
+  return true;
+}
 function essaiQualite(dt){   // vrai : rien d'autre à décider pour cette image
   const E = perfQ.essai; if(!E) return false;
   E.t += dt; if(E.t > 400){ E.s += dt; E.n++; }
@@ -627,7 +636,7 @@ function autoQuality(dt){
   if(CANVAS_UI){
     if(state !== 'title' || LITE || qualMode() !== 'auto' || PERF_GRACE > 0){ if(PERF_GRACE > 0) PERF_GRACE -= Math.max(1, dt / 16.7); perfQ.slow = 0; return; }
     perfQ.avg = perfQ.avg * 0.95 + dt * 0.05;
-    if(perfQ.avg > SLOW_ABS){ perfQ.slow += dt; if(perfQ.slow > 600){ perfQ.slow = 0; perfQ.drops++; qualitySet(Math.min(RES_K, 0.85), true); } }
+    if(perfQ.avg > SLOW_ABS){ perfQ.slow += dt; if(perfQ.slow > 600){ if(toutNeuf()) return; perfQ.slow = 0; perfQ.drops++; qualitySet(Math.min(RES_K, 0.85), true); } }
     else perfQ.slow = 0;
     return;
   }
@@ -652,7 +661,7 @@ function autoQuality(dt){
     perfQ.slow += dt;
     if(perfQ.slow > (verySlow ? 300 : 900)){
       const bon = mode === 'auto' && perfQ.vite > PC_VITE;
-      if(bon && perfQ.neuf !== room){ perfQ.neuf = room; perfQ.slow = 0; perfQ.avg = ref; canvas.width = canvas.width; PERF_GRACE = 30; return; }
+      if(mode === 'auto' && toutNeuf()) return;
       if(bon) perfQ.essai = {avant:perfQ.avg, t:0, s:0, n:0};
       perfQ.drops++; perfQ.slow = 0; perfQ.down = room;
       if(verySlow && !LITE) qualitySet(Math.min(RES_K, 0.85), true);   // d'abord les effets légers (le plus gros gain)

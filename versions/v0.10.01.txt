@@ -256,3 +256,7 @@ Graphismes et lumière (22 décembre 2026)
 - Forteresse, première salle : plus de trou inutile entre la tour et le rempart, et le petit bloc du bout fait partie du rempart.
 - Les Remparts : 5 secondes de plus pour atteindre la dernière herse.
 - La touche de la bulle « Parler » est bien au milieu ; les tourelles accrochées à un mur n'ont plus d'ombre au sol.
+- Lancer un chapitre : un court chargement quand il en faut un, et plus de longues secondes de ralenti au départ.
+- Qualité automatique : dans Firefox, le jeu refait d'abord ses images au lieu de baisser la netteté ; si baisser n'apporte rien, il revient en pleine qualité.
+- XELIAX est bien plus vivant : respiration, petits gestes, freinage, demi-tour, double saut en boule, réceptions selon la hauteur, recul au tir, retour après une chute.
+- Bestioles, chauves-souris, tourelles et boss : de nouvelles animations.

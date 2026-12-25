@@ -158,7 +158,7 @@ function decorNoir(ts){
     DECOR.calme = PL_BAKE_N === 0 ? DECOR.calme + 1 : 0;
     if(DECOR.long){
       DECOR.suite = PL_BAKE_N === 0 && DECOR.dt < 21 ? DECOR.suite + 1 : 0;
-      if(ms > 1500 && !DECOR.neuve && !DECOR.suite){ DECOR.neuve = true; canvas.width = canvas.width; }   // toujours lent : une toile neuve, sous le noir
+      if(ms > 1500 && !DECOR.neuve && !DECOR.suite){ DECOR.neuve = true; toutNeuf(); }   // toujours lent : tout est refait, sous le noir (14)
       if(DECOR.suite >= DECOR_SUITE) DECOR.t0 = 0; else decorChargement(ms);
     } else if(DECOR.calme >= 2 && (DECOR.dt < 22 || DECOR.calme >= 4)) DECOR.t0 = 0;
   } else { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.fillStyle = '#0d0820'; ctx.fillRect(0, 0, canvas.width, canvas.height); if(DECOR.long) decorChargement(ms); }
