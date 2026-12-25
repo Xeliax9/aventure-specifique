@@ -271,3 +271,4 @@ Graphismes et lumière (22 décembre 2026)
 - Défi final : « recommencer » est à côté du chrono et ne cache plus XELIAX au départ.
 - Le nom d'une salle ne se pose plus sur XELIAX (La Descente), ni « Victoire ! » à la fin de la saison 1 ; plus de monstre coupé dans le coin pendant les explications du Seigneur Pourpre.
 - Course-poursuite : elle reste fluide. Le gros plan sur le Seigneur Pourpre fabriquait trop d'images, et tout ralentissait ensuite.
+- Démarrage : pendant les crédits, le jeu prépare l'accueil, la page des chapitres et le premier décor ; la page des chapitres s'ouvre avec bien moins de saccades.
