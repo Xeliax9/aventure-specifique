@@ -86,9 +86,9 @@ function coinIcon(x, y, r, spin=1){
 // v0.10 : le bandeau violet « XeliaX » qui entoure chaque pièce (demande de l'utilisateur). C'est un anneau de ruban : la
 // pièce tourne dedans, la moitié arrière passe derrière elle, la moitié avant porte le nom et reste toujours lisible.
 // Dessiné une fois par échelle dans deux petits canvas (arrière, avant), puis seulement posé.
-const BAND = {rx:10.4, ry:1.5, h:5, pad:2, fill:'#6a3aa8', dark:'#45227a', edge:'#2a1250', ink:'#fff1cf'};
+const BAND = {rx:10.4, ry:1.5, h:5, pad:2, fill:'#6a3aa8', dark:'#45227a', edge:'#2a1250', shine:'#a678e0', ink:'#fff1cf'};
 const BAND_SPR = new Map();
-function coinBandPaint(g, front){
+function coinBandPaint(g, front, nom = true){   // nom = false : petite icône, le ruban sans les lettres mais avec son reflet
   const {rx, ry, h} = BAND;
   g.beginPath();
   g.ellipse(0, -h / 2, rx, ry, 0, Math.PI, 0, front);
@@ -100,11 +100,13 @@ function coinBandPaint(g, front){
   if(front){
     g.save(); g.clip();
     g.fillStyle = BAND.dark;   // le ruban tourne : les deux bouts sont dans l'ombre
-    g.fillRect(-rx, -h, 1.5, h * 2.4); g.fillRect(rx - 1.5, -h, 1.5, h * 2.4);
+    const pli = nom ? 1.5 : 2.4;
+    g.fillRect(-rx, -h, pli, h * 2.4); g.fillRect(rx - pli, -h, pli, h * 2.4);
     g.restore();
   }
   g.stroke();
   if(!front) return;
+  if(!nom){ g.strokeStyle = BAND.shine; g.lineWidth = 1; g.beginPath(); g.ellipse(0, -h / 2 + 1.7, rx, ry, 0, Math.PI * 0.74, Math.PI * 0.26, true); g.stroke(); return; }   // le reflet du ruban
   // les lettres suivent la courbe du ruban, un peu plus serrées vers les bords
   g.fillStyle = BAND.ink; g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.font = `800 5.6px ${FU}`;
   const word = 'XeliaX', wd = [...word].map(c => g.measureText(c).width), tot = wd.reduce((a, b) => a + b, 0);
@@ -127,21 +129,40 @@ function coinBand(x, y, front, size=1){
   ctx.drawImage(c, x - w * size, y - h * size, w * 2 * size, h * 2 * size);
 }
 
+// La pièce des textes (prix, tirelire, « +1 ») : la même que dans les niveaux, prise dans son bandeau. Une seule image par
+// taille réelle, posée au pixel près ; le nom n'est écrit que si ses lettres font au moins 11,5 pixels, sinon ruban nu.
+const PIECE_IC = new Map(), PIECE_IC_K = 0.05, PIECE_IC_NOM = 11.5;   // K : taille de la pièce en part de la taille du texte
+function coinTxtIcon(x, y, size){
+  const m = ctx.getTransform(), a = Math.hypot(m.a, m.b), k = Math.max(0.5, Math.round(a * size * PIECE_IC_K * 32) / 32), key = k + (INTRO.fontsOk ? 'p' : '');
+  if(a * size < 1) return;   // « +1 » qui vient de naître
+  let c = PIECE_IC.get(key);
+  if(!c){
+    if(PIECE_IC.size > 40) PIECE_IC.clear();
+    c = document.createElement('canvas'); c.width = Math.ceil(24 * k); c.height = Math.ceil(20 * k);
+    const g = c.getContext('2d'), nom = 5.6 * k >= PIECE_IC_NOM, keep = ctx;
+    g.setTransform(k, 0, 0, k, c.width / 2, c.height / 2);
+    coinBandPaint(g, false, nom);
+    ctx = g; try{ coinIcon(0, 0, 8.4); } finally { ctx = keep; }
+    g.translate(0, 0.4); coinBandPaint(g, true, nom);
+    PIECE_IC.set(key, c);
+  }
+  if(m.b === 0 && m.c === 0 && m.a > 0 && m.d > 0){
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.drawImage(c, Math.round(m.a * x + m.e - c.width / 2), Math.round(m.d * y + m.f - c.height / 2));
+    ctx.setTransform(m);
+  } else ctx.drawImage(c, x - c.width / a / 2, y - c.height / a / 2, c.width / a, c.height / a);   // étiquette penchée
+}
+
 // ---------------------------------------------------------------- v64 : texte + icônes dessinées (plus d'emojis)
 // Les emojis changent de dessin selon l'ordinateur : on écrit des jetons dans le texte et on dessine les icônes du jeu.
 // Jetons : {i:coin} pièce, {i:gem} gemme, {i:lock} cadenas, {i:star} étoile dorée, {i:star0} étoile vide,
 // {i:spark} petite étincelle de la couleur du texte.
 const IC_SPLIT = /\{i:(\w+)\}/;
-const IC_W = {coin:0.92, gem:0.86, lock:0.74, star:0.98, star0:0.98, spark:0.8};   // largeur de chaque icône, en part de la taille du texte
+const IC_W = {coin:1.12, gem:0.86, lock:0.74, star:0.98, star0:0.98, spark:0.8};   // largeur de chaque icône, en part de la taille du texte
 const icParts = text => String(text).split(IC_SPLIT);   // rangs pairs = texte, impairs = nom d'icône
 const icPlain = text => icParts(text).filter((p, i) => !(i % 2)).join('').trim();   // le texte seul (pour les tests et l'accessibilité)
 function drawIc(name, cx, cy, size, color){
-  if(name === 'coin'){   // trop petite pour le nom : le ruban violet seul
-    const r = size * 0.4;
-    coinIcon(cx, cy, r);
-    ctx.fillStyle = BAND.edge; ctx.fillRect(cx - r * 1.12, cy - r * 0.4, r * 2.24, r * 0.8);
-    ctx.fillStyle = BAND.fill; ctx.fillRect(cx - r * 1.02, cy - r * 0.28, r * 2.04, r * 0.56);
-  }
+  if(name === 'coin') coinTxtIcon(cx, cy, size);
   else if(name === 'gem') gemIcon(cx, cy - size * 0.05, size * 0.42, POWER_COLORS.gem);
   else if(name === 'lock') padlock(cx, cy + size * 0.02, size * 0.031, color);
   else if(name === 'star' || name === 'star0'){
