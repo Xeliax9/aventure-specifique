@@ -3,11 +3,11 @@
 Jeu de plateforme en français. Le héros, XELIAX, a perdu la ficelle aux olives et part la retrouver.
 Il se joue dans le navigateur, sur ordinateur, au clavier ou à la manette.
 
-**Jouer à la démo : https://xeliax9.github.io/aventure-specifique/**
+**Jouer : https://xeliax9.github.io/aventure-specifique/**
 
 ![Capture du chapitre 1, « Les Plaines » : XELIAX sur le sol de la première salle, avec les pièces et le décor](docs/apercu-chapitre1.png)
 
-La démo contient les **chapitres 1 et 2**. Rien à installer : la page suffit.
+La **saison 1** est complète : quatre chapitres, trois boss. La saison 2 arrive bientôt. Rien à installer : la page suffit.
 La progression est gardée dans le navigateur. Le jeu ne se joue pas sur téléphone ni sur tablette.
 
 | Action | Clavier | Manette (Xbox / PlayStation) |
@@ -24,8 +24,7 @@ Les touches du clavier se changent dans **Paramètres, puis Commandes**.
 
 ## Signaler un bug ou donner un avis
 
-Ouvre une [issue](https://github.com/Xeliax9/aventure-specifique/issues/new) (un compte GitHub gratuit suffit),
-ou utilise le lien « Donne ton avis » à la fin de la démo.
+Ouvre une [issue](https://github.com/Xeliax9/aventure-specifique/issues/new) (un compte GitHub gratuit suffit).
 Les changements de chaque version sont dans les [Releases](https://github.com/Xeliax9/aventure-specifique/releases).
 Le numéro de version s'affiche en bas à gauche du menu.
 
@@ -40,7 +39,8 @@ Le jeu est découpé en petits fichiers dans `src/`. Le script `outils/build.js`
 
 ```
 node outils/build.js           # le jeu complet -> dist/aventure.html
-node outils/build.js --demo    # la démo (celle du site)
+node outils/build.js --saison1 # la saison 1 (celle du site)
+node outils/build.js --demo    # la démo (chapitres 1 et 2)
 ```
 
 Il faut [Node.js](https://nodejs.org). Le dossier `dist/` n'est pas versionné : il est généré par le build.

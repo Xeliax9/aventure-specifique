@@ -1,15 +1,32 @@
 VERSION 1.0.0 — La saison 1 est là !
 
 La saison 1, complète
-- Les quatre chapitres, de l'ouverture jusqu'à la fin : Les Plaines, Les Grottes, La Tour et La Forteresse.
-- Trois boss : le Roi Gluant, le Gardien et le Seigneur Pourpre.
-- Une gemme cachée dans chaque chapitre, et des pièces à dépenser dans la boutique de couleurs.
-- La couleur Or attend ceux qui finissent la saison 1, au retour au menu.
-- Le coin de XELIAX, les crédits et tous les réglages sont ouverts. Le jeu se joue au clavier ou à la manette.
+- Les quatre chapitres, du début à la fin : Les Plaines, Les Grottes, La Tour et La Forteresse.
+- Trois boss : le Roi Gluant, le Gardien et le Seigneur Pourpre, puis une course-poursuite contre la lave.
+- Trois étoiles par chapitre : le finir, ramasser toutes les pièces, trouver la gemme secrète.
+- De nouveaux mécanismes : contrepoids, dalles et herses, cibles et ponts-levis, rideaux de lave, colonnes de ressorts.
+- Des salles refaites et plus justes dans La Tour et La Forteresse.
 
-La saison 2, annoncée
-- Une fois la saison 1 finie, une annonce donne rendez-vous pour la suite : bientôt !
+Une histoire
+- Un tout nouveau début : XELIAX pose sa ficelle sur son coussin… et le lendemain, elle a disparu.
+- L'ouverture du chapitre 1 mène au jeu sans coupure : on joue tout de suite.
+- Une vraie fin de saison, puis l'annonce de la saison 2 : bientôt !
+
+XELIAX parle
+- Il a une vraie voix : quand il saute, bat un monstre, voit monter la lave, retrouve sa ficelle, et au téléphone.
+- Elle se coupe dans Paramètres > Couleur de XELIAX.
+- Il a aussi peur, il est content ou triste selon ce qui lui arrive, et il porte une lampe dans Les Grottes.
+
+Plus beau
+- Décors, lumière, ombres, lave, piques, ennemis, boss et personnages redessinés.
+- Quinze couleurs plus soignées, dans une petite mercerie. La couleur Or attend ceux qui finissent la saison 1.
+- Le coin de XELIAX : on le nourrit, on le chatouille, on lui téléphone.
+
+Plus fluide
+- Beaucoup moins de ralentissements, surtout dans Firefox et sur les petits ordinateurs.
+- Paramètres > Jeu > Qualité : Auto, Haute ou Économie.
 
 Bon à savoir
 - Tout le monde repart de zéro : la progression de la démo (chapitres, records, pièces, couleurs) est effacée une seule
   fois, au premier lancement. Le son, les touches et les autres réglages de confort sont gardés.
+- Le jeu se joue sur ordinateur, au clavier ou à la manette.
