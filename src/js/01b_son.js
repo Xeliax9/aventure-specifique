@@ -403,7 +403,7 @@ const FILLS = [
 // basse : r = fondamentale, o = octave, 5 = quinte, - = tenue
 const BASSES = {
   calm:'r-----r-5---o-5-', pop:'r..r..r.o..r..5.', drive:'r.o.r.o.r.o.r.o.', walk:'r..rr.o.5..5o.r.',
-  boss:'rrorrrorrrorro5o', half:'r--r----5-----o-', danse:'r.ror.rorro.r.o5', saute:'..r...r...r.r.o.',
+  boss:'rrorrrorrrorro5o', half:'r--r----5-----o-', danse:'r.ror.rorro.r.o5',
   gallop:'r.rrr.rrr.rrr.o5',   // v63 : la fuite, un galop qui ne s'arrête jamais
 };
 // arpèges : 0 1 2 = notes de l'accord, 3 = la fondamentale une octave plus haut
