@@ -1275,6 +1275,8 @@ function drawHome(act){
     ctx.restore();
     if(act) hit(HOME_X - 64, 332, 128, 20, {id:'sig', click:() => demoOn() ? demoNo() : goPage('credits')});
   }
+  // v0.10.01 : le plein écran, dit en petit dans le coin ; plus rien une fois en plein écran
+  if(T > 60 && !document.fullscreenElement && window.innerHeight < screen.height - 2) txt('F11 pour le plein écran', 12, 17, 10, PAL.texte2, 500, 'left');
   if(T > 70 && menu.pointerT > 300 && toast.t <= 0){
     ctx.save(); ctx.globalAlpha *= 0.85;
     promptLine([{key:'▲'}, {key:'▼'}, {text:'choisir'}, {gap:8}, {key:'Espace'}, {text:'valider'}], 18, PAL.texte2);

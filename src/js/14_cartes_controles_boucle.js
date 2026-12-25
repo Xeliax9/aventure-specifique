@@ -627,7 +627,7 @@ function autoQuality(dt){
   const mode = qualMode();
   if(mode === 'haute') return;
   // v63 : avec la limite à 60 images/s, l'intervalle normal est ~16,7 ms même sur un écran 240 Hz : ne pas le prendre pour de la lenteur
-  const ref = SET.cap60 ? Math.max(perfQ.ref, 15.5) : Math.max(perfQ.ref, 4);   // au-delà de 240 images/s, rien à gagner à baisser la qualité
+  const ref = SET.cap60 ? Math.max(perfQ.ref, 15.5) : Math.max(perfQ.ref, 5.7);   // la qualité ne baisse que sous 120 images/s environ (5,7 × 1,45 = 8,3 ms) : au-dessus, l'image reste nette
   const eco = mode === 'eco', kMax = eco ? 0.85 : 1;
   const verySlow = perfQ.avg > Math.max(SLOW_ABS, ref * 1.45);
   const kMin = verySlow || LITE ? 0.45 : 0.6;

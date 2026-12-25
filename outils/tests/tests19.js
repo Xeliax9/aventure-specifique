@@ -280,7 +280,9 @@ const { chromium } = require('playwright');
   });
   ok(await T(() => state === 'win' && clearInfo.season === 2 && clearInfo.bonusNew && save.s2Done && bonusVisible()), 'finishing season 2: the win panel mentions the secret, the bonus opens');
   await T(() => { for(let i = 0; i < 90; i++) step(); render(1); });
-  await T(() => { confirmAction(); for(let i = 0; i < 10; i++) step(); render(1); });
+  await T(() => { confirmAction(); for(let i = 0; i < 60; i++) step(); render(1); });
+  ok(await T(() => state === 'win' && clearInfo.defi), 'then everyone waits for XELIAX: the final challenge page');
+  await key('Escape'); await steps(10);
   ok(await T(() => state === 'title' && /Paramètres/.test(toast.text)), 'back in the menu, a notification points to the settings');
 
   // ---------------------------------------------------------------- reset the progress (two presses)
