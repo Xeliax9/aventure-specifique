@@ -522,7 +522,7 @@ canvas.addEventListener('pointerdown', ev => {
   initAudio();
   canvas.focus({preventScroll:true});
   const [x, y] = canvasPoint(ev);
-  if(state === 'intro'){ introPress(); return; }
+  if(state === 'intro'){ introPress(x, y); return; }
   if(state === 'annonce'){ annoncePointer(x, y); return; }
   if(state === 'pet'){ if(fadeDir === 0) petPointer(x, y); return; }
   if(state === 'ending' || state === 'opening'){ input.jumpPressed = true; return; }
@@ -544,7 +544,7 @@ canvas.addEventListener('pointermove', ev => {
   if(state === 'title') menuPointerMove(x, y, (ev.buttons & 1) === 1);
   else {
     menu.mx = x; menu.my = y;   // v63 : la pause éclaire la ligne sous la souris (et le bouton « avis » de fin de démo)
-    const over = state === 'pause' && pauseBtns.some(q => x >= q.x && x <= q.x + q.w && y >= q.y && y <= q.y + q.h);
+    const over = state === 'pause' && pauseBtns.some(q => x >= q.x && x <= q.x + q.w && y >= q.y && y <= q.y + q.h) || premOver(x, y);
     const cur = over ? 'pointer' : '';
     if(canvas.style.cursor !== cur) canvas.style.cursor = cur;
   }

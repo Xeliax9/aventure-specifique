@@ -1337,7 +1337,7 @@ function drawHome(act){
   }
   // v0.10.01 : le plein écran, dit en petit dans le coin ; plus rien une fois en plein écran
   if(T > 60 && !document.fullscreenElement && window.innerHeight < screen.height - 2) txt('F11 pour le plein écran', 12, 17, 10, PAL.texte2, 500, 'left');
-  if(T > 60 && !save.raccourci && !MOBILE){
+  if(T > 60 && !save.raccourci && !MOBILE && save.openingSeen){   // pas avant d'avoir joué : un nouveau joueur n'en a que faire
     ctx.font = `600 10px ${FU}`; const t = 'Créer un raccourci sur le bureau', w = ctx.measureText(t).width;
     txt(t, 12, 32, 10, PAL.creme, 600, 'left'); ctx.fillStyle = PAL.texte2; ctx.fillRect(12, 34.2, w, 0.8);
     if(act) hit(8, 21, w + 8, 17, {id:'raccourci', click:raccourciBureau});

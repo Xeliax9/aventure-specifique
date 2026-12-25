@@ -31,7 +31,7 @@ const {chromium} = require('playwright'), fs = require('fs'), path = require('pa
     const coin = (sk, nuit) => { toMenu(); save.settings.skin = sk; HERO.skin = null; applySettings(); openPet(); calme(); pet.nextEv = 1e9; pet.full = 2; pet.dark = nuit; pet.darkK = nuit ? 1 : 0; };
     const salle = (c, r) => { newRun(c); loadRoom(c, r); calme(); setState('play'); if(cine) finishCine(); cine = null; talk = null; bannerT = 0; bossDemo = null; particles = []; };
     const S = {
-      'crédits':() => { introStart(); INTRO.fontsOk = true; INTRO.t = 120; }, 'écran titre':() => { introStart(); introGo(TITLE_SCREEN); INTRO.t = 200; },
+      'crédits':() => { introStart(); INTRO.fontsOk = true; INTRO.t = 120; }, 'écran titre':() => { introStart(); introGo(TITLE_SCREEN); INTRO.t = 200; }, 'première fois':() => { save = freshSave(); introStart(); INTRO.prem = true; introGo(PREMIERE); INTRO.t = 230; }, 'premier titre':() => { premTitre(true); INTRO.t = 200; },
       'accueil':() => page('home'), 'couleurs':() => page('look'), 'paramètres':() => page('settings'), 'commandes':() => page('controls'), 'crédits du menu':() => page('credits'), 'bonus':() => page('bonus'),
       'chapitres 1':() => { page('chapters'); selectApp(0); }, 'chapitres 6':() => { page('chapters'); selectApp(6); },
       'coin':() => coin('indigo', false), 'coin, Fantôme':() => coin('fantome', false), 'coin, nuit':() => coin('indigo', true),

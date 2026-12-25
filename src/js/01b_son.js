@@ -746,7 +746,7 @@ function musWant(){
   if(!SET.music) return null;
   switch(state){
     case 'title': return 'menu';
-    case 'intro': return null;   // v63 : crédits et écran titre en silence ; la musique du menu part quand on entre (13h_demarrage.js)
+    case 'intro': return INTRO.prem && INTRO.phase === TITLE_SCREEN ? 'menu' : null;   // v63 : crédits et écran titre en silence ; la musique du menu part quand on entre (13h_demarrage.js)
     case 'chapter': case 'win': case 'ending': return 'results';
     case 'over': case 'pet': return null;   // « perdu » : silence ; coin de XELIAX : il chante lui-même
     case 'opening': return 'hills';
