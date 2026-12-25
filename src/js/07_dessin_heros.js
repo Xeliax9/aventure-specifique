@@ -571,7 +571,7 @@ function drawHero(a, x, y, sc=1, o={}){
     ctx.restore();
   }
   if(o.armed && !o.ficelle) drawBlaster(tip, a);
-  if(o.lampe && plain) drawLampeMain(tip, a);
+  if(o.lampe && !o.tint) drawLampeMain(tip, a);
   if(o.phone) drawHandset(tip);
   if(o.ficelle){ const fp = finEatPos(o.eat || 0, tip, by); drawFicelle(fp.x, fp.y, 26, fp.rot, false, 5.5, o.ficelle === true ? false : o.ficelle); }   // o.eat : il l'approche de sa bouche (fin de la saison 1)
   ctx.restore();

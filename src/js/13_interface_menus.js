@@ -585,7 +585,7 @@ function switchSeason(s){
 function lockText(i){
   const c = CHAPTERS[i];
   if(demoOn() && (c.bonus || c.season === 2 || i > 1)) return 'Pas disponible dans la démo';
-  if(s1On() && (c.bonus || c.season === 2)) return 'La saison 2 arrive bientôt';
+  if(s1On() && (c.bonus || c.season === 2)) return save.bestCh[STORY_END] != null ? 'La saison 2 arrive bientôt' : 'Bientôt disponible';   // pas un mot de la suite avant la fin
   if(c.bonus) return 'Finis la saison 2 pour débloquer ce bonus';
   return 'Termine le chapitre précédent pour le débloquer';
 }
@@ -680,7 +680,7 @@ function resetProgress(){
 }
 // v0.10 : à la manette, le bouton à presser au lieu de « clique » ; pas assez de pièces = combien il en manque
 const skinHow = () => PAD.on ? `Appuie sur ${padName('a')}` : 'Clique ou appuie sur Espace';
-const skinHint = s => s.price ? (save.bank >= s.price ? `${skinHow()} pour l'acheter` : `Encore ${nb(s.price - save.bank, 'pièce')} à ramasser (tu en as ${save.bank})`) : s.gems ? (gemCount() >= s.gems ? `${skinHow()} pour la débloquer` : `Trouve ${s.gems} gemmes pour la débloquer (tu en as ${gemCount()})`) : s.id === 'or' ? 'Finis la saison 1 : elle t\'attend au retour au menu' : bonusVisible() ? 'Ficelle dorée (bonus « Les Étoiles ») : elle débloque le Cristal' : 'Finis la saison 2 : un défi secret la débloque…';
+const skinHint = s => s.price ? (save.bank >= s.price ? `${skinHow()} pour l'acheter` : `Encore ${nb(s.price - save.bank, 'pièce')} à ramasser (tu en as ${save.bank})`) : s.gems ? (gemCount() >= s.gems ? `${skinHow()} pour la débloquer` : `Trouve ${s.gems} gemmes pour la débloquer (tu en as ${gemCount()})`) : s.id === 'or' ? 'Finis la saison 1 : elle t\'attend au retour au menu' : bonusVisible() ? 'Ficelle dorée (bonus « Les Étoiles ») : elle débloque le Cristal' : s1On() && save.bestCh[STORY_END] == null ? 'Un défi secret la débloque…' : 'Finis la saison 2 : un défi secret la débloque…';
 function buySkin(s){
   if(s.gems && !skinOpen(s) && gemCount() >= s.gems){   // v62 : assez de gemmes = on la débloque d'un clic (gemmes gardées)
     save.owned = save.owned || {}; save.owned[s.id] = true; persist();
