@@ -9,6 +9,7 @@ const A = process.argv.slice(2), opt = (n, d) => { const i = A.indexOf('--' + n)
 const fi = A.indexOf('--fenetre'), FEN = fi >= 0; if(FEN) A.splice(fi, 1);
 const scenes = opt('scenes', 'coin:fantome,menu:home,menu:chapters,1:1').split(','), photo = opt('photo', ''), prefs = opt('prefs', ''), attente = +opt('attente', 3000), [tw, th] = opt('taille', '1707x1000').split('x').map(Number);
 const np = A.indexOf('--sans-panne'), INTACT = np >= 0; if(INTACT) A.splice(np, 1);
+const vi = A.indexOf("--vif"), VIF = vi >= 0; if(VIF) A.splice(vi, 1);
 const pi = A.indexOf('--pouls'), POULS = pi >= 0; if(POULS) A.splice(pi, 1);
 const FF = [process.env.FIREFOX, 'C:/Program Files/Mozilla Firefox/firefox.exe'].find(f => f && fs.existsSync(f));
 const espion = () => {
@@ -45,8 +46,8 @@ const banc = async (s, attente, photo) => {
     const opaques = e => { const k = document.createElement('canvas'); k.width = k.height = 32; const g = k.getContext('2d', {willReadFrequently:true}); g.drawImage(e, 0, 0, 32, 32); const d = g.getImageData(0, 0, 32, 32).data; let n = 0; for(let i = 3; i < d.length; i += 4) if(d[i]) n++; return n; };
     const vides = () => { let n = 0, v = 0, p = 0; for(const w of __toiles){ const e = w.deref(); if(!e || e.width * e.height < 16384) continue; const g = e.getContext('2d'); if(!g) continue; n++; if(g.isContextLost && g.isContextLost()) p++; if(!opaques(e)) v++; } return {gardees:n, vides:v, contexte_perdu:p}; };
     const f0 = frame, t0 = performance.now(); if(window.__suis) __suis();
-    // Firefox se bloque parfois pour de bon si une toile est posée pendant la coupure (drawImage qui attend le processus arrêté) : le jeu attend qu'il l'annonce
-    const vrai = render; render = () => {}; const reprend = () => { render = vrai; }; for(const w of __toiles){ const e = w.deref(); if(e) e.addEventListener('contextlost', reprend); } canvas.addEventListener('contextlost', reprend); setTimeout(reprend, 4000);
+    if(!VIF){ // Firefox se bloque parfois pour de bon si une toile est posée pendant la coupure (drawImage qui attend le processus arrêté) : le jeu attend qu'il l'annonce
+    const vrai = render; render = () => {}; const reprend = () => { render = vrai; }; for(const w of __toiles){ const e = w.deref(); if(e) e.addEventListener('contextlost', reprend); } canvas.addEventListener('contextlost', reprend); setTimeout(reprend, 4000); }
     await dit({tue:1}); const bat = []; while(performance.now() - t0 < attente){ await att(500); bat.push(Math.round((performance.now() - t0) / 100) / 10 + "s:" + (frame - f0) + "/" + __raf); if(window.__pouls) await dit({pouls:bat[bat.length - 1], perdu:canvas.getContext('2d').isContextLost(), ev:{...__ev}}); }
     await envoie('apres', copie(canvas)); await dit({apres:vides(), events:{...__ev}, jeu_perdu:canvas.getContext('2d').isContextLost(), images_jouees:frame - f0, ...(window.TOILES || typeof TOILES !== 'undefined' ? {menages:TOILES.n, processeur:TOILES.cpu} : {}), erreurs:__err.slice(0, 3)});
   } catch(e){ await dit({erreur:String(e && e.stack || e)}); }
@@ -64,7 +65,7 @@ function gpuDe(dir){
   for(const f of A) for(const s of scenes){
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ff-mesure-'));
     fs.writeFileSync(path.join(dir, 'user.js'), ['"widget.windows.window_occlusion_tracking.enabled", false', '"browser.shell.checkDefaultBrowser", false', '"browser.aboutwelcome.enabled", false', '"datareporting.policy.dataSubmissionEnabled", false', '"toolkit.telemetry.reportingpolicy.firstRun", false', '"app.update.enabled", false', '"browser.startup.homepage_override.mstone", "ignore"', '"termsofuse.bypassNotification", true', '"media.volume_scale", "0.0"', ...prefs.split(',').filter(Boolean).map(p => `"${p.split('=')[0]}", ${p.split('=')[1]}`)].map(p => `user_pref(${p});`).join('\n'));
-    const page = fs.readFileSync(f, 'utf8').replace(/<head[^>]*>/, m => `${m}<script>const POULS = ${POULS}; (${espion})()</script>`).replace(/<\/body>(?![\s\S]*<\/body>)/, () => `<script>(${banc})(${JSON.stringify(s)},${attente},${!!photo})</script></body>`);
+    const page = fs.readFileSync(f, 'utf8').replace(/<head[^>]*>/, m => `${m}<script>const POULS = ${POULS}, VIF = ${VIF}; (${espion})()</script>`).replace(/<\/body>(?![\s\S]*<\/body>)/, () => `<script>(${banc})(${JSON.stringify(s)},${attente},${!!photo})</script></body>`);
     console.log(`== ${f} ${s}`);
     let ff, fini = false;
     await new Promise(fin => {
