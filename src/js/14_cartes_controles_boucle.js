@@ -618,9 +618,9 @@ const PC_VITE = 2000, ESSAI_MS = 1500;
 // Firefox : quand le jeu rame, c'est le plus souvent que la toile principale et les images gardées ne sont plus ensemble sur la carte
 // graphique (chaque image est alors relue par le processeur). Tout refaire d'un coup prend un dixième de seconde ; au plus toutes les 12 s, 6 fois
 const FIREFOX = /Firefox\//.test(navigator.userAgent), NEUF = {t:-1e9, n:0};
-function toutNeuf(){
-  const t = performance.now(); if(!FIREFOX || t - NEUF.t < 12000 || NEUF.n >= 6) return false;
-  NEUF.t = t; NEUF.n++; jeteImages(true); toileJeuNeuve();
+function toutNeuf(force){   // force : pendant le chargement d'un chapitre (08f), rien ne se voit
+  const t = performance.now(); if(!FIREFOX || (!force && (t - NEUF.t < 12000 || NEUF.n >= 6))) return false;
+  NEUF.t = t; if(!force) NEUF.n++; jeteImages(true); toileJeuNeuve();
   perfQ.slow = perfQ.fast = 0; perfQ.avg = Math.min(perfQ.avg, 8); PERF_GRACE = Math.max(PERF_GRACE, 30);
   return true;
 }
