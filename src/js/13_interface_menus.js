@@ -1350,8 +1350,9 @@ function drawWorldView(poussiere = true){
   ctx.save(); ctx.translate(-cx, -cy); drawWorld(); ctx.restore();
   if(poussiere) drawAmbient(cx, cy);
   // v0.10.01 (fluidité) : la lumière ne bouge pas sur cette page : cuite une fois par chapitre, comme le voile
-  bakedBack('chapitresLumiere', 0, 0, W, H, 0, 0, 0, () => drawLighting(W / 2, H / 2), String(menuSel));
+  pageLumiere();
 }
+function pageLumiere(){ bakedBack('chapitresLumiere', 0, 0, W, H, 0, 0, 0, () => drawLighting(W / 2, H / 2), String(menuSel)); }
 let PAGE_K = null;   // le monde affiché derrière les cartes (r : sa salle)
 toilesGardees(() => { PAGE_K = null; });
 function drawWorldPage(ox){

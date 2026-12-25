@@ -44,6 +44,7 @@ body{
    Everything inside .stage is in game units (640 x 360) and scaled to the canvas size. */
 #chapters{position:fixed; left:0; top:0; width:0; height:0; overflow:hidden; z-index:2;
   opacity:0; visibility:hidden; pointer-events:none; transition:opacity .28s ease, visibility 0s linear .28s; touch-action:none; -webkit-user-select:none; user-select:none;}
+#chapters.prep{opacity:.004; visibility:visible; pointer-events:none;}   /* au démarrage : peinte une fois, sans se voir */
 #chapters.on{opacity:1; visibility:visible; pointer-events:auto; transition:opacity .28s ease;}
 #chapters .stage{position:absolute; left:0; top:0; width:640px; height:360px; transform-origin:0 0; font-family:var(--font-ui); color:#fff;}
 /* v63 (menus) : plus de halo coloré derrière la carte choisie (un seul signal de sélection : son bord jaune) */
