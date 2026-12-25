@@ -74,7 +74,7 @@ const { chromium } = require('playwright');
     render(0.2); render(0.5); render(0.8); const vide = dessins; step(); render(1); drawHero = dh;
     ok(vide === 0 && dessins === 1, 'même pas du jeu : pas redessiné ; pas suivant : redessiné une fois');
     // Fantôme : posé d'un seul bloc (dessiné opaque dans sa toile), sans nouvelle toile à chaque image
-    SET.skin = 'fantome'; applySettings(); run(5); let neuves = 0; const ce = document.createElement; document.createElement = function(t){ if(t === 'canvas') neuves++; return ce.apply(document, arguments); };
+    SET.skin = 'fantome'; applySettings(); pet.ev = null; pet.bubble = null; pet.after = []; pet.nextEv = 1e9; run(5); let neuves = 0; const ce = document.createElement; document.createElement = function(t){ if(t === 'canvas') neuves++; return ce.apply(document, arguments); };
     run(60); delete document.createElement;
     const px = PET_LUI.g.getImageData(PET_LUI.c.width * 0.29, 0, 1, PET_LUI.c.height).data; let plein = 0; for(let i = 3; i < px.length; i += 4) if(px[i] === 255) plein++;
     ok(!neuves && plein > 20, 'Fantôme : opaque dans sa toile (' + plein + ' px), aucune toile neuve en 60 images');
