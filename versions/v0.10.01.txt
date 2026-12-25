@@ -266,3 +266,5 @@ Graphismes et lumière (22 décembre 2026)
 - Accueil : un lien pour créer un raccourci du jeu sur le bureau.
 - Crédits : la pie reste une ombre avec « ??? » tant que la saison 2 n'est pas arrivée ; plus de texte sous les touches du bas.
 - Les 15 couleurs de XELIAX sont plus soignées : du volume dans les bras et les pattes, Émeraude vraiment taillée, Or poli, Lave fissurée, Galaxie étoilée, Cristal à facettes.
+- Défi final : « recommencer » est à côté du chrono et ne cache plus XELIAX au départ.
+- Le nom d'une salle ne se pose plus sur XELIAX (La Descente), ni « Victoire ! » à la fin de la saison 1 ; plus de monstre coupé dans le coin pendant les explications du Seigneur Pourpre.

@@ -84,6 +84,17 @@ function stamp(text, cx, cy, size, col = CART.sel, tilt = -0.05){
 }
 
 // ---- le titre de la salle (et celui du chapitre, dans sa première salle)
+// v0.10.01 : le nom de la salle se pose en haut à gauche ; si XELIAX commence juste derrière (2-3), il descend sous ses pieds.
+// La hauteur est choisie une seule fois, à l'arrivée dans la salle.
+const BANDEAU = {y:78, t:0};
+function bandeauY(bw){
+  if(bannerT > BANDEAU.t){
+    const hx = player.x - viewX, hy = player.y - viewY;
+    BANDEAU.y = hx - 12 < 16 + bw && hy - 16 < 128 && hy + player.h > 78 ? Math.min(hy + player.h + 42, H - 60) : 78;
+  }
+  BANDEAU.t = bannerT;
+  return BANDEAU.y;
+}
 function drawBanner(){
   if(state !== 'play' || bannerT <= 0) return;
   const max = rIndex === 0 ? 240 : 150, t = max - bannerT, acc = CH_ACCENT[chIndex];
@@ -118,7 +129,7 @@ function drawBanner(){
     const inP = easeOutCubic(clamp(t / 18, 0, 1)), outP = easeInCubic(clamp(1 - bannerT / 18, 0, 1));
     ctx.font = `400 17px ${FD}`;
     const bw = Math.max(220, ctx.measureText(room.name).width + 40);
-    const bx = lerp(-bw - 20, 16, inP) - outP * (bw + 40), by = 78;
+    const bx = lerp(-bw - 20, 16, inP) - outP * (bw + 40), by = bandeauY(bw);
     ctx.save();
     cartouche(bx, by, bw, 46);   // pas de barre d'accent verticale (jugée « IA ») : la couleur du chapitre reste sur le surtitre
     txt(room.label || `Salle ${roomTag()}`, bx + 18, by + 18, 11.5, acc, 700, 'left');
