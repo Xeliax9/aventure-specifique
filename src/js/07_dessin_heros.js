@@ -347,6 +347,10 @@ function drawBlaster(tip, a){
   rr(-1.5, -2.4, 7, 4.8, 1.8); ctx.fillStyle = '#ff8a3d'; ctx.fill();
   ctx.strokeStyle = '#5a2008'; ctx.lineWidth = 1; ctx.stroke();
   ctx.fillStyle = '#5a2008'; ctx.fillRect(4.5, -1.2, 2.2, 2.4);
+  if(a.gros > 0 && !REDUCED){   // v0.10.01 : le super tir : grande flamme en étoile, qui se referme
+    const u = a.gros / 12;
+    ctx.fillStyle = 'rgba(255,176,60,0.9)'; star(12, 0, 6 + 11 * u, 0.4 + a.gros * 0.1); ctx.fillStyle = '#fff6cf'; star(11, 0, 3 + 6 * u, -a.gros * 0.1);
+  }
   if(a.shootT > 7){
     ctx.fillStyle = 'rgba(255,240,170,0.9)';
     star(10, 0, 5 + (a.shootT - 7) * 1.1, frame * 0.3);
@@ -361,7 +365,7 @@ const FANTOME_A = 0.8, HERO_BLOC = {c:null, g:null};
 toilesGardees(() => { HERO_BLOC.c = HERO_BLOC.g = null; });
 const heroFondu = a => a.exit ? 1 - clamp((a.exit - 0.55) / 0.45, 0, 1) : 1;
 function drawHeroBloc(a, x, y, sc, o){
-  const m = ctx.getTransform(), S = HERO_BLOC, tourne = a.spin > 0 || o.rot, L = tourne ? 52 : 44, T = tourne ? 70 : 58, B = tourne ? 34 : 9;
+  const m = ctx.getTransform(), S = HERO_BLOC, tourne = a.spin > 0 || o.rot || Math.abs(a.roll || 0) > 0.2, L = tourne ? 52 : 44, T = tourne ? 70 : 58, B = tourne ? 34 : 9;
   // le rectangle qu'il occupe à l'écran, dans l'orientation du moment (tête en bas, penché…)
   let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
   for(const [dx, dy] of [[-L, -T], [L, -T], [-L, B], [L, B]]){
@@ -394,11 +398,13 @@ function drawHero(a, x, y, sc=1, o={}){
   const ap = a.appear < 1 ? Math.max(0.01, easeOutBack(a.appear)) : 1;
   const ex = 1 - 0.45 * easeInOutCubic(gone);
   if(gone) ctx.translate(0, -7 * gone - (REDUCED ? 0 : Math.abs(Math.sin(gone * 9)) * 3));
-  const s = Math.max(0.01, ap * ex);
-  ctx.scale(s, s);
-  ctx.scale(a.sx || 1, a.sy || 1);
+  const s = Math.max(0.01, ap * ex), jet = a.appear < 1 && !REDUCED ? Math.sin(Math.PI * a.appear) * 0.32 : 0;   // v0.10.01 : il jaillit, étiré, en réapparaissant
+  if(a.dx || a.dy) ctx.translate(a.dx || 0, a.dy || 0);   // v0.10.01 : recul, petits bonds (heroVie, 07b) : dessin seulement
+  ctx.scale(s * (1 - jet * 0.7), s * (1 + jet));
+  ctx.scale((a.sx || 1) * (a.kx || 1), (a.sy || 1) * (a.ky || 1));
   ctx.rotate(a.lean);
   const by = HB.cy - a.bob + a.breath * 0.35;
+  if(a.roll && !o.rot){ const pv = by * (a.piv || 0); ctx.translate(0, pv); ctx.rotate(a.roll); ctx.translate(0, -pv); }   // autour des pattes au sol, du ventre en l'air
   if(a.spin > 0){
     ctx.translate(0, by);
     ctx.rotate(easeInOutCubic(a.spin) * TAU * (a.fx >= 0 ? 1 : -1));

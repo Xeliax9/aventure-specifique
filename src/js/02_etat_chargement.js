@@ -218,6 +218,7 @@ function stepCharAnim(a, s){
   if(s.wave) A1 = {a:-1.3 + Math.sin(t * 0.28) * 0.5, c:0.5, amp:0.2, spd:0.15};
   blendLimb(a.arms[0], A0); blendLimb(a.arms[1], A1);
   blendLimb(a.legs[0], L0); blendLimb(a.legs[1], L1);
+  heroVie(a, s);   // 07b_animations.js : balancement, bascule, recul, poses de passage
 }
 
 function stepHero(){
