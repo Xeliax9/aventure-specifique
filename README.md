@@ -1,26 +1,43 @@
 # L'aventure spécifique
 
-Jeu de plateforme en français. Le héros, XELIAX, a perdu la ficelle aux olives et part la retrouver.
-Il se joue dans le navigateur, sur ordinateur, au clavier ou à la manette.
+Un jeu de plateforme en français, créé par **XELIAX9**.
+Le héros, XELIAX, avait posé sa ficelle aux olives sur son coussin. Le lendemain, elle a disparu : il part la retrouver.
 
-**Jouer : https://xeliax9.github.io/aventure-specifique/**
+## [Jouer maintenant](https://xeliax9.github.io/aventure-specifique/)
 
-![Capture du chapitre 1, « Les Plaines » : XELIAX sur le sol de la première salle, avec les pièces et le décor](docs/apercu-chapitre1.png)
+Gratuit, dans le navigateur, sur ordinateur, au clavier ou à la manette. Rien à installer.
 
-La **saison 1** est complète : quatre chapitres, trois boss. La saison 2 arrive bientôt. Rien à installer : la page suffit.
-La progression est gardée dans le navigateur. Le jeu ne se joue pas sur téléphone ni sur tablette.
+![Les Plaines : XELIAX saute au-dessus des champs, devant un village et un moulin](docs/plaines.jpg)
+
+| Les Grottes | La Tour | La Forteresse |
+|---|---|---|
+| ![Les Grottes : une grande salle sombre, des dalles fragiles et une chauve-souris](docs/grottes.jpg) | ![La Tour : des plateformes au-dessus d'une ville, au coucher du soleil](docs/tour.jpg) | ![La Forteresse : portes en bois, lave et volcan au loin](docs/forteresse.jpg) |
+
+## La saison 1 est complète
+
+- Quatre chapitres, trois boss, et une course-poursuite contre la lave.
+- Trois étoiles par chapitre : le finir, ramasser toutes les pièces, trouver la gemme secrète.
+- Quinze couleurs pour XELIAX, à gagner ou à acheter avec les pièces.
+- Le coin de XELIAX : on le nourrit, on le chatouille, on lui téléphone.
+- XELIAX parle, avec une vraie voix.
+
+La saison 2 arrive bientôt.
+
+## Commandes
 
 | Action | Clavier | Manette (Xbox / PlayStation) |
 |---|---|---|
 | Aller à gauche, à droite | A / D ou ◀ ▶ | stick gauche ou croix |
 | Sauter, double saut | W, Espace ou ▲ | A / Croix |
 | Tirer (garder : super tir) | J | X / Carré (ou LB / L1) |
-| Dash (saison 2) | K ou Maj | B / Rond (ou RB / R1) |
 | Parler | E | Y / Triangle |
 | Pause | P ou Échap | Start / Options |
 
-Dans les menus, à la manette : A / Croix pour valider, B / Rond pour revenir.
-Les touches du clavier se changent dans **Paramètres, puis Commandes**.
+Les touches et les boutons se changent dans **Paramètres, puis Commandes**. Le volume du son et celui de la musique se
+règlent dans **Paramètres, puis Son**, ou pendant la pause.
+
+La progression est gardée dans le navigateur. Le jeu ne se joue pas sur téléphone ni sur tablette.
+S'il rame : **Paramètres, puis Jeu, puis Qualité : Économie**.
 
 ## Signaler un bug ou donner un avis
 
@@ -54,8 +71,8 @@ npm test                       # les trois builds puis toutes les suites (outils
 
 ### Publier
 
-Le site est publié automatiquement (GitHub Actions) à chaque tag `v0.9.NN` poussé :
-`git tag -a v0.9.NN -m "…" && git push origin v0.9.NN`. Le numéro NN suit les fichiers `versions/vNN.txt`.
+Le site est publié automatiquement (GitHub Actions) à chaque tag poussé, par exemple :
+`git tag -a v1.0.1 -m "…" && git push origin v1.0.1`. Le numéro suit le dernier fichier de `versions/` (`v1.0.1.txt`).
 
 ### Où est quoi
 
@@ -67,9 +84,9 @@ Le site est publié automatiquement (GitHub Actions) à chaque tag `v0.9.NN` pou
 | `src/js/01_…` à `14_…` | couleurs et sons, chargement, effets, dialogues, mise à jour du jeu, boss, dessins, menus, manette, contrôles |
 | `levels/index.json` | l'ordre des chapitres (figé : les sauvegardes s'en servent) |
 | `levels/<chapitre>/chapitre.json` | un chapitre ou un monde (nom, décor, pouvoirs, liste des salles) |
-| `levels/<chapitre>/<NN>-<nom>.json` | une salle par fichier (ex. `levels/s2-1/02-le-chemin-des-nuages.json`) |
+| `levels/<chapitre>/<NN>-<nom>.json` | une salle par fichier (ex. `levels/s1-1/01-premiers-pas.json`) |
 | `src/js/00b_niveaux.js` | le chargeur des niveaux (le build y range le contenu de `levels/`) |
-| `versions/vNN.txt` | ce qui a changé à chaque version |
+| `versions/` | ce qui a changé à chaque version |
 | `outils/tests/` | tests automatiques |
-| `outils/verif/route2.js` | vérifie qu'une salle de la saison 2 est faisable : `npm run route` |
+| `outils/verif/route2.js` | vérifie qu'une salle est faisable : `npm run route` |
 | `outils/robot/` | un robot qui joue un parcours dans le vrai moteur |
