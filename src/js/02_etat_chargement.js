@@ -351,7 +351,7 @@ function startChapter(ci, advancing){
 }
 
 function newRun(ci){
-  save.seen[ci] = true;
+  save.seen[ci] = true; VOIX.debut = true;
   score = 0; elapsed = 0; timerRunning = false; continues = 0;
   runFromStart = ci === 0 || ci === S2_FIRST;
   save.lastSeason = seasonOf(ci);
@@ -405,7 +405,7 @@ function resumeChapter(ci){
   hasDJ = !!d.dj || !!g.dj; canShoot = !!d.shoot || !!g.shoot; hasWall = !!d.wall || !!g.wall; hasDash = !!d.dash || !!g.dash;
   score = d.score | 0; elapsed = +d.elapsed || 0; chStartTime = +d.chStart || 0; continues = d.cont | 0; runFromStart = !!d.run;
   chCoins = d.coins | 0; chGem = !!d.gem; collected = new Set(Array.isArray(d.got) ? d.got : []);
-  loadRoom(ci, ri);
+  loadRoom(ci, ri); if(rooms[ri].boss) VOIX.debut = false;   // (le combat a sa propre réplique)
   showToast(rooms[ri].boss ? 'Tu reprends au début du combat' : 'Tu reprends là où tu t\'étais arrêté', 150);
   return true;
 }
@@ -428,7 +428,7 @@ function chapterClear(){
     if(clearInfo.fast){ clearInfo.newSkins = !bonusSkinsWon(); save.goldFicelle = true; }
     score += 500;
     setState('chapter');
-    SFX.win();
+    SFX.win(); voixDit('fin');
     persist();
     return;
   }
@@ -452,7 +452,7 @@ function chapterClear(){
     setState('chapter');
     startTeaser();   // v54 : un indice du chapitre suivant avant les résultats
   }
-  SFX.win();
+  SFX.win(); voixDit('fin');
   persist();
 }
 

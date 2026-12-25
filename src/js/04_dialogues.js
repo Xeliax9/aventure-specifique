@@ -10,7 +10,7 @@ function interact(){
     player.vx = 0;
     player.facing = nearNpc.x + 13 > player.x + player.w / 2 ? 1 : -1;
     setState('talk');
-    SFX.menu();
+    SFX.menu(); voixDit('parle');
     return true;
   }
   return false;

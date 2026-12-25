@@ -14,6 +14,7 @@ const ix = e => e.px === undefined ? e.x : e.px + (e.x - e.px) * ALPHA;
 const iy = e => e.py === undefined ? e.y : e.py + (e.y - e.py) * ALPHA;
 
 function step(){
+  voixTick();   // 01d_voix.js
   padPoll();   // v63 : la manette (13e_manette.js)
   snapshot();
   frame++; stateT++;
@@ -1387,7 +1388,7 @@ function wallJump(){
   player.facing = -s; player.buffer = 0; player.coyote = 0;
   player.sx = 0.8; player.sy = 1.2; anim.wobV -= 0.3; anim.spin = 0;
   dust(player.x + (s > 0 ? player.w : 0), player.y + player.h / 2, 5, gdir, -s * 0.7);   // v62 : la poussière part du mur
-  SFX.walljump();
+  SFX.walljump(); voixDit('saut');
 }
 
 // ▲ / ▼ gardés au moment du dash : -1 = vers le haut de l'écran, 1 = vers le bas, 0 = tout droit.

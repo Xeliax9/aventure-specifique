@@ -36,6 +36,8 @@ const { chromium } = require('playwright');
   await key('ArrowDown'); ok(await T(() => menu.sel.home === 1), '▼ moves to Paramètres');
   await key('ArrowDown'); await key('ArrowDown'); ok(await T(() => menu.sel.home === 4), '▼▼ reaches Quitter');
   await T(() => { window.close = () => { window.__ferme = 1; }; }); await key('Enter'); await steps(20);
+  ok(await T(() => QUITTE && !window.__ferme), 'Quitter : l\'écran s\'assombrit d\'abord, la page n\'est pas fermée tout de suite');
+  await T(() => { menu.quitte -= 3000; }); await steps(3);
   ok(await T(() => QUITTE && window.__ferme === 1 && state === 'title'), 'Quitter : enregistre, demande la fermeture, écran d\'au revoir');
   await key(' '); ok(await T(() => !QUITTE && menu.page === 'home' && menu.sel.home === 4), 'une touche ramène au jeu');
   await key('ArrowDown'); ok(await T(() => menu.sel.home === 3), '▼ reaches XELIAX (5th focus)');

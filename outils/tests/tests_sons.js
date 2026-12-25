@@ -14,7 +14,7 @@ const ok = (c, m) => res.push((c ? 'PASS ' : 'FAIL ') + m);
 
 // ---- côté fichiers
 const {sons} = JSON.parse(fs.readFileSync(path.join(ROOT, 'outils/sons/choix.json'), 'utf8'));
-const lic = fs.readFileSync(path.join(ROOT, 'src/sons/LICENCES.md'), 'utf8');
+const lic = fs.readFileSync(path.join(ROOT, 'src/sons/LICENCES.md'), 'utf8') + fs.readFileSync(path.join(ROOT, 'src/sons/VOIX.md'), 'utf8');
 const files = fs.readdirSync(path.join(ROOT, 'src/sons')).filter(f => f.endsWith('.mp3'));
 const missing = Object.keys(sons).filter(n => !files.includes(n + '.mp3'));
 ok(!missing.length, `chaque recette a son fichier src/sons/<nom>.mp3 (${files.length} fichiers)` + (missing.length ? ' — manquent : ' + missing.join(', ') : ''));
@@ -40,8 +40,8 @@ ok(total < 1.5 * 1024 * 1024, `poids total des sons raisonnable : ${(total / 102
     const names = Object.keys(SONS_B64 || {});
     const bad = names.filter(k => SND.bad[k] || !SND.buf[k]);
     ok(SND.started && SND.wait === 0 && !bad.length, 'chaque son intégré se décode' + (bad.length ? ' — en échec : ' + bad.join(', ') : ''));
-    const odd = names.filter(k => SND.buf[k] && (SND.buf[k].duration < 0.02 || SND.buf[k].duration > 2.2));
-    ok(!odd.length, 'durées entre 20 ms et 2 s' + (odd.length ? ' — ' + odd.map(k => `${k} ${SND.buf[k].duration.toFixed(2)} s`).join(', ') : ''));
+    const odd = names.filter(k => SND.buf[k] && (SND.buf[k].duration < 0.02 || SND.buf[k].duration > (k.startsWith('voix_') ? 3.6 : 2.2)));
+    ok(!odd.length, 'durées entre 20 ms et 2 s (voix : 3,6 s)' + (odd.length ? ' — ' + odd.map(k => `${k} ${SND.buf[k].duration.toFixed(2)} s`).join(', ') : ''));
     const late = names.filter(k => (SND.off[k] || 0) > 0.03);
     ok(!late.length, 'aucun blanc au début (départ au premier vrai son, ≤ 30 ms de retard du codeur)' + (late.length ? ' — ' + late.join(', ') : ''));
     const loud = names.filter(k => { const d = SND.buf[k] && SND.buf[k].getChannelData(0); if(!d) return false; let pk = 0; for(const v of d) pk = Math.max(pk, Math.abs(v)); return pk < 0.2 || pk > 1.05; });
@@ -50,7 +50,7 @@ ok(total < 1.5 * 1024 * 1024, `poids total des sons raisonnable : ${(total / 102
     const args = {dashDiag:true, gravity:-1, heart:2, tic:true, planche:true};
     const unmapped = Object.keys(SFX_SYN).filter(k => { const v = SON_VAR[k] ? SON_VAR[k](args[k])[0] : k; return !SONS_B64[v] || !SON_VOL[v]; });
     ok(!unmapped.length, `chaque SFX (${Object.keys(SFX).length}) a un vrai son et un volume` + (unmapped.length ? ' — manquent : ' + unmapped.join(', ') : ''));
-    const unused = names.filter(k => !Object.keys(SFX_SYN).some(s => (SON_VAR[s] ? SON_VAR[s](args[s])[0] : s) === k));
+    const unused = names.filter(k => !k.startsWith('voix_') && !Object.keys(SFX_SYN).some(s => (SON_VAR[s] ? SON_VAR[s](args[s])[0] : s) === k));
     ok(!unused.length, 'chaque son intégré sert' + (unused.length ? ' — inutilisés : ' + unused.join(', ') : ''));
     // compter ce qui est créé : échantillons (BufferSource) ou anciens sons (oscillateurs)
     // (les anciens sons créent aussi des BufferSource : le bruit blanc AU.noise ; on ne compte que les vrais échantillons)

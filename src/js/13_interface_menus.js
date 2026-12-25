@@ -491,24 +491,49 @@ function goBack(){
 function homeFocus(d){ menu.sel.home = HOME_ORDRE[(HOME_ORDRE.indexOf(menu.sel.home) + d + 5) % 5]; SFX.menu(); }
 // démo en ligne : ce qui n'est pas dans la démo le dit, sans ouvrir la page
 function demoNo(){ showToast('Pas disponible dans la démo', 110); SFX.hurt(); menu.shakeT = 12; }
-// v0.10.01 : quitter : la partie est enregistrée, la musique s'arrête et l'onglet se ferme. Un navigateur refuse souvent de laisser
-// une page se fermer elle-même : il reste alors un écran d'au revoir, et n'importe quelle touche ramène au jeu
+// v0.10.01 : quitter : la partie est enregistrée, l'écran et la musique s'éteignent peu à peu (2,6 s), puis la page se ferme. Si le
+// navigateur refuse qu'une page se ferme elle-même, l'écran reste noir et le dit ; n'importe quelle touche ramène au jeu
+const QUITTE_MS = 2600;
 function quitteJeu(){
-  SFX.menu(); persistNow(); QUITTE = true; menu.quitte = frame; auSync();
+  SFX.menu(); persistNow(); QUITTE = true; menu.quitte = performance.now(); menu.ferme = 0;
+  if(ac && AU.master){ const g = AU.master.gain, t = ac.currentTime; g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(0, t + QUITTE_MS / 1000); }
+  homeHero.hop = 1; setFace(homeHero, 'open', 60);
+}
+function fermeJeu(){
+  menu.ferme = performance.now(); auSync();
   if(document.fullscreenElement && document.exitFullscreen){ try{ const p = document.exitFullscreen(); if(p && p.catch) p.catch(() => {}); }catch(e){} }
   try{ window.close(); }catch(e){}
 }
-function reviensJeu(){ QUITTE = false; menu.introT = 400; auSync(); }
+function reviensJeu(){ QUITTE = false; menu.introT = 400; AU.lastM = -1; if(ac && AU.master) AU.master.gain.cancelScheduledValues(ac.currentTime); auSync(); }
 function drawAuRevoir(act){
-  const k = REDUCED ? 1 : easeOutCubic(clamp((frame - menu.quitte) / 16, 0, 1));
-  ctx.save(); ctx.globalAlpha *= k * 0.72; ctx.fillStyle = PAL.nuit || '#140c22'; ctx.fillRect(0, 0, W, H); ctx.restore();
-  ctx.save(); ctx.globalAlpha *= k; ctx.translate(0, (1 - k) * 12);
-  drawHero(homeHero, W / 2, 150, 3, {});
-  heading('À bientôt !', W / 2, 208, 34, PAL.creme);
-  txt('Ta partie est enregistrée. Tu peux fermer cet onglet.', W / 2, 238, 14, PAL.creme, 600);
-  promptLine([{key:'Espace'}, {text:'revenir au jeu'}], 276, PAL.texte2);
-  ctx.restore();
+  const ms = performance.now() - menu.quitte, k = clamp(ms / (QUITTE_MS - 300), 0, 1);
+  if(k < 1){ drawHero(homeHero, W / 2, 150, 3, {}); heading('À bientôt !', W / 2, 208, 34, PAL.creme); }
+  ctx.save(); ctx.globalAlpha = k * k * (3 - 2 * k); ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H); ctx.restore();   // le noir passe par-dessus tout
+  if(ms >= QUITTE_MS && !menu.ferme) fermeJeu();
+  if(menu.ferme){   // toujours là un instant après : le navigateur a refusé
+    const b = clamp((performance.now() - menu.ferme - 700) / 500, 0, 1);
+    if(b > 0){ ctx.save(); ctx.globalAlpha = b; txt('Ta partie est enregistrée. Tu peux fermer cet onglet.', W / 2, 172, 14, PAL.creme, 600); promptLine([{key:'Espace'}, {text:'revenir au jeu'}], 206, PAL.texte2); ctx.restore(); }
+  }
   if(act) hit(0, 0, W, H, {id:'revenir', click:reviensJeu});
+}
+// v0.10.01 : un raccourci du jeu sur le bureau. Une page web ne peut pas y écrire toute seule : Chrome et Edge ouvrent « Enregistrer »
+// directement sur le bureau, Firefox le télécharge (il refuse les .url : c'est donc une mini-page qui ouvre le lien)
+const LIEN_JEU = 'https://xeliax9.github.io/aventure-specifique/';
+function raccourciFait(t){ save.raccourci = true; persist(); showToast(t, 260); SFX.key(); }
+async function raccourciBureau(){
+  const nom = "L'aventure spécifique.html";
+  const page = `<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><title>L'aventure spécifique</title><meta http-equiv="refresh" content="0;url=${LIEN_JEU}"></head><body style="background:#140c22;color:#f3ead6;font:18px sans-serif;text-align:center;padding-top:20vh"><a style="color:#ffd54a" href="${LIEN_JEU}">Jouer à L'aventure spécifique</a></body></html>`;
+  const b = new Blob([page], {type:'text/html'});
+  if(window.showSaveFilePicker){
+    try{
+      const f = await window.showSaveFilePicker({suggestedName:nom, startIn:'desktop', types:[{description:'Raccourci du jeu', accept:{'text/html':['.html']}}]});
+      const w = await f.createWritable(); await w.write(b); await w.close();
+      raccourciFait('Raccourci enregistré. Double-clique dessus pour jouer.'); return;
+    }catch(e){ if(e && e.name === 'AbortError') return; }   // annulé par le joueur
+  }
+  const a = document.createElement('a'), u = URL.createObjectURL(b);
+  a.href = u; a.download = nom; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 10000);
+  raccourciFait('Raccourci téléchargé : glisse-le de tes téléchargements vers le bureau.');
 }
 function homeActivate(i){
   if(i === 4){ quitteJeu(); return; }
@@ -656,14 +681,14 @@ const skinHint = s => s.price ? (save.bank >= s.price ? `${skinHow()} pour l'ach
 function buySkin(s){
   if(s.gems && !skinOpen(s) && gemCount() >= s.gems){   // v62 : assez de gemmes = on la débloque d'un clic (gemmes gardées)
     save.owned = save.owned || {}; save.owned[s.id] = true; persist();
-    setSetting('skin', s.id); titleHero.hop = 1; titleHero.wobV += 0.6;
+    setSetting('skin', s.id); voixDit('couleur'); titleHero.hop = 1; titleHero.wobV += 0.6;
     showToast(`${s.name} débloquée grâce à tes gemmes.`, 130); SFX.key(); confetti(196, 200, 30);
     return true;
   }
   if(!s.price || skinOpen(s)) return false;
   if(save.bank < s.price){ showToast(`Il te faut ${s.price} pièces (tu en as ${save.bank}). Ramasse-en dans les niveaux.`, 130); SFX.hurt(); return true; }
   save.bank -= s.price; save.owned = save.owned || {}; save.owned[s.id] = true; persist();
-  setSetting('skin', s.id); titleHero.hop = 1; titleHero.wobV += 0.6;
+  setSetting('skin', s.id); voixDit('couleur'); titleHero.hop = 1; titleHero.wobV += 0.6;
   showToast(`${s.name} achetée. XELIAX adore sa nouvelle couleur.`, 130); SFX.key(); confetti(196, 200, 30);
   return true;
 }
@@ -677,13 +702,13 @@ function lookPick(d, row){
     menu.sel.look = r * 5 + c;
   } else menu.sel.look = (menu.sel.look + d + n) % n;
   const s = SKINS[menu.sel.look];
-  if(skinOpen(s) && s.id !== skinOf().id){ setSetting('skin', s.id); titleHero.hop = 1; titleHero.wobV += 0.5; }
+  if(skinOpen(s) && s.id !== skinOf().id){ setSetting('skin', s.id); voixDit('couleur'); titleHero.hop = 1; titleHero.wobV += 0.5; }
   SFX.menu();
 }
 function lookClick(j){
   menu.sel.look = j;
   const s = SKINS[j];
-  if(skinOpen(s)){ if(s.id !== skinOf().id){ setSetting('skin', s.id); titleHero.hop = 1; titleHero.wobV += 0.5; } SFX.coin(); }
+  if(skinOpen(s)){ if(s.id !== skinOf().id){ setSetting('skin', s.id); voixDit('couleur'); titleHero.hop = 1; titleHero.wobV += 0.5; } SFX.coin(); }
   else if(!buySkin(s)){ showToast(skinHint(s), 110); SFX.hurt(); }
 }
 
@@ -821,6 +846,7 @@ function menuKey(k, rep = false){
     return;
   }
   if(p === 'credits'){ if(ok || up) menu.credFast = true; return; }
+  if(p === 'look' && k === 'v' && !rep){ voixBascule(); return; }
   if(p === 'look'){ if(left || right) lookPick(left ? -1 : 1); else if(up || down) lookPick(up ? -1 : 1, true); else if(ok && !rep){ const s = SKINS[menu.sel.look]; if(s && !skinOpen(s)) lookClick(menu.sel.look); else goBack(); } return; }   // v0.10 : couleur fermée = achat ou explication (avant, on quittait la page)
   if(p === 'controls'){
     const n = keyRows().length + 1, s = clamp(menu.sel.controls || 0, 0, n - 1);
@@ -1304,6 +1330,11 @@ function drawHome(act){
   }
   // v0.10.01 : le plein écran, dit en petit dans le coin ; plus rien une fois en plein écran
   if(T > 60 && !document.fullscreenElement && window.innerHeight < screen.height - 2) txt('F11 pour le plein écran', 12, 17, 10, PAL.texte2, 500, 'left');
+  if(T > 60 && !save.raccourci && !MOBILE){
+    ctx.font = `600 10px ${FU}`; const t = 'Créer un raccourci sur le bureau', w = ctx.measureText(t).width;
+    txt(t, 12, 32, 10, PAL.creme, 600, 'left'); ctx.fillStyle = PAL.texte2; ctx.fillRect(12, 34.2, w, 0.8);
+    if(act) hit(8, 21, w + 8, 17, {id:'raccourci', click:raccourciBureau});
+  }
   if(T > 70 && menu.pointerT > 300 && toast.t <= 0){
     ctx.save(); ctx.globalAlpha *= 0.85;
     promptLine([{key:'▲'}, {key:'▼'}, {text:'choisir'}, {gap:8}, {key:'Espace'}, {text:'valider'}], 18, PAL.texte2);
@@ -1618,6 +1649,18 @@ function drawCabinFront(px, py){
     for(let k = 0; k < 8; k++){ const ax = k < 4 ? x + 4 + k * 10 : x + w - 4 - (k - 4) * 10; ctx.strokeStyle = PAL.mie; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.ellipse(ax, top + 2, 2.6, 4, 0, 0, TAU); ctx.stroke(); }
   });
 }
+// la voix de XELIAX (01d) : une étiquette de papier au-dessus de la cabine, avec sa touche et un interrupteur
+function drawVoixBouton(x, y, act){
+  const on = !!SET.voix, w = 184, h = 26, x0 = x - w / 2, y0 = y - h / 2;
+  ctx.fillStyle = PAL.ombre; rr(x0 + 2, y0 + 3, w, h, 4); ctx.fill();
+  ctx.fillStyle = PAL.creme; rr(x0, y0, w, h, 4); ctx.fill();
+  keycap('V', x0 + 7, y + 3.5);
+  txt('XELIAX parle', x0 + 31, y + 4.4, 12.5, PAL.encre, 700, 'left');
+  txt(on ? 'oui' : 'non', x0 + w - 43, y + 4.2, 11.5, on ? PAL.olive : '#5f4b30', 700, 'right');
+  rr(x0 + w - 37, y - 6.5, 29, 13, 6.5); ctx.fillStyle = on ? PAL.olive : '#8a7a62'; ctx.fill();
+  ctx.beginPath(); ctx.arc(x0 + w - (on ? 15 : 30), y, 5, 0, TAU); ctx.fillStyle = '#fffaf0'; ctx.fill();
+  if(act) hit(x0, y0, w, h, {id:'voix', click:voixBascule});
+}
 function drawLook(act){
   navHeader(PAGE_NAME.look, 'Paramètres', act);
   const cur = skinOf(), foc = SKINS[menu.sel.look] || cur, focOpen = skinOpen(foc);
@@ -1649,6 +1692,7 @@ function drawLook(act){
   drawHero(titleHero, px, py - hop, 3.7, focOpen ? {skin:foc} : {tint:'#3a3552', skin:skinShadow(foc)});
   if(!focOpen){ padlock(px, py - 44 - hop, 1.9, PAL.creme); if(!foc.legend) heading('?', px + 2, py - 150, 30, PAL.jaune); }   // (légendaire : l'étiquette « Couleur rare » est à sa place)
   ctx.restore();
+  drawVoixBouton(px, 79, act);
   // l'étagère de la mercerie
   drawLookShelf();
   txtIc(`{i:coin} ${nb(Math.round(UIA.bank === null ? save.bank : UIA.bank), 'pièce')}      {i:gem} ${nb(Math.round(UIA.gems === null ? gemCount() : UIA.gems), 'gemme')}`, LOOK.sx + LOOK.sw / 2, LOOK.top + 14.5, 11.5, PAL.creme, 700);   // v63 : les compteurs défilent
@@ -1809,7 +1853,7 @@ function drawControls(act){
 const CRED_SIL = {};
 toilesGardees(() => { for(const k in CRED_SIL) delete CRED_SIL[k]; });
 function drawCreditBoss(mode, x, y, sc, hidden){
-  const w = {slime:64, swoop:56, arena:40, gecko:40, yeti:52}[mode], h = {slime:48, swoop:40, arena:40, gecko:40, yeti:54}[mode];
+  const w = {slime:64, swoop:56, arena:40, gecko:40, yeti:52, magpie:48}[mode], h = {slime:48, swoop:40, arena:40, gecko:40, yeti:54, magpie:40}[mode];
   if(hidden){
     // saison 2 pas encore révélée : la vraie silhouette du boss, en ombre (peinte une seule fois), et un point d'interrogation
     const R = 80;
@@ -1822,7 +1866,7 @@ function drawCreditBoss(mode, x, y, sc, hidden){
       g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-in'; g.fillStyle = '#0b0620'; g.fillRect(0, 0, c.width, c.height);
     }
     ctx.drawImage(c, x - R, y - R * 1.5, R * 2, R * 2);
-    txt('?', x, y - (mode === 'gecko' ? 2 : 18), 24, PAL.texte3, 600); return;
+    txt('?', x, y - (mode === 'gecko' ? 2 : mode === 'magpie' ? -8 : 18), 24, PAL.texte3, 600); return;
   }
   ctx.save(); ctx.translate(x, y); ctx.scale(sc, sc);
   const b = {mode, w, h, x:-w / 2, y:-h, alive:true, appear:1, phase:1, hp:9, maxHp:9, enrage:0, inv:0, hitT:0, shieldT:0, t:frame, face:1, squash:0, onGround:true, state:'hover', side:-1, rdir:1,
@@ -1831,9 +1875,10 @@ function drawCreditBoss(mode, x, y, sc, hidden){
   else if(mode === 'swoop' || mode === 'arena'){ b.y = -h * 1.5 + Math.sin(frame * 0.05 + (mode === 'arena' ? 1.5 : 0)) * 4; }
   else if(mode === 'gecko'){ b.state = 'drop'; b.y = -h * 0.7; }
   else if(mode === 'yeti') b.state = 'idle';
+  else if(mode === 'magpie'){ b.y = -20; b.lost = true; }
   const px = player.x, py = player.y, ft = fxTick;
   player.x = x + 400; player.y = y - 10; fxTick = false;
-  try { if(mode === 'slime') drawSlime(b); else if(mode === 'swoop') drawSwoop(b); else if(mode === 'arena') drawEyeBoss(b); else if(mode === 'gecko') drawGecko(b); else drawYeti(b); }
+  try { if(mode === 'slime') drawSlime(b); else if(mode === 'swoop') drawSwoop(b); else if(mode === 'arena') drawEyeBoss(b); else if(mode === 'gecko') drawGecko(b); else if(mode === 'magpie') drawMagpie(b); else drawYeti(b); }
   finally { player.x = px; player.y = py; fxTick = ft; ctx.restore(); }
 }
 function drawCreditItem(c, cy, act){
@@ -1877,11 +1922,11 @@ function drawCreditItem(c, cy, act){
       txt(shown ? n : '???', x, cy + 46, 14, shown ? '#ffffff' : PAL.texte3, 600);
     });
   } else if(c.k === 'magpie'){
-    ctx.save(); ctx.translate(W / 2, cy - 14 + Math.sin(frame * 0.06) * 4); ctx.scale(1.2, 1.2);
-    drawMagpie({x:-24, y:-20, w:48, h:40, state:'hover', phase:1, hitT:0, inv:0, face:1, lost:true});
-    ctx.restore();
-    txt('Et La Pie Voleuse', W / 2, cy + 30, 17, '#ffffff', 600);
-    txt(save.s2Done ? '(elle a fini par rendre la ficelle)' : '(rends-nous la ficelle !)', W / 2, cy + 48, 12, PAL.texte2, 500);
+    // v0.10.01 : comme le Gecko et le Yéti : une ombre et « ??? » tant que la saison 2 n'est pas là
+    const shown = s2Visible();
+    drawCreditBoss('magpie', W / 2, cy - 14 + (shown ? Math.sin(frame * 0.06) * 4 : 0), 1.2, !shown);
+    txt(shown ? 'Et La Pie Voleuse' : '???', W / 2, cy + 30, shown ? 17 : 14, shown ? '#ffffff' : PAL.texte3, 600);
+    if(shown) txt(save.s2Done ? '(elle a fini par rendre la ficelle)' : '(rends-nous la ficelle !)', W / 2, cy + 48, 12, PAL.texte2, 500);
   } else if(c.k === 'treasure'){
     txt('Et la vraie star', W / 2, cy - 26, 12, PAL.texte2, 500);
     drawFicelle(W / 2, cy, 96, -0.08 + Math.sin(frame * 0.04) * 0.05, true, 12);
@@ -1897,7 +1942,7 @@ function drawCredits(act){
   for(const c of CREDITS){
     const cy = y + c.h / 2; y += c.h;
     if(cy < -90 || cy > H + 90) continue;
-    const a = clamp(Math.min(cy - 58, H - 52 - cy) / 40, 0, 1);
+    const a = clamp(Math.min(cy - 58, H - 52 - Math.max(0, c.h / 2 - 30) - cy) / 40, 0, 1);
     if(a <= 0.01) continue;
     ctx.save(); ctx.globalAlpha *= a;
     drawCreditItem(c, cy, act && a > 0.5);

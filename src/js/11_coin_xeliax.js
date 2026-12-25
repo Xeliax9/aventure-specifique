@@ -411,6 +411,7 @@ function petTouch(part, tx, ty){
   }
   const again = pet.lastTouch === part && frame - pet.lastTouchF < 150;
   pet.lastTouch = part; pet.lastTouchF = frame;
+  voixDit('touche');
   if(part === 'eye'){
     for(const e of h.eyes){ e.vx += (Math.random() - 0.5) * 1.6; e.vy += (Math.random() - 0.5) * 1.6; }
     h.blinkP = 0.001; setFace(h, 'hurt', 45); h.wobV += 0.5;

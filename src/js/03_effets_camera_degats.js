@@ -131,6 +131,7 @@ function hurt(fromX){
   hud.flash = 1;
   burst(player.x + player.w/2, player.y + player.h/2, 14, HERO.light, 4, 30);
   if(lives <= 0){ die(); return; }
+  voixDit('touche');
   player.invuln = 90; player.hurtT = 40;
   player.vy = -6 * gdir;   // v0.10 : tête en bas, le choc le décolle aussi de son appui (avant : il le plaquait au plafond)
   player.vx = (player.x + player.w/2 < fromX ? -1 : 1) * 4.5;
@@ -148,6 +149,7 @@ function killPlayer(){
   hud.flash = 1;
   heroPop();
   if(lives <= 0){ die(); return; }
+  voixDit('mort');
   player.dead = true;
   respawnT = 45;
 }
@@ -156,7 +158,7 @@ function die(){
   if(!player.dead) heroPop();
   player.dead = true;
   setState('over');
-  SFX.over();
+  SFX.over(); voixDit('mort');
 }
 
 function bossDamage(){
@@ -624,7 +626,7 @@ const READY_DUR = 96, READY_START = 12;
 function readyStep(){ return Math.max(5, Math.min(10, Math.floor(56 / Math.max(1, Math.min(8, lives))))); }
 function startReady(){
   lives = Math.max(lives, startLives()); hud.lastLives = lives;
-  heartFill = 0;
+  heartFill = 0; voixDit('combat');
   cine = {kind:'ready', t:0, dur:Math.max(READY_DUR, READY_START + Math.min(8, lives) * readyStep() + 34), skippable:false, skip:false, walkTo:null, bandY:238};
   bullets = []; shots = [];
   fightPop = 0;

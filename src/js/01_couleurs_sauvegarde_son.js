@@ -84,7 +84,7 @@ try{ const s = JSON.parse(localStorage.getItem(SAVE_KEY)); if(s) save = Object.a
 const isV1 = v => /^v?([1-9]\d*)\./.test(v || '');
 if(isV1(VERSION) && !save.resetV1){
   const old = save.settings || {}, keep = {};
-  for(const k of ['vol', 'sound', 'music', 'shake', 'reduced', 'timer', 'keys', 'padKeys', 'autoJump', 'fps', 'cap60', 'quality', 'qAuto']) if(k in old) keep[k] = old[k];
+  for(const k of ['vol', 'sound', 'music', 'voix', 'shake', 'reduced', 'timer', 'keys', 'padKeys', 'autoJump', 'fps', 'cap60', 'quality', 'qAuto']) if(k in old) keep[k] = old[k];
   save = freshSave();
   save.settings = keep;
   save.resetV1 = true;

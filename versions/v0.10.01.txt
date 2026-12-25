@@ -261,3 +261,7 @@ Graphismes et lumière (22 décembre 2026)
 - XELIAX est bien plus vivant : respiration, petits gestes, freinage, demi-tour, double saut en boule, réceptions selon la hauteur, recul au tir, retour après une chute.
 - Bestioles, chauves-souris, tourelles et boss : de nouvelles animations.
 - Course-poursuite contre la lave : XELIAX tire de nouveau droit devant lui (vers le haut seulement pendant le combat contre le Seigneur Pourpre).
+- XELIAX parle ! Une option (coupée au départ) dans Paramètres > Couleur de XELIAX, touche V : sa voix aux sauts, quand il est touché, à sa mort, au début et à la fin d'un chapitre, au début d'un combat de boss, quand on parle à quelqu'un et quand on change sa couleur.
+- Quitter : l'écran devient de plus en plus noir, puis la page se ferme.
+- Accueil : un lien pour créer un raccourci du jeu sur le bureau.
+- Crédits : la pie reste une ombre avec « ??? » tant que la saison 2 n'est pas arrivée ; plus de texte sous les touches du bas.
