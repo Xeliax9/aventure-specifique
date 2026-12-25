@@ -66,6 +66,7 @@ function buildAudio(){
   AU.noise = ac.createBuffer(1, n, ac.sampleRate);
   const d = AU.noise.getChannelData(0); for(let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
   AU.lastM = -1; AU.lastMV = -1; AU.lastF = -1;
+  drumKit();   // la batterie est calculée ici (pendant les crédits), pas au milieu d'une partie
   sndLoad();   // v64 : les vrais bruitages (intégrés au fichier) sont décodés maintenant, une fois
 }
 // onglet caché : on met le son en veille (la musique reprend où elle en était)
@@ -113,11 +114,14 @@ function auOsc(type, f, t, end, det){
   o.start(t); o.stop(end);
   return o;
 }
+// hasard à part pour la musique : jamais Math.random (les robots rejouent la partie, le hasard du jeu ne doit pas bouger)
+let auSeed = 20261225;
+function auR(){ auSeed = (Math.imul(auSeed, 1664525) + 1013904223) >>> 0; return auSeed / 4294967296; }
 // une source de bruit blanc, prise à un endroit au hasard de la réserve
 function auNoise(t, end){
   const s = ac.createBufferSource(); s.buffer = AU.noise;
   const len = end - t, room = AU.noise.duration - len - 0.05;
-  s.start(t, room > 0 ? Math.random() * room : 0); s.stop(end);
+  s.start(t, room > 0 ? auR() * room : 0); s.stop(end);
   return s;
 }
 // vibrato tardif (seulement sur les notes longues) : un petit oscillateur propre à la note
@@ -375,72 +379,88 @@ const SCALES = {
   hmin:[0, 2, 3, 5, 7, 8, 11], phr:[0, 1, 3, 5, 7, 8, 10], lyd:[0, 2, 4, 6, 7, 9, 11],
 };
 // rythmes sur 16 doubles croches : x = coup, o = coup léger
+// k grosse caisse, s caisse claire, c claquement de mains, h charleston fermé, o charleston ouvert (contretemps), t toms
 const DRUMS = {
-  calm:  {k:'x.......x.......', s:'............o...', h:'..o...o...o...o.'},
-  pop:   {k:'x.....x.x.......', s:'....x.......x...', h:'x.o.x.o.x.o.x.o.'},
-  drive: {k:'x...x...x...x...', s:'....x.......x...', h:'xoxoxoxoxoxoxoxo'},
-  march: {k:'x.......x.......', s:'....x..o....x.oo', h:'x.o.x.o.x.o.x.o.'},
-  half:  {k:'x...........x...', s:'........x.......', h:'x.o.x.o.x.o.x.o.', t:'..............o.'},
-  tribal:{k:'x..x....x..x....', s:'......o.......x.', h:'x...x...x...x...', t:'....x.....x.x...'},
-  boss:  {k:'x..x..x.x..x..x.', s:'....x.......x..o', h:'x.xox.xox.xox.xo'},
+  doux:  {k:'x.........x.....', s:'................', h:'..o...o...o...o.'},
+  douxB: {k:'x.........x.....', s:'....o.......o...', h:'x.o.x.o.x.o.x.o.'},
+  groove:{k:'x.....x.x.......', s:'....x.......x..o', h:'x.o.x.o.x.oox.o.', o:'..............o.'},
+  pop:   {k:'x.....x.x.x.....', s:'....x.......x..o', h:'x.oox.oox.oox.oo', o:'......x.......x.'},
+  danse: {k:'x...x...x...x...', s:'....x.......x...', c:'....x.......x...', h:'xooox.oxxooox.ox', o:'..x...x...x...x.'},
+  etoile:{k:'x...x...x...x.x.', s:'....x..o....x..o', c:'....x.......x...', h:'xoxoxoxoxoxoxoxo', o:'..x...x...x...x.'},
+  march: {k:'x..x..x.x...x...', s:'....x.oo....x.oo', h:'x.o.x.o.x.o.x.o.', o:'......x.......x.'},
+  half:  {k:'x.....x.....x...', s:'........x......o', h:'x.oox.oox.oox.oo', t:'...o..........o.'},
+  tribal:{k:'x..x..x.x..x..x.', s:'....x..o....x...', h:'x.x.x.x.x.x.x.x.', t:'..o..o....x.o.xo'},
+  boss:  {k:'x..x..x.x..x..x.', s:'....x..o....x..o', h:'xoxoxoxoxoxoxoxo', o:'..............x.'},
+  bossB: {k:'x...x..xx...x.x.', s:'....x.......x..o', c:'....x.......x...', h:'xoxoxoxoxoxoxoxo', o:'..x...x...x...x.'},
   // v63 : la fuite : grosse caisse à chaque temps, charleston en doubles croches, toms qui poussent en fin de mesure
-  run:   {k:'x...x...x...x.x.', s:'....x.......x.o.', h:'xxoxxxoxxxoxxxox', t:'..........o.x.xx'},
-  none:  {k:'................', s:'................', h:'................'},
+  run:   {k:'x...x...x...x.x.', s:'....x..o....x.o.', c:'....x.......x...', h:'xxoxxxoxxxoxxxox', o:'..x...x...x...x.', t:'..........o.x.xx'},
 };
-const FILL = '....x...x.x.xxxx';   // roulement de caisse claire à la fin de chaque partie
+// relances à la fin de chaque partie (caisse claire, toms), prises à tour de rôle
+const FILLS = [
+  {s:'....x...x.x.xxxx', t:'................'},
+  {s:'....x..x..x.x.xx', t:'......x..x...x..'},
+  {s:'....x.xx....xxxx', t:'........xxxx....'},
+];
 // basse : r = fondamentale, o = octave, 5 = quinte, - = tenue
 const BASSES = {
-  calm:'r-----r-5-------', pop:'r..r..r.o..r..5.', drive:'r.r.r.r.r.r.r.r.', walk:'r...5...o...5...',
-  boss:'rrr.rr.rrr.ro.5.', half:'r-------5-------',
+  calm:'r-----r-5---o-5-', pop:'r..r..r.o..r..5.', drive:'r.o.r.o.r.o.r.o.', walk:'r..rr.o.5..5o.r.',
+  boss:'rrorrrorrrorro5o', half:'r--r----5-----o-', danse:'r.ror.rorro.r.o5',
   gallop:'r.rrr.rrr.rrr.o5',   // v63 : la fuite, un galop qui ne s'arrête jamais
 };
 // arpèges : 0 1 2 = notes de l'accord, 3 = la fondamentale une octave plus haut
+// accroches : un petit motif par mesure, en degrés à partir de l'accord (il suit donc l'harmonie)
+const HOOKS = {
+  sautille:'..4.7...4.2.4...', cloche:'7...4..7..4.2...', ronde:'0..2..4.7..4..2.', appel:'....7.7.4.......', pousse:'0.0.2.0.4.0.2.0.',
+  etoile:'7..4..7.9..7..4.', serre:'0.2.0.4.0.2.4.7.', glace:'..7...9...7..4..', marche:'4..4..2.4...7...',
+};
 const ARPS = { up:'0123012301230123', eighth:'0.1.2.3.2.1.0.1.', sparse:'0...2...3...2...' };
 
 const MUSIC = {
-  menu:   {bpm:92, root:67, sc:'maj', prog:[0, 5, 3, 4, 0, 5, 1, 4], lead:'flute', pad:'warm', bass:'calm', bassI:'sub', dr:'calm', arp:'eighth', arpI:'bell',
+  menu:   {bpm:98, root:67, sc:'maj', prog:[0, 5, 3, 4, 0, 5, 1, 4], lead:'flute', pad:'warm', bass:'calm', bassI:'sub', dr:'groove', drB:'danse', hook:'sautille', hookI:'pluck', arp:'eighth', arpI:'bell',
            A:'0-2-4--- 5-4-2--- 3-2-1-3- 1------- 0-2-4-7- 9-7-5--- 8-7-5-3- 4---1---',
            B:'7-7-9-7- 5---4--- 5-3-5-7- 6---4--- 7-9-b-9- 7---5--- 3-5-4-3- 1---4---'},
-  hills:  {bpm:132, root:72, sc:'maj', prog:[0, 3, 4, 0, 5, 3, 1, 4], lead:'pulse', pad:'warm', bass:'pop', bassI:'saw', dr:'pop', arp:'up', arpI:'pluck',
+  hills:  {bpm:138, vol:0.86, root:72, sc:'maj', prog:[0, 3, 4, 0, 5, 3, 1, 4], lead:'pulse', pad:'warm', bass:'danse', bassI:'saw', dr:'pop', drB:'danse', hook:'ronde', hookI:'bell', stab:true, arp:'up', arpI:'pluck',
            A:'4.4.5-4- 5-3-0--- 6-4-1-4- 0---2-4- 7-7-5-7- 8-7-5-3- 3-5-8-7- 6---4.4.',
            B:'9-7-4-7- a---8-7- 8-6-4-6- 7------- 9-9-7-5- a-9-8-7- 8-a-8-7- 4-5-6-8-'},
-  cave:   {bpm:100, root:62, sc:'dor', prog:[0, 3, 0, 3, 6, 2, 3, 4], lead:'bell', pad:'dark', bass:'walk', bassI:'sub', dr:'half', arp:'sparse', arpI:'bell', dv:0.8,
+  cave:   {bpm:104, vol:0.76, root:62, sc:'dor', prog:[0, 3, 0, 3, 6, 2, 3, 4], lead:'bell', pad:'dark', bass:'walk', bassI:'sub', dr:'half', drB:'groove', hook:'glace', hookI:'pluck', dv:0.9, arp:'sparse', arpI:'bell',
            A:'0---2-4- 3---5-4- 2-0-A-0- 3------- 6---8-6- 7-6-4-2- 3-5-7-5- 4-------',
            B:'7---9-b- a---c-b- 9-7-6-7- a------- d-a-8-a- e-d-b-9- a-c-e-c- b-------'},
-  tower:  {bpm:116, root:69, sc:'min', prog:[0, 5, 2, 6, 0, 5, 3, 4], lead:'saw', pad:'warm', bass:'drive', bassI:'saw', dr:'march', arp:'eighth', arpI:'pluck',
+  tower:  {bpm:122, vol:0.82, root:69, sc:'min', prog:[0, 5, 2, 6, 0, 5, 3, 4], lead:'saw', pad:'warm', bass:'drive', bassI:'saw', dr:'march', drB:'danse', hook:'marche', hookI:'brass', stab:true, arp:'eighth', arpI:'pluck',
            A:'4---2-3- 5-4-2-0- 2-4-6-4- 6-3-1-3- 7-6-4-2- 5-4-5-7- 7-5-3-5- 4---4.4.',
            B:'9-8-7-4- 7-9-c-9- b-9-6-9- a---8--- b-a-9-7- 9-7-5-7- a-9-7-5- 6---8---'},
-  fortress:{bpm:124, root:64, sc:'hmin', prog:[0, 0, 5, 4, 0, 0, 3, 4], lead:'brass', pad:'dark', bass:'boss', bassI:'saw', dr:'drive', arp:'up', arpI:'pluck',
+  fortress:{bpm:130, root:64, sc:'hmin', prog:[0, 0, 5, 4, 0, 0, 3, 4], lead:'brass', pad:'dark', bass:'drive', bassI:'saw', dr:'danse', drB:'bossB', hook:'serre', hookI:'pluck', stab:true, arp:'up', arpI:'pluck',
            A:'0---4-2- 3-2-1-0- 5---4-2- 4---6--- 7-6-7-4- 5-4-3-2- 3-5-7-5- 6-------',
            B:'4-4-5-4- 3-2-1-0- 2-4-5-7- 6---4--- 7-6-7-9- 8-7-6-4- 3-5-7-a- 6---6.6.'},
-  ascent: {bpm:152, root:62, sc:'hmin', prog:[0, 5, 0, 5, 3, 4, 5, 4], lead:'saw', pad:null, bass:'drive', bassI:'saw', dr:'boss', arp:'up', arpI:'pluck', arpA:true,
+  ascent: {bpm:157, vol:0.92, root:62, sc:'hmin', prog:[0, 5, 0, 5, 3, 4, 5, 4], lead:'saw', pad:null, bass:'drive', bassI:'saw', dr:'boss', drB:'bossB', hook:'pousse', hookI:'brass', stab:true, br:2, arp:'up', arpI:'pluck', arpA:true,
            A:'4.4.2.0. 5.5.4.2. 4.4.7.4. 5-4-2-0- 3.3.5.7. 6.6.4.1. 5.5.7.9. 8---6---'},
   // v63 : « Ascension (la fuite) » : la musique de la lave qui monte. Même tonalité que L'Ascension, mais plus
   // rapide (176), un galop à la basse, l'arpège tout le temps et une mélodie qui grimpe d'une marche à chaque
   // mesure. Elle démarre d'un coup (sting : coup de grosse caisse + cymbale + accord de cuivres, puis un roulement).
-  escape: {bpm:176, root:62, sc:'hmin', prog:[0, 0, 5, 5, 3, 3, 4, 4], lead:'brass', pad:'dark', bass:'gallop', bassI:'saw', dr:'run', arp:'up', arpI:'pluck', arpA:true, av:0.4,
+  escape: {bpm:180, root:62, sc:'hmin', prog:[0, 0, 5, 5, 3, 3, 4, 4], lead:'brass', pad:'dark', bass:'gallop', bassI:'saw', dr:'run', drB:'run', hook:'appel', hookI:'saw', stab:true, br:0, lift:1, arp:'up', arpI:'pluck', arpA:true, av:0.4,
            fadeIn:0.01, sting:true,
            A:'0.0.4.0. 5.4.2.4. 1.1.5.1. 6.5.4.5. 2.2.6.2. 7.6.5.6. 4.5.6.7. 8-7-6-4-'},
-  night: {bpm:140, root:72, sc:'lyd', prog:[0, 1, 0, 1, 5, 2, 1, 4], lead:'bell', pad:'glass', bass:'pop', bassI:'sub', dr:'pop', arp:'up', arpI:'bell', arpA:true, dv:0.7,
-           A:'4-2-4-7- 8-5-3-1- 2-4-7-9- 8------- 7-5-2-5- 6-4-2-4- 5-3-5-8- 6---4---'},
-  sky:    {bpm:112, root:62, sc:'lyd', prog:[0, 1, 5, 4, 0, 1, 2, 4], lead:'flute', pad:'glass', bass:'calm', bassI:'sub', dr:'pop', arp:'eighth', arpI:'bell', dv:0.75,
+  // « Les Étoiles » : la musique du défi final, tout le monde encourage XELIAX : refrain martelé (B), et un ton plus haut un tour sur deux
+  night: {bpm:150, vol:0.93, root:72, sc:'lyd', prog:[0, 1, 0, 1, 5, 2, 1, 4], lead:'star', pad:'warm', bass:'danse', bassI:'saw', dr:'danse', drB:'etoile', hook:'etoile', hookI:'pluck', stab:true, harm:true, lift:2, br:4, arp:'up', arpI:'bell', arpA:true,
+           A:'4-2-4-7- 8-5-3-1- 2-4-7-9- 8------- 7-5-2-5- 6-4-2-4- 5-3-5-8- 6---4---',
+           B:'4.4.4-7- 5.5.5-8- 7.7.7-9- 8-7-5-8- 9-7-5-7- 6-4-6-9- 8.8.7.5. 6.6.8-b-'},
+  sky:    {bpm:118, root:62, sc:'lyd', prog:[0, 1, 5, 4, 0, 1, 2, 4], lead:'flute', pad:'glass', bass:'calm', bassI:'sub', dr:'pop', drB:'danse', hook:'cloche', hookI:'pluck', dv:0.85, arp:'eighth', arpI:'bell',
            A:'4---7-6- 5-4-3-1- 2-0-5--- 4---6-8- 9-7-4-7- 8-a-8-5- 6-4-2-4- 1-------',
            B:'b-9-7-4- a-8-5-8- 9-7-5-2- 8-6-4-6- 7-9-b-e- c-b-a-8- 9-b-d-b- 8-------'},
-  canyon: {bpm:108, root:64, sc:'mix', prog:[0, 6, 3, 0, 0, 6, 4, 4], lead:'flute', pad:'warm', bass:'walk', bassI:'saw', dr:'tribal', arp:'sparse', arpI:'pluck',
+  canyon: {bpm:114, vol:0.7, root:64, sc:'mix', prog:[0, 6, 3, 0, 0, 6, 4, 4], lead:'flute', pad:'warm', bass:'pop', bassI:'saw', dr:'tribal', drB:'tribal', hook:'appel', hookI:'brass', stab:true, arp:'sparse', arpI:'pluck',
            A:'4---7--- 6-5-3-1- 3---5-7- 4------- 4-7-9-7- 8-6-5-3- 4-6-8-6- 4---1---'},
-  ice:    {bpm:104, root:71, sc:'min', prog:[0, 3, 5, 6, 0, 3, 4, 4], lead:'bell', pad:'glass', bass:'half', bassI:'sub', dr:'half', arp:'up', arpI:'bell', arpA:true, dv:0.8,
+  ice:    {bpm:110, root:71, sc:'min', prog:[0, 3, 5, 6, 0, 3, 4, 4], lead:'bell', pad:'glass', bass:'half', bassI:'sub', dr:'half', drB:'pop', hook:'glace', hookI:'pluck', dv:0.9, arp:'up', arpI:'bell', arpA:true,
            A:'7---4--- 5-4-3--- 2---4-5- 6---8--- 9---7--- a-9-8-7- 8-6-4-6- 4-------'},
-  nest:   {bpm:120, root:67, sc:'hmin', prog:[0, 3, 0, 4, 5, 3, 4, 4], lead:'pulse', pad:'warm', bass:'walk', bassI:'saw', dr:'pop', arp:'eighth', arpI:'pluck', swing:0.14,
+  nest:   {bpm:126, vol:0.8, root:67, sc:'hmin', prog:[0, 3, 0, 4, 5, 3, 4, 4], lead:'pulse', pad:'warm', bass:'walk', bassI:'saw', dr:'pop', drB:'danse', hook:'marche', hookI:'bell', stab:true, arp:'eighth', arpI:'pluck', swing:0.14,
            A:'4.2.4.7. 5-4-3--- 2.0.2.4. 6---1--- 5.7.9.7. a-9-8-7- 8-6-4-6- 6-------'},
-  boss:   {bpm:144, root:64, sc:'hmin', prog:[0, 0, 5, 5, 3, 3, 4, 4], lead:'brass', pad:'dark', bass:'boss', bassI:'saw', dr:'boss', arp:'up', arpI:'pluck', arpA:true,
+  boss:   {bpm:150, root:64, sc:'hmin', prog:[0, 0, 5, 5, 3, 3, 4, 4], lead:'brass', pad:'dark', bass:'boss', bassI:'saw', dr:'boss', drB:'bossB', hook:'serre', hookI:'saw', stab:true, br:2, arp:'up', arpI:'pluck', arpA:true,
            A:'0-4-2-0- 1-2-3-4- 5-4-2--- 0-2-4-5- 3-5-7--- 8-7-5-3- 4-6-8-6- 4---4.4.'},
-  lord:   {bpm:150, root:62, sc:'phr', prog:[0, 1, 0, 1, 5, 6, 5, 1], lead:'brass', pad:'dark', bass:'boss', bassI:'saw', dr:'boss', arp:'up', arpI:'pluck', arpA:true,
+  lord:   {bpm:156, root:62, sc:'phr', prog:[0, 1, 0, 1, 5, 6, 5, 1], lead:'brass', pad:'dark', bass:'boss', bassI:'saw', dr:'boss', drB:'bossB', hook:'pousse', hookI:'saw', stab:true, br:2, arp:'up', arpI:'pluck', arpA:true,
            A:'0.0.1.0. 3.1.5.3. 2.0.4.2. 5---1--- 5-7-9-7- 6-8-a-8- 9-7-5-4- 8-------'},
-  boss2:  {bpm:138, root:64, sc:'dor', prog:[0, 0, 6, 6, 3, 3, 4, 4], lead:'saw', pad:'dark', bass:'boss', bassI:'saw', dr:'boss', arp:'up', arpI:'pluck', arpA:true,
+  boss2:  {bpm:145, root:64, sc:'dor', prog:[0, 0, 6, 6, 3, 3, 4, 4], lead:'saw', pad:'dark', bass:'boss', bassI:'saw', dr:'boss', drB:'bossB', hook:'marche', hookI:'brass', stab:true, br:2, arp:'up', arpI:'pluck', arpA:true,
            A:'0.2.4.2. 7-6-4--- 6.5.3.1. 3---6--- 3.5.7.5. a-9-7--- 8.6.4.6. 4---8---'},
-  magpie: {bpm:160, root:67, sc:'hmin', prog:[0, 5, 3, 4, 0, 5, 1, 4], lead:'pulse', pad:'dark', bass:'boss', bassI:'saw', dr:'boss', arp:'up', arpI:'bell', arpA:true,
+  magpie: {bpm:166, root:67, sc:'hmin', prog:[0, 5, 3, 4, 0, 5, 1, 4], lead:'pulse', pad:'dark', bass:'boss', bassI:'saw', dr:'boss', drB:'bossB', hook:'sautille', hookI:'pluck', stab:true, br:2, arp:'up', arpI:'bell', arpA:true,
            A:'4.4.7.4. 5.7.9.7. a.9.7.5. 6---8--- 7.4.2.0. 2.0.B.0. 1.3.5.8. 6-------'},
-  results:{bpm:84, root:72, sc:'maj', prog:[0, 3, 0, 4, 5, 3, 1, 4], lead:'bell', pad:'warm', bass:'calm', bassI:'sub', dr:'none', arp:'sparse', arpI:'pluck', fadeIn:3.5, lv:0.8,
+  results:{bpm:88, root:72, sc:'maj', prog:[0, 3, 0, 4, 5, 3, 1, 4], lead:'bell', pad:'warm', bass:'calm', bassI:'sub', dr:'doux', drB:'douxB', hook:'cloche', hookI:'bell', br:0, douce:true, arp:'sparse', arpI:'pluck', fadeIn:3.5, lv:0.8,
            A:'4---2--- 5---3--- 4-2-0--- 1------- 7---5--- 8-7-5--- 3-5-8-7- 6-------'},
 };
 
@@ -480,6 +500,13 @@ const LEADS = {
     for(const d of [-9, 9]){ const o = auOsc('sawtooth', f, t, end, d); auVibrato(o, t, end, 8); o.connect(lp); }
     lp.connect(g); g.connect(out);
   },
+  star(out, t, f, len, v){    // v0.10 : l'hymne des Étoiles : deux dents de scie larges, l'octave grave et une clochette à l'attaque
+    const g = ac.createGain(), end = envADSR(g, t, 0.008, 0.18, 0.65, len, 0.16, v * 0.04), lp = auFilter('lowpass', Math.min(9000, f * 6), 1);
+    for(const d of [-11, 11]){ const o = auOsc('sawtooth', f, t, end, d); auVibrato(o, t, end, 9); o.connect(lp); }
+    const sub = auOsc('square', f / 2, t, end), sg = auGain(0.35); sub.connect(sg); sg.connect(lp);
+    lp.connect(g); g.connect(out);
+    const s = ac.createGain(), se = envPerc(s, t, 0.002, 0.35, v * 0.02), so = auOsc('sine', f * 2, t, se); so.connect(s); s.connect(out);
+  },
   flute(out, t, f, len, v){   // triangle + harmonique douce + un souffle à l'attaque
     const g = ac.createGain(), end = envADSR(g, t, 0.04, 0.2, 0.75, len, 0.2, v * 0.06), lp = auFilter('lowpass', Math.min(9000, f * 4), 0.5);
     const o = auOsc('triangle', f, t, end); auVibrato(o, t, end, 14); o.connect(lp);
@@ -516,17 +543,17 @@ const PADS = {
   dark:{type:'sawtooth', lp:450, v:0.022, det:12},
 };
 function playPad(out, kind, t, notes, len){
-  const P = PADS[kind], g = ac.createGain(), end = envADSR(g, t, 0.35, 0.5, 0.8, len - 0.1, 0.7, 1), lp = auFilter('lowpass', P.lp, 0.6);
-  for(const n of notes){ const f = mtof(n); for(const d of [-P.det, P.det]){ const o = auOsc(P.type, f, t, end, d); const og = auGain(P.v); o.connect(og); og.connect(lp); } }
+  const P = PADS[kind], g = ac.createGain(), end = envADSR(g, t, 0.35, 0.5, 0.8, len - 0.1, 0.7, P.v), lp = auFilter('lowpass', P.lp, 0.6);
+  for(const n of notes){ const f = mtof(n); for(const d of [-P.det, P.det]){ const o = auOsc(P.type, f, t, end, d); o.connect(lp); } }
   lp.connect(g); g.connect(out);
 }
 function playBass(out, kind, t, n, len, v){
   const f = mtof(n), g = ac.createGain();
   if(kind === 'sub'){
-    const end = envADSR(g, t, 0.006, 0.12, 0.7, len * 0.92, 0.07, v * 0.09), lp = auFilter('lowpass', 500, 0.7);
+    const end = envADSR(g, t, 0.006, 0.12, 0.7, len * 0.92, 0.07, v * 0.075), lp = auFilter('lowpass', 500, 0.7);
     auOsc('triangle', f, t, end).connect(lp); auOsc('sine', f, t, end).connect(lp); lp.connect(g);
   } else {
-    const end = envADSR(g, t, 0.004, 0.1, 0.7, len * 0.9, 0.05, v * 0.09), lp = auFilter('lowpass', f * 6, 3);
+    const end = envADSR(g, t, 0.004, 0.1, 0.7, len * 0.9, 0.05, v * 0.06), lp = auFilter('lowpass', f * 6, 3);
     lp.frequency.setValueAtTime(Math.min(4000, f * 6), t); lp.frequency.exponentialRampToValueAtTime(f * 2, t + 0.12);
     auOsc('sawtooth', f, t, end).connect(lp);
     const s = auOsc('sine', f, t, end), sg = auGain(0.8); s.connect(sg); sg.connect(g);
@@ -534,27 +561,51 @@ function playBass(out, kind, t, n, len, v){
   }
   g.connect(out);
 }
-// la batterie, entièrement synthétisée
-function dKick(out, t, v){
-  const g = ac.createGain(), end = envPerc(g, t, 0.002, 0.32, v * 0.5), o = auOsc('sine', 160, t, end);
-  o.frequency.exponentialRampToValueAtTime(46, t + 0.11); o.connect(g); g.connect(out);
-  const c = ac.createGain(), ce = envPerc(c, t, 0.001, 0.012, v * 0.06), n = auNoise(t, ce), hp = auFilter('highpass', 3000);
-  n.connect(hp); hp.connect(c); c.connect(out);
+// accord bref à contretemps
+function playStab(out, t, notes, len, v){
+  const g = ac.createGain(), end = envPerc(g, t, 0.004, len, v * 0.026), lp = auFilter('lowpass', 3200, 1.2);
+  lp.frequency.setValueAtTime(3200, t); lp.frequency.exponentialRampToValueAtTime(700, t + len);
+  for(const n of notes) auOsc('sawtooth', mtof(n), t, end).connect(lp);
+  lp.connect(g); g.connect(out);
 }
-function dSnare(out, t, v){
-  const g = ac.createGain(), end = envPerc(g, t, 0.001, 0.15, v * 0.17), n = auNoise(t, end), bp = auFilter('bandpass', 1900, 0.7);
-  n.connect(bp); bp.connect(g); g.connect(out);
-  const b = ac.createGain(), be = envPerc(b, t, 0.001, 0.07, v * 0.1), o = auOsc('triangle', 200, t, be);
-  o.frequency.exponentialRampToValueAtTime(150, t + 0.07); o.connect(b); b.connect(out);
+// la batterie, entièrement synthétisée : chaque coup est calculé UNE fois dans un tampon gardé en mémoire (crête 1, début
+// et fin à zéro), puis rejoué : deux nœuds par coup au lieu de quatre à sept, pour laisser le processeur au dessin
+let KIT = null;
+function drumKit(){
+  if(KIT) return KIT;
+  const r = 44100, k = {}; let z = 987654321;
+  const nz = () => { z ^= z << 13; z ^= z >>> 17; z ^= z << 5; return (z >>> 0) / 2147483648 - 1; };
+  const mk = (nom, sec, fn) => {
+    const n = Math.floor(r * sec), b = ac.createBuffer(1, n, r), d = b.getChannelData(0); let pk = 1e-6;
+    for(let i = 0; i < n; i++){ const t = i / r; d[i] = fn(t) * Math.min(1, i / 20) * Math.min(1, (n - 1 - i) / 300); pk = Math.max(pk, Math.abs(d[i])); }
+    for(let i = 0; i < n; i++) d[i] /= pk;
+    k[nom] = b;
+  };
+  // filtres à un pôle : pb = passe-bas, ph = passe-haut
+  const pb = f => { const a = 1 - Math.exp(-2 * Math.PI * f / r); let y = 0; return x => y += (x - y) * a; };
+  const ph = f => { const l = pb(f); return x => x - l(x); };
+  const sweep = (f0, f1, tau) => { let a = 0; return t => { a += 2 * Math.PI * (f1 + (f0 - f1) * Math.exp(-t / tau)) / r; return Math.sin(a); }; };
+  { const o = sweep(210, 48, 0.028), h = ph(2500); mk('kick', 0.34, t => Math.tanh(1.8 * o(t) * Math.exp(-t / 0.075)) + 0.3 * h(nz()) * Math.exp(-t / 0.004)); }
+  { const o = sweep(270, 178, 0.02), h = ph(1100), l = pb(7500); mk('snare', 0.24, t => 0.75 * l(h(nz())) * Math.exp(-t / 0.05) + 0.7 * o(t) * Math.exp(-t / 0.035)); }
+  { const h = ph(900), l = pb(3200); mk('clap', 0.22, t => { const u = t < 0.03 ? t % 0.01 : t - 0.03; return l(h(nz())) * Math.exp(-u / (t < 0.03 ? 0.004 : 0.045)); }); }
+  { const h = ph(7000), g = ph(7000); mk('hat', 0.06, t => g(h(nz())) * Math.exp(-t / 0.013)); }
+  { const h = ph(6500), g = ph(6500); mk('open', 0.22, t => g(h(nz())) * Math.exp(-t / 0.06)); }
+  { const o = sweep(190, 88, 0.06); mk('tom', 0.28, t => o(t) * Math.exp(-t / 0.09)); }
+  { const h = ph(4200), g = ph(3000); mk('crash', 1.5, t => g(h(nz())) * (0.6 * Math.exp(-t / 0.08) + 0.4 * Math.exp(-t / 0.42))); }
+  { let y = 0; const h = ph(300); mk('rise', 2, t => { y += (nz() - y) * (0.03 + 0.6 * Math.pow(t / 2, 2)); return h(y) * Math.pow(t / 2, 1.6); }); }
+  return KIT = k;
 }
-function dHat(out, t, v){
-  const g = ac.createGain(), end = envPerc(g, t, 0.001, 0.035, v * 0.05), n = auNoise(t, end), hp = auFilter('highpass', 7500, 0.8);
-  n.connect(hp); hp.connect(g); g.connect(out);
+function dHit(out, nom, t, v, rate){
+  const s = ac.createBufferSource(), g = ac.createGain();
+  s.buffer = drumKit()[nom]; if(rate) s.playbackRate.value = rate;
+  g.gain.value = v; s.connect(g); g.connect(out);
+  s.onended = () => { try{ s.disconnect(); g.disconnect(); }catch(e){} };
+  s.start(t);
 }
-function dTom(out, t, v){
-  const g = ac.createGain(), end = envPerc(g, t, 0.002, 0.24, v * 0.28), o = auOsc('sine', 150, t, end);
-  o.frequency.exponentialRampToValueAtTime(85, t + 0.22); o.connect(g); g.connect(out);
-}
+const dKick = (out, t, v) => dHit(out, 'kick', t, v * 0.36), dSnare = (out, t, v) => dHit(out, 'snare', t, v * 0.3);
+const dClap = (out, t, v) => dHit(out, 'clap', t, v * 0.18), dHat = (out, t, v) => dHit(out, 'hat', t, v * 0.085);
+const dOpen = (out, t, v) => dHit(out, 'open', t, v * 0.09), dTom = (out, t, v) => dHit(out, 'tom', t, v * 0.3);
+const dCrash = (out, t, v) => dHit(out, 'crash', t, v * 0.13);
 
 // ---- le lecteur : programme les notes un peu en avance (0,25 s), ce qui donne un tempo parfaitement régulier
 const MUS = {cur:null, old:[], want:undefined};
@@ -565,7 +616,9 @@ function musStart(id){
   out.connect(AU.mus);
   // v63 : un thème à « sting » commence par un coup marqué, et la mélodie part juste après
   const t0 = now + 0.06, lead = m.sting ? musSting(m, out, t0) : 0;
-  return {id, m, out, step:0, t:t0 + lead, end:null};
+  // la « pompe » : nappes, arpèges et accords se creusent à chaque grosse caisse, puis reviennent
+  const pompe = ac.createGain(); pompe.connect(out);
+  return {id, m, out, pompe, step:0, t:t0 + lead, end:null};
 }
 // v63 : l'entrée de la musique de fuite : BOUM (grosse caisse doublée + cymbale + accord de cuivres sur la
 // tonique), un souffle qui monte, puis un roulement de caisse claire sur un temps, au tempo du thème :
@@ -594,48 +647,76 @@ function musStop(p, sec){
   p.end = now + sec;
   MUS.old.push(p);
 }
+// Une musique avance par « tours » (partie A puis partie B). Tour 0 : A simple, l'accroche arrive à mi-chemin, B plus dense.
+// Ensuite : un tour sur deux commence par une respiration de m.br mesures (sans grosse caisse, roulement et souffle qui
+// montent) puis tout repart d'un coup ; la mélodie est doublée à la tierce dans B. Rien ne se répète avant deux tours.
 function musStep(p, t){
-  const m = p.m, s = p.step, i = s % 16, nb = m.prog.length, bars = nb * (m.B ? 2 : 1);
-  const b = Math.floor(s / 16) % bars, part = Math.floor(b / nb), cb = b % nb, last = cb === nb - 1;
-  const st = 60 / m.bpm / 4, out = p.out, cd = m.prog[cb], hum = () => 0.94 + Math.random() * 0.12;
+  const m = p.m, s = p.step, i = s % 16, nb = m.prog.length, bars = nb * 2;
+  const mes = Math.floor(s / 16), tour = Math.floor(mes / bars), b = mes % bars, part = Math.floor(b / nb), cb = b % nb, last = cb === nb - 1;
+  const st = 60 / m.bpm / 4, out = p.out, pompe = p.pompe, cd = m.prog[cb], hum = () => 0.94 + auR() * 0.12;
+  const br = m.br == null ? 4 : m.br, souffle = tour % 2 === 1 && part === 0 && cb < br;   // la respiration
+  const root = m.root + (tour % 2 ? m.lift || 0 : 0);   // m.lift : un tour sur deux joué plus haut
+  const plein = part === 1 || tour > 0;                  // arrangement complet
   // accord tenu sur toute la mesure
-  if(i === 0 && m.pad){
-    const lo = m.root - 15, notes = [0, 2, 4].map(k => fold(degMidi(m, cd + k, m.root), lo));
-    playPad(out, m.pad, t, notes, st * 16);
-  }
+  if(i === 0 && m.pad) playPad(pompe, m.pad, t, [0, 2, 4].map(k => fold(degMidi(m, cd + k, root), root - 15)), st * 16);
   // basse
   const bp = BASSES[m.bass], bc = bp[i];
-  if(bc !== '.' && bc !== '-'){
+  if(souffle){ if(i === 0) playBass(out, m.bassI, t, fold(degMidi(m, cd, root), root - 29), st * 12, 0.7); }
+  else if(bc !== '.' && bc !== '-'){
     let n = 1; while(i + n < 16 && bp[i + n] === '-') n++;
-    let note = fold(degMidi(m, cd, m.root), m.root - 29);
-    if(bc === '5') note = fold(degMidi(m, cd + 4, m.root), m.root - 29);
+    let note = fold(degMidi(m, cd, root), root - 29);
+    if(bc === '5') note = fold(degMidi(m, cd + 4, root), root - 29);
     if(bc === 'o') note += 12;
     playBass(out, m.bassI, t, note, st * n, hum());
   }
-  // arpège (dans la partie B, ou tout le temps si arpA)
-  if(m.arp && (part === 1 || m.arpA || !m.B)){
+  const accroche = m.hook && (part === 0 ? tour > 0 || cb >= nb / 2 : cb % 2);
+  // arpège (dans la partie B, ou tout le temps si arpA) ; il laisse la place à l'accroche
+  if(m.arp && !accroche && (part === 1 || m.arpA)){
     const ac2 = ARPS[m.arp][i];
     if(ac2 !== '.'){
-      const tones = [0, 2, 4].map(k => fold(degMidi(m, cd + k, m.root), m.root - 8)).sort((x, y) => x - y);
+      const tones = [0, 2, 4].map(k => fold(degMidi(m, cd + k, root), root - 8)).sort((x, y) => x - y);
       const n = ac2 === '3' ? tones[0] + 12 : tones[+ac2];
-      LEADS[m.arpI](out, t, mtof(n), st * 0.9, (m.av || 0.45) * hum());
+      LEADS[m.arpI](pompe, t, mtof(n), st * 0.9, (m.av || 0.45) * hum());
     }
   }
+  // l'accroche : à mi-chemin de la première partie, puis à chaque partie A et une mesure sur deux dans B
+  if(accroche){
+    const h = HOOKS[m.hook][i];
+    if(h !== '.') LEADS[m.hookI](pompe, t, mtof(fold(degMidi(m, cd, root), root - 8) + degMidi(m, cd + +h, 0) - degMidi(m, cd, 0)), st * 0.9, 0.42 * hum());
+  }
+  // accords brefs à contretemps
+  if(m.stab && plein && !souffle && i % 4 === 2) playStab(pompe, t, [0, 2, 4].map(k => fold(degMidi(m, cd + k, root), root - 5)), st * 1.6, hum());
   // mélodie (une note par croche)
   if(i % 2 === 0){
-    const mel = (part === 1 && m.B) ? m.B : m.A, k = cb * 8 + i / 2, c = mel[k];
+    const mel = part === 1 ? m.B : m.A, k = cb * 8 + i / 2, c = mel[k];
     if(c && c !== '.' && c !== '-'){
       let n = 1; while(k + n < mel.length && mel[k + n] === '-') n++;
-      LEADS[m.lead](out, t, mtof(degMidi(m, melDeg(c), m.root)), st * 2 * n - 0.02, (m.lv || 1) * (i % 8 === 0 ? 1 : 0.9));
+      const d = melDeg(c), len = st * 2 * n - 0.02, v = (m.lv || 1) * (i % 8 === 0 ? 1.06 : 0.92);
+      LEADS[m.lead](out, t, mtof(degMidi(m, d, root)), len, v);
+      if(part === 1 && (tour > 0 || m.harm)) LEADS[m.lead](pompe, t, mtof(degMidi(m, d - 2, root)), len, v * 0.38);
     }
   }
   // batterie
-  const D = DRUMS[m.dr], dv = m.dv == null ? 1 : m.dv;
-  const hit = (pat, fn, k) => { const c = pat && pat[i]; if(c === 'x') fn(out, t, dv * k * hum()); else if(c === 'o') fn(out, t, dv * k * 0.45 * hum()); };
-  hit(D.k, dKick, 1);
-  hit(last && m.dr !== 'none' && m.dr !== 'calm' ? FILL : D.s, dSnare, 1);
+  const D = DRUMS[part ? m.drB : m.dr], dv = m.dv == null ? 1 : m.dv, F = last && !m.douce ? FILLS[(tour * 2 + part) % FILLS.length] : D;
+  const hit = (pat, fn, k) => { const c = pat && pat[i]; if(c === 'x') fn(out, t, dv * k * hum()); else if(c === 'o') fn(out, t, dv * k * 0.42 * hum()); };
+  if(i === 0 && !souffle && !m.douce && (cb === 0 && s > 0 || cb === br && tour % 2 === 1 && part === 0)) dCrash(out, t, dv);
+  // le souffle qui monte : dernière mesure de chaque partie et de la respiration
+  const monte = souffle ? cb === br - 1 : last && !m.douce;
+  if(monte && i === 0) dHit(out, 'rise', t, 0.07 * dv, 2 / (16 * st));
+  if(souffle){
+    if(monte){ if(i < 8 ? i % 4 === 0 : i < 12 ? i % 2 === 0 : true) dSnare(out, t, dv * (0.3 + 0.045 * i)); }   // roulement serré
+    else { hit(D.c || D.s, dClap, 0.8); hit(D.h, dHat, 0.8); }
+    return;
+  }
+  if(D.k[i] === 'x'){
+    dKick(out, t, dv * hum());
+    if(!m.douce){ const g = pompe.gain; g.setTargetAtTime(0.5, t, 0.006); g.setTargetAtTime(1, t + 0.05, 0.07); }
+  } else hit(D.k, dKick, 1);
+  hit(F.s, dSnare, 1);
+  hit(D.c, dClap, 1);
   hit(D.h, dHat, 1);
-  hit(D.t, dTom, 1);
+  hit(D.o, dOpen, 1);
+  hit(F.t, dTom, 1);
 }
 function musSchedule(p, now){
   if(p.t < now - 0.2) p.t = now + 0.05;   // retour de veille : on ne rattrape pas les notes perdues
