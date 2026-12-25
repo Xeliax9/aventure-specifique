@@ -303,3 +303,4 @@ Graphismes et lumière (22 décembre 2026)
 - La fiche qui explique comment battre un boss ne s'affiche plus d'emblée : seulement après avoir perdu contre lui.
 - Mamie Farine, Olivia et Maître Levain ont enfin les pouces du bon côté, et tiennent vraiment leurs objets.
 - Lancer un chapitre montre toujours un court écran « Chargement » : le début du niveau est dessiné d'avance, pour qu'il soit fluide dès la première seconde.
+- Contre un boss, aucun conseil avant ta première mort contre lui ; ensuite, la fiche et les conseils reviennent. La fiche se passe aussi à la souris.
