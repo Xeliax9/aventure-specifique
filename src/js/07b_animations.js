@@ -114,12 +114,12 @@ function heroPose(s){
   else if(fid === 'back'){ s.facing = -s.facing; s.look = {x:0.9, y:-0.1}; }   // v0.10.01 : il se retourne vraiment
   else if(fid === 'wave') s.wave = true;
   else if(fid === 'atchoum'){ if(u === 36) setFace(anim, 'hurt', 9); s.look = {x:0.2, y:-0.7}; }
-  else if(fid === 'danse' || fid === 'saute'){ if(anim.faceT <= 0) setFace(anim, 'open', 4); }
-  else if(fid === 'yawn'){ if(anim.faceT <= 0) setFace(anim, 'o', 12); }
+  else if(fid === 'danse' || fid === 'saute'){ if(anim.faceT <= 1) setFace(anim, 'open', 4); }
+  else if(fid === 'yawn'){ if(anim.faceT <= 1) setFace(anim, 'o', 12); }
   else if(s.onGround && Math.abs(s.vx) < 0.2 && !s.hurt && !s.think && !s.ko){ const l = heroWatch(); if(l) s.look = l; else if(anim.arriveT > 0) s.look = {x:anim.arriveT > 26 ? -0.95 : 0.95, y:-0.1}; }   // à peine revenu, il regarde autour de lui
   if(s.wall) s.look = {x:0.15, y:0.8};   // accroché au mur, il regarde en bas
   const bord = heroBord(s);
-  if(bord){ s.look = {x:0.55 * bord * s.facing, y:0.85}; if(anim.faceT <= 0) setFace(anim, 'o', 4); }
+  if(bord){ s.look = {x:0.55 * bord * s.facing, y:0.85}; if(anim.faceT <= 1) setFace(anim, 'o', 4); }
   heroHumeur(s);   // peur, joie, fatigue (07d)
   const vif = REDUCED ? 0 : anim.chocT > anim.chocM * 0.45 && anim.choc > 0.75 && Math.abs(s.vx) < 1 ? 0.9 : s.dash ? 0.38 : s.charge ? 0.3 * s.charge : 0;   // yeux serrés à l'impact, plissés en dash et quand il charge
   const lid = vif || (fid === 'yawn' ? 0.6 : fid === 'stretch' ? 0.5 : g === 'atchoum' && u > 12 && u < 36 ? 0.7 : 0);
