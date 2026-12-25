@@ -363,7 +363,7 @@ function drawAnnonce(){
   const pq = ann(t, 318, 110);
   if(pq > 0 && pq < 1 && !REDUCED){
     const x = lerp(W + 40, -60, pq), y = 150 - Math.sin(pq * Math.PI) * 60;
-    drawPie(x, y, -1, 0.55, {wing:'flap', flap:t * 0.3, ficelle:true});
+    drawPie(x, y, -1, 0.55, {wing:'flap', flap:t * 0.3});
   }
   // ---- les mondes : la saison 1 descend, la saison 2 monte (deux plans de parallaxe)
   ctx.save(); ctx.translate(-A.px * 10, -A.py * 6);

@@ -77,7 +77,7 @@ function drawTeaser(){
     const x = lerp(fx + fw + 30, fx - 30, k), y = fy + 34 + Math.sin(k * Math.PI * 3) * 5;
     ctx.save(); ctx.translate(x, y);
     ctx.globalAlpha *= 0.55 * Math.sin(k * Math.PI);
-    if(z.s2){ ctx.scale(0.36, 0.36); drawMagpie({x:-24, y:-20, w:48, h:40, state:'hover', phase:1, hitT:0, inv:0, face:-1, lost:false}); }
+    if(z.s2){ ctx.scale(0.36, 0.36); drawMagpie({x:-24, y:-20, w:48, h:40, state:'hover', phase:1, hitT:0, inv:0, face:-1, lost:true}); }
     else { ctx.scale(0.3, 0.3); opShadow(0, 0, -1, true); }
     ctx.restore();
   }

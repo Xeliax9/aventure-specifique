@@ -1173,7 +1173,7 @@ function drawHomeScene(dim = 0, pose = true){
   if(menu.fly){
     const f = menu.fly, fy = f.y + Math.sin(f.t * 0.06) * 6 - py * 4;
     ctx.save(); ctx.globalAlpha = ga * (1 - d); ctx.translate(f.x, fy); ctx.scale(0.7, 0.7);
-    drawMagpie({x:-24, y:-20, w:48, h:40, state:'hover', phase:1, hitT:0, inv:0, face:-1, lost:!!save.s2Done});
+    drawMagpie({x:-24, y:-20, w:48, h:40, state:'hover', phase:1, hitT:0, inv:0, face:-1, lost:true});
     ctx.restore();
   }
   // une image gardée, décalée ; sous un voile, la même déjà assombrie
@@ -1878,7 +1878,7 @@ function drawCreditItem(c, cy, act){
     });
   } else if(c.k === 'magpie'){
     ctx.save(); ctx.translate(W / 2, cy - 14 + Math.sin(frame * 0.06) * 4); ctx.scale(1.2, 1.2);
-    drawMagpie({x:-24, y:-20, w:48, h:40, state:'hover', phase:1, hitT:0, inv:0, face:1, lost:!!save.s2Done});
+    drawMagpie({x:-24, y:-20, w:48, h:40, state:'hover', phase:1, hitT:0, inv:0, face:1, lost:true});
     ctx.restore();
     txt('Et La Pie Voleuse', W / 2, cy + 30, 17, '#ffffff', 600);
     txt(save.s2Done ? '(elle a fini par rendre la ficelle)' : '(rends-nous la ficelle !)', W / 2, cy + 48, 12, PAL.texte2, 500);

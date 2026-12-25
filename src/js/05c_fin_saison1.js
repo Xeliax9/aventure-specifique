@@ -413,11 +413,11 @@ function finCardScene(t){
   const hy = ridge(FC.hx);
   ctx.fillStyle = 'rgba(0,0,0,0.45)'; ctx.beginPath(); ctx.ellipse(FC.hx, hy + 1, 17, 3.2, 0, 0, TAU); ctx.fill();
   if(finCardHero) drawHero(finCardHero, FC.hx, hy + 0.5, 1.45, {alpha:ga});
-  // la pie, devant la lune, la ficelle au bec
+  // la pie, devant la lune (v0.10.01 : le bec vide ; on ne lui voit la ficelle que quand elle la vole et pendant son combat)
   const p = finCardPie(t);
   if(p){
     softGlow(p.x, p.y, 40, 30, '200,230,255', 0.16);
-    drawPie(p.x, p.y, -1, 0.95, {wing:'flap', flap:REDUCED ? 0.6 : t * 0.32, ang:p.ang, ficelle:true, tilt:-0.08});
+    drawPie(p.x, p.y, -1, 0.95, {wing:'flap', flap:REDUCED ? 0.6 : t * 0.32, ang:p.ang, tilt:-0.08});
   }
 }
 

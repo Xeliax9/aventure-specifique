@@ -167,7 +167,7 @@ function drawReveal(){
   const pie = rvPie(t), px = pie.x;
   if(px > -60 && px < W + 60){
     ctx.save(); ctx.translate(px, pie.y); ctx.scale(0.8, 0.8);
-    drawMagpie({x:-24, y:-20, w:48, h:40, state:'hover', phase:1, hitT:0, inv:0, face:pie.face, lost:false, perch:pie.perch});
+    drawMagpie({x:-24, y:-20, w:48, h:40, state:'hover', phase:1, hitT:0, inv:0, face:pie.face, lost:true, perch:pie.perch});
     ctx.restore();
   }
   for(const p of R.parts){
