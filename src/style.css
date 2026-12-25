@@ -37,7 +37,7 @@ body{
   aspect-ratio:16/9;
   height:auto;
   touch-action:none;
-  background:var(--indigo-fonce);
+  background:var(--nuit);   /* la couleur de la première image du jeu : pas d'éclair violet pendant le chargement */
   outline:none;
 }
 /* Chapter select: a 3D stack of cards laid over the canvas.
