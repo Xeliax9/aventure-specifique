@@ -22,6 +22,12 @@ const file = url.pathToFileURL(path.join(__dirname, '..', '..', 'dist', 'aventur
   await key('Escape'); s = await S(); ok(s.st === 'pause' && s.pg === '' && s.sel === 1, 'Échap revient à la pause, sur la même ligne');
   await key('r'); await key('r'); await run(60); s = await S(); ok(s.st === 'play' && s.r === 1, 'R puis R : la salle recommence');
   await pause(); await key('r'); await key('c'); await run(60); ok((await S()).r === 0, 'R puis C : le chapitre recommence');
+  // v1.0.2 : le chrono affiché repart à zéro avec le chapitre et attend le premier mouvement ; le temps total reste compté
+  await T(() => { loadRoom(0, 1); chStartTime = 30000; elapsed = 95000; timerRunning = true; window.__vu = () => { const v = [], f = CanvasRenderingContext2D.prototype.fillText; CanvasRenderingContext2D.prototype.fillText = function(t, ...a){ v.push(String(t)); return f.call(this, t, ...a); }; try{ setState('play'); render(1); }finally{ CanvasRenderingContext2D.prototype.fillText = f; } return v.join(''); }; });
+  ok((await T(() => __vu())).includes(await T(() => fmt(65000).slice(0, 4))), 'le chrono montre le temps du chapitre (1:05)');
+  await pause(); await key('r'); await key('c'); await run(60);
+  ok(await T(() => rIndex === 0 && elapsed >= 95000 && elapsed === chStartTime && !timerRunning && __vu().includes('0:00')), 'chapitre recommencé : chrono à 0:00, en attente, temps total gardé');
+  await T(() => { input.right = true; }); await run(20); ok(await T(() => { input.right = false; return timerRunning && elapsed > chStartTime; }), 'il repart au premier mouvement');
   await T(() => loadRoom(0, 1)); await pause(); await key('c'); await run(60); ok((await S()).r === 0, 'C tout de suite marche toujours');
   await pause(); await key('s'); await run(2); s = await S(); ok(s.pg === 'reglages' && s.n === 5, 'S ouvre les réglages'); await shot('pause3');
   await key('ArrowLeft'); s = await S(); ok(s.v === 5 && s.m === 8, '◀ baisse le son, pas la musique');

@@ -393,7 +393,7 @@ function confirmAction(){
     // boss rooms: the whole fight again, from phase 1 (v55); anywhere else: back to the start of the chapter
     if(room.boss) transition(restartPhase);
     else if(chapter.bonus) transition(restartRoom);
-    else transition(() => { continues++; startChapter(chIndex, false); anim.appear = 0; setState('play'); });
+    else transition(() => { continues++; startChapter(chIndex, false); timerRunning = false; anim.appear = 0; setState('play'); });
     return true;
   }
   if(state === 'chapter' && teaserSkip()) return true;
@@ -435,7 +435,7 @@ function pauseRestart(){
   if(finaleT > 0) return;   // v63 : pause réduite pendant la scène de fin
   transition(() => {
     if(room.boss) restartPhase(false);
-    else { startChapter(chIndex, false); anim.appear = 0; setState('play'); }
+    else { startChapter(chIndex, false); timerRunning = false; anim.appear = 0; setState('play'); }
   });
 }
 // pause : la page Commandes s'ouvre par-dessus la partie, qui reste en attente ; le retour ramène à la pause

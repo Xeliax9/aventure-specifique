@@ -292,7 +292,8 @@ function drawHUD(){
   hudZone(0, 8, x - 8 + (badges.length ? 8 + badges.length * 20 : 0));
   ctx.globalAlpha = ga * hudAlpha(1);
   const label = roomTag();
-  const timeStr = SET.timer ? fmt(elapsed) : '';
+  const chrono = Math.max(0, elapsed - chStartTime);   // v1.0.2 : le temps du chapitre (0:00 quand on le recommence) ; le total reste pour le record de la saison
+  const timeStr = SET.timer ? fmt(chrono) : '';
   ctx.font = `700 12px ${FU}`;
   const lw = ctx.measureText(label).width;
   const tw = 22 + lw + 10 + timeStr.length * 6.6 + (SET.timer ? 8 : 0) + (muted ? 16 : 0);
@@ -300,7 +301,7 @@ function drawHUD(){
   pill(tx, top, tw, hh); hudZone(1, tx, tw);
   hudFlag(tx + 10, top + hh / 2, CH_ACCENT[chIndex]);   // v64 (passe 2, A2) : drapeau du chapitre, plus de voyant rond
   txt(label, tx + 22, top + 16.5, 12, PAL.creme, 700, 'left');
-  ctx.font = `600 12.5px ${FU}`; ctx.fillStyle = timerRunning || elapsed > 0 ? PAL.creme : PAL.texte3;
+  ctx.font = `600 12.5px ${FU}`; ctx.fillStyle = timerRunning || chrono > 0 ? PAL.creme : PAL.texte3;
   if(SET.timer) monoText(timeStr, W - 16, top + 16.5, 6.6);
   if(muted){
     const mx = tx + 22 + lw + 10, my = top + hh / 2;
