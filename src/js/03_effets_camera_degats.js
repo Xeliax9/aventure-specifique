@@ -94,7 +94,8 @@ function updateCamera(){
   // atterrir (un saut ordinaire ne la fait pas bouger)
   const deep = !player.onGround && !player.dead && (player.y - camFocusY) * gdir > 0 ? clamp((player.vy * gdir - 5) / 7, 0, 1) : 0;
   fallY += ((REDUCED ? 0 : deep * CAM_FALL * gdir) - fallY) * 0.08;
-  if(player.onGround || player.dead) camFocusY = player.y;
+  if(tube) camFocusY = player.y - (tube.vol ? 0 : 50);   // colonne de ressorts : la vue monte avec lui, un peu devant
+  else if(player.onGround || player.dead) camFocusY = player.y;
   else if(gdir > 0){
     if(player.y > camFocusY) camFocusY = player.y;
     else if(player.y < camFocusY - 110) camFocusY = player.y + 110;
@@ -104,7 +105,7 @@ function updateCamera(){
   }
   const [tx, ty] = camTargets();
   camX += (tx - camX) * (player.dead ? 0.13 : 0.09);
-  camY += (ty - camY) * (player.dead ? 0.13 : 0.1 + 0.1 * deep);
+  camY += (ty - camY) * (player.dead ? 0.13 : tube ? 0.17 : 0.1 + 0.1 * deep);
 }
 
 function doorLocked(){

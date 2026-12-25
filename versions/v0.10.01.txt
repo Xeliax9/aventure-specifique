@@ -276,4 +276,6 @@ Graphismes et lumière (22 décembre 2026)
 - Émeraude et Galaxie : la planète, les cristaux et les étincelles ne font plus chuter les images par seconde, ni dans la boutique ni après.
 - Dalles au plafond : dans une salle sans orbe de gravité, un coup de tête suffit toujours à les enfoncer, même pour une dalle posée dans l'éditeur.
 - Mamie Farine, Gaston, Olivia et Maître Levain sont redessinés : vrais bras, costumes, accessoires et petits gestes à chacun. La lampe de Gaston n'éclaire plus Olivia dans les crédits.
-- L'Ascension : la nouvelle montée de XELIAX9 (cadenas, étages à hérissons, puits à ressorts, rideaux de lave, herses de bois devant la ficelle). La lave monte doucement, mais jusque sous la toute dernière plateforme.
+- L'Ascension : la nouvelle montée de XELIAX9 (cadenas, étages à hérissons, colonne de ressorts, rideaux de lave, herses de bois devant la ficelle). La lave monte doucement, mais jusque sous la toute dernière plateforme.
+- Colonne de ressorts : quand des ressorts sont empilés, XELIAX les remonte d'un trait, chacun se comprime à son passage, puis il s'envole en vrille jusqu'à la plateforme du sommet.
+- L'Ascension : la lave monte un peu plus vite.

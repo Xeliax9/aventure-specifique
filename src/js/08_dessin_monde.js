@@ -2372,12 +2372,16 @@ function drawSpring(s){
   const topY = s.y + 2 + Math.max(-3, comp), w = s.w;
   ombreSol(s.x + w / 2, s.base, w * 0.75, 0.55, 3);
   objSpr('ressort_bas' + w, s.x, s.base, [-2, -5, w + 4, 6], () => { rr(-1, -3.4, w + 2, 3.4, 1.5); ctx.fillStyle = gradV(-3.4, 0, '#8086a8', '#3a3d58', '#23253a'); ctx.fill(); });
-  ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-  ctx.beginPath();
-  for(let i = 0; i <= 4; i++){ const yy = lerp(topY + 3, s.base - 3, i / 4); ctx.lineTo(i % 2 ? s.x + 16 : s.x + 4, yy); }
-  ctx.strokeStyle = '#2b2d45'; ctx.lineWidth = 3.4; ctx.stroke();
-  ctx.strokeStyle = '#aab0cc'; ctx.lineWidth = 2; ctx.stroke();
-  ctx.translate(0, -0.5); ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 0.8; ctx.stroke(); ctx.translate(0, 0.5);
+  const fil = (x, top, base) => {
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    ctx.beginPath();
+    for(let i = 0; i <= 4; i++){ const yy = lerp(top + 3, base - 3, i / 4); ctx.lineTo(i % 2 ? x + 16 : x + 4, yy); }
+    ctx.strokeStyle = '#2b2d45'; ctx.lineWidth = 3.4; ctx.stroke();
+    ctx.strokeStyle = '#aab0cc'; ctx.lineWidth = 2; ctx.stroke();
+    ctx.translate(0, -0.5); ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 0.8; ctx.stroke(); ctx.translate(0, 0.5);
+  };
+  // au repos, le fil est gardé en image (une colonne en aligne une trentaine)
+  if(s.anim > 0) fil(s.x, topY, s.base); else objSpr('ressort_fil' + s.h, s.x, s.base, [0, -s.h, 20, s.h + 1], () => fil(0, 2 - s.h, 0));
   // le coussin, bombé (gardé en image, 08b)
   objSpr('ressort_haut' + w, s.x, topY, [-4, -3, w + 8, 9], L => {
     rr(-2, -1, w + 4, 5.4, 2.6); ctx.fillStyle = gradV(-1, 4.4, '#ff8fab', '#ff4f7b', '#c2264f'); ctx.fill(); boiteVolume(-2, -1, w + 4, 5.4, 2.6, L, 0.7);
