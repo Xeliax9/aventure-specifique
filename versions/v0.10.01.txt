@@ -250,3 +250,4 @@ Graphismes et lumière (22 décembre 2026)
 - Piques forgées et ancrées dans le décor ; petits ennemis et boss redessinés.
 - Musiques plus entraînantes : batterie plus présente, basses plus actives, petites montées avant les refrains.
 - Firefox : le jeu ne garde plus trop d'images à la fois, ce qui le faisait tomber à 20 images par seconde après plusieurs salles.
+- La gemme secrète est une vraie pierre taillée : elle tourne, ses facettes prennent la lumière, avec de fins rayons et des éclats autour.

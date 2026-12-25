@@ -285,7 +285,7 @@ function drawHUD(){
         ctx.beginPath(); ctx.moveTo(bx, by + 6); ctx.lineTo(bx, by - 5); ctx.moveTo(bx - 4, by - 1); ctx.lineTo(bx, by - 6); ctx.lineTo(bx + 4, by - 1); ctx.stroke();
       } else if(b === 'key'){
         ctx.fillStyle = PAL.jaune; ctx.beginPath(); ctx.arc(bx - 3, by, 3.4, 0, TAU); ctx.fill(); ctx.fillRect(bx - 1, by - 1.2, 7, 2.4); ctx.fillRect(bx + 3.5, by, 1.6, 3);
-      } else gemIcon(bx, by, 5.5, POWER_COLORS.gem);
+      } else objSpr('gemmeHud', bx, by, [-8, -8, 16, 16], () => gemIcon(0, 0, 6.2));
     });
   }
 

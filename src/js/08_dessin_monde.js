@@ -2655,12 +2655,23 @@ function drawPowerUp(p){
   const bob = Math.sin(frame * 0.07 + p.x * 0.1) * 2.5;
   const cx = p.x + 10, cy = p.y + 10 + bob, col = POWER_COLORS[p.type];
   if(p.type === 'gem'){
-    ctx.save(); ctx.translate(cx, cy); ctx.rotate(frame * 0.01);
-    ctx.fillStyle = 'rgba(159,232,255,0.22)';
-    for(let i = 0; i < 6; i++){ ctx.rotate(Math.PI / 3); ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-3, -22); ctx.lineTo(3, -22); ctx.closePath(); ctx.fill(); }
+    // une lueur, de fins rayons qui s'effilent, la pierre qui tourne sur elle-même (20 images), des éclats qui s'allument autour
+    const f = REDUCED ? 0 : frame;
+    softGlow(cx, cy, 30, 30, col, 0.42 + Math.sin(f * 0.05) * 0.08);
+    ctx.save(); ctx.translate(cx, cy); ctx.rotate(f * 0.006);
+    objSpr('gemmeRais', 0, 0, [-34, -34, 68, 68], () => {
+      const g = ctx.createRadialGradient(0, 0, 6, 0, 0, 33); g.addColorStop(0, 'rgba(205,246,255,0.75)'); g.addColorStop(0.55, 'rgba(159,232,255,0.22)'); g.addColorStop(1, 'rgba(159,232,255,0)');
+      ctx.fillStyle = g;
+      for(let i = 0; i < 12; i++){ const R = i % 2 ? 22 : 33, w = i % 2 ? 1.1 : 1.9; ctx.save(); ctx.rotate(i * TAU / 12); ctx.beginPath(); ctx.moveTo(0, -R); ctx.lineTo(w, -9); ctx.lineTo(0, 0); ctx.lineTo(-w, -9); ctx.closePath(); ctx.fill(); ctx.restore(); }
+    });
     ctx.restore();
-    gemIcon(cx, cy, 9, col);
-    if(frame % 40 < 10){ ctx.fillStyle = '#ffffff'; star(cx + 5, cy - 6, 3, frame * 0.1); }
+    const j = Math.floor(f / 4) % 20;
+    objSpr('gemme' + j, cx, cy, [-14, -14, 28, 28], () => gemTaillee(0, 0, 11, j / 20 * TAU / 8));
+    ctx.fillStyle = '#ffffff';
+    for(let i = 0; i < 4; i++){
+      const u = ((f + i * 31) % 124) / 124, tour = Math.floor((f + i * 31) / 124); if(u > 0.34) continue;
+      const an = hash(i * 5 + tour * 3) * TAU, r = i ? 13 + hash(i + tour * 7) * 7 : 6; star(cx + Math.cos(an) * r, cy + Math.sin(an) * r * 0.85, (i ? 2.6 : 5) * Math.sin(u / 0.34 * Math.PI), -Math.PI / 2);
+    }
     return;
   }
   softGlow(cx, cy, 21, 21, col, 0.4);

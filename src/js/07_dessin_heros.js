@@ -66,15 +66,43 @@ function heartIcon(x, y, s, fill, outline){
   ctx.fillStyle = fill; ctx.fill();
   if(outline){ ctx.strokeStyle = outline; ctx.lineWidth = 1.2; ctx.stroke(); }
 }
-function gemIcon(x, y, s, color, outline='#1d4f66'){
-  ctx.beginPath();
-  ctx.moveTo(x - s * 0.8, y - s * 0.25); ctx.lineTo(x - s * 0.4, y - s * 0.8); ctx.lineTo(x + s * 0.4, y - s * 0.8);
-  ctx.lineTo(x + s * 0.8, y - s * 0.25); ctx.lineTo(x, y + s); ctx.closePath();
-  ctx.fillStyle = color; ctx.fill();
-  ctx.strokeStyle = outline; ctx.lineWidth = 1.2; ctx.stroke();
-  ctx.fillStyle = 'rgba(255,255,255,0.55)';
-  ctx.beginPath(); ctx.moveTo(x - s * 0.4, y - s * 0.8); ctx.lineTo(x, y - s * 0.25); ctx.lineTo(x - s * 0.8, y - s * 0.25); ctx.closePath(); ctx.fill();
+// v0.10.01 : la gemme est une vraie pierre taillée en volume : une table, une couronne et un pavillon à huit pans, vus d'un
+// peu haut ; chaque facette prend la lumière selon son angle. a = sa rotation (le même dessin revient tous les huitièmes de tour)
+const GEM_TONS = [[10, 58, 116], [22, 116, 184], [58, 178, 232], [140, 230, 255], [246, 254, 255]];
+function gemTon(k){
+  k = clamp(k, 0, 1) * (GEM_TONS.length - 1); const i = Math.min(GEM_TONS.length - 2, Math.floor(k)), f = k - i, A = GEM_TONS[i], B = GEM_TONS[i + 1];
+  return `rgb(${A.map((v, q) => Math.round(v + (B[q] - v) * f)).join()})`;
 }
+function gemTaillee(x, y, s, a, trait = 0.13){
+  const ti = 0.36, ct = Math.cos(ti), st = Math.sin(ti), pt = (r, h, k) => {
+    const t = a + k * TAU / 8, X = Math.cos(t) * r, Z = Math.sin(t) * r;
+    return [X, h * ct + Z * st, Z * ct - h * st];
+  };
+  const T = k => pt(0.52, -0.6, k), G = k => pt(0.94, -0.2, k + 0.5), M = k => pt(0.5, 0.36, k), C = pt(0, 0.98, 0), F = [];
+  const face = (v, k) => {   // k : éclat propre à cette rangée de facettes
+    const [A, B, D] = v, ux = B[0] - A[0], uy = B[1] - A[1], uz = B[2] - A[2], wx = D[0] - A[0], wy = D[1] - A[1], wz = D[2] - A[2];
+    let nx = uy * wz - uz * wy, ny = uz * wx - ux * wz, nz = ux * wy - uy * wx; const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l;
+    const mx = v.reduce((q, p) => q + p[0], 0), my = v.reduce((q, p) => q + p[1], 0), mz = v.reduce((q, p) => q + p[2], 0);
+    if(nx * mx + ny * my + nz * mz < 0){ nx = -nx; ny = -ny; nz = -nz; }   // vers l'extérieur
+    if(nz <= 0.01) return;
+    const lum = Math.max(0, nx * -0.5 + ny * -0.68 + nz * 0.54), dos = Math.max(0, nx * 0.62 + ny * 0.5 + nz * 0.2);   // la lumière qui a traversé ressort en bas à droite
+    F.push([v, gemTon(k + lum * 0.72 + dos * dos * 0.55 + Math.pow(lum, 9) * 0.5)]);
+  };
+  for(let k = 0; k < 8; k++){
+    face([G(k - 1), G(k), M(k)], 0.2); face([G(k), M(k + 1), C, M(k)], 0.06);
+    face([T(k), T(k + 1), G(k)], 0.24); face([G(k - 1), G(k), T(k)], 0.1);
+  }
+  face([0, 1, 2, 3, 4, 5, 6, 7].map(T), 0.3);
+  const trace = v => { ctx.beginPath(); v.forEach((q, i) => i ? ctx.lineTo(x + q[0] * s, y + q[1] * s) : ctx.moveTo(x + q[0] * s, y + q[1] * s)); ctx.closePath(); };
+  ctx.save(); ctx.lineJoin = 'round';
+  ctx.strokeStyle = '#0a2f5c'; ctx.lineWidth = s * trait * 2; for(const f of F){ trace(f[0]); ctx.stroke(); }
+  ctx.lineWidth = Math.max(0.25, s * 0.035);
+  for(const f of F){ trace(f[0]); ctx.fillStyle = f[1]; ctx.fill(); ctx.strokeStyle = 'rgba(232,250,255,0.42)'; ctx.stroke(); }
+  // le reflet de la table, net, du côté de la lumière
+  const t = [T(3), T(4), T(5), T(6)]; ctx.fillStyle = 'rgba(255,255,255,0.75)'; trace(t); ctx.fill();
+  ctx.restore();
+}
+function gemIcon(x, y, s){ gemTaillee(x, y, s * 1.06, 0.2, s < 7 ? 0.17 : 0.13); }
 function coinIcon(x, y, r, spin=1){
   const w = Math.max(1, r * Math.abs(spin));
   ctx.fillStyle = '#b07a00'; ctx.beginPath(); ctx.ellipse(x + 0.7, y + 0.4, w, r, 0, 0, TAU); ctx.fill();
