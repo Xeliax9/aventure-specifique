@@ -79,9 +79,7 @@ function drawSrHud(){
   const t = elapsed - chStartTime, best = srData();
   const medal = srMedal(chIndex, t);
   ctx.save();
-  // v64 (passe 2) : un chronomètre de poche accroché à une étiquette en carton (plus de cartouche à liseré coloré) :
-  // le temps en gros, le temps à battre et le record écrits dessous, la médaille visée dessinée au bout de l'étiquette
-  srTicket(t, best, medal);
+  srChrono(t, best, medal);
   if(srun.pop && srun.popT > 0){
     const p = srun.pop, a = Math.min(1, srun.popT / 20);
     ctx.globalAlpha = a;
@@ -95,63 +93,46 @@ function drawSrHud(){
   if(state === 'play' && !cine){
     const cap = PAD.on ? '@select' : 'R', kw = capW(cap);
     ctx.font = `600 12px ${FU}`;
-    const rw = ctx.measureText('recommencer').width, bw = kw + rw + 22, bx = W - 11 - bw;
+    const rw = ctx.measureText('recommencer').width, bw = kw + rw + 22, bx = W - (SET.fps ? 88 : 11) - bw;   // à gauche du compteur d'images/s, s'il est affiché
     cartouche(bx, H - 35, bw, 26, HUD_PLAQUE);
     keycap(cap, bx + 8, H - 17.5);
     txt('recommencer', bx + 8 + kw + 6, H - 18, 12, PAL.creme, 600, 'left');
   }
   ctx.restore();
 }
-// l'étiquette du chrono (écran, en haut au milieu) : carton kraft, coin coupé, œillet ; le chronomètre à gauche
-const SR_KRAFT = '#d9b98a', SR_KRAFT_TXT = '#5a3d1a';
-function srTicket(t, best, medal){
-  const x = W / 2 - 76, y = 8, w = 176, h = 42, par = chapter.parTime;
-  // l'étiquette : rectangle dont le bout droit est coupé en biseau (étiquette de bagage), ombre dure
-  const tag = (ox, oy) => {
-    ctx.beginPath(); ctx.moveTo(x + ox, y + oy); ctx.lineTo(x + w - 12 + ox, y + oy); ctx.lineTo(x + w + ox, y + 12 + oy);
-    ctx.lineTo(x + w + ox, y + h - 12 + oy); ctx.lineTo(x + w - 12 + ox, y + h + oy); ctx.lineTo(x + ox, y + h + oy); ctx.closePath();
-  };
-  tag(3, 3); ctx.fillStyle = PAL.ombre; ctx.fill();
-  tag(0, 0); ctx.fillStyle = SR_KRAFT; ctx.fill(); ctx.strokeStyle = PAL.croute; ctx.lineWidth = 1.5; ctx.stroke();
-  // l'œillet (le trou renforcé de l'étiquette)
-  ctx.fillStyle = PAL.croute; ctx.beginPath(); ctx.arc(x + w - 9, y + h / 2, 4.2, 0, TAU); ctx.fill();
-  ctx.fillStyle = PAL.ombre; ctx.beginPath(); ctx.arc(x + w - 9, y + h / 2, 2.2, 0, TAU); ctx.fill();
-  // le temps, en chiffres à largeur fixe (ils ne dansent pas)
-  ctx.font = `700 20px ${FU}`; ctx.fillStyle = PAL.encre;
-  const ts = fmt(t);
-  monoText(ts, x + 84 + ts.length * 5, y + 22, 10);
-  // dessous : le temps à battre (et le record)
-  let line = (par ? 'à battre ' + fmt(par) : '') + (best ? (par ? ', ' : '') + 'record ' + fmt(best.t) : par ? '' : 'pas encore de record');
-  ctx.font = `600 9.5px ${FU}`;
-  if(par && ctx.measureText(line).width > 128) line = 'à battre ' + fmt(par);   // trop long : le temps à battre d'abord
-  txt(line, x + 84, y + 35, 9.5, SR_KRAFT_TXT, 600, 'center');
-  // la médaille visée, épinglée en haut à droite de l'étiquette (rien si plus aucune n'est possible)
-  if(medal) srMedalIcon(x + w - 26, y + 2, SR_MEDAL_COL[medal]);
-  // le chronomètre de poche, à cheval sur le bout gauche : boîtier crème, couronne, aiguille qui fait un tour par minute
-  const cx = x - 2, cy = y + h / 2 + 1, r = 17;
-  ctx.fillStyle = PAL.ombre; ctx.beginPath(); ctx.arc(cx + 3, cy + 3, r, 0, TAU); ctx.fill();
-  ctx.fillStyle = PAL.encre; ctx.fillRect(cx - 3.5, cy - r - 6, 7, 5); ctx.fillRect(cx - 1.5, cy - r - 2, 3, 3);   // la couronne
-  ctx.save(); ctx.translate(cx, cy); ctx.rotate(0.75); ctx.fillRect(-2, -r - 3, 4, 4); ctx.restore();             // le poussoir
-  ctx.fillStyle = PAL.creme; ctx.beginPath(); ctx.arc(cx, cy, r, 0, TAU); ctx.fill();
-  ctx.strokeStyle = PAL.encre; ctx.lineWidth = 2.5; ctx.stroke();
-  ctx.lineWidth = 1.5; ctx.lineCap = 'round'; ctx.beginPath();
-  for(let k = 0; k < 12; k++){
-    const a = k * Math.PI / 6, q = k % 3 ? r - 4 : r - 6.5;
-    ctx.moveTo(cx + Math.cos(a) * (r - 3), cy + Math.sin(a) * (r - 3)); ctx.lineTo(cx + Math.cos(a) * q, cy + Math.sin(a) * q);
+// v0.10.01 : le chrono, sobre : un panneau sombre accroché au bord haut, côtés en biais ; de grands chiffres, les centièmes plus
+// petits ; dessous, la barre des médailles : elle se remplit avec le temps, un tronçon par médaille encore possible (or, argent,
+// bronze) ; à droite, la médaille visée et son temps
+const SR_PALIERS = [['or', 1], ['argent', 1.25], ['bronze', 1.5]];
+function srChrono(t, best, medal){
+  const w = 214, x = W / 2 - w / 2, h = 44, bi = 11, par = chapter.parTime;
+  const forme = (dx, dy) => { ctx.beginPath(); ctx.moveTo(x + dx, -2); ctx.lineTo(x + w + dx, -2); ctx.lineTo(x + w - bi + dx, h + dy); ctx.lineTo(x + bi + dx, h + dy); ctx.closePath(); };
+  forme(3, 3); ctx.fillStyle = 'rgba(11,7,22,0.5)'; ctx.fill();
+  forme(0, 0); ctx.fillStyle = PAL.nuit; ctx.fill();
+  // le temps : minutes et secondes en grand, centièmes à côté ; chiffres à largeur fixe (ils ne dansent pas)
+  const ts = fmt(t), v = ts.lastIndexOf('.'), g = ts.slice(0, v), p = ts.slice(v), col = par && !medal ? PAL.texte2 : PAL.creme;
+  const x0 = x + 24, adv = 13.4;
+  let q = x0; ctx.textAlign = 'center'; ctx.fillStyle = col; ctx.font = `700 26px ${FU}`;
+  for(const ch of g){ const a = ch === ':' ? 7 : adv; ctx.fillText(ch, q + a / 2, 28); q += a; }
+  ctx.font = `600 15px ${FU}`; ctx.fillStyle = PAL.texte2;
+  for(const ch of p){ const a = ch === '.' ? 4.5 : 8; ctx.fillText(ch, q + a / 2, 28); q += a; }
+  // à droite : la médaille visée et son temps ; dessous, le record
+  const xr = x + w - 22, vise = par && SR_PALIERS.find(m => m[0] === medal);
+  if(vise){
+    const tx = fmt(par * vise[1]); txt(tx, xr, best ? 17 : 24, 12, PAL.creme, 600, 'right');
+    ctx.font = `600 12px ${FU}`; const mx = xr - ctx.measureText(tx).width - 9;
+    ctx.fillStyle = SR_MEDAL_COL[medal]; ctx.beginPath(); ctx.arc(mx, best ? 13 : 20, 4, 0, TAU); ctx.fill();
   }
-  ctx.stroke();
-  const a = (t / 60000) * TAU - Math.PI / 2;   // un tour par minute, départ en haut
-  ctx.strokeStyle = PAL.tomate; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.cos(a) * (r - 4), cy + Math.sin(a) * (r - 4)); ctx.stroke();
-  ctx.fillStyle = PAL.encre; ctx.beginPath(); ctx.arc(cx, cy, 2.2, 0, TAU); ctx.fill();
-  ctx.lineCap = 'butt';
-}
-// une petite médaille : deux rubans en V, le disque à la couleur du métal, un trait encre
-function srMedalIcon(x, y, col){
-  ctx.fillStyle = PAL.indigo;
-  ctx.beginPath(); ctx.moveTo(x - 6, y - 6); ctx.lineTo(x - 2, y - 6); ctx.lineTo(x + 1.5, y + 3); ctx.lineTo(x - 2.5, y + 3); ctx.closePath(); ctx.fill();
-  ctx.fillStyle = PAL.tomate;
-  ctx.beginPath(); ctx.moveTo(x + 6, y - 6); ctx.lineTo(x + 2, y - 6); ctx.lineTo(x - 1.5, y + 3); ctx.lineTo(x + 2.5, y + 3); ctx.closePath(); ctx.fill();
-  ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x, y + 8, 6, 0, TAU); ctx.fill();
-  ctx.strokeStyle = PAL.encre; ctx.lineWidth = 1.3; ctx.stroke();
-  ctx.fillStyle = PAL.encre; star4(x, y + 8, 3);
+  if(best) txt('record ' + fmt(best.t), xr, vise ? 30 : 24, 10.5, PAL.texte2, 500, 'right');
+  else if(!par) txt('pas de record', xr, 24, 10.5, PAL.texte2, 500, 'right');
+  // la barre des médailles
+  if(par){
+    const bx = x + 20, bw = w - 40, max = par * 1.5; let d = 0;
+    for(const [nom, k] of SR_PALIERS){
+      const f = par * k, a = bx + bw * d / max, b = bx + bw * f / max - (nom === 'bronze' ? 0 : 2), r = clamp((t - d) / (f - d), 0, 1);
+      ctx.fillStyle = PAL.prune2; ctx.fillRect(a, 36, b - a, 3);
+      if(r > 0){ ctx.fillStyle = SR_MEDAL_COL[nom]; ctx.globalAlpha = r >= 1 ? 0.35 : 1; ctx.fillRect(a, 36, (b - a) * r, 3); ctx.globalAlpha = 1; }   // tronçon dépassé : éteint
+      d = f;
+    }
+  }
 }

@@ -331,13 +331,40 @@ function drawBlaster(tip, a){
   ctx.restore();
 }
 
+// Fantôme : dessiné opaque dans une toile gardée, puis posé transparent d'un seul bloc (sinon chaque morceau est transparent à
+// part : on voit ses jambes, ses bras et ses contours à travers son corps). Le coin de XELIAX (11) fait la même chose (o.pres)
+const FANTOME_A = 0.8, HERO_BLOC = {c:null, g:null};
+const heroFondu = a => a.exit ? 1 - clamp((a.exit - 0.55) / 0.45, 0, 1) : 1;
+function drawHeroBloc(a, x, y, sc, o){
+  const m = ctx.getTransform(), S = HERO_BLOC, tourne = a.spin > 0 || o.rot, L = tourne ? 52 : 44, T = tourne ? 70 : 58, B = tourne ? 34 : 9;
+  // le rectangle qu'il occupe à l'écran, dans l'orientation du moment (tête en bas, penché…)
+  let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+  for(const [dx, dy] of [[-L, -T], [L, -T], [-L, B], [L, B]]){
+    const px = x + dx * sc, py = y + dy * sc, X = m.a * px + m.c * py + m.e, Y = m.b * px + m.d * py + m.f;
+    x0 = Math.min(x0, X); x1 = Math.max(x1, X); y0 = Math.min(y0, Y); y1 = Math.max(y1, Y);
+  }
+  x0 = Math.max(0, Math.floor(x0)); y0 = Math.max(0, Math.floor(y0)); x1 = Math.min(ctx.canvas.width, Math.ceil(x1)); y1 = Math.min(ctx.canvas.height, Math.ceil(y1));
+  const w = x1 - x0, h = y1 - y0;
+  if(w < 1 || h < 1) return;
+  if(!S.c){ S.c = document.createElement('canvas'); S.c.width = S.c.height = 160; S.g = S.c.getContext('2d'); }
+  if(S.c.width < w || S.c.height < h){ const W2 = Math.max(S.c.width, w), H2 = Math.max(S.c.height, h); S.c.width = W2; S.c.height = H2; }   // ne fait que grandir
+  const keep = ctx; ctx = S.g;
+  try{
+    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, w, h);
+    ctx.setTransform(m.a, m.b, m.c, m.d, m.e - x0, m.f - y0);
+    drawHero(a, x, y, sc, {...o, bloc:true, pres:sc > 2.5});
+  } finally { ctx = keep; }
+  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = FANTOME_A * (o.alpha === undefined ? 1 : o.alpha) * heroFondu(a);
+  ctx.drawImage(S.c, 0, 0, w, h, x0, y0, w, h); ctx.restore();
+}
 function drawHero(a, x, y, sc=1, o={}){
+  if(!o.bloc && !o.pres && !o.tint && !o.flash && (o.skin || HERO.skin || {}).ghost){ drawHeroBloc(a, x, y, sc, o); return; }
   ctx.save();
   ctx.translate(x, y);
   ctx.scale(sc, sc);
   // v0.10 : il entre dans la porte et s'éloigne dans la lumière (avant : il rétrécissait en tournant, jusqu'à un point)
   const gone = a.exit || 0;
-  ctx.globalAlpha = (o.alpha === undefined ? 1 : o.alpha) * (gone ? 1 - clamp((gone - 0.55) / 0.45, 0, 1) : 1);
+  ctx.globalAlpha = o.bloc ? 1 : (o.alpha === undefined ? 1 : o.alpha) * heroFondu(a);
   const ap = a.appear < 1 ? Math.max(0.01, easeOutBack(a.appear)) : 1;
   const ex = 1 - 0.45 * easeInOutCubic(gone);
   if(gone) ctx.translate(0, -7 * gone - (REDUCED ? 0 : Math.abs(Math.sin(gone * 9)) * 3));
@@ -362,7 +389,6 @@ function drawHero(a, x, y, sc=1, o={}){
   const sk = o.skin || HERO.skin || {}, keep = o.skin ? [HERO.body, HERO.deep, HERO.light] : null;
   if(o.skin){ HERO.body = sk.body; HERO.deep = sk.deep; HERO.light = sk.light; }
   const plain = !o.tint && !o.flash;
-  if(plain && sk.ghost && !o.pres) ctx.globalAlpha *= 0.78;   // o.pres : plan rapproché du coin (11), la transparence y est posée d'un bloc
   // o.tint = silhouette (tout d'une couleur, sans motif ni couleurs d'accessoire) ; o.recolor = seul le corps change
   // de couleur (piment, malade), le motif et l'accessoire de la couleur gardent les leurs
   heroFill = o.flash ? '#ffffff' : (o.tint || o.recolor || HERO.body);
