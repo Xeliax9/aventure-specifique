@@ -13,6 +13,7 @@ let LUM_W = 192, LUM_H = 108;     // assez grande pour que Chrome la garde sur l
 const LUM_BORD = 8;               // la carte dépasse un peu de l'écran : les secousses ne montrent pas de bord
 const LUM = {c:null, g:null, base:new Map(), spr:new Map(), n:0, q:[], age:0, room:null};
 const LUM_MAX = 40;               // sources par image, au plus
+toilesGardees(() => { LUM.c = LUM.g = LUM.vue = LUM.room = null; LUM.base.clear(); LUM.spr.clear(); LUM.q = []; });
 
 function lumToile(w, h){ const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
 // une tache de lumière : pleine au centre, qui s'éteint en douceur (aucun bord visible)
@@ -20,7 +21,7 @@ function lumSprite(col){
   let c = LUM.spr.get(col);
   if(c) return c;
   c = lumToile(160, 160);
-  const g = c.getContext('2d'), gr = g.createRadialGradient(80, 80, 0, 80, 80, 80);
+  const g = toileCtx(c), gr = g.createRadialGradient(80, 80, 0, 80, 80, 80);
   for(let i = 0; i <= 10; i++){ const d = i / 10; gr.addColorStop(d, rgba(col, (1 - d * d) * (1 - d * d))); }
   g.fillStyle = gr; g.fillRect(0, 0, 160, 160);
   c.col = col; LUM.spr.set(col, c);
@@ -32,7 +33,7 @@ function lumBase(deco){
   let c = LUM.base.get(deco);
   if(c) return c;
   c = lumToile(LUM_W, LUM_H);
-  const g = c.getContext('2d'), L = lumiere(deco), dark = !!theme().dark;
+  const g = toileCtx(c), L = lumiere(deco), dark = !!theme().dark;
   // l'axe de la lumière, d'un coin de l'écran à l'autre
   const n = Math.hypot(L.x, L.y) || 1, ux = L.x / n, uy = L.y / n, R = Math.abs(ux) * LUM_W / 2 + Math.abs(uy) * LUM_H / 2;
   const ax = (a, ...st) => { const q = g.createLinearGradient(LUM_W / 2 + ux * R, LUM_H / 2 + uy * R, LUM_W / 2 - ux * R, LUM_H / 2 - uy * R); st.forEach(([t, col, o]) => q.addColorStop(t, rgba(col, o * a))); return q; };
@@ -86,7 +87,7 @@ function lumSources(){
 function lumCarte(hx, hy, avec){
   const deco = decoOf(), dark = !!theme().dark;
   const lw = LITE && !CANVAS_UI ? 128 : 192;
-  if(!LUM.c || LUM_W !== lw){ LUM_W = lw; LUM_H = lw * 9 / 16; LUM.base.clear(); LUM.c = lumToile(LUM_W, LUM_H); LUM.g = LUM.c.getContext('2d'); }
+  if(!LUM.c || LUM_W !== lw){ LUM_W = lw; LUM_H = lw * 9 / 16; LUM.base.clear(); LUM.c = lumToile(LUM_W, LUM_H); LUM.g = toileCtx(LUM.c); }
   const LUM_KX = LUM_W / (W + LUM_BORD * 2), LUM_KY = LUM_H / (H + LUM_BORD * 2);
   const g = LUM.g, z = camZoom.z > 1.001 ? camZoom.z : 1;
   g.imageSmoothingEnabled = !(LITE && !CANVAS_UI);   // effets légers : des taches si douces se posent sans lissage
@@ -114,12 +115,13 @@ function lumCarte(hx, hy, avec){
 // d'une porte), et si ça dure il dessine pour TOUJOURS le jeu au processeur. On fait donc le même calcul en deux temps : le
 // morceau d'écran est copié dans une petite toile, multiplié par la lumière (noire au bord), puis ajouté à l'écran.
 const LUM_ECLAT = 26000, ECLAT = {c:null, g:null, spr:new Map(), p:[]}, ECLAT_W = 340, ECLAT_H = 168;
+toilesGardees(() => { ECLAT.c = ECLAT.g = null; ECLAT.spr.clear(); ECLAT.p = []; });
 // la lumière d'une source sur fond noir : ce que « overlay » ajoute aux tons sombres, d × (2c − 1)
 function eclatSprite(s){
   let c = ECLAT.spr.get(s);
   if(c) return c;
   c = lumToile(160, 160);
-  const g = c.getContext('2d', {alpha:false}), q = g.createRadialGradient(80, 80, 0, 80, 80, 80), v = hexRGB(s.col).map(x => Math.max(0, 2 * x - 255));
+  const g = toileCtx(c, {alpha:false}), q = g.createRadialGradient(80, 80, 0, 80, 80, 80), v = hexRGB(s.col).map(x => Math.max(0, 2 * x - 255));
   g.fillStyle = '#000'; g.fillRect(0, 0, 160, 160);
   for(let i = 0; i <= 10; i++){ const d = i / 10, k = (1 - d * d) * (1 - d * d); q.addColorStop(d, `rgb(${v.map(x => Math.round(x * k)).join(',')})`); }
   g.fillStyle = q; g.fillRect(0, 0, 160, 160);
@@ -142,7 +144,7 @@ function lumEclat(){
   }
   if(!n) return;
   const E = ECLAT, W2 = Math.ceil(ECLAT_W * k), H2 = Math.ceil(ECLAT_H * k);
-  if(!E.c){ E.c = document.createElement('canvas'); E.g = E.c.getContext('2d', {alpha:false}); }
+  if(!E.c){ E.c = document.createElement('canvas'); E.g = toileCtx(E.c, {alpha:false}); }
   if(E.c.width !== W2 || E.c.height !== H2){ E.c.width = W2; E.c.height = H2; }
   const g = E.g, ga = ctx.globalAlpha;
   g.globalCompositeOperation = 'source-over';
@@ -175,11 +177,12 @@ function drawLighting(hx, hy){
 // Une seule image par monde (tache douce, couleur `ombre`), posée à plat sur la surface et poussée à l'opposé de la
 // lumière : longue et nette au soleil, courte et ronde sous une lumière diffuse. Elle s'arrête au bord de la plateforme.
 const OMB_SPR = new Map();
+toilesGardees(() => OMB_SPR.clear());
 function ombreSprite(col){
   let c = OMB_SPR.get(col);
   if(c) return c;
   c = lumToile(96, 24);
-  const g = c.getContext('2d'); g.setTransform(48, 0, 0, 12, 48, 12);
+  const g = toileCtx(c); g.setTransform(48, 0, 0, 12, 48, 12);
   const gr = g.createRadialGradient(0, 0, 0, 0, 0, 1);
   gr.addColorStop(0, rgba(col, 1)); gr.addColorStop(0.45, rgba(col, 0.8)); gr.addColorStop(1, rgba(col, 0));
   g.fillStyle = gr; g.fillRect(-1, -1, 2, 2);

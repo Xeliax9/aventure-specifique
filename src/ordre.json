@@ -1,5 +1,6 @@
 [
   "js/00_bases.js",
+  "js/00c_toiles.js",
   "js/00b_niveaux.js",
   "js/01_couleurs_sauvegarde_son.js",
   "js/01b_son.js",

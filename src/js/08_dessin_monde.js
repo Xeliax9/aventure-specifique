@@ -56,6 +56,7 @@ function skyIsland(x, y, s, col, grass, flip){
 // pixel près (comme les nuages) ; x0, y0, w, h : la boîte du dessin autour de (x, y) ; paint() le dessine en (0, 0)
 const BG_SPR = new Map();
 let BG_SPR_ROOM = null;
+toilesGardees(() => BG_SPR.clear());
 function bgSprite(key, x, y, x0, y0, w, h, paint){
   const m = ctx.getTransform(), k = m.a;
   if(m.b || m.c || m.a !== m.d || w * k > 4096 || h * k > 4096){ ctx.save(); ctx.translate(x, y); paint(); ctx.restore(); return; }
@@ -64,7 +65,7 @@ function bgSprite(key, x, y, x0, y0, w, h, paint){
   if(!c || c.k !== k){
     const im = document.createElement('canvas'), keep = ctx;
     im.width = Math.ceil(w * k) + 2; im.height = Math.ceil(h * k) + 2;
-    ctx = im.getContext('2d'); ctx.setTransform(k, 0, 0, k, 1 - x0 * k, 1 - y0 * k);
+    ctx = toileCtx(im); ctx.setTransform(k, 0, 0, k, 1 - x0 * k, 1 - y0 * k);
     try{ paint(); } finally { ctx = keep; }
     BG_SPR.set(key, c = {im, k});
   }
@@ -153,11 +154,12 @@ function bgCanyon(cx, cy, by, th){
 // v62 : plans lointains précalculés — une bande qui se répète (largeur FAR_W), dessinée une seule fois dans un
 // canvas hors écran, puis posée avec drawImage et un décalage (cx * f) : la parallaxe ne coûte que 2 drawImage par plan.
 const FAR_STRIPS = new Map(), FAR_W = 960, FAR_K = 2;
+toilesGardees(() => FAR_STRIPS.clear());
 function farStrip(key, h, paint){
   let c = FAR_STRIPS.get(key);
   if(c) return c;
   c = document.createElement('canvas'); c.width = FAR_W * FAR_K; c.height = h * FAR_K;
-  const g = c.getContext('2d'); g.scale(FAR_K, FAR_K);
+  const g = toileCtx(c); g.scale(FAR_K, FAR_K);
   paint(g, h);
   FAR_STRIPS.set(key, c);
   return c;
@@ -324,6 +326,7 @@ function cloudPaint(g, x, y, s, th){
 // v63 (vitesse) : chaque nuage (une taille, deux couleurs) est gardé en image à la résolution de l'écran, puis posé au
 // pixel près : 12 cercles remplis par nuage et par image coûtaient cher au GPU sur un grand écran
 const CLOUD_SPR = new Map();
+toilesGardees(() => CLOUD_SPR.clear());
 function cloud(x, y, s, th){
   const m = ctx.getTransform(), k = Math.hypot(m.a, m.b) || 1;
   if(m.b || m.c || m.a !== m.d || k * s > 12){ cloudPaint(ctx, x, y, s, th); return; }   // tourné, étiré ou énorme : dessiné tel quel
@@ -335,7 +338,7 @@ function cloud(x, y, s, th){
     if(CLOUD_SPR.size > 80) CLOUD_SPR.clear();
     c = document.createElement('canvas');
     c.width = Math.ceil((72 * s + 4 / k) * k); c.height = Math.ceil((45 * s + 4 / k) * k);
-    const g = c.getContext('2d'); g.setTransform(k, 0, 0, k, -X0 * k, -Y0 * k);
+    const g = toileCtx(c); g.setTransform(k, 0, 0, k, -X0 * k, -Y0 * k);
     cloudPaint(g, 0, 0, s, th);
     CLOUD_SPR.set(key, c);
   }
@@ -352,6 +355,7 @@ function cloud(x, y, s, th){
 // paint(g, wx0, wx1) dessine la bande en coordonnées « couche » (x = wx - wx0, y = 0 à la base) ; under : couleur qui
 // remplit tout ce qui est sous la bande (jusqu'en bas de l'écran), ou null.
 const BANDS = new Map(), BAND_TILE = 2048;
+toilesGardees(() => BANDS.clear());
 function bandScale(){ const m = ctx.getTransform(); return Math.hypot(m.a, m.b) || 1; }
 function drawBand(key, f, off, base, top, bot, paint, under){
   const k = bandScale(), rw = room ? room.w : W;
@@ -370,7 +374,7 @@ function drawBand(key, f, off, base, top, bot, paint, under){
   const bakeTile = i => {
     const x = b.wx0 + i * b.tw, c = document.createElement('canvas');
     c.width = Math.max(1, Math.ceil(Math.min(b.tw, b.wx1 - x) * k)); c.height = b.hDev;
-    const g = c.getContext('2d');
+    const g = toileCtx(c);
     g.setTransform(k, 0, 0, k, -x * k, -top * k);
     paint(g, x - 12, x + b.tw + 12);   // un peu plus large que la tuile : le tracé ne s'arrête jamais au bord d'une tuile
     b.tiles[i] = c;
@@ -468,11 +472,12 @@ function bgHills(cx, by, th){
 // v0.10 (perf) : les 95 étoiles rondes du fond dans une seule petite image (une case par étoile, à la résolution de
 // l'écran) : 95 copies de la même image partent d'un coup au GPU, au lieu de 95 cercles remplis
 let STAR_DOTS = null;
+toilesGardees(() => { STAR_DOTS = null; });
 function starDots(){
   const k = bandScale();
   if(STAR_DOTS && STAR_DOTS.k === k) return STAR_DOTS;
   const n = Math.ceil(3.6 * k) + 2, c = document.createElement('canvas'); c.width = n * 95; c.height = n;
-  const g = c.getContext('2d'); g.fillStyle = 'rgb(255,246,220)';
+  const g = toileCtx(c); g.fillStyle = 'rgb(255,246,220)';
   for(let i = 0; i < 95; i++){ g.beginPath(); g.arc((i + 0.5) * n, n / 2, (0.5 + hash(i * 3 + 9) * 1.2) * k, 0, TAU); g.fill(); }
   return STAR_DOTS = {c, k, n};
 }
@@ -738,12 +743,13 @@ function bgFortress(cx, cy, by, th, ascent){
 
 // un point brillant et son petit halo (grotte, nuit), gardés en une image : un drawImage au lieu de deux tracés chacun
 const LUEURS = new Map();
+toilesGardees(() => LUEURS.clear());
 function lueurVolante(x, y, s, a, halo, coeur){
   if(a <= 0.01) return;
   let c = LUEURS.get(halo);
   if(!c){
     c = document.createElement('canvas'); c.width = c.height = 40;
-    const g = c.getContext('2d'), gr = g.createRadialGradient(20, 20, 0, 20, 20, 20);
+    const g = toileCtx(c), gr = g.createRadialGradient(20, 20, 0, 20, 20, 20);
     gr.addColorStop(0, `rgba(${coeur},1)`); gr.addColorStop(0.2, `rgba(${coeur},1)`); gr.addColorStop(0.28, `rgba(${halo},0.4)`); gr.addColorStop(1, `rgba(${halo},0)`);
     g.fillStyle = gr; g.fillRect(0, 0, 40, 40);
     LUEURS.set(halo, c);
@@ -790,13 +796,14 @@ function drawAmbient(cx, cy){
 }
 
 const VIG_SPR = new Map();
+toilesGardees(() => VIG_SPR.clear());
 function vignetteSprite(r0, r1, col){
   const key = r0 + '|' + r1 + '|' + col;
   let c = VIG_SPR.get(key);
   if(c) return c;
   const n = 512, m = n / 2, k = m / r1;
   c = document.createElement('canvas'); c.width = c.height = n;
-  const g = c.getContext('2d'), gr = g.createRadialGradient(m, m, r0 * k, m, m, m);
+  const g = toileCtx(c), gr = g.createRadialGradient(m, m, r0 * k, m, m, m);
   gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, col);
   g.fillStyle = gr; g.fillRect(0, 0, n, n);
   VIG_SPR.set(key, c);
@@ -870,6 +877,7 @@ function decoPick(p, memo, under, n, ok){
 // effets légers : l'herbe d'une plateforme en huit images (une par moment du balancement), posées au pixel près ; elle ne se
 // couche plus au passage de XELIAX. Sans carte graphique, tracer 50 touffes coûtait plus cher que tout le reste du bloc
 const HERBE_T = 126 / 8;
+toilesGardees(() => { for(const p of platforms) p._herbe = null; });
 function herbeLegere(p, x, y, w, th){
   const m = ctx.getTransform(), S = m.a;
   if(m.b || m.c || m.a !== m.d || Math.abs(S - SCALE) > 1e-6 || w * S > 4000) return false;
@@ -879,7 +887,7 @@ function herbeLegere(p, x, y, w, th){
   let im = c.im[j];
   if(!im){
     im = c.im[j] = document.createElement('canvas'); im.width = Math.ceil((w + 8) * S); im.height = Math.ceil(16 * S);
-    const prev = ctx; ctx = im.getContext('2d'); ctx.setTransform(S, 0, 0, S, (4 - x) * S, (14 - y) * S);
+    const prev = ctx; ctx = toileCtx(im); ctx.setTransform(S, 0, 0, S, (4 - x) * S, (14 - y) * S);
     try{ grassTufts(p, x, y, w, th, j * HERBE_T); } finally { ctx = prev; }
   }
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(im, Math.round(m.e + (x - 4) * S), Math.round(m.f + (y - 14) * S)); ctx.setTransform(m);
@@ -1769,11 +1777,12 @@ function plFrame(){
 // graphique, et après quelques salles les nouveaux seraient dessinés au processeur, puis envoyés à la carte
 const PL_CUITS = new Set();   // les plateformes qui ont des images
 const tuileVide = t => { t.a.width = 0; if(t.b) t.b.width = 0; };
-function plRend(){
+function plRend(tout){   // tout : même celles de la salle en cours (images perdues)
   const vide = c => { if(!c) return; for(const k of ['a', 'b', 'tot']) if(c[k]) c[k].width = 0; plTileDrop(c); vide(c.prev); };
-  const ici = new Set(platforms);
+  const ici = new Set(tout ? [] : platforms);
   for(const p of PL_CUITS) if(!ici.has(p)){ vide(p._spr); vide(p._sprN); p._spr = p._sprN = null; PL_CUITS.delete(p); }
 }
+toilesGardees(() => { plRend(true); plTileReset(); });
 function plTileReset(){
   for(const c of PL_BIG){ for(const t of c.tiles.values()) tuileVide(t); c.tiles.clear(); }
   PL_BIG.clear(); PL_TILE_PX = 0; PL_TILE_ROOM = room;
@@ -1803,7 +1812,7 @@ function platBake(p, x, y, w, h, th, pass, S, deco, tile){
   else if(cw > IMG_MAX || ch > IMG_MAX || cw * ch > PL_MAXPX) return null;
   PL_CUITS.add(p);
   const cv = document.createElement('canvas'); cv.width = cw; cv.height = ch;
-  const g = cv.getContext('2d'), keep = ctx, kp = PL_PASS;
+  const g = toileCtx(cv), keep = ctx, kp = PL_PASS;
   ctx = g; PL_PASS = pass;
   try{
     g.setTransform(S, 0, 0, S, (PL_PAD - x) * S - ox, (PL_PAD - y) * S - oy);
@@ -1939,7 +1948,7 @@ const BLOC_AGE = 8, BLOC_PX = 700000;
 function blocLeger(p, c, dx, dy, m, tout){
   const t = Math.floor((frame + (p.seed | 0) % BLOC_AGE) / BLOC_AGE);
   if(!c.tot || c.totT !== t || Math.abs(c.totX - viewX) > 20 || Math.abs(c.totY - viewY) > 20){
-    if(!c.tot){ c.tot = document.createElement('canvas'); c.tot.width = c.a.width; c.tot.height = c.a.height; c.totG = c.tot.getContext('2d'); }
+    if(!c.tot){ c.tot = document.createElement('canvas'); c.tot.width = c.a.width; c.tot.height = c.a.height; c.totG = toileCtx(c.tot); }
     else { c.totG.setTransform(1, 0, 0, 1, 0, 0); c.totG.clearRect(0, 0, c.tot.width, c.tot.height); }
     const g = ctx; ctx = c.totG;
     try{ tout(new DOMMatrix([m.a, 0, 0, m.d, m.e - dx, m.f - dy]), 0, 0); } finally { ctx = g; }
@@ -2082,12 +2091,13 @@ function drawFlip(o){
 // v54 : le dégradé est dessiné une fois par couleur dans une petite image (intensité 1), puis posé à la bonne taille
 // avec globalAlpha = a (même résultat : les arrêts du dégradé sont proportionnels à a)
 const GLOW_SPR = new Map(), GLOW_R = 128;
+toilesGardees(() => GLOW_SPR.clear());
 function glowSprite(rgb, lin){
   const key = lin ? 'lin|' + rgb : rgb;
   let c = GLOW_SPR.get(key);
   if(c) return c;
   c = document.createElement('canvas'); c.width = c.height = GLOW_R * 2;
-  const g = c.getContext('2d'), gr = g.createRadialGradient(GLOW_R, GLOW_R, 0, GLOW_R, GLOW_R, GLOW_R);
+  const g = toileCtx(c), gr = g.createRadialGradient(GLOW_R, GLOW_R, 0, GLOW_R, GLOW_R, GLOW_R);
   const col = rgb[0] === '#' ? hexRGB(rgb).join(',') : rgb;
   gr.addColorStop(0, `rgba(${col},1)`); if(!lin) gr.addColorStop(0.45, `rgba(${col},0.5)`); gr.addColorStop(1, `rgba(${col},0)`);
   g.fillStyle = gr; g.fillRect(0, 0, GLOW_R * 2, GLOW_R * 2);
@@ -2200,6 +2210,7 @@ function spikeCol(){
 // comme les plateformes (platCached). Avant : deux tracés par dent, à chaque image (des dizaines dans le Glacier).
 // Le dessin direct reste pour celles qui poussent, clignotent ou voyagent sur une plateforme mobile.
 const SPIKE_SPR = new Map();
+toilesGardees(() => { SPIKE_SPR.clear(); for(const s of spikes) s._im = null; });
 function spikeSprite(s, x0, y0, w, h, paint){
   const m = PL_M;
   if(!m || s.ride || ctx.globalAlpha !== 1 || m.b || m.c || m.a !== m.d || Math.abs(m.a - SCALE) > 1e-6 || w * m.a > 8000 || h * m.a > 8000) return false;
@@ -2210,7 +2221,7 @@ function spikeSprite(s, x0, y0, w, h, paint){
     if(!c){
       if(SPIKE_SPR.size > 60) SPIKE_SPR.clear();
       const im = document.createElement('canvas'), keep = ctx; im.width = Math.ceil(w * m.a); im.height = Math.ceil(h * m.a);
-      ctx = im.getContext('2d'); ctx.setTransform(m.a, 0, 0, m.a, -x0 * m.a, -y0 * m.a); ctx.lineJoin = 'round';
+      ctx = toileCtx(im); ctx.setTransform(m.a, 0, 0, m.a, -x0 * m.a, -y0 * m.a); ctx.lineJoin = 'round';
       try{ paint(); } finally { ctx = keep; }
       SPIKE_SPR.set(key, c = {im, k:m.a, w:s.w, h:s.h, f:fk});
     }
@@ -2550,6 +2561,7 @@ function drawDoorBody(){
 // effets légers : la pièce qui tourne en 30 images (un tour), peintes par drawCoin lui-même à la demande, puis posées : une
 // copie au lieu d'une dizaine de tracés. Le balancement reste libre
 const PIECES = {S:0, im:[]}, PIECE_R = 18;
+toilesGardees(() => { PIECES.im = []; });
 let pieceCuit = false;
 function pieceLegere(c){
   const m = ctx.getTransform(), S = m.a;
@@ -2559,7 +2571,7 @@ function pieceLegere(c){
   let im = PIECES.im[j];
   if(!im){
     im = PIECES.im[j] = document.createElement('canvas'); im.width = im.height = Math.ceil(PIECE_R * 2 * S);
-    const prev = ctx, f = frame; ctx = im.getContext('2d'); ctx.setTransform(S, 0, 0, S, PIECE_R * S, (PIECE_R - Math.sin(j * 3 * 0.06) * 1.5) * S);
+    const prev = ctx, f = frame; ctx = toileCtx(im); ctx.setTransform(S, 0, 0, S, PIECE_R * S, (PIECE_R - Math.sin(j * 3 * 0.06) * 1.5) * S);
     frame = j * 3; pieceCuit = true;
     try{ drawCoin({x:0, y:0, t:0}); } finally { ctx = prev; frame = f; pieceCuit = false; }
   }

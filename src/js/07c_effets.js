@@ -37,7 +37,7 @@ function fxSlot(w, h){
   const A = FX_AT;
   if(A.c && A.x + w > FX_ATN){ A.x = 0; A.y += A.h; A.h = 0; }
   if(!A.c || A.y + h > FX_ATN){
-    A.c = document.createElement('canvas'); A.c.width = A.c.height = FX_ATN; A.g = A.c.getContext('2d');
+    A.c = document.createElement('canvas'); A.c.width = A.c.height = FX_ATN; A.g = toileCtx(A.c);
     A.x = A.y = A.h = 0; FX_SPR.clear(); FX_CUTS.clear();
   }
   const o = {c:A.c, sx:A.x + 1, sy:A.y + 1, sw:w - 2, sh:h - 2, w:0, h:0, ox:0, oy:0};   // 1 px vide tout autour : rien ne bave d'une case à l'autre
@@ -45,6 +45,7 @@ function fxSlot(w, h){
   return o;
 }
 const FX_SPR = new Map(), FX_CUTS = new Map(), FX_HOT = new Set(['#ff8a3c', '#ffb347', '#ff5a2a', '#ffe08a', '#ff6a3c', '#ff9a3c']);
+toilesGardees(() => { FX_AT.c = FX_AT.g = null; FX_SPR.clear(); FX_CUTS.clear(); particles = particles.filter(p => !p.fr); for(const p of particles) p.sp = null; });   // les éclats en vol étaient découpés dans la planche perdue
 const fxHex = c => typeof c === 'string' && c.length === 7 && c[0] === '#' ? c : '#ffffff';
 function fxMix(a, b, t){ const A = hexRGB(a), B = hexRGB(b); return '#' + A.map((v, i) => Math.round(v + (B[i] - v) * t).toString(16).padStart(2, '0')).join(''); }
 const FX_PAINT = {
@@ -138,7 +139,7 @@ function fxCut(key, w, h, paint){
   if(C) return C;
   const K = 3, nx = clamp(Math.round(w / 15), 1, 7), ny = clamp(Math.round(h / 16), nx > 1 ? 2 : 3, 7), cw = w / nx, ch = h / ny, m = 3;
   const src = document.createElement('canvas'), keep = ctx; src.width = Math.ceil(w * K); src.height = Math.ceil(h * K);
-  try { ctx = src.getContext('2d'); ctx.scale(K, K); paint(); } finally { ctx = keep; }
+  try { ctx = toileCtx(src); ctx.scale(K, K); paint(); } finally { ctx = keep; }
   const sw = Math.ceil((cw + 2 * m) * K), sh = Math.ceil((ch + 2 * m) * K);
   C = [];
   const jx = (i, j) => i <= 0 || i >= nx ? i * cw : i * cw + (hash(i * 13 + j * 57) - 0.5) * cw * 0.5, jy = (i, j) => j <= 0 || j >= ny ? j * ch : j * ch + (hash(i * 31 + j * 17) - 0.5) * ch * 0.55;

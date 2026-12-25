@@ -1128,7 +1128,7 @@ function petBackLayer(name, key, dark){
   bakedBack(name, 0, 0, W, PET_COUNTER + 2, 0, 0, 0, () => {
     const m = ctx.getTransform(), cw = Math.ceil(W * m.a), ch = Math.ceil(H * m.a), keep = ctx;
     const [net, flou] = [0, 1].map(() => { const c = document.createElement('canvas'); c.width = cw; c.height = ch; return c; });
-    ctx = net.getContext('2d'); ctx.setTransform(m);
+    ctx = toileCtx(net); ctx.setTransform(m);
     try{
       drawPetBackSharp(!dark);
       if(dark){
@@ -1137,7 +1137,7 @@ function petBackLayer(name, key, dark){
       }
     } finally { ctx = keep; }
     // le bord flou ne doit pas laisser entrer de transparence : on agrandit un peu l'image floutée
-    const b = Math.max(1, 2.6 * m.a), g = flou.getContext('2d');
+    const b = Math.max(1, 2.6 * m.a), g = toileCtx(flou);
     g.filter = `blur(${b.toFixed(2)}px)`;
     g.drawImage(net, -b * 2, -b * 2, cw + b * 4, ch + b * 4);
     ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(flou, 0, 0); ctx.restore();
@@ -1192,6 +1192,7 @@ function petCounterDraw(){
 // au premier plan, tout près de nous : une corbeille de croissants et un pot à confiture, flous et sombres
 // (cuits une fois en petits sprites, à la résolution de l'écran)
 const PET_FG = {};
+toilesGardees(() => { for(const k in PET_FG) delete PET_FG[k]; });
 function petFgSprite(id, w, h, draw){
   const k = SCALE.toFixed(3);
   let S = PET_FG[id];
@@ -1199,9 +1200,9 @@ function petFgSprite(id, w, h, draw){
     const c = document.createElement('canvas'), pad = 14;
     c.width = Math.ceil((w + pad * 2) * SCALE); c.height = Math.ceil((h + pad * 2) * SCALE);
     const t = document.createElement('canvas'); t.width = c.width; t.height = c.height;
-    const keep = ctx; ctx = t.getContext('2d'); ctx.setTransform(SCALE, 0, 0, SCALE, pad * SCALE, pad * SCALE);
+    const keep = ctx; ctx = toileCtx(t); ctx.setTransform(SCALE, 0, 0, SCALE, pad * SCALE, pad * SCALE);
     try{ draw(); } finally { ctx = keep; }
-    const g = c.getContext('2d'); g.filter = `blur(${(3.2 * SCALE).toFixed(2)}px)`; g.drawImage(t, 0, 0);
+    const g = toileCtx(c); g.filter = `blur(${(3.2 * SCALE).toFixed(2)}px)`; g.drawImage(t, 0, 0);
     S = PET_FG[id] = {c, k, pad};
   }
   return S;
@@ -1318,6 +1319,7 @@ function drawPet(){
     return;
   }
   PET_VU = vu;
+  fondPlein('#e6cba0'); ctx.setTransform(SCALE, 0, 0, SCALE, 0, 0);   // la couleur du mur : sans son image, le coin reste propre
   drawPetRoom();
   const h = pet.hero, ev = pet.ev;
   if(ev && ev.type === 'bird') drawBird(ev);
@@ -1325,15 +1327,17 @@ function drawPet(){
   drawPetTop();
 }
 let PET_VU = '';
+toilesGardees(() => { PET_VU = ''; });
 // XELIAX. Fantôme : dessiné opaque dans une toile gardée puis posé transparent d'un seul bloc (sinon, de si près, on voit ses
 // bras et ses contours à travers son corps). Lampe éteinte : assombri dans la même toile. Elle ne couvre que lui.
 const PET_LUI = {c:null, g:null};
+toilesGardees(() => { PET_LUI.c = PET_LUI.g = null; });
 function drawPetHero(h, x, y, recolor){
   const sk = HERO.skin || {}, k = petNuit(), o = {recolor, phone:onPhone(), pres:true};
   if(!sk.ghost && !k){ drawHero(h, x, y, PET.s, o); return; }
   const m = ctx.getTransform(), S = PET_LUI, sx = Math.max(1, h.sx || 1), sy = Math.max(1, h.sy || 1);
   const L = Math.ceil(76 * 1.3 * PET.s * m.a), T = Math.ceil((PET_COUNTER + 4) * m.a);
-  if(!S.c){ S.c = document.createElement('canvas'); S.g = S.c.getContext('2d'); }
+  if(!S.c){ S.c = document.createElement('canvas'); S.g = toileCtx(S.c); }
   if(S.c.width !== L || S.c.height !== T){ S.c.width = L; S.c.height = T; }
   // la partie utile : au repos il est bas ; bras en l'air, galipette, téléphone ou accessoire haut : toute la hauteur
   const haut = h.spin > 0 || o.phone || pet.ev || pet.dance > 0 || pet.spicy > 0 || pet.leaving || (sk.acc && !sk.ghost);

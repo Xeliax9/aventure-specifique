@@ -114,6 +114,7 @@ function coinBandPaint(g, front){
     g.save(); g.translate(Math.sin(a) * rx, Math.cos(a) * ry + 1.9); g.scale(0.62 + 0.38 * Math.cos(a), 1); g.fillText(c, 0, 0); g.restore();
   });
 }
+toilesGardees(() => BAND_SPR.clear());
 function coinBand(x, y, front, size=1){
   const k = Math.max(0.5, Math.round(Math.abs(ctx.getTransform().a) * size * 8) / 8), key = k * 2 + (front ? 1e4 : 0);
   let c = BAND_SPR.get(key);
@@ -121,7 +122,7 @@ function coinBand(x, y, front, size=1){
   if(!c){
     if(BAND_SPR.size > 40) BAND_SPR.clear();
     c = document.createElement('canvas'); c.width = Math.ceil(w * 2 * k); c.height = Math.ceil(h * 2 * k);
-    const g = c.getContext('2d'); g.setTransform(c.width / (w * 2), 0, 0, c.height / (h * 2), c.width / 2, c.height / 2);
+    const g = toileCtx(c); g.setTransform(c.width / (w * 2), 0, 0, c.height / (h * 2), c.width / 2, c.height / 2);
     coinBandPaint(g, front); BAND_SPR.set(key, c);
   }
   ctx.drawImage(c, x - w * size, y - h * size, w * 2 * size, h * 2 * size);
@@ -630,11 +631,12 @@ function drawSkinAcc(acc, by, t, tint, wob = 0, pres = false){   // pres : plan 
 // =====================================================================
 const LEGEND_K = 12;   // 12 pixels d'image par pixel du jeu : net même en très gros dans la boutique
 const legendCache = {};
+toilesGardees(() => { for(const k in legendCache) delete legendCache[k]; });
 function legendTex(id, w, h, draw){
   let c = legendCache[id];
   if(c) return c;
   c = document.createElement('canvas'); c.width = Math.ceil(w * LEGEND_K); c.height = Math.ceil(h * LEGEND_K);
-  const g = c.getContext('2d'); g.scale(LEGEND_K, LEGEND_K); draw(g, w, h);
+  const g = toileCtx(c); g.scale(LEGEND_K, LEGEND_K); draw(g, w, h);
   return legendCache[id] = c;
 }
 const rgbaOf = (hex, a) => { const [r, g, b] = hexRGB(hex); return `rgba(${r},${g},${b},${a})`; };
