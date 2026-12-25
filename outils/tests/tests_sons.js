@@ -4,7 +4,9 @@
 // - chaque son intégré se décode (AudioContext du navigateur), dure entre 20 ms et 2 s, sans blanc au début ;
 // - SFX.nom() joue l'échantillon (AudioBufferSourceNode), pas d'oscillateur ;
 // - repli : un son retiré (ou qui n'a pas pu être décodé) → l'ancien son fabriqué par le code ;
-// - son coupé (« Effets sonores ») : rien n'est joué ; aucune erreur JS.
+// - son coupé (« Effets sonores ») : rien n'est joué ; aucune erreur JS ;
+// - la voix est là par défaut : joueur neuf, sauvegardes d'avant (rallumée une fois), « non » choisi ensuite gardé (aussi à la
+//   remise à zéro de la 1.0.0), et elle s'entend dès la première partie, avec de vraies touches.
 // usage : node outils/tests/tests_sons.js (après node outils/build.js) ; GAME=dist/demo.html pour la démo
 const fs = require('fs'), path = require('path');
 const { chromium } = require('playwright');
@@ -179,6 +181,61 @@ ok(total < 1.5 * 1024 * 1024, `poids total des sons raisonnable : ${(total / 102
   // le jeu tourne avec les sons : quelques secondes de jeu, sans erreur
   await p.evaluate(() => { newRun(0); startChapter(0); loadRoom(0, 0); fade = 0; fadeDir = 0; setState('play'); for(let i = 0; i < 240; i++){ input.right = i % 60 < 40; input.jumpPressed = i % 30 === 0; step(); } input.right = false; });
   ok(!errs.length, 'aucune erreur JS' + (errs.length ? ' : ' + errs.slice(0, 3).join(' | ') : ''));
+  // ---- la voix est là par défaut, dans la version actuelle et en 1.0.0 (remise à zéro de la sauvegarde)
+  const jeu = process.env.GAME || path.join(ROOT, 'dist/aventure.html');
+  const v1 = path.join(ROOT, 'outils/tmp/sons_v1.html'); fs.mkdirSync(path.dirname(v1), {recursive:true});
+  fs.writeFileSync(v1, fs.readFileSync(jeu, 'utf8').replace(/const VERSION = 'v[\d.]+'/, "const VERSION = 'v1.0.0'"));
+  const ouvre = async (f, store) => {
+    const ctx = await b.newContext({viewport:{width:1280, height:720}}), q = await ctx.newPage(); q.on('pageerror', e => errs.push(e.message));
+    await q.addInitScript(() => { Object.defineProperty(navigator, 'getGamepads', {configurable:true, value:() => []}); });
+    if(store) await q.addInitScript(s => { if(!sessionStorage.getItem('mis')){ localStorage.setItem('platformer_save_v2', s); sessionStorage.setItem('mis', '1'); } }, JSON.stringify(store));
+    await q.goto(require('url').pathToFileURL(f).href + '?skipIntro=1'); await q.waitForTimeout(400);
+    return [ctx, q];
+  };
+  const CAS = [['joueur neuf', null, true], ['sauvegarde v0.9.63', {unlocked:2, bestCh:[90000], settings:{vol:8, sound:true}}, true],
+    ['ancien « non » d\'office', {settings:{vol:8, voix:false}}, true], ['« non » choisi', {resetV1:true, settings:{voix:false, voixV:1}}, false],
+    ['« non » choisi, puis remise à zéro', {settings:{voix:false, voixV:1}}, false]];
+  for(const [version, f] of [['actuelle', jeu], ['1.0.0', v1]]){
+    const faux = [];
+    for(const [nom, store, veut] of CAS){
+      const [ctx, q] = await ouvre(f, store), a = await q.evaluate(() => SET.voix);
+      await q.reload(); await q.waitForTimeout(400); const a2 = await q.evaluate(() => SET.voix);
+      if(a !== veut || a2 !== veut) faux.push(`${nom} : ${a} puis ${a2}`);
+      await ctx.close();
+    }
+    res.push((faux.length ? 'FAIL ' : 'PASS ') + `version ${version} : voix par défaut, « non » gardé` + (faux.length ? ' — ' + faux.join(', ') : ''));
+  }
+  // la première partie d'un joueur neuf, au clavier : la voix s'entend (mesurée à la sortie du volume des sons)
+  const [ctx, q] = await ouvre(jeu);
+  const attends = (fn, t = 4000) => q.waitForFunction(fn, null, {timeout:t}).then(() => true, () => false);
+  const touche = async k => { await q.keyboard.down(k); await q.waitForTimeout(120); await q.keyboard.up(k); };
+  for(let i = 0; i < 5 && !(await q.evaluate(() => state === 'opening' || state === 'play')); i++){ await touche('Enter'); await q.waitForTimeout(900); }
+  const chap = await attends(() => !!VOIX.dernier.chapitre, 30000);
+  res.push((chap ? 'PASS ' : 'FAIL ') + 'première partie au clavier : « chapitre » après l\'ouverture');
+  await q.evaluate(() => { window.__pk = 0; const a = ac.createAnalyser(), d = new Float32Array(2048); a.fftSize = 2048; AU.sfxV.connect(a); setInterval(() => { a.getFloatTimeDomainData(d); for(const v of d) __pk = Math.max(__pk, Math.abs(v)); }, 15); });
+  const entend = async (nom, moment, action) => {
+    await q.waitForTimeout(700); await q.evaluate(() => { voixTais(); VOIX.dernier = {}; VOIX.quand = {}; }); await q.waitForTimeout(200); await q.evaluate(() => { __pk = 0; });
+    await action(); const dit = await attends(`!!VOIX.dernier.${moment}`); await q.waitForTimeout(400);
+    const pk = await q.evaluate(() => __pk);
+    res.push((dit && pk > 0.02 ? 'PASS ' : 'FAIL ') + `première partie : la voix s'entend (${nom}, niveau ${pk.toFixed(2)})`);
+  };
+  // XELIAX posé sur un petit monstre (dessus) ou contre lui, puis le vrai moteur fait le reste
+  const pose = dessus => q.evaluate(dessus => {
+    for(let r = 0; r < CHAPTERS[0].rooms.length; r++){
+      loadRoom(0, r); const e = enemies.find(x => x.alive && !x.spiky && x.on != null); if(!e) continue;
+      cine = null; fade = 0; fadeDir = 0; hitStop = 0; setState('play'); player.invuln = 0; player.onGround = false; player.vx = 0;
+      player.x = e.x + e.w / 2 - player.w / 2; player.y = dessus ? e.y - player.h - 6 : e.y + e.h - player.h; player.vy = dessus ? 4 : 0;
+      return;
+    }
+  }, dessus);
+  await q.evaluate(() => { enemies.length = 0; }); await attends(() => player.onGround);
+  await entend('saut', 'saut', () => touche(' '));
+  await attends(() => player.onGround); await q.evaluate(() => { hasDJ = true; });
+  await entend('double saut', 'saut', async () => { await touche(' '); await q.evaluate(() => { delete VOIX.dernier.saut; }); await touche(' '); });
+  await entend('monstre battu', 'coup', () => pose(true));
+  await entend('coup reçu', 'touche', () => pose(false));
+  await entend('mort', 'mort', async () => { await q.evaluate(() => { lives = 1; }); await pose(false); });
+  await ctx.close(); fs.rmSync(v1);
   await b.close();
   console.log(res.join('\n'));
   const fails = res.filter(r => r.startsWith('FAIL')).length;

@@ -22,7 +22,8 @@ fs.mkdirSync(CAP, {recursive:true});
   const steps = (p, n) => p.evaluate(n => { for(let i = 0; i < n; i++) step(); render(1); }, n);
   const touche = async (p, k, n = 40) => { await p.keyboard.press(k); await steps(p, n); };
   const chapitres = async p => { await p.evaluate(() => { fade = 0; fadeDir = 0; menu.splash = null; setState('title'); menu.page = 'home'; menu.t = 1; goPage('chapters'); }); await steps(p, 60); };
-  // essaie d'entrer dans chaque chapitre de la suite, par le clavier, la carte, le bouton JOUER, la manette et le code des menus
+  // essaie d'entrer dans chaque chapitre de la suite, par le clavier, le bouton JOUER, la validation et playChapter.
+  // Chapitres 0 à 3 = saison 1, 4 = bonus, 5 à 8 = saison 2 : aucune salle au-delà du chapitre 3 ne doit être chargée
   const portes = async (p, nom) => {
     await p.evaluate(() => { menuSel = defaultChapter(); });
     await chapitres(p);
@@ -30,7 +31,9 @@ fs.mkdirSync(CAP, {recursive:true});
     ok(await p.evaluate(() => [4, 5, 6, 7, 8].every(i => !isUnlocked(i))), nom + ' : chapitres 4 à 8 fermés');
     ok(await p.evaluate(() => seasonOf(menuSel) === 1), nom + ' : le menu s\'ouvre sur la saison 1');
     const dedans = [];
-    const note = async m => { if(!(await p.evaluate(() => state === 'title'))) dedans.push(m); };
+    await p.evaluate(() => { const L = window.__load = loadRoom; window.__loin = []; loadRoom = (c, r) => { if(c > STORY_END) __loin.push(c + ':' + r); return L(c, r); }; });
+    const etat = () => p.evaluate(() => `${state}, chapitre ${chIndex}, fondu ${fadeDir}`);
+    const note = async m => { if(!(await p.evaluate(() => state === 'title' && chIndex >= 0 && chIndex <= STORY_END))) dedans.push(`${m} (${await etat()})`); };
     if(await p.evaluate(() => s2Visible())){
       await touche(p, 's'); ok(await p.evaluate(() => menuSel >= S2_FIRST), nom + ' : S montre la saison 2');
       while(await p.evaluate(() => menuSel > S2_FIRST)) await touche(p, 'ArrowLeft', 10);
@@ -42,8 +45,21 @@ fs.mkdirSync(CAP, {recursive:true});
         await touche(p, 'ArrowRight', 20);
       }
     }
-    for(let i = 4; i <= 8; i++){ await p.evaluate(i => playChapter(i), i); await steps(p, 40); await note('playChapter ' + i); }
+    // au clavier, les flèches ne vont pas plus loin que le chapitre 4
+    for(let i = 0; i < 9; i++) await touche(p, 'ArrowRight', 10);
+    ok(await p.evaluate(() => menuSel <= STORY_END || s2Visible()), nom + ' : la flèche droite s\'arrête à la saison 1');
+    await chapitres(p);
+    const refus = [];
+    for(let i = 4; i <= 8; i++){
+      // (playChapter ne fait rien pendant un fondu : on part d'un menu posé, sinon l'essai ne prouverait rien)
+      const r = await p.evaluate(i => { toast = {text:'', t:0, max:0}; const pret = state === 'title' && fadeDir === 0; playChapter(i); return {pret, refuse:toast.text === lockText(i) && fadeDir === 0 && state === 'title'}; }, i);
+      if(!r.pret || !r.refuse) refus.push(i + (r.pret ? '' : ' (menu pas prêt)'));
+      await steps(p, 40); await note('playChapter ' + i);
+    }
+    ok(!refus.length, nom + ' : playChapter 4 à 8 répond « fermé »' + (refus.length ? ' — sauf ' + refus.join(', ') : ''));
     ok(!dedans.length, nom + ' : aucune entrée vers la suite' + (dedans.length ? ' : ' + dedans.join(', ') : ''));
+    const loin = await p.evaluate(() => { loadRoom = __load; return __loin; });
+    ok(!loin.length, nom + ' : aucune salle après le chapitre 4 chargée, même derrière le menu' + (loin.length ? ' : ' + loin.join(', ') : ''));
     ok(await p.evaluate(() => !settingsRows().some(r => r.id === 'bonus' || r.id === 'test' || r.demoOff)), nom + ' : Paramètres tout ouverts, sans défi final ni page de test');
   };
 
