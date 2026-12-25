@@ -20,9 +20,9 @@ function startEnding(){
   save.endingSeen = true; persist();
   E.friends = [
     {who:'farine', x0:-40, tx:190, t:0, blink:0, near:0},
-    {who:'gaston', x0:-90, tx:118, t:1, blink:0, near:0},
+    {who:'gaston', x0:-90, tx:108, t:1, blink:0, near:0},
     {who:'olivia', x0:W + 40, tx:452, t:2, blink:0, near:0},
-    {who:'levain', x0:W + 90, tx:526, t:3, blink:0, near:0},
+    {who:'levain', x0:W + 90, tx:530, t:3, blink:0, near:0},
   ];
   E.pie = {x:W + 60, y:-60, w:48, h:40, phase:1, state:'hover', face:-1, t:0, hitT:0, inv:0, lost:true, happy:0};
   timerRunning = false;
@@ -193,8 +193,9 @@ function drawEnding(){
     for(const f of E.friends){
       const q = easeOutCubic(clamp((k - 10 - E.friends.indexOf(f) * 12) / 70, 0, 1));
       const x = lerp(f.x0, f.tx, q), walking = q < 1;
-      const n = {who:f.who, t:f.t + (walking ? k * 0.2 : 0), blink:f.blink};
+      const n = {who:f.who, t:f.t + (walking ? k * 0.2 : 0), blink:f.blink, _p:f._p, _pf:f._pf};
       drawNpc(n, x, 300 - (walking ? Math.abs(Math.sin(k * 0.3)) * 3 : 0), 1.9, k > 250 && Math.sin(k * 0.3 + f.t) > 0, f.tx < W / 2 ? 1 : -1);
+      f._p = n._p; f._pf = n._pf;   // la parole s'installe en douceur d'une image à l'autre (drawNpc)
     }
     // XELIAX in the middle, with the ficelle
     const hasF = k < 130;
