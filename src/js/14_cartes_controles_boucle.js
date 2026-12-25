@@ -310,7 +310,7 @@ function drawScene(cx, cy){
   ctx.restore();
 
   // the HUD steps aside while a boss makes its entrance
-  const ck = Math.max(cineBars(), finHudFade());   // v63 : le HUD s'efface aussi pendant la scène de fin (vol de la ficelle)
+  const ck = Math.max(cineBars(), finHudFade(), opHudFade());   // v63 : le HUD s'efface aussi pendant la scène de fin (vol de la ficelle)
   if(ck < 0.99){ ctx.save(); ctx.globalAlpha = 1 - ck; if(ck === 0 && LITE && !CANVAS_UI && !isSpeedrun()) hudLeger(); else drawHUD(); ctx.restore(); }
 }
 // v0.10.01 (petits PC) : effets légers : le HUD (une vingtaine de tracés et de textes) est peint dans une bande de la largeur
@@ -346,7 +346,7 @@ function render(alpha){
   if(state === 'pet'){ drawPet(); drawIris(); return; }
   if(state === 'ending'){ drawEnding(); drawEndSkip(); drawIris(); return; }
   if(state === 'annonce'){ drawAnnonce(); drawIris(); return; }   // v0.10 : annonce de la saison 2 (12d)
-  if(state === 'opening'){ drawOpening(); if(OP.skippable && OP.t >= 30 && OP.t < OP_LEN) drawSkipHint(); drawIris(); return; }
+  if(state === 'opening'){ drawOpening(); if(OP.skippable && OP.t >= 30 && OP.t < OP_T.go + 110) drawSkipHint(); drawIris(); return; }
   ctx.setTransform(SCALE, 0, 0, SCALE, 0, 0);
   if(state === 'intro'){ drawIntro(); return; }   // v63 : crédits et écran titre (13h_demarrage.js)
   // v0.10.01 (petits PC) : effets légers, page des chapitres posée (pas de changement de page) : le canvas sous les cartes
@@ -377,6 +377,7 @@ function render(alpha){
   drawToast();
   drawBossDemo();
   drawFlyers();
+  drawOpFondu();   // l'ouverture passée s'efface sur la salle (12b)
   drawIris();
 }
 

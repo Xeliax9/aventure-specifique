@@ -20,21 +20,38 @@ const path = require('path'), url = require('url');
   const T = fn => p.evaluate(fn);
   const run = n => p.evaluate(`(() => { for(let i = 0; i < ${n}; i++) step(); render(1); })()`);
 
-  // première fois : impossible de passer, dure 10 s, le chrono ne tourne pas
+  // première fois : impossible de passer, dure 10 à 14 s, le chrono ne tourne pas
+  await T(() => {   // les images, sans ce que le jeu pose dessus
+    window.pix = () => { render(1); return ctx.getImageData(0, 0, canvas.width, canvas.height).data; };
+    window.ecart = (a, b) => { let n = 0; for(let i = 0; i < a.length; i += 4) if(Math.abs(a[i] - b[i]) > 12 || Math.abs(a[i + 1] - b[i + 1]) > 12 || Math.abs(a[i + 2] - b[i + 2]) > 12) n++; return n * 400 / a.length; };   // % de pixels changés
+  });
   await T(() => { menu.splash = null; playChapter(0); });
   ok(await T(() => state === 'opening' && !OP.skippable), 'chapitre 1 : la cinématique démarre, pas de saut la première fois');
-  for(const [name, t] of [['a-aube', 80], ['a-vol', 150], ['b-reveil', 290], ['c-cri', 360], ['d-course', 470], ['e-titre', 585]]){
+  for(const [name, t] of [['a-aube', 60], ['a-vol', 144], ['b-reveil', 290], ['c-cri', 350], ['d-larme', 396], ['e-course', 530]]){
     const now = await T(() => OP.t);
     await run(t - now);
     if(shots) await p.screenshot({path:path.join(shots, name + '.png')});
     if(name === 'a-aube'){ await T(() => { input.jumpPressed = true; }); await run(2); ok(await T(() => state === 'opening' && !OP.done), 'Espace ne passe pas la première fois'); }
   }
-  await run(600 - await T(() => OP.t) - 2);
-  ok(await T(() => state === 'opening'), 'encore là juste avant 10 s');
-  await run(40);
-  ok(await T(() => state === 'play' && chIndex === 0 && rIndex === 0 && fadeDir <= 0), 'le niveau 1 commence après 10 s');
+  ok(await T(() => player.vx > 3 && player.x < 0 && camX < 0), 'il court vers la salle, dans son vrai décor');
+  // le passage au jeu : la dernière image de l'ouverture et la première du jeu sont la même
+  const c = await T(() => {
+    let a = null, b = null, n = 0, avant = 0;
+    while(state === 'opening' && n < 400){ if(OP.go > 0 || OP.frein) { b = a; a = pix(); if(b) avant = ecart(a, b); } step(); n++; }
+    const z = {pose:JSON.stringify([anim.curFace, anim.lid, anim.dy]), av:avant, t:OP.t, etat:state, x:player.x, y:player.y, vx:player.vx, f:player.facing, sol:player.onGround, cam:[camX, camY, prevCamX, camZoom.z], hud:opHudFade(), fade, appear:anim.appear};
+    z.ecart = ecart(a, pix()); return z;
+  });
+  ok(c.etat === 'play' && c.t >= 600 && c.t <= 840, 'le jeu commence après 10 à 14 s (' + (c.t / 60).toFixed(1) + ' s)');
+  ok(c.x === 30 && c.y === 312 && c.vx === 0 && c.f === 1 && c.sol, 'XELIAX est au départ de la salle, posé, tourné vers la droite');
+  ok(c.cam.join() === '0,0,0,1' && c.fade === 0 && c.appear === 1, 'la caméra est celle du jeu, pas de fondu au noir ni de réapparition');
+  ok(c.ecart < 0.6 && c.ecart < c.av + 0.4, 'aucune coupure : ' + c.ecart.toFixed(2) + ' % des pixels changent au passage (' + c.av.toFixed(2) + ' % à l’image d’avant)');
+  ok(c.hud === 1 && await T(() => bannerT > 240), 'cœurs, pièces, chrono et carton du chapitre arrivent après');
+  ok(await T(() => chIndex === 0 && rIndex === 0 && checkpoint.x === 30 && checkpoint.y === 300 && enemies.every(e => platforms[e.on] && !platforms[e.on].ouv)), 'la salle 1-1, son départ et ses ennemis sont inchangés');
   ok(await T(() => elapsed === 0 && !timerRunning), 'le chrono ne compte pas la cinématique');
   ok(await T(() => save.openingSeen === true), 'la cinématique est retenue comme vue');
+  ok(await T(() => { input.right = true; step(); step(); const r = player.x > 30.5 && timerRunning; input.right = false; return r; }), 'il obéit dès la première image, et le chrono part à ce moment');
+  await run(60);
+  ok(await T(() => opHudFade() === 0 && bannerT > 0), 'une seconde après, le HUD et le carton sont là');
 
   // recommencer après une mort : pas de cinématique
   await T(() => { startChapter(0, false); setState('play'); });
@@ -44,8 +61,13 @@ const path = require('path'), url = require('url');
   await T(() => { setState('title'); fade = 0; fadeDir = 0; playChapter(0); });
   await run(40);
   ok(await T(() => state === 'opening' && OP.skippable), 'la deuxième fois, on peut passer');
-  await T(() => { input.jumpPressed = true; }); await run(40);
-  ok(await T(() => state === 'play'), 'Espace passe la cinématique');
+  await run(200);
+  const s = await T(() => { const a = pix(); input.jumpPressed = true; step(); return {e:state, ecart:ecart(a, pix()), x:player.x, y:player.y, cam:camX, z:camZoom.z, fade, n:platforms.some(p => p.ouv)}; });
+  ok(s.e === 'play' && s.x === 30 && s.y === 312 && s.cam === 0 && s.z === 1 && !s.n, 'Espace passe la cinématique : on joue tout de suite, au même endroit');
+  ok(s.ecart < 0.1 && s.fade === 0, 'passée : elle s’efface sur la salle, sans noir (' + s.ecart.toFixed(2) + ' %)');
+  ok(await T(() => { input.jumpPressed = true; input.jumpHeld = true; step(); const v = player.vy < -5; input.jumpHeld = false; return v; }), 'passée : le saut répond à l’image suivante');
+  await run(30);
+  ok(await T(() => !OP.snap), 'passée : l’image gardée est rendue');
 
   // les autres chapitres n'ont pas de cinématique
   await T(() => { setState('title'); fade = 0; fadeDir = 0; save.unlocked = 2; playChapter(1); });

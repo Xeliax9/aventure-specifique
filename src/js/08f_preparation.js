@@ -134,7 +134,7 @@ function decorScene(){
 }
 // le monde choisi est-il prêt à remplacer l'ancien derrière les cartes ?
 const decorPage = () => decorPrete(0, 0) && (LITE || DECOR.scene === platforms);
-const decorEcran = () => state === 'play' || (state === 'title' && menu.page === 'chapters');
+const decorEcran = () => state === 'play' || state === 'opening' || (state === 'title' && menu.page === 'chapters');
 // à chaque image affichée (boucle, 14)
 function decorPompe(){
   if(INTRO.file) introPrepare();   // pendant le démarrage (13h)

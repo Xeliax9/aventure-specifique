@@ -481,6 +481,17 @@ function drawHeroBloc(a, x, y, sc, o){
   if(w < 1 || h < 1) return;
   if(!S.c){ S.c = document.createElement('canvas'); S.c.width = S.c.height = 160; S.g = toileCtx(S.c); }
   if(S.c.width < w || S.c.height < h){ const W2 = Math.max(S.c.width, w), H2 = Math.max(S.c.height, h); S.c.width = W2; S.c.height = H2; }   // ne fait que grandir
+  // dans le jeu, à l'envers : on garde le fond, on peint XELIAX opaque, on repose le fond par-dessus. Même résultat, mais la toile gardée
+  // ne reçoit qu'une copie : repeinte sans cesse de tracés neufs, Firefox la passait au processeur (gros plan à 35 images/s)
+  if(ctx.canvas === canvas){
+    const al = FANTOME_A * (o.alpha === undefined ? 1 : o.alpha) * heroFondu(a);
+    if(al <= 0) return;
+    S.g.setTransform(1, 0, 0, 1, 0, 0); S.g.globalCompositeOperation = 'copy'; S.g.drawImage(canvas, x0, y0, w, h, 0, 0, w, h); S.g.globalCompositeOperation = 'source-over';
+    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.beginPath(); ctx.rect(x0, y0, w, h); ctx.clip(); ctx.setTransform(m);
+    drawHero(a, x, y, sc, {...o, bloc:true, pres:sc > 2.5});
+    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1 - al; ctx.globalCompositeOperation = 'source-over'; ctx.drawImage(S.c, 0, 0, w, h, x0, y0, w, h); ctx.restore();
+    return;
+  }
   const keep = ctx; ctx = S.g;
   try{
     ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, w, h);
