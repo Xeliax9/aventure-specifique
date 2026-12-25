@@ -149,11 +149,12 @@ function decorNoir(ts){
   if(DECOR.avant !== ts){ DECOR.dt = Math.min(200, ts - DECOR.avant); DECOR.avant = ts; }
   if(DECOR.noir !== platforms){   // (une liste neuve à chaque loadRoom, même pour la salle déjà vue derrière les cartes)
     DECOR.noir = platforms; DECOR.t0 = fade >= 0.9 && fadeDir < 0 && decorEcran() && !document.hidden ? performance.now() : 0; DECOR.calme = 0;
-    if(DECOR.t0){ DECOR.long = !!DECOR.lance; DECOR.lance = false; DECOR.suite = 0; DECOR.neuve = false; DECOR.vue = 0; }
+    DECOR.long = !!DECOR.t0 && !!DECOR.lance; DECOR.lance = false;   // onglet caché au lancement : pas gardé pour la salle d'après
+    if(DECOR.t0){ DECOR.suite = 0; DECOR.lent = 0; DECOR.neuve = false; DECOR.vue = 0; }
   }
   if(!DECOR.t0) return false;
   const ms = performance.now() - DECOR.t0;
-  if(ms > (DECOR.long ? DECOR_LANCE : DECOR_NOIR) || fade < 0.9 || !decorEcran()){ DECOR.t0 = 0; return false; }
+  if(ms > (DECOR.long ? DECOR_LANCE : DECOR_NOIR) || fade < 0.9 || !decorEcran()){ DECOR.t0 = 0; if(DECOR.long) clearPresses(); return false; }
   canvasModeSync(uiCanvas());
   if(decorPrete(6, 12)){
     // les écrans d'après le départ, un par un (pas pendant une ouverture : elle a sa propre caméra)
@@ -164,8 +165,10 @@ function decorNoir(ts){
     if(DECOR.long){
       if(DECOR.vue >= 0 && PL_BAKE_N === 0) DECOR.vue = DECOR.vue < DECOR_VUES && ms < 2000 ? DECOR.vue + 1 : -1;
       DECOR.suite = DECOR.vue < 0 && PL_BAKE_N === 0 && DECOR.dt < 21 ? DECOR.suite + 1 : 0;
-      if(ms > 1500 && !DECOR.neuve && !DECOR.suite){ DECOR.neuve = true; toutNeuf(); }   // toujours lent : tout est refait, sous le noir (14)
-      if(DECOR.suite >= DECOR_SUITE && ms >= DECOR_MIN) DECOR.t0 = 0; else decorChargement(ms);
+      // Firefox a tout passé au processeur (images de 60 ms) : tout est refait tout de suite, sous le noir (14), même s'il y a eu une remise à neuf peu avant
+      DECOR.lent = DECOR.dt > 30 ? DECOR.lent + 1 : 0;
+      if(!DECOR.neuve && (DECOR.lent >= 7 || (ms > 1500 && !DECOR.suite))){ DECOR.neuve = true; toutNeuf(true); }
+      if(DECOR.suite >= DECOR_SUITE && ms >= DECOR_MIN){ DECOR.t0 = 0; clearPresses(); } else decorChargement(ms);   // une touche martelée ici ne passe pas l'ouverture
     } else if(DECOR.calme >= 2 && (DECOR.dt < 22 || DECOR.calme >= 4)) DECOR.t0 = 0;
   } else { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.fillStyle = '#0d0820'; ctx.fillRect(0, 0, canvas.width, canvas.height); if(DECOR.long) decorChargement(ms); }
   return true;
