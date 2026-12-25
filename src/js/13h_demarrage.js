@@ -178,23 +178,23 @@ function drawBootText(a, t){
   ctx.save();
   // 1. petites capitales espacées, discrètes
   ctx.globalAlpha = al(0);
-  ctx.font = `600 11px ${FU}`; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+  ctx.font = `600 9.2px ${FU}`; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
   const sp = 'letterSpacing' in ctx;
-  if(sp) ctx.letterSpacing = '3.2px';
-  ctx.fillStyle = PAL.texte2; ctx.fillText('DÉVELOPPÉ AVEC CLAUDE', W / 2 + (sp ? 1.6 : 0), 112 + lift(0));
+  if(sp) ctx.letterSpacing = '2.7px';
+  ctx.fillStyle = PAL.texte2; ctx.fillText('DÉVELOPPÉ AVEC CLAUDE', W / 2 + (sp ? 1.35 : 0), 114 + lift(0));
   if(sp) ctx.letterSpacing = '0px';
   // 2. la ligne mise en avant
   ctx.globalAlpha = al(1);
-  heading('Personnages, idées, boss, mécaniques & histoire', W / 2, 158 + lift(1), 19, PAL.creme, 'center', false);
+  heading('Personnages, idées, boss, mécaniques & histoire', W / 2, 149.5 + lift(1), 15.5, PAL.creme, 'center', false);
   // 3. la signature : ombre dure couleur croûte, sans flou, et la ficelle aux olives dessous
   ctx.globalAlpha = al(2);
   // « par », petit, au-dessus de la signature (demande de l'utilisateur : « par Xeliax »)
-  heading('par', W / 2, 196 + lift(2), 17, PAL.texte2, 'center', false);
-  const y3 = 250 + lift(2);
-  ctx.font = `400 62px ${FD}`; const w3 = ctx.measureText('XELIAX').width;
-  ctx.fillStyle = PAL.croute; ctx.fillText('XELIAX', W / 2 + 3, y3 + 4);
+  heading('par', W / 2, 179 + lift(2), 14, PAL.texte2, 'center', false);
+  const y3 = 229 + lift(2);   // environ 13 unités de vide entre le jambage du « p » et le haut des lettres
+  ctx.font = `400 45px ${FD}`; const w3 = ctx.measureText('XELIAX').width;
+  ctx.fillStyle = PAL.croute; ctx.fillText('XELIAX', W / 2 + 2.2, y3 + 2.9);
   ctx.fillStyle = PAL.mie; ctx.fillText('XELIAX', W / 2, y3);
-  drawFicelle(W / 2 + 3, y3 + 26, w3 * 0.86, -0.015, false, 9);
+  drawFicelle(W / 2 + 2.2, y3 + 19, w3 * 0.86, -0.015, false, 6.5);
   ctx.restore();
 }
 
