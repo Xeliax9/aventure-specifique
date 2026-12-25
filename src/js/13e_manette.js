@@ -178,7 +178,7 @@ function padPoll(){
     padUse(false);
     if(state === 'play' && fadeDir === 0) setState('pause');   // comme quand la fenêtre perd la main
   }
-  if(PAD.last !== state){ if(state === 'pause') PAD.sel = 0; PAD.last = state; }
+  PAD.last = state;
   // page Commandes, en attente d'un bouton : abandon au bout de 6 s, si on quitte la page ou si la manette part
   if(menu.padWait && (state !== 'title' || menu.page !== 'controls' || !pads.length || ++menu.padWaitT > 360)) padBindCancel(pads.length ? 'Trop long : rien n\'a changé' : '');
   const gp = pads[0];
@@ -213,10 +213,7 @@ function padReleaseAll(){
 // une direction dans un menu (titre, « Nourrir XELIAX », pause)
 function padNav(c){
   if(state === 'pause'){
-    if(c === 'up' || c === 'down'){
-      const n = Math.max(1, pauseBtns.length);
-      PAD.sel = ((PAD.sel + (c === 'up' ? -1 : 1)) % n + n) % n; SFX.menu();
-    }
+    if(c === 'up' || c === 'down') pauseMove(c === 'up' ? -1 : 1); else pauseAdjust(c === 'left' ? -1 : 1);
     return;
   }
   if(state === 'title' && (menu.bindWait || menu.padWait)) return;
@@ -253,8 +250,8 @@ function padDown(c){
     return null;
   }
   if(st === 'pause'){
-    if(c === 'up' || c === 'down'){ padNav(c); return null; }
-    if(c === 'a'){ const b = pauseBtns[clamp(PAD.sel, 0, pauseBtns.length - 1)]; if(b){ SFX.menu(); b.act(); } return null; }
+    if(PAD_DIR[c]){ padNav(c); return null; }
+    if(c === 'a'){ const r = pauseRows()[PAD.sel]; if(r && r.act){ SFX.menu(); r.act(); } return null; }
     if(c === 'b' || c === 'start' || c === 'select' || padAction(c) === 'pause') padSend('keydown', 'Escape');   // reprendre
     return null;
   }

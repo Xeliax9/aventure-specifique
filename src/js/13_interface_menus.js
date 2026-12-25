@@ -484,7 +484,7 @@ function goPage(p, dir = 1){
   SFX.menu();
 }
 function goBack(){
-  if(menu.pauseKeys){ menu.pauseKeys = false; menu.bindWait = null; menu.padWait = null; SFX.menu(); setState('pause'); return; }   // page Commandes ouverte depuis la pause
+  if(menu.pauseKeys){ menu.pauseKeys = false; menu.bindWait = null; menu.padWait = null; SFX.menu(); setState('pause'); pauseGo('reglages', 't'); return; }   // page Commandes ouverte depuis la pause
   const p = menu.page === 'credits' ? menu.creditsFrom : PAGE_PARENT[menu.page];
   if(p) goPage(p, -1);
 }
@@ -598,7 +598,7 @@ function playChapter(i){
 // ---------------------------------------------------------------- settings
 function settingsRows(){
   const rows = [
-    {kind:'link', id:'son', label:'Son', icon:'sound', tile:'#ff4f7b', to:'son', value:SET.sound ? `${SET.vol * 10} %` : 'coupé'},
+    {kind:'link', id:'son', label:'Son', icon:'sound', tile:'#ff4f7b', to:'son', value:SET.sound || SET.music !== false ? '' : 'coupé'},
     {kind:'link', id:'jeu', label:'Jeu', icon:'game', tile:'#2fbf62', to:'jeu'},
     {kind:'link', id:'look', label:'Couleur de XELIAX', icon:'hero', tile:skinOf().light, to:'look', value:skinOf().name},
     {kind:'link', id:'controls', label:'Commandes', icon:'keys', tile:'#3a8dff', to:'controls'},
@@ -614,11 +614,15 @@ function settingsRows(){
   if(demoOn()) for(const r of rows) if(!['son', 'jeu', 'controls', 'admin'].includes(r.id)){ r.demoOff = true; r.value = 'Démo {i:lock}'; r.badge = false; }
   return rows;
 }
+// les deux volumes : les mêmes lignes dans Paramètres > Son et dans Pause > Réglages
+const VOL_SON = {kind:'slider', id:'vol', label:'Volume du son', min:0, max:10, on:() => SET.sound, get:() => SET.vol, set:v => { setSetting('vol', v); if(!SET.sound) setSetting('sound', true); initAudio(); SFX.coin(); }, fmt:v => `${v * 10} %`};
+const VOL_MUS = {kind:'slider', id:'volMus', label:'Volume de la musique', min:0, max:10, on:() => SET.music !== false, get:() => SET.volMus, set:v => { setSetting('volMus', v); if(SET.music === false) setSetting('music', true); initAudio(); }, fmt:v => `${v * 10} %`};
 function sonRows(){
   return [
     {kind:'toggle', id:'sound', label:'Effets sonores', get:() => SET.sound, set:v => { setSetting('sound', v); if(v){ initAudio(); SFX.coin(); } }},
-    {kind:'slider', id:'vol', label:'Volume', min:0, max:10, get:() => SET.vol, set:v => { setSetting('vol', v); if(!SET.sound) setSetting('sound', true); initAudio(); SFX.coin(); }, fmt:v => `${v * 10} %`},
+    VOL_SON,
     {kind:'toggle', id:'music', label:'Musique', get:() => SET.music !== false, set:v => { setSetting('music', v); initAudio(); }},   // la musique se coupe à part des bruitages
+    VOL_MUS,
     {kind:'action', id:'test', label:'Écouter un petit air', act:() => { initAudio(); if(!SET.sound) setSetting('sound', true); SFX.win(); }},
   ];
 }
@@ -1415,6 +1419,15 @@ function drawChapters(act){ /* drawn by the 3D card deck (#chapters) */ }
 // v63 (menus) : une ligne de liste sur le panneau en bois. Texte crème, valeurs couleur bois clair ; la ligne choisie
 // (sel) passe en jaune. Pictogramme d'une seule couleur, sans tuile (les champs `tile` des lignes ne servent plus).
 const ROW_GLYPH = {admin:'key', test:'flag'};
+function drawSlider(r, a, b, cy){
+  const v = r.get(), on = r.on(), kx = a + (b - a) * v / r.max;
+  rr(a, cy - 3, b - a, 6, 3); ctx.fillStyle = PAL.fente; ctx.fill();
+  if(v > 0){ rr(a, cy - 3, kx - a, 6, 3); ctx.fillStyle = on ? PAL.mie : '#8a7a66'; ctx.fill(); }
+  rr(kx - 6, cy - 6, 12, 15, 3); ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.fill();
+  ctx.fillStyle = 'rgba(255,214,160,0.2)'; ctx.fillRect(a + 2, cy + 3.6, b - a - 4, 1);
+  rr(kx - 6, cy - 7.5, 12, 14, 3); ctx.fillStyle = PAL.creme; ctx.fill(); ctx.fillStyle = '#cdbf9f'; ctx.fillRect(kx - 4.5, cy + 4, 9, 1.8);
+  ctx.fillStyle = 'rgba(42,26,6,0.25)'; ctx.fillRect(kx - 0.6, cy - 4, 1.2, 7);
+}
 function drawRow(r, x, y, w, h, sel){
   const cy = y + h / 2;
   let lx = x + 22;
@@ -1431,14 +1444,9 @@ function drawRow(r, x, y, w, h, sel){
     const k = menu.knobs[r.id] === undefined ? (r.get() ? 1 : 0) : menu.knobs[r.id];
     toggleSwitch(x + w - 58, cy - 10, k);
   } else if(r.kind === 'slider'){
-    const [a, b] = sliderX(), v = r.get(), on = SET.sound, kx = a + (b - a) * v / r.max;
-    rr(a, cy - 3, b - a, 6, 3); ctx.fillStyle = PAL.fente; ctx.fill();
-    if(v > 0){ rr(a, cy - 3, kx - a, 6, 3); ctx.fillStyle = on ? PAL.mie : '#8a7a66'; ctx.fill(); }
-    rr(kx - 6, cy - 6, 12, 15, 3); ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.fill();
-    ctx.fillStyle = 'rgba(255,214,160,0.2)'; ctx.fillRect(a + 2, cy + 3.6, b - a - 4, 1);
-    rr(kx - 6, cy - 7.5, 12, 14, 3); ctx.fillStyle = PAL.creme; ctx.fill(); ctx.fillStyle = '#cdbf9f'; ctx.fillRect(kx - 4.5, cy + 4, 9, 1.8);
-    ctx.fillStyle = 'rgba(42,26,6,0.25)'; ctx.fillRect(kx - 0.6, cy - 4, 1.2, 7);
-    txt(r.fmt(v), x + w - 14, cy + 4.5, 12.5, PAL.creme, 600, 'right');
+    const [a, b] = sliderX();
+    drawSlider(r, a, b, cy);
+    txt(r.fmt(r.get()), x + w - 14, cy + 4.5, 12.5, PAL.creme, 600, 'right');
   } else if(r.kind === 'choice'){
     const s = r.fmt(r.get());
     ctx.font = `600 13px ${FU}`; const sw = ctx.measureText(s).width, rx = x + w - 18;
@@ -2202,45 +2210,86 @@ function panelSkinDraw(b, accent){
 const counted = (v, delay) => v * easeOutCubic(clamp((stateT - delay) / 40, 0, 1));
 
 let pauseBtns = [];   // les lignes de la pause sont aussi des boutons : un clic fait comme la touche
+// v0.10.01 : la pause en catégories. Page principale ('') : reprendre, recommencer, réglages, menu ; « Recommencer » et
+// « Réglages » s'ouvrent dans le même carnet. PAD.sel = la ligne choisie, au clavier (▲ ▼ ◀ ▶) comme à la manette.
+// Les lettres d'avant marchent toujours depuis la page principale (C : le chapitre, T : les touches, M : le son).
+const PAUSE = {page:'', kb:false, drag:null};
+const PAUSE_NOM = {'':'Pause', recommencer:'Recommencer', reglages:'Réglages'};
+function pauseGo(page, touche){
+  PAUSE.page = page; PAUSE.drag = null; PAUSE.kb = false;
+  PAD.sel = touche ? Math.max(0, pauseRows().findIndex(r => r.k === touche)) : 0;
+  if(page || touche) PAUSE.kb = true;
+}
+function pauseBack(){ const k = {recommencer:'r', reglages:'s'}[PAUSE.page]; SFX.menu(); pauseGo('', k); }
+function pauseRows(){
+  const reprendre = {k:'p', label:'Reprendre', act:() => setState('play')};
+  const son = {k:'m', label:muted ? 'Activer le son' : 'Couper le son', act:() => setMuted(!muted)};
+  if(finaleT > 0) return [reprendre, son];   // v63 : pendant la scène de fin, ni recommencer ni quitter
+  const retour = {k:'échap', label:'Retour', act:pauseBack};
+  if(PAUSE.page === 'recommencer') return [{k:'r', label:'La salle', act:pauseRestartRoom}, {k:'c', label:'Le chapitre', act:pauseRestart}, retour];
+  if(PAUSE.page === 'reglages') return [{slider:VOL_SON}, {slider:VOL_MUS}, {k:'t', label:PAD.on ? 'Changer les boutons' : 'Changer les touches', act:openPauseKeys}, son, retour];
+  // boss : un seul choix ; dans un bonus, R relance tout le défi aussitôt et C la salle
+  const again = room.boss ? [{k:'r', label:'Recommencer le combat', act:pauseRestart}]
+    : isSpeedrun() ? [{k:'r', label:'Recommencer le défi', act:srRestart}, {k:'c', label:'Recommencer la salle', act:pauseRestartRoom}]
+    : [{k:'r', label:'Recommencer', plus:true, act:() => { SFX.menu(); pauseGo('recommencer'); }}];
+  return [reprendre, ...again, {k:'s', label:'Réglages', plus:true, act:() => { SFX.menu(); pauseGo('reglages'); }}, {k:'q', label:'Retour au menu', act:backToMenu}];
+}
+function pauseMove(d){ const n = pauseRows().length; PAD.sel = ((PAD.sel + d) % n + n) % n; PAUSE.kb = true; SFX.menu(); }
+function pauseAdjust(d){ const r = pauseRows()[PAD.sel]; if(!r || !r.slider) return false; rowAdjust(r.slider, d); return true; }
+// une touche du clavier pendant la pause ; vrai = c'est fait
+function pauseKey(k, repeat){
+  if(k === 'arrowup' || k === 'arrowdown'){ pauseMove(k === 'arrowup' ? -1 : 1); return true; }
+  if(k === 'arrowleft' || k === 'arrowright') return pauseAdjust(k === 'arrowleft' ? -1 : 1);
+  if(repeat) return true;
+  if(k === ' ' || k === 'enter'){ const r = pauseRows()[PAD.sel]; if(r && r.act) r.act(); return true; }
+  if(k === 'escape' && PAUSE.page){ pauseBack(); return true; }
+  const r = pauseRows().find(q => q.k === k); if(r){ r.act(); return true; }
+  return !!PAUSE.page && k === 'w';
+}
+const pauseSlide = (r, px) => { const v = Math.round(clamp((px - r.a) / (r.b - r.a), 0, 1) * r.slider.max); if(v !== r.slider.get()) r.slider.set(v); };
+function pausePointer(x, y){
+  const i = pauseBtns.findIndex(q => x >= q.x && x <= q.x + q.w && y >= q.y && y <= q.y + q.h), q = pauseBtns[i];
+  if(!q){ if(!PAUSE.page) confirmAction(); return; }   // un clic à côté : reprendre, mais pas depuis les réglages
+  if(q.slider){ PAD.sel = i; if(x >= q.a - 14 && x <= q.b + 14){ PAUSE.drag = q; pauseSlide(q, x); } } else q.act();
+}
 function drawPause(){
   overlayDim(0.55);
   ctx.save();
-  const resume = () => setState('play');
-  // recommencer : la phase (boss) ; dans un bonus, R relance tout le défi et C la salle ; ailleurs R = la salle, C = le chapitre
-  const again = room.boss ? [['R', 'Recommencer le combat', pauseRestart]]
-    : isSpeedrun() ? [['R', 'Recommencer le défi', srRestart], ['C', 'Recommencer la salle', pauseRestartRoom]]
-    : [['R', 'Recommencer la salle', pauseRestartRoom], ['C', 'Recommencer le chapitre', pauseRestart]];
-  const mute = ['M', muted ? 'Activer le son' : 'Couper le son', () => setMuted(!muted)];
-  // v63 : pendant la scène de fin (finaleT > 0), seulement reprendre et le son : ni recommencer ni quitter
-  const fin = finaleT > 0;
-  const rows = fin ? [['P', 'Reprendre', resume], mute]
-    : [['P', 'Reprendre', resume], ...again, ['T', PAD.on ? 'Changer les boutons' : 'Changer les touches', openPauseKeys],
-       ['Q', 'Retour au menu', backToMenu], mute];
+  const fin = finaleT > 0, rows = pauseRows(), pad = PAD.on, ps = clamp(PAD.sel, 0, rows.length - 1), regl = rows.some(r => r.slider);
   // v63 : à la manette, la ligne choisie est surlignée (pas de lettres : on valide avec A)
-  const pad = PAD.on, ps = clamp(PAD.sel, 0, rows.length - 1);
   const b = panelBox(320, 108 + rows.length * 25 + (pad ? 22 : 0), CH_ACCENT[chIndex], undefined, 'carnet');
-  heading('Pause', W / 2, b.y + 48, 32, PAL.creme);
+  heading(PAUSE_NOM[fin ? '' : PAUSE.page], W / 2, b.y + 48, 32, PAL.creme);
   // passe 2 (lot D) : le nom du chapitre (comme sur les cartes), sans le score qui n'aide à rien ici
   txt(fin ? (steal ? 'Fin de la saison 1 : la suite arrive…' : 'La scène de fin continue après la pause') : `${chapter.name}, salle ${rIndex + 1}`, W / 2, b.y + 70, 12.5, PAL.texte2, 500);
   pauseBtns = [];
+  const x0 = b.x + (regl ? 44 : 78);   // les curseurs prennent plus de place
   // ligne sous la souris : calculée une seule fois (appeler uiSelAge ligne par ligne la remettait à zéro à chaque image : la ligne tremblait)
-  const hovI = pad ? -1 : rows.findIndex((_, i) => { const ry = b.y + 104 + i * 25; return menu.mx >= b.x + 66 && menu.mx <= b.x + b.w - 46 && menu.my >= ry - 15 && menu.my <= ry + 9; });
+  const hovI = pad ? -1 : rows.findIndex((_, i) => { const ry = b.y + 104 + i * 25; return menu.mx >= x0 - 12 && menu.mx <= b.x + b.w - 20 && menu.my >= ry - 15 && menu.my <= ry + 9; });
   const hovAge = uiSelAge('pauseHover', hovI);
-  rows.forEach(([key2, label, act], i) => {
+  rows.forEach((r, i) => {
     const ry = b.y + 104 + i * 25;
     // passe 2 (lot D) : les lignes sont posées d'emblée (plus de cascade à chaque pause) ; celle sous la souris se décale un peu
-    // v63 (menus) : ligne choisie (souris ou manette) = texte jaune + flèche jaune dans la marge du carnet, sans pastille
-    const hov = i === hovI, on = hov || (pad && i === ps);
-    const hk = uiBoing(hovAge, 0.3);
+    // v63 (menus) : ligne choisie (souris, clavier ou manette) = texte jaune + flèche jaune dans la marge du carnet, sans pastille
+    const hov = i === hovI, on = hov || ((pad || PAUSE.kb && hovI < 0) && i === ps), col = on ? PAL.jaune : pad ? PAL.texte2 : PAL.creme;
     ctx.save();
-    if(on) rowMarker(pad && i > 0 ? b.x + 96 : b.x + 66, ry - 4, 0.85);   // à la manette, les lignes sans bouton : la flèche juste avant le texte
-    if(hov) ctx.translate(3 * hk, 0);
-    const kw = pad ? (i === 0 ? keycap(padCap('pause'), b.x + 78, ry) : 19) : keycap(key2, b.x + 78, ry);
-    txt(label, b.x + 78 + (pad ? kw : Math.max(kw, 21)) + 10, ry, 13, on ? PAL.jaune : pad ? PAL.texte2 : PAL.creme, 600, 'left');
+    if(on) rowMarker(pad && i > 0 && !regl ? x0 + 18 : x0 - 12, ry - 4, 0.85);   // à la manette, les lignes sans bouton : la flèche juste avant le texte
+    if(r.slider){
+      const a = b.x + 188, e = b.x + 258;
+      txt(r.slider.label, x0, ry, 13, col, 600, 'left');
+      drawSlider(r.slider, a, e, ry - 4);
+      txt(r.slider.fmt(r.slider.get()), b.x + b.w - 20, ry, 12.5, PAL.creme, 600, 'right');
+      pauseBtns.push({x:x0 - 12, y:ry - 15, w:b.x + b.w - 8 - x0, h:24, slider:r.slider, a, b:e});
+    } else {
+      if(hov) ctx.translate(3 * uiBoing(hovAge, 0.3), 0);
+      const kw = pad ? (i === 0 && !PAUSE.page ? keycap(padCap('pause'), x0, ry) : regl ? -10 : 19) : keycap(r.k === 'échap' ? 'Échap' : r.k.toUpperCase(), x0, ry);
+      const lx = x0 + (pad ? kw : Math.max(kw, 21)) + 10;
+      txt(r.label, lx, ry, 13, col, 600, 'left');
+      if(r.plus){ ctx.font = `600 13px ${FU}`; chevronRight(lx + ctx.measureText(r.label).width + 12, ry - 4, col); }
+      pauseBtns.push({x:x0 - 12, y:ry - 15, w:b.x + b.w - 34 - x0, h:24, act:r.act});
+    }
     ctx.restore();
-    pauseBtns.push({x:b.x + 66, y:ry - 15, w:b.w - 112, h:24, act});
   });
-  if(pad) promptLine([{key:'▲'}, {key:'▼'}, {text:'choisir'}, {gap:8}, {key:'@a'}, {text:'valider'}, {gap:8}, {key:'@b'}, {text:'reprendre'}], b.y + 104 + rows.length * 25 + 8, PAL.texte2);
+  if(pad) promptLine([{key:'▲'}, {key:'▼'}, {text:'choisir'}, {gap:8}, ...(rows[ps].slider ? [{key:'◀'}, {key:'▶'}, {text:'régler'}] : [{key:'@a'}, {text:'valider'}]), {gap:8}, {key:'@b'}, {text:PAUSE.page ? 'retour' : 'reprendre'}], b.y + 104 + rows.length * 25 + 8, PAL.texte2);
   ctx.restore();
 }
 

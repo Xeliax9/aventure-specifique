@@ -298,3 +298,5 @@ Graphismes et lumière (22 décembre 2026)
 - Ouverture du chapitre 1 refaite dans le vrai décor des Plaines : XELIAX dort, une ombre emporte sa ficelle, il part à sa recherche et arrive en courant dans la première salle, sans coupure : on joue tout de suite.
 - Quand XELIAX saute, on entend seulement sa voix. Si on la coupe, les bruitages de saut reviennent.
 - La voix de XELIAX est moins forte quand il bat un monstre.
+- Pause : moins de touches d'un coup. « Recommencer » (la salle ou le chapitre) et « Réglages » s'ouvrent chacun sur leur page ; on peut aussi choisir avec les flèches.
+- Deux volumes séparés, un pour le son et un pour la musique, dans Paramètres > Son et dans la pause. Au départ, les sons sont moins forts que la musique.

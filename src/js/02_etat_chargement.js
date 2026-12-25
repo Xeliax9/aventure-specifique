@@ -39,7 +39,7 @@ const input = { left:false, right:false, jumpHeld:false, jumpPressed:false, shoo
 
 const decoOf = () => room.deco || chapter.deco;
 const theme = () => THEMES[decoOf()] || THEMES.hills;
-function setState(s){ state = s; stateT = 0; }
+function setState(s){ state = s; stateT = 0; if(s === 'pause') pauseGo(''); }
 
 // =====================================================================
 //  HERO ANIMATION
