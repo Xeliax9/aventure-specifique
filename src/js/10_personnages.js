@@ -226,10 +226,10 @@ function drawNpcPrompt(n){
   ctx.globalAlpha = Math.min(1, n.near * 1.5);
   ctx.translate(n.x + 13, n.y - 48); ctx.scale(s, s);
   // v64 : cartouche plein, coins 6, ombre dure ; le bord à la couleur du personnage
-  cartouche(-tw / 2, -14, tw, 24, {d:3, edge:D.accent, lw:1.5});
+  cartouche(-tw / 2, -18, tw, 28, {d:3, edge:D.accent, lw:1.5});
   ctx.beginPath(); ctx.moveTo(-5, 9.2); ctx.lineTo(0, 15); ctx.lineTo(5, 9.2); ctx.closePath(); ctx.fillStyle = D.accent; ctx.fill();
-  keycap(keyLabel, -tw / 2 + 8, 3);
-  txt(label, -tw / 2 + 8 + kw + 6, 2.5, 11, PAL.creme, 600, 'left');
+  keycap(keyLabel, -tw / 2 + 8, -0.75);   // v0.10.01 : la touche au milieu de la bulle (elle débordait sur le bord du bas)
+  txt(label, -tw / 2 + 8 + kw + 6, -0.75, 11, PAL.creme, 600, 'left');
   ctx.restore();
 }
 
