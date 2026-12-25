@@ -442,7 +442,8 @@ const creditNpcs = ['farine', 'gaston', 'olivia', 'levain'].map((who, i) => ({wh
 const APP = {size:92, step:136, seasonGap:0, y:166};
 const appIndex = i => MAIN_CH.indexOf(i);
 const appPos = k => k * APP.step + (MAIN_CH[k] >= S2_FIRST ? APP.seasonGap : 0);
-const HOME_BTN = [{label:'Jouer', y:184, h:46}, {label:'Paramètres', y:242, h:36}, {label:'Crédits', y:288, h:36}];
+const HOME_BTN = [{label:'Jouer', y:172, h:44, i:0}, {label:'Paramètres', y:224, h:32, i:1}, {label:'Crédits', y:263, h:32, i:2}, {label:'Quitter', y:302, h:26, i:4}];   // i : sa place dans menu.sel.home (3 = XELIAX)
+const HOME_ORDRE = [0, 1, 2, 4, 3];   // l'ordre des flèches
 const HOME_X = 176, HOME_BW = 212, HERO_X = 470, HERO_Y = 292;
 const LIST = {x:150, y:80, w:340, rh:34};
 const PAGE_FOOT = {
@@ -487,10 +488,30 @@ function goBack(){
 }
 
 // ---------------------------------------------------------------- home page
-function homeFocus(d){ menu.sel.home = (menu.sel.home + d + 4) % 4; SFX.menu(); }
+function homeFocus(d){ menu.sel.home = HOME_ORDRE[(HOME_ORDRE.indexOf(menu.sel.home) + d + 5) % 5]; SFX.menu(); }
 // démo en ligne : ce qui n'est pas dans la démo le dit, sans ouvrir la page
 function demoNo(){ showToast('Pas disponible dans la démo', 110); SFX.hurt(); menu.shakeT = 12; }
+// v0.10.01 : quitter : la partie est enregistrée, la musique s'arrête et l'onglet se ferme. Un navigateur refuse souvent de laisser
+// une page se fermer elle-même : il reste alors un écran d'au revoir, et n'importe quelle touche ramène au jeu
+function quitteJeu(){
+  SFX.menu(); persistNow(); QUITTE = true; menu.quitte = frame; auSync();
+  if(document.fullscreenElement && document.exitFullscreen){ try{ const p = document.exitFullscreen(); if(p && p.catch) p.catch(() => {}); }catch(e){} }
+  try{ window.close(); }catch(e){}
+}
+function reviensJeu(){ QUITTE = false; menu.introT = 400; auSync(); }
+function drawAuRevoir(act){
+  const k = REDUCED ? 1 : easeOutCubic(clamp((frame - menu.quitte) / 16, 0, 1));
+  ctx.save(); ctx.globalAlpha *= k * 0.72; ctx.fillStyle = PAL.nuit || '#140c22'; ctx.fillRect(0, 0, W, H); ctx.restore();
+  ctx.save(); ctx.globalAlpha *= k; ctx.translate(0, (1 - k) * 12);
+  drawHero(homeHero, W / 2, 150, 3, {});
+  heading('À bientôt !', W / 2, 208, 34, PAL.creme);
+  txt('Ta partie est enregistrée. Tu peux fermer cet onglet.', W / 2, 238, 14, PAL.creme, 600);
+  promptLine([{key:'Espace'}, {text:'revenir au jeu'}], 276, PAL.texte2);
+  ctx.restore();
+  if(act) hit(0, 0, W, H, {id:'revenir', click:reviensJeu});
+}
 function homeActivate(i){
+  if(i === 4){ quitteJeu(); return; }
   if(demoOn() && i > 1){ demoNo(); return; }   // démo : Paramètres s'ouvre (Son, Jeu, Commandes), pas Crédits ni XELIAX
   if(i === 0){ homeHero.hop = 1; goPage('chapters'); }
   else if(i === 1) goPage('settings');
@@ -744,7 +765,7 @@ function updateMenu(){
   const ex = HERO_X, ey = HERO_Y - 128;
   let lx, ly;
   if(menu.pointerT < 240){ lx = menu.mx - ex; ly = menu.my - ey; }
-  else if(menu.sel.home < 3){ lx = HOME_X - ex; ly = HOME_BTN[menu.sel.home].y + 20 - ey; }
+  else if(menu.sel.home !== 3){ lx = HOME_X - ex; ly = HOME_BTN.find(b => b.i === menu.sel.home).y + 20 - ey; }
   let look;
   if(lx !== undefined){ const len = Math.hypot(lx, ly) || 1, m = Math.min(1, len / 80) * 0.95; look = {x:lx / len * m, y:ly / len * m}; }
   stepCharAnim(homeHero, {vx:0, vy:0, onGround:true, facing:1, look, wave:menu.sel.home === 3 || (frame % 520) < 100});
@@ -772,6 +793,7 @@ function updateMenu(){
 // ---------------------------------------------------------------- input
 function menuKey(k, rep = false){
   if(fadeDir !== 0) return;
+  if(QUITTE){ if(!rep) reviensJeu(); return; }   // écran « À bientôt ! »
   if(menu.splash) return;   // l'écran titre est en train de s'ouvrir (0,7 s)
   if(menu.reveal){ if(!rep) revealPress(); return; }   // révélation de la saison 2 : toute touche la passe (après 1,5 s)
   const up = k === 'w' || k === 'arrowup', down = k === 's' || k === 'arrowdown';
@@ -1204,7 +1226,7 @@ function drawHomeButton(b, i, act){
     rr(x, y, w, h, 8); ctx.strokeStyle = sel ? PAL.creme : PAL.croute; ctx.lineWidth = sel ? 2.5 : 1.5; ctx.stroke();
     ctx.font = `400 23px ${FD}`; const lw = ctx.measureText(b.label).width, lx = x + w / 2 + 12;
     ctx.fillStyle = PAL.encre; ctx.beginPath(); const tx = lx - lw / 2 - 24, ty = y + h / 2; ctx.moveTo(tx, ty - 8); ctx.lineTo(tx + 13, ty); ctx.lineTo(tx, ty + 8); ctx.closePath(); ctx.fill();
-    heading(b.label, lx, y + 31, 23, PAL.encre, 'center', false);
+    heading(b.label, lx, y + 30, 23, PAL.encre, 'center', false);
   } else {
     hardShadow(x, y, w, h, 8, 3);
     rr(x, y, w, h, 8); ctx.fillStyle = sel ? PAL.prune2 : PAL.prune; ctx.fill();
@@ -1216,8 +1238,12 @@ function drawHomeButton(b, i, act){
       ctx.fillStyle = ic;
       ctx.beginPath(); for(let q = 0; q < 16; q++){ const a = q / 16 * TAU, r = q % 2 ? 5.6 : 7.4; ctx.lineTo(ix0 + Math.cos(a) * r, iy0 + Math.sin(a) * r); } ctx.closePath(); ctx.fill();
       ctx.fillStyle = sel ? PAL.prune2 : PAL.prune; ctx.beginPath(); ctx.arc(ix0, iy0, 2.6, 0, TAU); ctx.fill();
-    } else { ctx.fillStyle = PAL.jaune; star(ix0, iy0, 7.5, -Math.PI / 2); }
-    txt(b.label, x + w / 2 + 8, y + h / 2 + 5.5, 16, sel ? PAL.jaune : PAL.creme, 600);
+    } else if(i === 2){ ctx.fillStyle = PAL.jaune; star(ix0, iy0, 7.5, -Math.PI / 2); }
+    else {   // une porte entrouverte
+      ctx.strokeStyle = ic; ctx.lineWidth = 1.5; ctx.strokeRect(ix0 - 5, iy0 - 7, 10, 14);
+      ctx.fillStyle = ic; ctx.beginPath(); ctx.moveTo(ix0 - 5, iy0 - 7); ctx.lineTo(ix0 + 1.5, iy0 - 4.5); ctx.lineTo(ix0 + 1.5, iy0 + 9); ctx.lineTo(ix0 - 5, iy0 + 7); ctx.closePath(); ctx.fill();
+    }
+    txt(b.label, x + w / 2 + 8, y + h / 2 + (i === 4 ? 5 : 5.5), i === 4 ? 14 : 16, sel ? PAL.jaune : PAL.creme, 600);
     // un secret à voir dans les Paramètres : une étoile dorée qui scintille au coin (plus la pastille rouge « 1 »)
     if(i === 1 && bonusVisible() && !save.bonusFolderSeen) newSparkle(x + w - 14, y + 4, 1.1);
   }
@@ -1225,6 +1251,7 @@ function drawHomeButton(b, i, act){
   if(act) hit(x - 4, y - 3, w + 8, h + 6, {id:'btn' + i, click:() => homeActivate(i), hover:() => { menu.sel.home = i; }});
 }
 function drawHome(act){
+  if(QUITTE){ drawAuRevoir(act); return; }
   const T = menu.introT, bob = REDUCED ? 0 : Math.sin(frame * 0.03) * 3, top = HERO_Y + bob;
   const ia = easeOutCubic(clamp((T - 4) / 30, 0, 1));
   ctx.save(); ctx.globalAlpha *= ia; ctx.translate(0, (1 - ia) * 70);
@@ -1264,16 +1291,16 @@ function drawHome(act){
   const fk = easeOutCubic(clamp((T - 30) / 24, 0, 1));
   if(fk === 1) bakedBack('accueilFicelle', HOME_X - 122, 142, 252, 18, 0, 0, 0, () => drawFicelle(HOME_X + 4, 151, 236, -0.015, false, 9));
   else if(fk > 0){ ctx.save(); ctx.globalAlpha *= fk; drawFicelle(HOME_X + 4, 151, 236 * (0.4 + 0.6 * fk), -0.015, false, 9); ctx.restore(); }
-  HOME_BTN.forEach((bt, i) => drawHomeButton(bt, i, act));
+  HOME_BTN.forEach(bt => drawHomeButton(bt, bt.i, act));
   // signature
   const sk = easeOutCubic(clamp((T - 52) / 20, 0, 1));
   if(sk > 0){
     ctx.save(); ctx.globalAlpha *= sk;
     ctx.font = `500 12.5px ${FU}`; const a1 = 'un jeu de ', w1 = ctx.measureText(a1).width; ctx.font = `700 12.5px ${FU}`; const w2 = ctx.measureText('xeliax9').width;
     const sx = HOME_X - (w1 + w2) / 2;
-    txt(a1, sx, 345, 12.5, PAL.texte2, 500, 'left'); txt('xeliax9', sx + w1, 345, 12.5, '#ffd54a', 700, 'left');
+    txt(a1, sx, 349, 12.5, PAL.texte2, 500, 'left'); txt('xeliax9', sx + w1, 349, 12.5, '#ffd54a', 700, 'left');
     ctx.restore();
-    if(act) hit(HOME_X - 64, 332, 128, 20, {id:'sig', click:() => demoOn() ? demoNo() : goPage('credits')});
+    if(act) hit(HOME_X - 64, 337, 128, 18, {id:'sig', click:() => demoOn() ? demoNo() : goPage('credits')});
   }
   // v0.10.01 : le plein écran, dit en petit dans le coin ; plus rien une fois en plein écran
   if(T > 60 && !document.fullscreenElement && window.innerHeight < screen.height - 2) txt('F11 pour le plein écran', 12, 17, 10, PAL.texte2, 500, 'left');
@@ -2092,8 +2119,8 @@ function panelSkinDraw(b, accent){
     hardShadow(x, y, w, h, 7, 7);
     ctx.save(); rr(x, y, w, h, 7); ctx.clip();
     bois(x, y, w, h, 0, x + w / 2, y - 24, 11);
-    ctx.fillStyle = 'rgba(11,5,16,0.34)'; ctx.fillRect(x + 28, y + 5, w - 56, 6);   // l'ombre de la ficelle dorée sur les planches
-    for(const yy of [y + 96, y + h - 36]){   /* deux joints : sous le titre, au-dessus de la touche */ ctx.fillStyle = 'rgba(11,5,10,0.3)'; ctx.fillRect(x, yy - 2.5, w, 2.5); ctx.fillStyle = PAL.fente; ctx.fillRect(x, yy, w, 1.8); ctx.fillStyle = 'rgba(255,214,160,0.18)'; ctx.fillRect(x, yy + 1.8, w, 1); }
+    ctx.fillStyle = 'rgba(11,5,16,0.34)'; rr(x + 32, y + 1, w - 62, 7.5, 3.75); ctx.fill();   // l'ombre de la ficelle dorée sur les planches
+    for(const yy of [y + 88, y + h - 36]){   /* deux joints : sous le titre, au-dessus de la touche */ ctx.fillStyle = 'rgba(11,5,10,0.3)'; ctx.fillRect(x, yy - 2.5, w, 2.5); ctx.fillStyle = PAL.fente; ctx.fillRect(x, yy, w, 1.8); ctx.fillStyle = 'rgba(255,214,160,0.18)'; ctx.fillRect(x, yy + 1.8, w, 1); }
     arete(x, y, w, h, 7);
     ctx.restore();
     rr(x, y, w, h, 7); ctx.strokeStyle = PAL.boisFonce; ctx.lineWidth = 2.5; ctx.stroke();
@@ -2108,7 +2135,7 @@ function panelSkinDraw(b, accent){
     // une plaque de laiton : la lampe la frappe en haut, le métal brossé file de gauche à droite
     { const g = ctx.createLinearGradient(x, y, x + w * 0.35, y + h); g.addColorStop(0, '#f8d184'); g.addColorStop(0.4, '#ecb556'); g.addColorStop(1, '#d1913a'); ctx.fillStyle = g; ctx.fillRect(x, y, w, h); }
     for(let k = 0; k < 120; k++){ ctx.fillStyle = k % 2 ? 'rgba(255,246,214,0.13)' : 'rgba(122,74,18,0.07)'; ctx.fillRect(x + (hash(k * 3) - 0.2) * w, y + hash(k * 7 + 1) * h, 40 + hash(k) * 120, 0.8); }
-    ctx.fillStyle = 'rgba(122,74,18,0.35)'; ctx.fillRect(x + 28, y + 6, w - 56, 6);   // l'ombre de la ficelle
+    ctx.fillStyle = 'rgba(122,74,18,0.35)'; rr(x + 32, y + 1.5, w - 62, 8, 4); ctx.fill();   // l'ombre de la ficelle
     arete(x, y, w, h, 8, 'rgba(255,250,226,0.8)', 'rgba(122,74,18,0.5)');
     ctx.restore();
     // le filet gravé : un trait d'ombre, son reflet juste dessous
@@ -2191,9 +2218,9 @@ function drawChapterClear(){
   drawHero(uiHero, W / 2, b.y + 2 - Math.abs(Math.sin(frame * 0.16)) * 10, 1.8, {});
   // passe 2 (lot D) : titre crème à l'ombre dure (plus de lilas néon sur le bois) ; la couleur du chapitre passe sur
   // l'onglet qui porte son nom, et sur les confettis du tampon
-  drawClearStamp(clearInfo.bonus ? 'Défi bonus réussi !' : `Chapitre ${chNum(chIndex)} terminé`, W / 2, b.y + 64, CH_ACCENT[chIndex]);
-  if(clearInfo.bonus) txt(!clearInfo.fast ? 'Trop lent pour la ficelle : R pour retenter.' : clearInfo.newSkins ? 'La ficelle dorée est à toi : Or et Cristal débloqués.' : 'La ficelle dorée est à toi.', W / 2, b.y + 85, 12.5, PAL.boisTexte, 500);
-  else { ctx.font = `700 12px ${FU}`; cartTab(chapter.name, W / 2 - (ctx.measureText(chapter.name).width + 18) / 2, b.y + 72, CH_ACCENT[chIndex]); }
+  drawClearStamp(clearInfo.bonus ? 'Défi bonus réussi !' : `Chapitre ${chNum(chIndex)} terminé`, W / 2, b.y + 50, CH_ACCENT[chIndex]);
+  if(clearInfo.bonus) txt(!clearInfo.fast ? 'Trop lent pour la ficelle : R pour retenter.' : clearInfo.newSkins ? 'La ficelle dorée est à toi : Or et Cristal débloqués.' : 'La ficelle dorée est à toi.', W / 2, b.y + 74, 12.5, PAL.boisTexte, 500);
+  else { ctx.font = `700 12px ${FU}`; cartTab(chapter.name, W / 2 - (ctx.measureText(chapter.name).width + 18) / 2, b.y + 60, CH_ACCENT[chIndex]); }
   const rows = [
     ['Temps', fmt(counted(clearInfo.time, 10)), clearInfo.newBest && stateT > 50 ? 'Record' : ''],
     clearInfo.bonus ? ['Médaille', stateT > 40 ? (clearInfo.medal ? clearInfo.medal[0].toUpperCase() + clearInfo.medal.slice(1) : 'aucune') : '', '']
@@ -2202,12 +2229,12 @@ function drawChapterClear(){
     clearInfo.bonus ? ['À battre', chapter.parTime ? fmt(chapter.parTime) : '', ''] : chapter.season === 2 ? ['Pouvoirs', stateT > 45 ? ['gravité', hasWall && 'murs', hasDash && 'dash'].filter(Boolean).join(', ') : '', ''] : ['Recette', stateT > 45 ? recipeShort() : '', ''],
     ['Score', String(Math.round(counted(score, 30))), ''],
   ];
-  drawClearStars(b);   // v63 : deux étoiles qui « pop » (chapitre fini, toutes les pièces)
   rows.forEach(([k, v, tag], i) => {
     const ry = b.y + 109 + i * 20;
     ctx.save(); uiSlideIn(uiInState(i, 8, 4, 12), 0, 8);   // v63 : les lignes montent l'une après l'autre
     txt(k, b.x + 58, ry, 12.5, PAL.boisTexte, 500, 'left');
     txt(v, b.x + b.w - 58, ry, 13.5, PAL.creme, 700, 'right');
+    if(i < 3 && !clearInfo.bonus) drawClearStar(i, b.x + b.w - 36, ry - 4.5);   // v0.10.01 : une étoile par réussite, au bout de sa ligne
     if(i === 1 && clearInfo.medal && v){ ctx.font = `700 13.5px ${FU}`; const mw = ctx.measureText(v).width; ctx.save(); ctx.translate(b.x + b.w - 58 - mw - 14, ry - 7.5); ctx.scale(0.85, 0.85); srMedalIcon(0, 0, SR_MEDAL_COL[clearInfo.medal]); ctx.restore(); }   // la médaille dessinée à côté de son nom
     if(tag){ ctx.font = `700 10px ${FU}`; const tw = ctx.measureText(tag).width + 12; uiTagPop(tag, b.x + b.w - 58 - 112 - tw / 2, ry - 3.5); hardShadow(b.x + b.w - 58 - 112 - tw, ry - 11, tw, 15, 3, 2, PAL.croute); rr(b.x + b.w - 58 - 112 - tw, ry - 11, tw, 15, 3); ctx.fillStyle = PAL.jaune; ctx.fill(); txt(tag, b.x + b.w - 58 - 112 - tw / 2, ry, 10, PAL.encre, 700); }
     ctx.restore();

@@ -26,6 +26,8 @@ const {chromium} = require('playwright');
     for(const m of ['fill', 'stroke', 'fillRect', 'fillText', 'drawImage']) mets(m, function(a){
       if(!BON.has(this.globalCompositeOperation)) dit(this, 'mode'); if(this.shadowBlur || (this.filter && this.filter !== 'none')) dit(this, 'flou');
       if(m === 'drawImage'){ if(Math.max(a[0].width, a[0].height) > 5280) dit(this, 'grande'); if(DECOR.g && this === DECOR.g) (N.petite = N.petite || new Set()).add(ou); } });
+    { const l0 = LITE; newRun(4); loadRoom(4, 2); setState('play'); if(cine) finishCine(); CANVAS_UI = false; LITE = true; fitCanvas(); for(let i = 0; i < 6; i++){ frame++; render(1); }
+      ok(LUM.c && LUM.c.width * LUM.c.height >= 16384, 'effets légers : la carte de lumière reste assez grande pour la carte graphique (' + (LUM.c && LUM.c.width + ' x ' + LUM.c.height) + ')'); LITE = l0; }
     CANVAS_UI = false; fitCanvas();
     let n = 0;
     for(let c = 0; c < CHAPTERS.length; c++) for(let r = 0; r < CHAPTERS[c].rooms.length; r++){

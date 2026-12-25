@@ -73,9 +73,10 @@ function buildAudio(){
 // le son restait muet. On n'envoie qu'une demande à la fois ; quand elle se termine, si l'onglet a changé entre-temps
 // (le dernier état voulu gagne), on renvoie la bonne.
 let auBusy = false;
+let QUITTE = false;   // écran « À bientôt ! » (13) : plus de son
 function auSync(){
   if(!ac || auBusy || !AU.geste) return;   // pas encore de geste du joueur : une demande resterait en attente
-  const want = !document.hidden;
+  const want = !document.hidden && !QUITTE;
   if(want ? ac.state === 'running' : ac.state !== 'running') return;
   let p = null;
   try{ p = want ? ac.resume() : ac.suspend(); }catch(e){ return; }

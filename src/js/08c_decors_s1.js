@@ -268,7 +268,7 @@ function s1Plaines(cx, by, th){
     const y = near ? 58 + hash(i * 13 + rIndex) * 56 + by * 0.22 : 118 + hash(i * 11 + rIndex) * 44 + by * 0.3;
     s1Nuage(near ? (i % 4 === 1 ? 0 : 2) : (i % 4 ? 1 : 3), x, y, near ? 0.92 : 0.7, '#ffffff', sh, near ? 1 : 0.75);
   }
-  if(by > 40) s1Ballon(cx, by, t);
+  if(by > 20) s1Ballon(cx, by, t);
   s1Oiseaux(5, cx, 92 + by * 0.25, 'rgba(70,104,140,0.55)', 3 + rIndex * 7, 0.35);
   s1Monts('monts1', 0.05, cx, 212 + by * 0.9, 108, 190, soir ? '#dcdfe0' : '#cfe6f0', '#93bfe0', 3, true, true);
   s1Monts('monts2', 0.09, cx, 224 + by * 0.95, 60, 130, soir ? '#cfdcb8' : '#b9e0c6', '#7fb9cc', 11, false, false);
@@ -351,7 +351,9 @@ function s1Plaines(cx, by, th){
 }
 // une montgolfière très loin, pour qui grimpe assez haut (1-3)
 function s1Ballon(cx, by, t){
-  const x = 150 - cx * 0.05 + Math.sin(t * 0.003) * 26, y = 60 + by * 0.5 + Math.sin(t * 0.011) * 5;
+  const x = 150 - cx * 0.05 + Math.sin(t * 0.003) * 26, descend = clamp((by - 20) / 130, 0, 1);
+  // elle entre par le haut du ciel à mesure qu'on grimpe (avant : elle apparaissait d'un coup au milieu)
+  const y = 60 + by * 0.5 - 140 * (1 - easeOutCubic(descend)) + Math.sin(t * 0.011) * 5;
   s1Put('ballon', x, y, [-22, -30, 44, 66], g => {
     g.globalAlpha = 0.85;
     g.fillStyle = '#f7b7a6'; g.beginPath(); g.moveTo(-7, 18); g.quadraticCurveTo(-20, 6, -20, -8); g.arc(0, -8, 20, Math.PI, 0); g.quadraticCurveTo(20, 6, 7, 18); g.closePath(); g.fill();
