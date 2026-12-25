@@ -252,3 +252,5 @@ Graphismes et lumière (22 décembre 2026)
 - Firefox : le jeu ne garde plus trop d'images à la fois, ce qui le faisait tomber à 20 images par seconde après plusieurs salles.
 - La gemme secrète est une vraie pierre taillée : elle tourne, ses facettes prennent la lumière, avec de fins rayons et des éclats autour.
 - La pie n'a plus toujours la ficelle au bec dans les cinématiques et les menus : on la lui voit seulement quand elle la vole et pendant son combat.
+- Trois étoiles dans un chapitre : un halo doré s'allume autour du panneau de fin, et sa carte est cerclée d'or.
+- Forteresse, première salle : plus de trou inutile entre la tour et le rempart, et le petit bloc du bout fait partie du rempart.

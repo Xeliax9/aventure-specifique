@@ -209,6 +209,30 @@ function drawClearStar(i, x, y){
   else { ctx.fillStyle = 'rgba(11,5,16,0.4)'; star(0, 0, 9.5, rot); }
   ctx.restore();
 }
+// v0.10.01 : les trois étoiles d'un coup : un halo doré s'allume derrière le panneau quand la dernière se pose, puis respire,
+// et des éclats courent sur son bord. La lueur est peinte une fois, puis posée
+function troisEtoiles(){ return !!clearInfo && !clearInfo.bonus && clearInfo.gem && clearInfo.total > 0 && clearInfo.coins >= clearInfo.total; }
+function haloOr(x, y, w, h){
+  if(!troisEtoiles()) return;
+  const t = stateT + ALPHA - 70; if(t <= 0) return;
+  const k = REDUCED ? 1 : easeOutCubic(clamp(t / 24, 0, 1)), cx = x + w / 2, cy = y + h / 2, eclair = REDUCED ? 0 : Math.max(0, 1 - t / 40);
+  ctx.save(); ctx.globalAlpha *= k * (REDUCED ? 0.9 : 0.8 + 0.16 * Math.sin(t * 0.05)) + eclair * 0.04;
+  objSpr('haloOr', cx, cy, [-w / 2 - 44, -h / 2 - 44, w + 88, h + 88], () => {
+    const S = ctx.getTransform().a;
+    ctx.fillStyle = '#ffd54a'; ctx.shadowColor = 'rgba(255,196,60,0.95)';
+    for(const f of [40, 40, 24, 12]){ ctx.shadowBlur = f * S; rr(-w / 2 + 2, -h / 2 + 2, w - 4, h - 4, 9); ctx.fill(); }
+    ctx.shadowBlur = 0; rr(-w / 2 - 3, -h / 2 - 3, w + 6, h + 10, 10); ctx.fillStyle = '#ffd54a'; ctx.fill();
+  });
+  ctx.restore();
+  if(REDUCED) return;
+  ctx.fillStyle = '#fff6cf';
+  for(let i = 0; i < 10; i++){   // des éclats sur le bord, l'un après l'autre
+    const u = ((t + i * 13) % 130) / 130, tour = Math.floor((t + i * 13) / 130); if(u > 0.4) continue;
+    let q = hash(i * 7 + tour * 11) * 2 * (w + h), px, py;
+    if(q < w){ px = x + q; py = y - 5; } else if((q -= w) < h){ px = x + w + 5; py = y + q; } else if((q -= h) < w){ px = x + q; py = y + h + 9; } else { px = x - 5; py = y + q - w; }
+    star(px, py, 6 * Math.sin(u / 0.4 * Math.PI), -Math.PI / 2);
+  }
+}
 // une étiquette (« Record », « Toutes les pièces ») qui apparaît en rebondissant
 const TAG_AT = {'Record':50, 'Toutes les pièces':60, 'Médaille d\'or':55};
 function uiTagPop(tag, cx, cy){

@@ -2210,6 +2210,7 @@ function drawChapterClear(){
   if(clearInfo && clearInfo.teaser){ drawTeaser(); return; }
   overlayDim(0.6);
   if(!clearInfo) return;
+  haloOr(W / 2 - 175, H / 2 - 104, 350, 238);
   ctx.save();
   const b = panelBox(350, 238, CH_ACCENT[chIndex], H / 2 - 104, 'bois');
   ctx.restore();

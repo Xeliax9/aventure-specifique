@@ -212,7 +212,7 @@ function syncDeck(){
     const info = cardInfo(c.i), key = info.badge[0] + info.badge[1] + info.stat + info.locked + info.gem;
     if(key !== c.key){   // textes écrits par le jeu (pas par le joueur) : innerHTML sans risque
       c.key = key; c.badge.innerHTML = info.badge[0] + info.badge[2]; c.badge.className = 'badge ' + info.badge[1];
-      c.kick.textContent = info.kick; c.stat.innerHTML = info.stat + (info.gem ? CARD_IC.gem : ''); c.el.classList.toggle('locked', info.locked);
+      c.kick.textContent = info.kick; c.stat.innerHTML = info.stat + (info.gem ? CARD_IC.gem : ''); c.el.classList.toggle('locked', info.locked); c.el.classList.toggle('trois', !info.locked && !!save.allCoins[c.i] && !!save.gems[c.i] && save.bestCh[c.i] != null);
     }
     setText(c.tag, tagline(c.i));   // v54 : la phrase change quand le pouvoir du monde est reçu
     // v54 : la carte du milieu est redessinée 1 image sur 3, ses voisines 1 sur 8, les autres presque jamais
