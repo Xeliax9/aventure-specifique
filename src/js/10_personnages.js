@@ -318,11 +318,10 @@ function npcGaston(A, faisceau){
     npcVol('M4.6,-8.8 C4.8,-9.6 9.4,-10.2 10.6,-9.8 L10.8,-2.8 C9.4,-2.6 5,-3.4 4.6,-4.2Z', [7.6, -6.2, 3.4, 3.6], '#b88a3a', '#4a3010', L, 1);
     npcVol(npcRond(10.8, -6.3, 1.7, 3.6), [10.8, -6.3, 1.7, 3.6], '#fff3b8', '#4a3010', L, 0.9); npcTache(10.6, -6.6, 0.8, 2, '#ffffff');
   }));
-  // le bras arrière : la main sur la hanche ; le bras avant : la main posée sur la poche (il se gratte le ventre, il la lève en parlant)
+  // un seul bras visible, la main sur la hanche (l'autre partait du milieu du ventre : enlevé à la demande de l'utilisateur) :
+  // il se gratte, il la lève en parlant
   npcPose(-10, -12.6, 0.8, () => { ctx.scale(0.82, 0.88); npcPiece('gastonHaut', HA, haut); });
-  npcPose(-13.4, -9, 0.5 + 0.03 * A.souffle - A.parle * (0.16 + 0.1 * A.geste2), () => { ctx.scale(0.72, 0.8); npcPiece('gastonAvant', AV, avant); });
-  npcPose(1.6, -11.4, 0.4, () => { ctx.scale(0.84, 0.86); npcPiece('gastonHaut', HA, haut); });
-  npcPose(0.1, -7.6, 0.06 + A.attente * 0.13 * A.gratte - A.parle * (0.17 + 0.13 * A.geste), () => { ctx.scale(0.86, 0.86); npcPiece('gastonAvant', AV, avant); });
+  npcPose(-13.4, -9, 0.5 + 0.03 * A.souffle + A.attente * 0.1 * A.gratte - A.parle * (0.2 + 0.13 * A.geste), () => { ctx.scale(0.72, 0.8); npcPiece('gastonAvant', AV, avant); });
 }
 
 // Olivia : une vraie olive, peau luisante et lenticelles, rameau à deux feuilles et sa fleur ; elle jongle avec son noyau

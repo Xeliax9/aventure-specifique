@@ -1,0 +1,6 @@
+VERSION 1.0.1 — Petites réparations
+
+- Gaston n'a plus de bras en trop au milieu du ventre.
+- Firefox : si le jeu tombe soudain à 20 images par seconde, il se répare en quelques secondes au lieu de rester lent.
+- L'Ascension : le trou dans le mur de droite, vers la fin de la montée, est bouché.
+- Même réparation dans les menus et la boutique.

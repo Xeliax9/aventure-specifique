@@ -632,11 +632,35 @@ function essaiQualite(dt){   // vrai : rien d'autre à décider pour cette image
   if(E.s / E.n > E.avant * 0.8 && E.s / E.n > 9){ perfQ.vain = performance.now() + 45000; perfQ.down = null; qualitySet(1, false); PERF_GRACE = Math.max(PERF_GRACE, 60); }
   return true;
 }
+// v1.0.1 : LE SECOURS. toutNeuf() ne servait plus à rien après une rechute rapide (12 s d'attente, puis perfQ.vain : 45 s sans rien
+// tenter), après 6 fois dans la partie, ni en qualité Haute : le jeu restait à 20-28 images/s. Un PC déjà vu fluide (bien) qui tombe
+// nettement en jeu ou dans les menus refait donc tout, quoi qu'il arrive. Attente doublée à chaque fois (4 s, 8 s… 60 s), car un autre
+// programme peut aussi être la cause ; elle revient à 4 s après 15 s fluides
+const SECOURS = {avg:8, lent:0, bien:0, calme:0, pause:4000, t:-1e9, n:0};
+function secours(dt){   // vrai : tout vient d'être refait
+  const S = SECOURS;
+  if(!FIREFOX || PERF_GRACE > 0 || (DECOR.N && DECOR.room === room)){ S.lent = 0; return false; }
+  if(dt < 18) S.bien = Math.min(60000, S.bien + dt);
+  S.avg = S.avg * 0.9 + dt * 0.1;
+  // le seuil : 40 images/s ; 66 sur un écran rapide où le jeu a déjà dépassé 110 (la boutique restait à 44)
+  const seuil = perfQ.vite > PC_VITE && !SET.cap60 ? 15 : SLOW_ABS;
+  if(S.avg < seuil * 0.72){ S.lent = 0; S.calme += dt; if(S.calme > 15000) S.pause = 4000; return false; }
+  S.calme = 0;
+  if(S.avg < seuil || S.bien < 3000){ S.lent = 0; return false; }
+  S.lent += dt;
+  const t = performance.now();
+  if(S.lent < 700 || t - Math.max(S.t, NEUF.t) < S.pause) return false;
+  S.t = t; S.n++; S.pause = Math.min(60000, S.pause * 2); S.lent = 0; S.avg = 8;
+  if(perfQ.essai) qualitySet(1, false);   // la baisse en cours d'essai n'était pas la bonne réponse : retour à l'image nette
+  perfQ.essai = null; perfQ.vain = 0;
+  return toutNeuf(true);
+}
 function autoQuality(dt){
   if(dt < 9) perfQ.vite = Math.min(60000, perfQ.vite + dt);
   // v62 : les menus restent toujours nets. v0.10.01 : les images de 100 à 250 ms comptent aussi (avant, un PC à moins de
   // 10 img/s n'était jamais vu comme lent : la qualité ne baissait pas du tout)
   if(dt > 240 || document.hidden || state === 'pause') return;
+  if((!CANVAS_UI || state === 'title') && secours(dt)) return;
   // v0.10.01 : dans les menus (toujours en pleine résolution), seuls les effets légers peuvent s'allumer, si le PC est
   // vraiment lent (moins de 40 img/s pendant 0,6 s) : le monde derrière les cartes des chapitres est alors allégé (13)
   if(CANVAS_UI){
