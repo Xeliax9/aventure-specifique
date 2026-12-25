@@ -5,7 +5,7 @@
 //   --editeur : le moteur de l'éditeur de niveaux (dist/editeur_moteur.html, chargé en iframe par editor/editor.html) :
 //      le jeu + src/js/15_pont_editeur.js (ce pont n'entre JAMAIS dans aventure.html ni demo.html), une autre clé de
 //      sauvegarde (aventure_editeur_v1 au lieu de platformer_save_v2), le schéma des niveaux et le texte de route2.js
-// usage : node outils/build.js [--out chemin.html] [--demo] [--editeur]
+// usage : node outils/build.js [--out chemin.html] [--demo | --saison1] [--editeur]
 const fs = require('fs'), path = require('path');
 const ROOT = path.join(__dirname, '..'), SRC = path.join(ROOT, 'src');
 const EDITEUR = process.argv.includes('--editeur');
@@ -56,6 +56,13 @@ if(EDITEUR) order.push('js/15_pont_editeur.js');
 let js = order.map(f => { const t = fs.readFileSync(path.join(SRC, f), 'utf8'); return f === 'js/00b_niveaux.js' ? NIV.injecter(t, levelData) : t; }).join('');
 // --demo : version en ligne, seuls les chapitres 1 et 2 (voir DEMO dans src/js/00_bases.js)
 if(process.argv.includes('--demo')) js = js.replace('/*@DEMO*/false', 'true');
+// --saison1 : la version en ligne à la sortie : saison 1 complète et annonce de la saison 2, qui reste fermée (voir SAISON1 dans src/js/00_bases.js)
+if(process.argv.includes('--saison1')){
+  if(process.argv.includes('--demo')) throw new Error('--demo et --saison1 ne vont pas ensemble');
+  const before = js;
+  js = js.replace('/*@SAISON1*/false', 'true');
+  if(js === before) throw new Error('marque /*@SAISON1*/false introuvable dans 00_bases.js');
+}
 if(EDITEUR){
   const before = js;
   js = js.replace("const SAVE_KEY = 'platformer_save_v2';", "const SAVE_KEY = 'aventure_editeur_v1';");   // jamais la vraie sauvegarde

@@ -153,10 +153,11 @@ const CARD_IC = {
 function cardInfo(i){
   const ch = CHAPTERS[i], locked = !isUnlocked(i), best = save.bestCh[i];
   const notInDemo = demoOn() && (ch.bonus || ch.season === 2 || i > 1);
+  const plusTard = s1On() && (ch.bonus || ch.season === 2);   // --saison1 : annoncée, pas encore ouverte
   // badge = [texte, classe, icônes] : une étoile = chapitre fini, une pour toutes les pièces, une pour la gemme
-  const badge = locked ? [notInDemo ? 'Démo' : 'Verrouillé', '', CARD_IC.lock] : best != null ? ['Complété', save.allCoins[i] || save.gems[i] ? 'done all' : 'done', CARD_IC.star + (save.allCoins[i] ? CARD_IC.star : '') + (save.gems[i] ? CARD_IC.star : '')] : isNewApp(i) ? ['Nouveau', 'new', ''] : ['Débloqué', '', ''];
+  const badge = locked ? [notInDemo ? 'Démo' : plusTard ? 'Bientôt' : 'Verrouillé', '', CARD_IC.lock] : best != null ? ['Complété', save.allCoins[i] || save.gems[i] ? 'done all' : 'done', CARD_IC.star + (save.allCoins[i] ? CARD_IC.star : '') + (save.gems[i] ? CARD_IC.star : '')] : isNewApp(i) ? ['Nouveau', 'new', ''] : ['Débloqué', '', ''];
   const kick = ch.season === 2 ? `Saison 2, chapitre ${ch.num}` : `Saison 1, chapitre ${i + 1}`;   // passe 2 : en casse normale
-  const stat = locked ? (notInDemo ? 'Pas dans la démo' : 'Finis le chapitre d\'avant')
+  const stat = locked ? (notInDemo ? 'Pas dans la démo' : plusTard ? 'Pas encore ouvert' : 'Finis le chapitre d\'avant')
     : `${ch.rooms.length} salles, ${best != null ? 'record ' + fmt(best) : 'pas de record'}`;
   return {locked, badge, kick, stat, gem:!locked && !!save.gems[i], trois:best != null && !!save.gems[i] && !!(save.allCoins && save.allCoins[i])};
 }
@@ -226,7 +227,7 @@ function syncDeck(){
   deckAnims();   // v63 : JOUER rebondit au changement de carte, le badge secoue la tête sur un refus (13e)
   const locked = !isUnlocked(menuSel);
   deck.play.classList.toggle('locked', locked);
-  setText(deck.play, locked ? (cardInfo(menuSel).badge[0] === 'Démo' ? 'Démo' : 'Verrouillé') : 'Jouer');
+  setText(deck.play, locked ? cardInfo(menuSel).badge[0] : 'Jouer');
 }
 window.addEventListener('resize', () => { deck.placed = false; });
 
