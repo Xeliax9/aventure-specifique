@@ -132,7 +132,7 @@ function introSnapshot(){
 }
 // (l'image figée de l'ouverture est reprise si on la regardait)
 toilesGardees(() => { INTRO.scratch = INTRO.grain = INTRO.grainP = INTRO.pieC = null; if(INTRO.snap){ INTRO.snap = null; if(menu.splash) TOILES.apres.push(introSnapshot); } });
-function introFree(){ bakedFree('titreButte'); bakedFree('titreLune'); for(const k of ['nuit1', 'nuit2']) for(const b of [...BANDS.keys()]) if(b.startsWith('op|' + k)) BANDS.delete(b); if(INTRO.snap){ INTRO.snap.width = INTRO.snap.height = 0; INTRO.snap = null; } }
+function introFree(){ bakedFree('titreButte'); bakedFree('titreButteV'); bakedFree('titreLune'); for(const k of ['nuit1', 'nuit2']) for(const b of [...BANDS.keys()]) if(b.startsWith('op|' + k)) BANDS.delete(b); if(INTRO.snap){ INTRO.snap.width = INTRO.snap.height = 0; INTRO.snap = null; } }
 // un dessin fait « à blanc » dans un tout petit canvas : il remplit les caches (bandes de collines, ciels,
 // panneaux, couches) sans rien montrer
 function introOffscreen(fn){
@@ -151,7 +151,7 @@ function introOffscreen(fn){
 // l'accueil une fois installé, ou en arrivant dans la page, comme avant.
 function introTaches(){
   const T = [
-    () => introOffscreen(() => drawTitleScreen(true)),
+    INTRO.prem ? premPrepare : () => introOffscreen(() => drawTitleScreen(true)),
     () => introOffscreen(() => drawHomeScene()),
     () => introOffscreen(() => { const it = menu.introT; menu.introT = 400; try{ drawHome(false); } finally { menu.introT = it; } }),
     () => { if(!deck.built) buildDeck(); },
@@ -306,11 +306,11 @@ function drawTitleDecor(t, lift = 0, vide = false, hero = null){
   // le premier plan : une butte immobile, bord éclairé par la lune (un filet clair, pas de lueur), l'ombre de XELIAX et
   // le coussin : rien n'y bouge, une seule image gardée (v0.10.01)
   const gx = 286, gy = titleGround(gx);
-  if(lift < 0.4) bakedBack('titreButte', 0, 272, W, H - 272 + 20, 20, 0, lift * 260, () => {
+  if(lift < 0.4) bakedBack(vide ? 'titreButteV' : 'titreButte', 0, 272, W, H - 272 + 20, 20, 0, lift * 260, () => {
     drawTitleKnoll();
     if(!hero){ ctx.fillStyle = 'rgba(3,5,14,0.5)'; ctx.beginPath(); ctx.ellipse(gx - 13, gy + 2.5, 31, 3.6, -0.03, 0, TAU); ctx.fill(); }   // l'ombre s'allonge à gauche, à l'opposé de la lune
     opBed(352, titleGround(352) + 2, 0.92, !vide, false);
-  }, (vide ? 'v' : '') + (hero ? 'h' : ''));
+  }, hero ? 'h' : '');
   if(hero) hero(); else drawHero(INTRO.hero, gx, gy, 1.9, {});
   // lucioles : nombre fixe, petits points sans lueur
   if(lift < 0.4) ctx.fillStyle = '#e8de8c';

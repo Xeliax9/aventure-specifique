@@ -9,21 +9,23 @@
 //  Tout est fait avec ce qui existe : le décor de l'écran titre, drawHero, la ficelle, le coussin de l'ouverture (12b).
 // =====================================================================
 const PREMIERE = 'PREMIERE', PREM_DEPART = 'PREM_DEPART';
-const PREM_T = {pan0:128, pan1:236, court:186, fin:340};   // en pas du moteur (1/60 s)
+const PREM_T = {pan0:128, pan1:236, court:186, fin:346};   // en pas du moteur (1/60 s)
 const PREM_LANCE = 30;                    // la ficelle vole de sa main au coussin : 0,5 s
 const PREM_NUIT = 74;                     // de « Jouer » au noir : 1,2 s
 const PREM_X = 286, PREM_SC = 1.9;
 const PREM_JOUER = {label:'Jouer', y:309, h:38, i:0}, PREM_REGL = {x:W - 112, y:H - 33, w:100, h:22};
-const PREM = {t:0, x:-80, px:-80, vx:0, h:0, ph:0, vh:0, lance:0, sel:0, fondu:false, credits:0, mx:0, my:0, vu:999};
+const PREM = {t:0, x:-100, px:-100, vx:0, h:0, ph:0, vh:0, lance:0, sel:0, fondu:false, credits:0, mx:0, my:0, vu:999};
 
 // un nouveau joueur : rien de vu, rien de fini, rien de gagné (une ancienne sauvegarde n'a pas debutVu, mais elle a tout ça)
 const debutNeuf = () => !save.debutVu && !save.openingSeen && !(save.unlocked > 1) && !save.bank && !save.bestCh.some(b => b != null) && !Object.keys(save.seen).length;
 function premStart(){
-  Object.assign(PREM, {t:0, x:-80, px:-80, vx:0, h:0, ph:0, vh:0, lance:0, sel:0, fondu:false, credits:0, mx:menu.mx, my:menu.my, vu:999});
+  Object.assign(PREM, {t:0, x:-100, px:-100, vx:0, h:0, ph:0, vh:0, lance:0, sel:0, fondu:false, credits:0, mx:menu.mx, my:menu.my, vu:999});
 }
 const premPose = () => PREM.lance >= PREM_LANCE;   // la ficelle est sur le coussin
 // préparer la suite seulement quand rien ne bouge à l'écran (introPrepare, 13h_demarrage.js)
 const premCalme = () => INTRO.phase === PREMIERE ? INTRO.t > 34 && INTRO.t < PREM_T.pan0 - 8 : INTRO.phase === TITLE_SCREEN && INTRO.t > 90;
+// le décor d'avance, avec le coussin vide puis plein : rien à peindre pendant la descente de la caméra ni quand la ficelle se pose
+function premPrepare(){ introOffscreen(() => { for(const v of [true, false]) drawTitleDecor(INTRO.t, 0, v, () => {}); drawHero(INTRO.hero, 100, 100, PREM_SC, {ficelle:true}); }); }
 // un bruit seulement si le joueur a déjà fait un geste : sinon le navigateur les garderait et les jouerait tous d'un coup
 const premSon = f => { if(ac && ac.state === 'running') f(); };
 
@@ -33,6 +35,7 @@ function premTitre(passe){
     INTRO.hero = makeCharAnim(); PREM.x = PREM.px = PREM_X; PREM.vx = 0; PREM.h = PREM.ph = 0; PREM.lance = PREM_LANCE;
   }
   INTRO.cam0 = PREM_T.fin;
+  bakedFree('titreButteV');
   introGo(TITLE_SCREEN);
   save.debutVu = true; persist();
 }
