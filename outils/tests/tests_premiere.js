@@ -2,8 +2,8 @@
 // -> ouverture du chapitre 1. Une seule fois ; passable ; clavier, souris, manette ; « Animations réduites » ; démo ; saison 1.
 // Usage : node outils/tests/tests_premiere.js
 const { chromium } = require('playwright');
-const path = require('path'), url = require('url');
-const f = n => url.pathToFileURL(path.resolve(__dirname, '../../dist', n)).href;
+const path = require('path'), url = require('url'), fs = require('fs'), os = require('os');
+const f = n => n.startsWith('file:') ? n : url.pathToFileURL(path.resolve(__dirname, '../../dist', n)).href;
 (async () => {
   const b = await chromium.launch();
   const out = [], ok = (c, m) => out.push((c ? 'PASS ' : 'FAIL ') + m);
@@ -97,6 +97,22 @@ const f = n => url.pathToFileURL(path.resolve(__dirname, '../../dist', n)).href;
     ok(await q.T(() => state === 'opening' && chIndex === 0), nom + ' : la même première fois, jusqu\'à l\'ouverture');
     await q.T(() => { save.salle1 = true; persist(); }); await q.recharge(); ok(await q.T(() => !INTRO.prem && INTRO.phase === BOOT_CREDITS), nom + ' : plus rien une fois la salle 1-1 finie'); await fin(q, nom);
   }
+
+  // ---- 6. ancienne sauvegarde qui n'a que sa reprise : la reprise perdue (game over puis menu), toujours pas de scène
+  q = await open('aventure.html', {sauve:{resume:{0:{ri:2, score:0, got:[]}}}});
+  ok(await q.T(() => !INTRO.prem && save.salle1 === true), 'ancienne reprise en salle 1-3 : retenu comme salle 1-1 finie');
+  await q.T(() => { introOpen(); playChapter(0); state = 'over'; keepResume(); });
+  ok(await q.T(() => !save.resume[0]), 'game over puis menu : la reprise est effacée');
+  await q.recharge();
+  ok(await q.T(() => !INTRO.prem && INTRO.phase === BOOT_CREDITS), 'au lancement suivant : toujours pas la scène'); await fin(q, 'reprise perdue');
+  // ---- 7. sortie de la version 1.0.0 : la remise à zéro redonne la scène, une fois la salle 1-1 finie plus rien
+  const v1 = path.join(os.tmpdir(), 'aventure_v1_premiere.html');
+  fs.writeFileSync(v1, fs.readFileSync(path.resolve(__dirname, '../../dist/aventure.html'), 'utf8').replace(/const VERSION = '[^']*'/, "const VERSION = 'v1.0.0'"));
+  q = await open(url.pathToFileURL(v1).href, {sauve:{unlocked:5, salle1:true}});
+  ok(await q.T(() => VERSION === 'v1.0.0' && save.resetV1 && INTRO.prem && INTRO.phase === PREMIERE), 'remise à zéro 1.0.0 : la scène revient');
+  await q.T(() => { save.salle1 = true; persist(); }); await q.recharge();
+  ok(await q.T(() => !INTRO.prem && INTRO.phase === BOOT_CREDITS), '1.0.0, salle 1-1 finie : le démarrage habituel'); await fin(q, 'version 1.0.0');
+  fs.rmSync(v1, {force:true});
 
   await b.close();
   console.log(out.join('\n'));
