@@ -202,6 +202,19 @@ const SFX_SYN = {
     sv('triangle', 500 * p, 250 * p, t, 0.07, 0.025); sn(t, 0.03, 0.012, 'highpass', 4000, null, 0.7); },
   ting(){ if(!sOn()) return; const t = sT(), p = pv(0.02);
     sv('sine', 1800 * p, 1760 * p, t, 0.3, 0.035); sv('sine', 1800 * 2.76 * p, null, t, 0.09, 0.011); },
+  // fin de la saison 1 (05c) : le cœur, la tension qui monte, le choc quand la pie vole la ficelle, la déception
+  finCoeur(k = 1){ if(!sOn()) return; const t = sT();
+    for(const [d, v] of [[0, 1], [0.15, 0.7]]){ sv('sine', 74, 42, t + d, 0.2, 0.2 * k * v); sv('triangle', 150, 78, t + d, 0.09, 0.06 * k * v); } },
+  finTension(n = 0, d = 1.5){ if(!sOn()) return; const t = sT(), f = [73.4, 82.4, 98][n] || 98, v = 0.6 + 0.3 * n, o = {a:d, glide:d};
+    sv('sawtooth', f, f * 1.02, t, 0.12, 0.034 * v, {...o, lp:520}); sv('sawtooth', f * 1.5, f * 1.53, t, 0.12, 0.022 * v, {...o, lp:700, det:7});
+    sv('triangle', f * 4, f * (n > 1 ? 8 : 4.5), t, 0.1, 0.016 * v, o);
+    if(n > 1){ sv('sine', f * 8.5, f * 12, t, 0.08, 0.012, o); sn(t, 0.08, 0.035, 'bandpass', 300, 3600, 1.2, d); } },
+  finChoc(){ if(!sOn()) return; const t = sT();
+    sv('sine', 105, 28, t, 1.3, 0.26); sn(t, 0.5, 0.12, 'lowpass', 900, 90, 0.8); sn(t, 1.1, 0.03, 'highpass', 5000, null, 0.7);
+    for(const f of [98, 116.5, 138.6, 196, 277.2]) sv('sawtooth', f, f * 0.97, t, 1.1, 0.034, {lp:1500}); },
+  finTriste(){ if(!sOn()) return; const t = sT();
+    [[311, 0], [293.7, 0.34], [277.2, 0.68], [261.6, 1.02]].forEach(([f, d], i) => { const L = i === 3 ? 1 : 0.3;
+      sv('triangle', f, f * (i === 3 ? 0.9 : 0.985), t + d, L, 0.055); sv('sawtooth', f / 2, f / 2 * (i === 3 ? 0.9 : 0.985), t + d, L, 0.022, {lp:900}); }); },
   spring(q = 1){ if(!sOn()) return; const t = sT(), p = pv(0.05) * q;
     sv('triangle', 200 * p, 900 * p, t, 0.26, 0.07, {glide:0.18}); sv('sine', 204 * p, 910 * p, t, 0.26, 0.035, {glide:0.2});
     sn(t, 0.05, 0.02, 'bandpass', 2500, null, 2); },

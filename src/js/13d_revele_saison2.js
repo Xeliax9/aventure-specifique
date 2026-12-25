@@ -65,7 +65,7 @@ function rvBurst(x, y, col, n){
 function updateReveal(){
   const R = menu.reveal;
   if(!R){
-    if(state === 'title' && menu.page === 'chapters' && menu.t >= 1 && fadeDir <= 0 && !menu.pauseKeys && !menu.splash && revealDue()) startReveal();
+    if(state === 'title' && menu.page === 'chapters' && menu.t >= 1 && fadeDir <= 0 && !menu.pauseKeys && !menu.splash && !menu.or && !orDu() && revealDue()) startReveal();
     return;
   }
   if(menu.page !== 'chapters' || state !== 'title'){ menu.reveal = null; return; }   // on a quitté la page (tests, retour forcé)

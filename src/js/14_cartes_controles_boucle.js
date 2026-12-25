@@ -101,7 +101,7 @@ adminInput.addEventListener('keydown', ev => {
   if(ev.key === 'Enter'){ ev.preventDefault(); adminTry(); }
   else if(ev.key === 'Escape'){ ev.preventDefault(); closeAdmin(); }
 });
-const deckLive = () => state === 'title' && menu.page === 'chapters' && menu.t >= 1 && fade < 0.3 && !menu.reveal;   // v55 : caché pendant la révélation de la saison 2
+const deckLive = () => state === 'title' && menu.page === 'chapters' && menu.t >= 1 && fade < 0.3 && !menu.reveal && !menu.or;   // v55 : caché pendant la révélation de la saison 2
 // v54 : on ne relit la taille de l'écran qu'au besoin (la relire à chaque image forçait le navigateur à tout recalculer)
 // les cartes sont des toiles de la page : elles restent en place, on les repeint
 toilesGardees(() => { for(const c of deck.cards){ c.painted = -99; if(TOILES.cpu){ const n = c.cv.cloneNode(); c.cv.replaceWith(n); c.cv = n; c.g = toileCtx(n); } } });

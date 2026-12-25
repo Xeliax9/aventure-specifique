@@ -417,8 +417,9 @@ function promptLine(items, y, color='#ffffff'){
 const ALL_MAIN = CHAPTERS.map((c, i) => i).filter(i => !CHAPTERS[i].bonus);
 // la saison 2 n'apparaît dans le menu qu'une fois la saison 1 finie (ou si on l'a déjà commencée, ou en mode créateur)
 // démo : jamais de saison 2, même avec une sauvegarde du jeu complet (les deux fichiers partagent la même sauvegarde)
-const s2Visible = () => !demoOn() && (SET.creator || save.bestCh[STORY_END] != null || save.unlocked2 > 1 || ALL_MAIN.some(i => CHAPTERS[i].season === 2 && save.bestCh[i] != null));
-const s2Ouverte = () => s2Visible() && !s1On();   // --saison1 : les cartes de la saison 2 se voient, le reste (noms des boss, phrases) attend
+const s2Visible = () => !demoOn() && !s1On() && (   // --saison1 : aucune trace de la saison 2 dans les menus (pas de spoil)
+  SET.creator || save.bestCh[STORY_END] != null || save.unlocked2 > 1 || ALL_MAIN.some(i => CHAPTERS[i].season === 2 && save.bestCh[i] != null));
+const s2Ouverte = () => s2Visible();
 const MAIN_CH = [];
 function refreshMainCh(){ MAIN_CH.length = 0; for(const i of ALL_MAIN) if(CHAPTERS[i].season !== 2 || s2Visible()) MAIN_CH.push(i); }
 refreshMainCh();
@@ -680,7 +681,7 @@ function resetProgress(){
 }
 // v0.10 : à la manette, le bouton à presser au lieu de « clique » ; pas assez de pièces = combien il en manque
 const skinHow = () => PAD.on ? `Appuie sur ${padName('a')}` : 'Clique ou appuie sur Espace';
-const skinHint = s => s.price ? (save.bank >= s.price ? `${skinHow()} pour l'acheter` : `Encore ${nb(s.price - save.bank, 'pièce')} à ramasser (tu en as ${save.bank})`) : s.gems ? (gemCount() >= s.gems ? `${skinHow()} pour la débloquer` : `Trouve ${s.gems} gemmes pour la débloquer (tu en as ${gemCount()})`) : bonusVisible() ? 'Ficelle dorée (bonus « Les Étoiles ») : Or et Cristal' : 'Finis la saison 2 : un défi secret la débloque…';
+const skinHint = s => s.price ? (save.bank >= s.price ? `${skinHow()} pour l'acheter` : `Encore ${nb(s.price - save.bank, 'pièce')} à ramasser (tu en as ${save.bank})`) : s.gems ? (gemCount() >= s.gems ? `${skinHow()} pour la débloquer` : `Trouve ${s.gems} gemmes pour la débloquer (tu en as ${gemCount()})`) : s.id === 'or' ? 'Finis la saison 1 : elle t\'attend au retour au menu' : bonusVisible() ? 'Ficelle dorée (bonus « Les Étoiles ») : elle débloque le Cristal' : 'Finis la saison 2 : un défi secret la débloque…';
 function buySkin(s){
   if(s.gems && !skinOpen(s) && gemCount() >= s.gems){   // v62 : assez de gemmes = on la débloque d'un clic (gemmes gardées)
     save.owned = save.owned || {}; save.owned[s.id] = true; persist();
@@ -815,6 +816,7 @@ function updateMenu(){
   else if(--menu.flyT <= 0){ if(s2Visible()) menu.fly = {x:W + 70, y:44 + Math.random() * 46, vx:-1.6 - Math.random() * 0.6, t:0}; menu.flyT = 1100 + Math.random() * 900; }
   for(const f of menu.fx){ f.x += f.vx; f.y += f.vy; f.vy += f.g; f.vx *= 0.98; f.rot += f.vr; f.life--; }
   menu.fx = menu.fx.filter(f => f.life > 0);
+  updateOr();       // la couleur Or, récompense de la saison 1 (13j)
   updateReveal();   // v55 : la révélation de la saison 2 (13d_revele_saison2.js)
   updateMenuAnims();   // v63 : animations des menus (13e_animations_menus.js)
 }
@@ -824,6 +826,7 @@ function menuKey(k, rep = false){
   if(fadeDir !== 0) return;
   if(QUITTE){ if(!rep) reviensJeu(); return; }   // écran « À bientôt ! »
   if(menu.splash) return;   // l'écran titre est en train de s'ouvrir (0,7 s)
+  if(menu.or){ if(!rep) orPress(!(k === 'escape' || k === 'q' || k === 'backspace' || k === 'p')); return; }
   if(menu.reveal){ if(!rep) revealPress(); return; }   // révélation de la saison 2 : toute touche la passe (après 1,5 s)
   const up = k === 'w' || k === 'arrowup', down = k === 's' || k === 'arrowdown';
   const left = k === 'a' || k === 'arrowleft', right = k === 'd' || k === 'arrowright';
@@ -869,7 +872,7 @@ function menuKey(k, rep = false){
   else if(ok && !rep) rowActivate(rows[s]);
 }
 function menuWheel(d){
-  if(fadeDir !== 0 || menu.t < 1 || menu.reveal) return;
+  if(fadeDir !== 0 || menu.t < 1 || menu.reveal || menu.or) return;
   if(menu.page === 'credits'){ menu.credY = clamp(menu.credY + d * 0.5, -60, credMax()); return; }
   menu.wheel += d;
   if(Math.abs(menu.wheel) < 30 || frame - menu.wheelT < 7) return;
@@ -887,6 +890,7 @@ const inCarousel = y => menu.page === 'chapters' && y > 96 && y < 254;
 function menuPointerDown(x, y){
   menu.mx = x; menu.my = y; menu.pointerT = 0;
   if(menu.splash) return;
+  if(menu.or){ orPointer(x, y); return; }
   if(menu.reveal){ revealPress(); return; }
   if(fadeDir !== 0 || menu.t < 1) return;
   const h = hitAt(x, y);
@@ -1974,7 +1978,7 @@ function drawBonus(act){
       ctx.save(); ctx.globalAlpha *= got ? 1 : 0.45; drawFicelle(cx - lw / 2 - 14, cy + 100, 20, -0.3, false, 4.5, 'gold'); ctx.restore();
       txt(label, cx + 4, cy + 104, 11.5, got ? PAL.jaune : PAL.texte2, 600);
       // v62 : la ficelle dorée débloque deux couleurs, l'Or et le Cristal
-      txt(bonusSkinsWon() ? 'Couleurs Or et Cristal débloquées' : 'Récompense : les couleurs Or et Cristal', cx, cy + 121, 11, bonusSkinsWon() ? PAL.creme : PAL.texte2, 500);
+      txt(bonusSkinsWon() ? 'Couleur Cristal débloquée' : 'Récompense : la couleur Cristal', cx, cy + 121, 11, bonusSkinsWon() ? PAL.creme : PAL.texte2, 500);
       const best = save.bestCh[i];
       if(best != null) txt(`Record ${fmt(best)}`, cx, cy + 138, 11, PAL.oliveClair, 500);
     }
@@ -2054,6 +2058,7 @@ function drawMenu(){
   ctx.restore();
   drawSplash();
   drawReveal();
+  drawOr();
 }
 
 function overlayDim(a=0.55){
@@ -2270,7 +2275,7 @@ function drawChapterClear(){
   // passe 2 (lot D) : titre crème à l'ombre dure (plus de lilas néon sur le bois) ; la couleur du chapitre passe sur
   // l'onglet qui porte son nom, et sur les confettis du tampon
   drawClearStamp(clearInfo.bonus ? 'Défi final réussi !' : `Chapitre ${chNum(chIndex)} terminé`, W / 2, b.y + 50, CH_ACCENT[chIndex]);
-  if(clearInfo.bonus) txt(!clearInfo.fast ? 'Trop lent pour la ficelle : R pour retenter.' : clearInfo.newSkins ? 'La ficelle dorée est à toi : Or et Cristal débloqués.' : 'La ficelle dorée est à toi.', W / 2, b.y + 74, 12.5, PAL.boisTexte, 500);
+  if(clearInfo.bonus) txt(!clearInfo.fast ? 'Trop lent pour la ficelle : R pour retenter.' : clearInfo.newSkins ? 'La ficelle dorée est à toi : la couleur Cristal est débloquée.' : 'La ficelle dorée est à toi.', W / 2, b.y + 74, 12.5, PAL.boisTexte, 500);
   else { ctx.font = `700 12px ${FU}`; cartTab(chapter.name, W / 2 - (ctx.measureText(chapter.name).width + 18) / 2, b.y + 60, CH_ACCENT[chIndex]); }
   const rows = [
     ['Temps', fmt(counted(clearInfo.time, 10)), clearInfo.newBest && stateT > 50 ? 'Record' : ''],

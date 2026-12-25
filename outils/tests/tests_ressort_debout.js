@@ -24,7 +24,8 @@ const { chromium } = require('playwright');
     // le chemin jusqu'au ressort est libre (pas de bloc entre le départ et lui)
     const free = (ci, ri, x, y, dir, sx) => { go(ci, ri, x, y); for(let xx = x; dir > 0 ? xx <= sx - 22 : xx >= sx + 20; xx += dir * 4) if(!heroFits(xx, y - 1)) return false; return true; };
     // le héros a-t-il été lancé par le ressort dans les k images ?
-    const launched = (k, each) => { for(let i = 0; i < k; i++){ if(each) each(i); step(); if(player.vy <= SPRING_V + 1) return true; } return false; };
+    const launched = (k, each) => { for(let i = 0; i < k; i++){ if(each) each(i); step(); if(player.vy <= SPRING_V + 1 || tube) return true;   // tube : une colonne de ressorts (05i) l'emporte
+      } return false; };
     let nSprings = 0;
     CHAPTERS.forEach((ch, ci) => ch.rooms.forEach((room, ri) => (room.springs || []).forEach((s0, si) => {
       const plat = (room.platforms || []).concat(room.walls || []).find(q => s0.x + 20 > q.x && s0.x < q.x + q.w && Math.abs(q.y - s0.y) < 2);
@@ -51,6 +52,8 @@ const { chromium } = require('playwright');
         }
       }
       // 3. atterrir sur son bord (2 px de recouvrement), de chaque côté   (lâché 24 px au-dessus : plus haut, une plateforme voisine peut le rattraper avant, comme la dalle de 3-1)
+      // (pas dans une colonne : on y monte par le bas, tests_tour_forteresse la joue en entier)
+      if(springs.some(s => s.col && s.x === s0.x && s.base === s0.y)) return;
       go(ci, ri, s0.x - 20, top - 24); ok(launched(40), `${name} : atterrit sur son bord gauche, il rebondit`);
       go(ci, ri, s0.x + 18, top - 24); ok(launched(40), `${name} : atterrit sur son bord droit, il rebondit`);
       // 5. dash en l'air à la hauteur du ressort, qui finit dessus
