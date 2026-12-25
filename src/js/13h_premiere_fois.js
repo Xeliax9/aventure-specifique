@@ -9,7 +9,7 @@
 //  Tout est fait avec ce qui existe : le décor de l'écran titre, drawHero, la ficelle, le coussin de l'ouverture (12b).
 // =====================================================================
 const PREMIERE = 'PREMIERE', PREM_DEPART = 'PREM_DEPART';
-const PREM_T = {pan0:128, pan1:236, court:186, fin:346};   // en pas du moteur (1/60 s)
+const PREM_T = {pan0:128, pan1:236, court:200, fin:346};   // en pas du moteur (1/60 s)
 const PREM_LANCE = 30;                    // la ficelle vole de sa main au coussin : 0,5 s
 const PREM_NUIT = 74;                     // de « Jouer » au noir : 1,2 s
 const PREM_X = 286, PREM_SC = 1.9;
@@ -46,9 +46,9 @@ function updatePremiere(){
     if(t === 60) initAudio(true);
     if(REDUCED){ if(t >= PREM_T.pan0 + 24) premTitre(true); return; }
     if(t < PREM_T.court) return;
-    // il court, freine devant le coussin, puis lance la ficelle dessus d'un petit saut
+    // il arrive vite (sous Firefox, un dessin à cheval sur le bord de l'écran coûte cher), court, freine devant le coussin, puis lance la ficelle dessus d'un petit saut
     const d = PREM_X - PREM.x;
-    PREM.vx = d > 26 ? 4 : d > 0.4 ? Math.max(0.35, d * 0.15) : 0;
+    PREM.vx = PREM.x < 34 ? 7.5 : d > 26 ? Math.max(4, PREM.vx * 0.965) : d > 0.4 ? Math.max(0.35, d * 0.15) : 0;
     PREM.x = PREM.vx ? Math.min(PREM_X, PREM.x + PREM.vx) : PREM_X;
     if(PREM.vx === 0 && PREM.lance < PREM_LANCE){
       if(++PREM.lance === 1){ PREM.vh = 2.5; setFace(h, 'open', 74); }
