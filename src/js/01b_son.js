@@ -66,6 +66,7 @@ function buildAudio(){
   AU.noise = ac.createBuffer(1, n, ac.sampleRate);
   const d = AU.noise.getChannelData(0); for(let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
   AU.lastM = -1; AU.lastMV = -1; AU.lastF = -1;
+  drumKit();   // la batterie est calculée ici (pendant les crédits), pas au milieu d'une partie
   sndLoad();   // v64 : les vrais bruitages (intégrés au fichier) sont décodés maintenant, une fois
 }
 // onglet caché : on met le son en veille (la musique reprend où elle en était)
