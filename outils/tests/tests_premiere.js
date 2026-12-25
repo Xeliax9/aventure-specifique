@@ -88,7 +88,7 @@ const f = n => n.startsWith('file:') ? n : url.pathToFileURL(path.resolve(__dirn
   await fin(q, 'animations réduites');
 
   // ---- 5. quelqu'un qui a déjà joué (sauvegarde d'avant, sans salle1) ; ?skipIntro=1 ; démo ; version saison 1
-  q = await open('aventure.html', {sauve:{unlocked:2, openingSeen:true}});
+  q = await open('aventure.html', {sauve:{unlocked:2, openingSeen:true, resetV1:true}});
   ok(await q.T(() => INTRO.phase === BOOT_CREDITS && !INTRO.prem), 'ancienne sauvegarde : jamais la scène de la première fois'); await fin(q, 'ancienne sauvegarde');
   q = await open('aventure.html', {param:'?skipIntro=1'});
   ok(await q.T(() => state === 'title' && menu.page === 'home' && !INTRO.prem), '?skipIntro=1 : l\'accueil'); await fin(q, 'skipIntro');
@@ -99,7 +99,7 @@ const f = n => n.startsWith('file:') ? n : url.pathToFileURL(path.resolve(__dirn
   }
 
   // ---- 6. ancienne sauvegarde qui n'a que sa reprise : la reprise perdue (game over puis menu), toujours pas de scène
-  q = await open('aventure.html', {sauve:{resume:{0:{ri:2, score:0, got:[]}}}});
+  q = await open('aventure.html', {sauve:{resetV1:true, resume:{0:{ri:2, score:0, got:[]}}}});
   ok(await q.T(() => !INTRO.prem && save.salle1 === true), 'ancienne reprise en salle 1-3 : retenu comme salle 1-1 finie');
   await q.T(() => { introOpen(); playChapter(0); state = 'over'; keepResume(); });
   ok(await q.T(() => !save.resume[0]), 'game over puis menu : la reprise est effacée');
