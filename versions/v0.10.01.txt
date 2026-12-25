@@ -292,3 +292,4 @@ Graphismes et lumière (22 décembre 2026)
 - Le coin de XELIAX et l'écran titre ne dévoilent plus la pie.
 - La course-poursuite : quand on perd un cœur sur des piques ou sous une coulée, on repart de la dernière plateforme sûre, et la lave recule. Avant, on réapparaissait tout en bas, dans la lave.
 - La voix de XELIAX (à allumer dans Paramètres > Couleur de XELIAX) : quatre nouveaux sauts, et des répliques quand la lave monte, quand il attrape la ficelle, quand la pie la vole, quand il bat un monstre, quand on finit un chapitre avec ses trois étoiles, et au téléphone.
+- Les visages de XELIAX ne clignotent plus au bord du vide.

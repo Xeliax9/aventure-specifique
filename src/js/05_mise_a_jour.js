@@ -98,7 +98,7 @@ function step(){
       // a climb against rising lava starts again from the bottom
       if(room.lava && !room.boss){ lavaY = room.lava.start; lavaDelay = room.lava.delay; lavaT = 0; }
       if(enFuite()) lavaY = Math.max(lavaY, player.y + player.h + FUITE_RECUL);   // la fuite : jamais dans la lave (fuiteAppui, 03)
-      player.invuln = 90;
+      player.invuln = enFuite() ? 150 : 90;   // la fuite : le temps de s'écarter d'un hérisson qui passait par là
       anim.appear = 0;
       ring(player.x + player.w/2, player.y + player.h/2, HERO.light, 4, 36, 24);
       sparkle(player.x + player.w/2, player.y + 6, 10, '#ffffff');
