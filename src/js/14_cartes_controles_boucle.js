@@ -209,7 +209,7 @@ function syncDeck(){
     setCss(c.shade, 'opacity', (0.5 * n + 0.16 * clamp(a - 1, 0, 1)).toFixed(3));   // plus loin de la lampe, plus à l'ombre
     c.el.classList.toggle('active', c.i === menuSel && a < 0.5);
     if(!c.fit) fitCardName(c);
-    const info = cardInfo(c.i), key = info.badge[0] + info.badge[1] + info.stat + info.locked + info.gem;
+    const info = cardInfo(c.i), key = info.badge.join('') + info.stat + info.locked + info.gem;
     if(key !== c.key){   // textes écrits par le jeu (pas par le joueur) : innerHTML sans risque
       c.key = key; c.badge.innerHTML = info.badge[0] + info.badge[2]; c.badge.className = 'badge ' + info.badge[1];
       c.kick.textContent = info.kick; c.stat.innerHTML = info.stat + (info.gem ? CARD_IC.gem : ''); c.el.classList.toggle('locked', info.locked); c.el.classList.toggle('trois', !info.locked && info.trois);
