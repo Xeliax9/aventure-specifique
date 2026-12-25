@@ -74,7 +74,7 @@ const S2_BOSS = new Set(['gecko', 'yeti', 'magpie']);
 //  SAVE
 // =====================================================================
 const SAVE_KEY = 'platformer_save_v2';
-const freshSave = () => ({ unlocked:1, gems:CHAPTERS.map(() => false), bestRun:null, bestCh:CHAPTERS.map(() => null), recipe:[false,false,false,false], unlocked2:1, bestRun2:null, seen:{}, bank:0, owned:{} });
+const freshSave = () => ({ unlocked:1, gems:CHAPTERS.map(() => false), bestRun:null, bestCh:CHAPTERS.map(() => null), recipe:[false,false,false,false], unlocked2:1, bestRun2:null, seen:{}, bank:0, owned:{}, allCoins:{}, resume:{} });
 let save = freshSave();
 try{ const s = JSON.parse(localStorage.getItem(SAVE_KEY)); if(s) save = Object.assign(save, s); }catch(e){}
 // v63 : remise à zéro complète, une seule fois, à la sortie du jeu complet (version 1.0.0 ou plus : VERSION commence
@@ -212,7 +212,7 @@ function gameKey(k){
 // v62 : une couleur à gemmes ne s'ouvre plus toute seule : on clique dessus pour la débloquer (les gemmes ne sont pas dépensées) ;
 // qui la portait déjà la garde
 if(!save.gemSkinsV62){ for(const s of SKINS) if(s.gems && SET.skin === s.id && gemCount() >= s.gems) save.owned[s.id] = true; save.gemSkinsV62 = true; }
-const skinOpen = s => SET.creator || (s.price || s.gems ? !!(save.owned || {})[s.id] : !s.lock || bonusSkinsWon());
+const skinOpen = s => SET.creator || (s.price || s.gems ? !!(save.owned || {})[s.id] : !s.lock || bonusSkinsWon() || s.id === 'or' && save.bestCh[STORY_END] != null);   // v0.10.01 : l'Or = la récompense de la saison 1 (13j)
 // v62 : réussir « Les Étoiles » à temps (la ficelle dorée) débloque l'Or ET le Cristal ; l'ancienne ficelle de cristal
 // (bonus « Le Cosmos », supprimé) compte aussi, pour que personne ne perde une couleur déjà gagnée
 function bonusSkinsWon(){ return !!(save.goldFicelle || save.crystalFicelle); }

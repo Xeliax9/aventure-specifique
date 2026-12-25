@@ -258,6 +258,43 @@ const MEMBRE = {on:false, x:0, y:-1, clair:'#ffffff', ombre:'#000000', pat:'', g
 const MEMBRE_K = {or:[0.95, 0.75], cristal:[0.75, 0.6], gemme:[0.75, 0.7], cosmos:[0.45, 0.6], ninja:[0.7, 0.5], fissures:[0.32, 0.6], brume:[0.85, 0.4]};   // force du reflet, de l'ombre
 const LIMB_OMBRE1 = [[-0.25, 0.5, 1]], LIMB_CLAIR1 = [[0.26, 0.3, 1]];
 const LIMB_OMBRE = [[-0.09, 0.82, 0.2], [-0.14, 0.72, 0.2], [-0.2, 0.6, 0.24], [-0.27, 0.46, 0.28], [-0.35, 0.3, 0.34]], LIMB_CLAIR = [[0.16, 0.6, 0.16], [0.2, 0.48, 0.2], [0.24, 0.36, 0.26], [0.28, 0.22, 0.4]];
+// De près, le fondu des membres est une image (peinte une fois par couleur), posée en tranches le long de la courbe. Avant : une vingtaine
+// de grands traits par membre, tous neufs à chaque image ; Firefox finissait par passer tout le jeu au processeur (15 images/s dans le coin)
+// Colonnes : l'angle entre le membre et la lumière ; rangées : l'ombre du corps à la racine, de la plus forte à rien
+const BANDE = {S:33, R:9, w:4, h:96, pad:4}, BANDES = new Map();
+toilesGardees(() => BANDES.clear());
+function limbBandeIm(kc, ko){
+  const M = MEMBRE, key = heroFill + M.ombre + M.clair + kc + '|' + ko, B = BANDE; let c = BANDES.get(key);
+  if(c) return c;
+  if(BANDES.size > 6) BANDES.clear();
+  c = document.createElement('canvas'); c.width = B.S * B.w; c.height = B.R * (B.h + B.pad * 2);
+  const g = toileCtx(c);
+  for(let r = 0; r < B.R; r++) for(let s = 0; s < B.S; s++){
+    const x = s * B.w, y0 = r * (B.h + B.pad * 2), m = s / (B.S - 1) * 2 - 1;
+    g.save(); g.beginPath(); g.rect(x, y0, B.w, B.h + B.pad * 2); g.clip(); g.fillStyle = heroFill; g.fillRect(x, y0, B.w, B.h + B.pad * 2);
+    const bande = (l, col, a) => { g.fillStyle = col; for(const [o, w, q] of l){ g.globalAlpha = a * q; g.fillRect(x, y0 + B.pad + (0.5 + m * o - w / 2) * B.h, B.w, w * B.h); } };
+    bande(LIMB_OMBRE, M.ombre, ko); bande(LIMB_CLAIR, M.clair, kc);
+    g.globalAlpha = 0.5 * Math.pow(1 - r / (B.R - 1), 1.3); g.fillStyle = M.ombre; g.fillRect(x, y0, B.w, B.h + B.pad * 2);
+    g.restore();
+  }
+  BANDES.set(key, c); return c;
+}
+function limbBande(pts, thick, kc, ko){
+  const M = MEMBRE, B = BANDE, c = limbBandeIm(kc, ko), n = pts.length - 1, N = 40, H = B.h + B.pad * 2, ga = ctx.globalAlpha, haut = thick * 0.97;
+  // la même courbe que le contour (milieux des points, arrondis)
+  const P = u => { const e = u * n, i = clamp(Math.round(e), 1, n - 1), q = clamp(e - i + 0.5, 0, 1), A = i === 1 ? pts[0] : [(pts[i - 1][0] + pts[i][0]) / 2, (pts[i - 1][1] + pts[i][1]) / 2], C = i === n - 1 ? pts[n] : [(pts[i + 1][0] + pts[i][0]) / 2, (pts[i + 1][1] + pts[i][1]) / 2], k = pts[i];
+    const t = i === 1 ? clamp(e / 1.5, 0, 1) : i === n - 1 ? clamp((e - n + 1.5) / 1.5, 0, 1) : q, v = 1 - t;
+    return [v * v * A[0] + 2 * v * t * k[0] + t * t * C[0], v * v * A[1] + 2 * v * t * k[1] + t * t * C[1]]; };
+  let a = P(0);
+  for(let j = 1; j <= N; j++){
+    const b = P(j / N), dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 0.001, m = (-M.x * dy + M.y * dx) / l, u = (j - 0.5) / N;
+    const s = Math.round((clamp(m, -1, 1) + 1) / 2 * (B.S - 1)), r = Math.min(B.R - 1, Math.round(u / 0.46 * (B.R - 1)));
+    ctx.save(); ctx.translate(a[0], a[1]); ctx.transform(dx / l, dy / l, -dy / l, dx / l, 0, 0);
+    ctx.globalAlpha = ga * Math.min(1, (1 - u) * 9 + 0.1);   // le bout rond du membre garde sa couleur
+    ctx.drawImage(c, s * B.w + 1, r * H + B.pad, B.w - 2, B.h, -l * 0.35, -haut / 2, l * 1.7, haut);
+    ctx.restore(); a = b;
+  }
+}
 function limbVolume(pts, thick, kind){
   const M = MEMBRE, ga = ctx.globalAlpha, [kc, ko] = MEMBRE_K[M.pat] || [0.6, 0.5], n = pts.length - 1, T = new Path2D(), d = thick * 0.25;
   T.moveTo(pts[0][0], pts[0][1]);
@@ -265,8 +302,8 @@ function limbVolume(pts, thick, kind){
   T.lineTo(pts[n][0], pts[n][1]);
   // [décalage vers la lumière, largeur, part de l'opacité] : deux traits en jeu ; de près, un fondu de plusieurs traits fins
   const pose = (l, col, a) => { ctx.strokeStyle = col; for(const [o, w, q] of l){ const x = M.x * thick * o, y = M.y * thick * o; ctx.globalAlpha = ga * a * q; ctx.lineWidth = thick * w; ctx.translate(x, y); ctx.stroke(T); ctx.translate(-x, -y); } };
-  pose(M.gros ? LIMB_OMBRE : LIMB_OMBRE1, M.ombre, ko);
-  pose(M.gros ? LIMB_CLAIR : LIMB_CLAIR1, M.clair, kc);
+  if(M.gros && heroFill[0] === '#' && !M.teinte) limbBande(pts, thick, kc, ko);
+  else { pose(LIMB_OMBRE1, M.ombre, ko); pose(LIMB_CLAIR1, M.clair, kc); }
   // la matière de la couleur, reprise du corps
   const bords = M.pat === 'gemme' || M.pat === 'cristal';
   if(bords || M.pat === 'rayures'){   // arêtes en biais, ou rayures de la marinière
@@ -282,9 +319,6 @@ function limbVolume(pts, thick, kind){
     for(const [i, q, R] of [[2, 0.5, 0.32], [4, -0.6, 0.45], [5, 0.7, 0.26], [7, -0.2, 0.36]]){ ctx.moveTo(pts[i][0] + q + R, pts[i][1] + q * 0.5); ctx.arc(pts[i][0] + q, pts[i][1] + q * 0.5, R, 0, TAU); } ctx.fill();
   }
   if(M.gros){   // de près : l'ombre du corps à la racine, un point brillant près du bout
-    ctx.lineCap = 'butt'; ctx.strokeStyle = M.ombre; ctx.lineWidth = thick;
-    ctx.globalAlpha = ga * 0.085;
-    for(let j = 3; j < 11; j++){ const i = Math.floor(j / 3), q = j / 3 - i, A = pts[i], B = pts[i + 1]; ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]); for(let k = 1; k <= i; k++) ctx.lineTo(pts[k][0], pts[k][1]); ctx.lineTo(A[0] + (B[0] - A[0]) * q, A[1] + (B[1] - A[1]) * q); ctx.stroke(); }
     ctx.lineCap = 'round'; ctx.globalAlpha = bords || M.pat === 'rayures' || M.pat === 'fissures' ? 0 : ga * 0.75; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = thick * 0.15;
     ctx.beginPath(); ctx.moveTo(pts[n - 2][0] + M.x * d * 1.5, pts[n - 2][1] + M.y * d * 1.5); ctx.lineTo(pts[n - 1][0] + M.x * d * 1.5, pts[n - 1][1] + M.y * d * 1.5); ctx.stroke();
   }
@@ -497,7 +531,7 @@ function drawHero(a, x, y, sc=1, o={}){
   M.on = plain;
   if(plain){
     const v = lumLocal(ctx.getTransform(), lumObj());
-    M.x = v.x; M.y = v.y; M.gros = gros; M.pat = sk.pat || ''; M.clair = o.recolor ? '#ffffff' : HERO.light; M.ombre = HERO.deep;
+    M.x = v.x; M.y = v.y; M.gros = gros; M.teinte = !!o.recolor; M.pat = sk.pat || ''; M.clair = o.recolor ? '#ffffff' : HERO.light; M.ombre = HERO.deep;
   }
   limb(-6, by + 6.2, a.legs[0], 13, 'leg', 3.1);
   limb(6.2, by + 6.2, a.legs[1], 13, 'leg', 3.1);
@@ -513,7 +547,7 @@ function drawHero(a, x, y, sc=1, o={}){
   ctx.fillStyle = 'rgba(255,255,255,0.2)';
   // v0.10.01 : le reflet passe du côté de la lumière ; volume doux et liseré clair sur le bord éclairé (08b), même la tête en bas
   const lum = plain && !PAT_REFLETS.has(sk.pat) ? lumLocal(ctx.getTransform(), lumObj()) : null, lx = lum ? lum.x : 0, ly = lum ? lum.y : 0;
-  ctx.beginPath(); ctx.ellipse(lx > 0.15 ? 7.5 : -7.5, by - 3.4, 4, 1.7, lx > 0.15 ? 0.35 : -0.35, 0, TAU); ctx.fill();
+  { const d = lx > 0.15 ? 1 : -1; ctx.drawImage(legendPeint('reflet' + d, 10, 6, () => { ctx.fillStyle = 'rgba(255,255,255,0.2)'; ctx.beginPath(); ctx.ellipse(0, 0, 4, 1.7, d * 0.35, 0, TAU); ctx.fill(); }), 7.5 * d - 5, by - 6.4, 10, 6); }
   if(lum){
     formShade(0, by, HB.a, HB.b, sk.pat ? 0.55 : 0.85, true);
     const ga = ctx.globalAlpha; ctx.globalAlpha = ga * 0.5; ctx.translate(-lx * 1.7, -ly * 1.7);
@@ -543,6 +577,11 @@ function drawHero(a, x, y, sc=1, o={}){
 
 // v0.10.01 : le volume du corps, dans sa propre teinte (dégradé gardé, un par couleur) ; Lave s'éclaire par-dessous
 function heroVolume(sk, by, gros){
+  // en image, comme le reflet : Firefox juge chaque toile sur la part d'images connues et de tracés neufs ; trop de tracés, et celle du
+  // corps passe au processeur, puis entraîne celle du jeu (15 images/s dans le coin de XELIAX, une fois sur deux)
+  ctx.drawImage(legendPeint('volume' + (sk.pat || '') + HERO.light + HERO.deep + (gros ? 'g' : ''), 36, 20, () => heroVolumePeint(sk, 0, gros)), -18, by - 10, 36, 20);
+}
+function heroVolumePeint(sk, by, gros){
   const p = sk.pat, L = HERO.light, D = HERO.deep;
   ctx.translate(0, by);
   ctx.fillStyle = gradGarde('corps' + L + D, () => {

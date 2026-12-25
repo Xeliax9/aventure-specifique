@@ -243,8 +243,8 @@ const { chromium } = require('playwright');
 
   // ---------------------------------------------------------------- v62 : the golden ficelle unlocks two colours, Or and Cristal
   await T(() => { save.goldFicelle = false; save.crystalFicelle = false; SET.creator = false; });
-  ok(await T(() => !skinOpen(SKINS.find(s => s.id === 'or')) && !skinOpen(SKINS.find(s => s.id === 'cristal'))), 'before the bonus: Or and Cristal are locked');
-  ok(await T(() => /Étoiles/.test(skinHint(SKINS.find(s => s.id === 'cristal'))) && /Or et Cristal/.test(skinHint(SKINS.find(s => s.id === 'or')))), 'the shop now says how: the golden ficelle of « Les Étoiles » (Or and Cristal)');
+  ok(await T(() => !skinOpen(SKINS.find(s => s.id === 'or')) && !skinOpen(SKINS.find(s => s.id === 'cristal'))), 'before the bonus and the end of season 1: Or and Cristal are locked');
+  ok(await T(() => /Étoiles/.test(skinHint(SKINS.find(s => s.id === 'cristal'))) && /saison 1/.test(skinHint(SKINS.find(s => s.id === 'or')))), 'the shop says how: the golden ficelle for Cristal, the end of season 1 for Or');
   await T(() => { newRun(4); fade = 0; fadeDir = 0; loadRoom(4, CHAPTERS[4].rooms.length - 1); setState('play'); bannerT = 0; for(let i = 0; i < 10; i++) step(); });
   ok(await T(() => key && key.kind === 'ficelle' && key.gold === 'gold'), 'the golden ficelle waits at the top of the last room');
   // le chrono s'arrête à l'instant où XELIAX attrape la ficelle, même s'il bouge ou appuie pendant la fête

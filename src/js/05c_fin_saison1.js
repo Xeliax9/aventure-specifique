@@ -4,15 +4,91 @@
 // =====================================================================
 // t = finaleT (60 images/s) :
 //   1-100 VICTOIRE et feux d'artifice, 100-190 petits sauts de joie,
-//   200-255 il se calme et regarde sa ficelle, 255-300 il l'approche lentement, 300-335 il la renifle (yeux fermés),
-//   335-355 il recule un peu (élan), 355-372 il ouvre grand la bouche et tremble d'envie, 372-388 il croque…
-//   376 la pie surgit d'un coup (rien ne l'annonce avant), 388 elle arrache la ficelle (arrêt sur image),
-//   388-410 elle remonte (« QUOI ?! »), 410-470 elle nargue XELIAX (« Chac-chac ! », clin d'œil), 470-570 elle s'envole,
-//   550 carton « À suivre… », STEAL_END : la touche Espace marche enfin (3 s après le titre).
-const FIN = {calm:200, bring:255, sniff:300, wind:335, open:355, bite:372, swoop:370, snatch:388, hover:410, leave:470, card:550};
+//   200-275 il se calme et regarde sa ficelle (la caméra s'approche), 275-355 il l'approche lentement, 355-440 il la renifle
+//   (yeux fermés), 440-485 il recule un peu (élan), 485-565 il ouvre grand la bouche et tremble d'envie, 565-583 il croque…
+//   Demande du 25 décembre 2026 : scène plus longue, gros plan (finZoom), cœur qui bat de plus en plus vite et tension (SFX.fin…).
+//   565 la pie surgit d'un coup (rien ne l'annonce avant), 583 elle arrache la ficelle (arrêt sur image),
+//   583-605 elle remonte (« QUOI ?! »), 605-675 elle nargue XELIAX (« Chac-chac ! », clin d'œil), 675-775 elle s'envole,
+//   730-840 il reste seul, tout triste (la caméra revient sur lui, une larme), 845 carton « À suivre… », STEAL_END : la touche Espace marche enfin (3 s après le titre).
+const FIN = {calm:200, bring:275, sniff:355, wind:440, open:485, bite:567, swoop:565, snatch:583, hover:605, leave:675, seul:725, card:845};
 // Espace ne marche qu'une fois le carton « À suivre… » affiché depuis 3 s (pas de passage en martelant la touche)
 const STEAL_END = FIN.card + 55 + 180;
 let finFeathers = [];
+
+// ---- le gros plan : la caméra s'approche de XELIAX jusqu'à la bouchée, puis recule quand la pie s'en va
+const FIN_ZOOM = 3.1;
+let finBat = 0, finBatT = 0;   // battement de cœur : sa force (retombe à chaque image) et le temps avant le suivant
+function finZoom(t){
+  const k = (a, b) => easeInOutCubic(clamp((t - a) / (b - a), 0, 1));
+  const S = steal;
+  if(t === FIN.calm){ S.cx = player.x + player.w / 2 + player.facing * 7; S.cy = player.y + player.h - 17; }   // fixe : ses sursauts se voient
+  if(t < FIN.calm || S.cx === undefined) return;
+  let z = 1 + 0.9 * k(FIN.calm, FIN.bring) + 0.5 * clamp((t - FIN.bring) / (FIN.wind - FIN.bring), 0, 1) + (FIN_ZOOM - 2.4) * k(FIN.wind, FIN.bite);   // un dernier élan quand il ouvre la bouche
+  z += (1.5 - FIN_ZOOM) * k(FIN.snatch + 6, FIN.hover + 14);
+  z += (1.12 - 1.5) * k(FIN.leave - 6, FIN.leave + 40);
+  z += (2.5 - 1.12) * k(FIN.seul, FIN.card - 10);   // seul, tout triste
+  if(t >= FIN.card + 34) z = 1;                       // le carton couvre tout : plus de gros plan dessous
+  z += finBat * 0.025;
+  const avant = camZoom.z;
+  camZoom.z = REDUCED || z < 1.002 ? 1 : z; camZoom.fx = S.cx; camZoom.fy = S.cy;
+  if(avant > 1 && camZoom.z === 1) zoomRendu();
+}
+// ---- les bruits du suspense
+function finSuspense(t){
+  finBat *= 0.86;
+  if(t === FIN.calm){ finBatT = 40; finBat = 0; }
+  if(t >= FIN.calm && t < FIN.bite - 6 && --finBatT <= 0){
+    const q = clamp((t - FIN.calm) / (FIN.bite - FIN.calm), 0, 1);
+    finBatT = Math.round(lerp(52, 17, q)); finBat = 0.5 + 0.5 * q; SFX.finCoeur(0.45 + 0.55 * q);
+  }
+  if(t === FIN.bring) SFX.finTension(0, 1.5);
+  if(t === FIN.sniff + 10) SFX.finTension(1, 1.6);
+  if(t === FIN.wind + 4) SFX.finTension(2, (FIN.bite - FIN.wind - 12) / 60);   // et silence net juste avant la bouchée
+  if(t === FIN.open) SFX.ting();
+  if(t === FIN.snatch) SFX.finChoc();
+  if(t === FIN.leave + 40) SFX.finTriste();
+  // il salive, bouche grande ouverte
+  if(t >= FIN.open + 14 && t < FIN.bite && (t - FIN.open) % 22 === 14)
+    particles.push({x:player.x + player.w / 2 + player.facing * 7, y:player.y + player.h - 12, vx:player.facing * 0.1, vy:0.1, life:26, max:26, color:'#bfe9ff', grav:0.05, size:1.5, type:'dot'});
+  // seul : les yeux mi-clos vers le sol, deux larmes
+  if(t >= FIN.seul && t < FIN.card + 30) anim.lid = Math.min(0.42, (anim.lid || 0) + 0.03);
+  for(const [d, c] of [[52, 1], [84, -1]]) if(t === FIN.seul + d){
+    particles.push({x:player.x + player.w / 2 + c * 6 * player.facing, y:player.y + player.h - 19, vx:c * 0.12, vy:0.05, life:44, max:44, color:'#9fdcff', grav:0.03, size:1.9, type:'dot'});
+    tone(980, 0.09, 'sine', 0.03, 620);
+  }
+}
+// l'habillage : bandes noires et bords qui se resserrent, au rythme du cœur
+function drawFinDrame(t){
+  const q = clamp((t - FIN.calm) / 40, 0, 1);
+  if(q <= 0) return;
+  const f = t < FIN.snatch ? clamp((t - FIN.calm) / (FIN.open - FIN.calm), 0, 1) : Math.max(Math.max(0, 1 - (t - FIN.snatch) / 40), 0.8 * clamp((t - FIN.seul) / 70, 0, 1));
+  // l'arrêt sur image du vol : un éclair bref, puis des traits de choc autour d'eux
+  if(t === FIN.snatch && hitStop > 0){
+    if(hitStop > 18){ ctx.fillStyle = `rgba(255,255,255,${(hitStop - 18) / 8 * 0.75})`; ctx.fillRect(0, 0, W, H); }
+  }
+  if(t >= FIN.snatch && t < FIN.snatch + 8 && !REDUCED){
+    ctx.save(); ctx.globalAlpha = 1 - (t - FIN.snatch) / 8;
+    bakedBack('finTraits', 0, 0, W, H, 0, 0, 0, () => {
+      let g = 7; const h = () => { g = (g * 16807) % 2147483647; return g / 2147483647; };   // toujours le même dessin
+      for(let i = 0; i < 64; i++){
+        const a = i / 64 * TAU + h() * 0.08, r = 0.62 + h() * 0.28, l = 0.006 + h() * 0.016, cx = W / 2 + 30, cy = H / 2;
+        ctx.fillStyle = i % 5 ? 'rgba(255,255,255,0.92)' : 'rgba(255,213,74,0.95)';
+        ctx.beginPath(); ctx.moveTo(cx + Math.cos(a) * W * 0.5 * r, cy + Math.sin(a) * H * 0.62 * r);
+        ctx.lineTo(cx + Math.cos(a - l) * W, cy + Math.sin(a - l) * W); ctx.lineTo(cx + Math.cos(a + l) * W, cy + Math.sin(a + l) * W); ctx.fill();
+      }
+    });
+    ctx.restore();
+  }
+  ctx.save(); ctx.globalAlpha = Math.min(1, q * (0.3 + 0.55 * f) + finBat * 0.12);
+  bakedBack('finVignette', 0, 0, W, H, 0, 0, 0, () => {
+    const g = ctx.createRadialGradient(W / 2, H / 2, H * 0.24, W / 2, H / 2, W * 0.52);
+    g.addColorStop(0, 'rgba(8,2,12,0)'); g.addColorStop(0.55, 'rgba(8,2,12,0.55)'); g.addColorStop(1, 'rgba(8,2,12,0.92)');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  });
+  ctx.restore();
+  const h = 26 * easeInOutCubic(q);
+  ctx.fillStyle = '#000000'; ctx.fillRect(0, 0, W, h); ctx.fillRect(0, H - h, W, h);
+}
 
 // l'endroit de la ficelle dans la main / devant la bouche (repère de XELIAX : pieds en 0, face vers +x)
 function finEatPos(e, tip, by){
@@ -32,6 +108,7 @@ function stealPose(t){
   if(!S || t < FIN.calm) return null;
   if(!S.got) return {cheer:false, eat:S.eat || 0, look:t < FIN.open ? {x:0.85, y:0.5} : {x:0.55, y:0.95}};
   if(t < FIN.leave + 60 && S.on) return {cheer:false, look:{x:clamp((S.x - player.x - player.w / 2) * player.facing / 90, -1, 1), y:-0.7}};
+  if(t >= FIN.seul) return {cheer:false, sad:true, look:{x:0.35, y:1}};
   return {cheer:false};
 }
 
@@ -44,6 +121,7 @@ function updateSteal(t){
     tone(660 + (t - 100) * 4, 0.08, 'triangle', 0.04); confetti(player.x + player.w / 2, player.y - 6, 6);
   }
   updateFinFeathers();
+  finZoom(t); finSuspense(t);
   updateFinCard(t);   // v63 : XELIAX du carton « À suivre… »
 
   // ---- XELIAX savoure : il approche la ficelle, la renifle, prend son élan, ouvre grand… et croque
@@ -51,14 +129,15 @@ function updateSteal(t){
     let e = 0;
     if(t >= FIN.bring && t < FIN.sniff) e = 0.55 * easeInOutCubic((t - FIN.bring) / (FIN.sniff - FIN.bring));
     else if(t >= FIN.sniff && t < FIN.wind) e = 0.55 + Math.sin((t - FIN.sniff) * 0.25) * 0.015;
-    else if(t >= FIN.wind && t < FIN.bite) e = 0.55 - 0.15 * easeInOutCubic(Math.min(1, (t - FIN.wind) / 18));
-    else if(t >= FIN.bite) e = 0.4 + 0.6 * Math.pow(Math.min(1, (t - FIN.bite) / (FIN.snatch - FIN.bite)), 2.2);
+    else if(t >= FIN.wind && t < FIN.bite) e = 0.55 - 0.15 * easeInOutCubic(Math.min(1, (t - FIN.wind) / 26)) + 0.16 * clamp((t - FIN.open) / (FIN.bite - FIN.open), 0, 1);
+    else if(t >= FIN.bite) e = 0.56 + 0.44 * Math.pow(Math.min(1, (t - FIN.bite) / (FIN.snatch - FIN.bite)), 2.2);
     S.eat = e;
     if(t === FIN.calm + 10){ setFace(anim, 'smile', 90); showToast('Miam… enfin ma ficelle aux olives !', 150); }
     if(t >= FIN.sniff && t < FIN.wind){
       anim.lid = Math.min(0.85, (anim.lid || 0) + 0.06);                   // les yeux se ferment de bonheur
       if(t === FIN.sniff + 4){ tone(392, 0.5, 'sine', 0.025, 330); }
       if(t === FIN.sniff + 18){ tone(330, 0.6, 'sine', 0.025, 262); }
+      if(t === FIN.sniff + 48){ tone(440, 0.5, 'sine', 0.025, 349); }
       if(t % 9 === 0){ const p = finFicelleWorld(); particles.push({x:p.x + (Math.random() - 0.5) * 16, y:p.y - 4, vx:(Math.random() - 0.5) * 0.3, vy:-0.55, life:46, max:46, color:'#fff1c8', grav:-0.004, size:2.4, type:'puff', drag:0.97}); }
     } else anim.lid = Math.max(0, (anim.lid || 0) - 0.12);
     if(t >= FIN.wind && t < FIN.open){ const k = Math.min(1, (t - FIN.wind) / 12); anim.sx = 1 + 0.07 * k; anim.sy = 1 - 0.07 * k; }
@@ -91,7 +170,7 @@ function updateSteal(t){
     if(t === FIN.snatch){
       S.got = true; S.lost = false; S.eat = 0; S.beak = 0; S.wing = 'flap'; S.flapSpd = 0.6;
       SFX.crack(); addShake(6); setFace(anim, 'o', 150); anim.lid = 0; anim.sx = anim.sy = 1;
-      hitStop = REDUCED ? 0 : 14;                          // arrêt sur image : la pie, la ficelle au bec
+      hitStop = REDUCED ? 0 : 26;                          // arrêt sur image : la pie, la ficelle au bec
       player.vy = -3.5; player.onGround = false; player.standingOn = null; player.sx = 0.75; player.sy = 1.3;
       tone(1250, 0.07, 'square', 0.04, 1500); tone(1250, 0.07, 'square', 0.035, 1500, 0.1); tone(110, 0.6, 'sawtooth', 0.05, 55);
       burst(S.gx, S.gy, 8, '#ffffff', 2, 26, 0.02, 3, 'puff');

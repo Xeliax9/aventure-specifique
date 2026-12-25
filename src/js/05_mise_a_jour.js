@@ -153,13 +153,13 @@ function drawFinaleOverlay(cx, cy){
     ctx.restore();
   }
   if(!steal) return;
+  drawFinDrame(t);
   // v55 : temps de la scène dans FIN (05c_fin_saison1.js) ; petit flash seulement, pour voir la pie sur l'arrêt sur image
   const S0 = FIN.snatch, Q0 = S0 + 8, Q1 = FIN.hover + 16;
-  if(t >= S0 && t < S0 + 10){ ctx.fillStyle = 'rgba(255,255,255,' + ((S0 + 10 - t) / 10 * 0.3) + ')'; ctx.fillRect(0, 0, W, H); }
   if(t >= Q0 && t < Q1){
     const a = clamp((t - Q0) / 5, 0, 1) * clamp((Q1 - t) / 12, 0, 1), pop = 1 + 0.5 * Math.max(0, 1 - (t - Q0) / 8);
-    const px = player.x + player.w / 2 - cx - player.facing * 70, py   // v63 : du côté opposé à la pie, pour ne plus cacher « CLAC ! »
-     = player.y - cy - 34;
+    const [ex, ey] = camPoint(player.x + player.w / 2, player.y, cx, cy);   // le gros plan compte
+    const px = ex - player.facing * 100, py = ey - 38;   // v63 : du côté opposé à la pie, pour ne plus cacher « CLAC ! »
     ctx.save(); ctx.globalAlpha = a; ctx.translate(clamp(px, 70, W - 70), clamp(py, 40, H - 40)); ctx.scale(pop, pop); ctx.rotate(-0.12);
     ctx.beginPath();
     for(let i = 0; i < 18; i++){ const r = i % 2 ? 30 : 44, an = i * Math.PI / 9; ctx.lineTo(Math.cos(an) * r * 1.5, Math.sin(an) * r * 0.85); }

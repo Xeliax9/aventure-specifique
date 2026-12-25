@@ -279,3 +279,7 @@ Graphismes et lumière (22 décembre 2026)
 - L'Ascension : la nouvelle montée de XELIAX9 (cadenas, étages à hérissons, colonne de ressorts, rideaux de lave, herses de bois devant la ficelle). La lave monte doucement, mais jusque sous la toute dernière plateforme.
 - Colonne de ressorts : quand des ressorts sont empilés, XELIAX les remonte d'un trait, chacun se comprime à son passage, puis il s'envole en vrille jusqu'à la plateforme du sommet.
 - L'Ascension : la lave monte un peu plus vite.
+- Fin de la saison 1 : quand XELIAX va manger sa ficelle, l'image se rapproche de lui, son cœur bat de plus en plus vite, tout se tait… et la pie surgit. La scène dure plus longtemps et finit sur XELIAX, seul et triste.
+- Couleur Or : elle se débloque en finissant la saison 1. Au retour au menu, une bobine de fil d'or tombe, le fil s'enroule autour de XELIAX et il en sort tout en or. (Le bonus Les Étoiles débloque maintenant le Cristal.)
+- Version de la saison 1 : plus aucune carte ni aucun décor de la saison 2 dans les menus, pour ne rien dévoiler.
+- Coin de XELIAX : il reste fluide, même après une longue partie et avec Émeraude ou Galaxie (Firefox tombait à 25 images par seconde).

@@ -418,6 +418,7 @@ function chapterClear(){
   const prev = save.bestCh[chIndex];
   clearInfo = {time:t, coins:chCoins, total:chCoinsTotal, gem:chGem, newBest: prev == null || t < prev, bonus:!!chapter.bonus};
   if(clearInfo.newBest) save.bestCh[chIndex] = t;
+  if(chIndex === STORY_END && !save.orVu && !bonusSkinsWon()) save.orDue = true;   // la couleur Or l'attend au menu (13j)
   if(chGem && !chapter.bonus) save.gems[chIndex] = true;
   // v54 : 2e étoile = chapitre fini avec toutes les pièces posées dans ses salles (pièces attrapées au tir comprises ;
   // on compte les pièces différentes ramassées, qui ne réapparaissent pas ; les pièces des ennemis abattus ne comptent pas)
