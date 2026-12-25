@@ -159,7 +159,7 @@ function lumEclat(){
   ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = ga; ctx.setTransform(m);
 }
 // l'éclairage de l'image : (hx, hy) = XELIAX à l'écran. Pages du menu et fins filmées : l'ambiance seule, sans sources
-const LUM_JEU = new Set(['play', 'talk', 'pause', 'over', 'chapter', 'win']);
+const LUM_JEU = new Set(['play', 'opening', 'talk', 'pause', 'over', 'chapter', 'win']);
 function drawLighting(hx, hy){
   const lite = LITE && !CANVAS_UI;
   if(!lite || theme().dark){

@@ -749,7 +749,7 @@ function musWant(){
     case 'intro': return null;   // v63 : crédits et écran titre en silence ; la musique du menu part quand on entre (13h_demarrage.js)
     case 'chapter': case 'win': case 'ending': return 'results';
     case 'over': case 'pet': return null;   // « perdu » : silence ; coin de XELIAX : il chante lui-même
-    case 'opening': return 'hills';
+    case 'opening': return OP.go || OP.t >= OP_T.go ? 'hills' : null;   // l'ouverture a ses propres bruits ; la musique part avec la course et continue dans la salle
     case 'annonce': return ANN.t >= ANN_END ? 'results' : null;   // v0.10 : la scène a ses propres sons, la musique douce au tableau final
   }
   if(!room || !chapter) return 'menu';

@@ -1559,6 +1559,7 @@ function drawPlatform(p){
   const th = theme();
   let x = ix(p);
   const y = iy(p), w = p.w, h = p.h;
+  if(p.ouv && opSol(p, x, y, w, h, th)) return;   // l'ouverture du chapitre 1 (12b)
   x += platJitter(p);
   if(p.appear >= 1 && !p.pulley && !p.gate && !p.glass && !p.slick && !p.move && !p.crumble && !p.fall && platCached(p, x, y, w, h, th)) return;
   ctx.save();
