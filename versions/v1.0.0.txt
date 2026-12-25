@@ -24,7 +24,7 @@ Plus beau
 
 Plus fluide
 - Beaucoup moins de ralentissements, surtout dans Firefox et sur les petits ordinateurs.
-- Un court chargement avant chaque chapitre, pour qu'il soit fluide dès le début.
+- Un court chargement avant chaque chapitre, qui prépare le début du niveau.
 - Paramètres > Jeu > Qualité : Auto, Haute ou Économie.
 
 Plus pratique
