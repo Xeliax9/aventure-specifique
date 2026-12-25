@@ -30,6 +30,7 @@
   "js/10_personnages.js",
   "js/11_coin_xeliax.js",
   "js/11b_decor_coin.js",
+  "js/11b_objets_coin.js",
   "js/12_fin_saison2.js",
   "js/12b_ouverture_saison1.js",
   "js/12c_indice_suite.js",

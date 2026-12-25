@@ -987,11 +987,10 @@ function drawAppIcon(i, cx, cy, size, o = {}){
 }
 
 // ---------------------------------------------------------------- home page drawing
-// v0.10.01 (fluidité) : l'île est en deux images gardées (la roche, puis l'herbe et ses fleurs) ; seuls le cristal qui
-// palpite et les lianes qui se balancent sont redessinés
+// v0.10.01 (fluidité) : l'île est en deux images gardées (la roche, puis l'herbe et ses fleurs) ; seules les lianes
+// qui se balancent sont redessinées
 function homeIsland(cx, top){
   cachedSkin('ileRoche', '', cx - 110, top, 220, 94, 2, () => homeIslandRock(cx, top), true);
-  crystalCluster(cx - 30, top + 58, 0.45, '#7ff6e6', 1);
   homeIslandVines(cx, top);
   cachedSkin('ileHerbe', '', cx - 114, top - 18, 228, 28, 2, () => homeIslandGrass(cx, top), true);
 }
@@ -1023,7 +1022,6 @@ function homeIslandRock(cx, top){
   const o = ctx.createLinearGradient(0, top + 4, 0, top + 20); o.addColorStop(0, 'rgba(24,8,48,0.6)'); o.addColorStop(1, 'rgba(24,8,48,0)'); ctx.fillStyle = o; ctx.fillRect(cx - 112, top, 224, 20);
   path(); ctx.strokeStyle = 'rgba(255,186,132,0.75)'; ctx.lineWidth = 2.6; ctx.stroke();
   ctx.restore();
-  softGlow(cx - 30, top + 54, 17, 11, '127,246,230', 0.5);   // la roche autour du cristal prend sa couleur
 }
 function homeIslandVines(cx, top){
   ctx.strokeStyle = '#3f8a3a'; ctx.lineWidth = 2; ctx.lineCap = 'round';
