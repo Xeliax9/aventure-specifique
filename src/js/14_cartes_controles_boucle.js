@@ -401,7 +401,7 @@ function confirmAction(){
   if(state === 'chapter'){
     if(clearInfo && clearInfo.bonus){ toMenu(); return true; }
     if(demoOn() && !isUnlocked(chIndex + 1)){ toMenu(); showToast('Fin de la démo : merci d\'avoir joué. La suite arrive bientôt.', 260); return true; }
-    transition(() => { startChapter(chIndex + 1, true); anim.appear = 0; setState('play'); });
+    transition(() => { DECOR.lance = true; startChapter(chIndex + 1, true); anim.appear = 0; setState('play'); });
     return true;
   }
   if(state === 'win'){

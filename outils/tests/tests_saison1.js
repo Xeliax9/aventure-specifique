@@ -13,6 +13,7 @@ fs.mkdirSync(CAP, {recursive:true});
   const open = async (f, store) => {
     const ctx = await b.newContext({viewport:{width:1280, height:720}});
     const p = await ctx.newPage(); p.on('pageerror', e => errs.push(f + ' : ' + e.message));
+    await p.addInitScript(() => { Object.defineProperty(navigator, 'getGamepads', {configurable:true, value:() => [null, null, null, null]}); });   // une vraie manette branchée au PC ne doit pas jouer pendant le test
     if(store) await p.addInitScript(s => { if(!sessionStorage.getItem('mis')){ localStorage.setItem('platformer_save_v2', s); sessionStorage.setItem('mis', '1'); } }, JSON.stringify(Object.assign({resetV1:true}, store)));
     await p.goto(url(f) + '?skipIntro=1'); await p.waitForTimeout(600);
     await p.evaluate(() => { window.requestAnimationFrame = () => 0; });

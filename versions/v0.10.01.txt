@@ -302,3 +302,4 @@ Graphismes et lumière (22 décembre 2026)
 - Deux volumes séparés, un pour le son et un pour la musique, dans Paramètres > Son et dans la pause. Au départ, les sons sont moins forts que la musique.
 - La fiche qui explique comment battre un boss ne s'affiche plus d'emblée : seulement après avoir perdu contre lui.
 - Mamie Farine, Olivia et Maître Levain ont enfin les pouces du bon côté, et tiennent vraiment leurs objets.
+- Lancer un chapitre montre toujours un court écran « Chargement » : le début du niveau est dessiné d'avance, pour qu'il soit fluide dès la première seconde.
