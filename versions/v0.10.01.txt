@@ -266,3 +266,5 @@ Graphismes et lumière (22 décembre 2026)
 - Accueil : un lien pour créer un raccourci du jeu sur le bureau.
 - Crédits : la pie reste une ombre avec « ??? » tant que la saison 2 n'est pas arrivée ; plus de texte sous les touches du bas.
 - Les 15 couleurs de XELIAX sont plus soignées : du volume dans les bras et les pattes, Émeraude vraiment taillée, Or poli, Lave fissurée, Galaxie étoilée, Cristal à facettes.
+- Le Chemin de Ronde : le puits aux hérissons de XELIAX9, avec 8 secondes pour remonter ; la suite est refaite : pierres fragiles, route du bas sous les tirs ou route du haut par le créneau, plateforme à piques, drapeau sur le pilier.
+- L'Ascension : la dalle du plafond s'enfonce d'un coup de tête et ouvre la herse ; on ne traverse plus le plancher pour l'éviter ; deux marches et un pont un peu plus bas rendent la montée possible jusqu'à la ficelle.

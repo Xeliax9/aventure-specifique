@@ -215,6 +215,7 @@
         "link": {"type": "string", "minLength": 1, "description": "Ouvre les herses et ponts-levis de ce nom."},
         "time": {"$ref": "#/$defs/int", "minimum": 0, "description": "Images d'ouverture après l'avoir quittée (60 = 1 s) ; 0 ou absent = pour toujours."},
         "ceil": {"const": true, "description": "Au plafond (on l'enfonce tête en bas)."},
+        "tete": {"const": true, "description": "Avec ceil : on l'enfonce aussi d'un coup de tête en sautant dessous (saison 1)."},
         "note": {"$ref": "#/$defs/note"}
       }
     },
