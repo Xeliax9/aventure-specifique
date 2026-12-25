@@ -143,7 +143,7 @@ function updateOpening(){
     setFace(a, 'o', 6);
     stepCharAnim(a, {vx:0, vy:0, onGround:true, facing:1, hurt:k > 6, look:{x:0.05, y:-0.05}});
     a.curFace = 'o';
-    const q = REDUCED ? 0 : Math.sin(k * 0.9) * 0.035 * (1 - u); a.sx = 1.04 + q; a.sy = 1.04 - q; a.lid = 0;
+    const q = REDUCED ? 0 : Math.sin(k * 0.9) * 0.035 * (1 - u); a.sx = 1.04 + q; a.sy = 1.04 - q; a.lid = 0; a.blinkP = 0;   // les yeux grands ouverts
     if(k > 6 && k % 5 === 0) for(const c of [-1, 1]) opGoutte(c * 9, -28, c * (0.8 + fxR() * 0.7), -0.5 - fxR() * 0.5);
   } else if(t < T.decide){                               // ---- la larme
     const k = t - T.triste;
