@@ -175,7 +175,7 @@ function updateOpening(){
       opHero(0);
     } else {
       p.vx += (OP_V - p.vx) * 0.3; p.x += p.vx;
-      if(!E.saut && p.x + 11 > OP_SOL[0].x + OP_SOL[0].w - 26){ E.saut = true; p.vy = -8.4; p.onGround = false; p.sx = 0.76; p.sy = 1.3; SFX.jump(); dust(p.x + 11, 340, 6); }
+      if(!E.saut && p.x + 11 > OP_SOL[0].x + OP_SOL[0].w - 26){ E.saut = true; p.vy = -8.4; p.onGround = false; p.sx = 0.76; p.sy = 1.3; sonSaut('jump'); dust(p.x + 11, 340, 6); }
       if(!p.onGround){
         p.vy += GRAVITY; p.y += p.vy;
         if(p.y >= OP_Y && p.vy > 0){ const v = p.vy; p.y = OP_Y; p.vy = 0; p.onGround = true; p.sx = 1.25; p.sy = 0.8; heroLand(v); SFX.land(); }

@@ -48,7 +48,7 @@ function doubleJump(){
   const fy = gdir > 0 ? player.y + player.h : player.y;
   airRing(player.x + player.w/2, fy, POWER_COLORS.doubleJump, 4, 24, 16);   // v0.10.01 : anneau d'air aplati (07c_effets.js)
   burst(player.x + player.w/2, fy, 8, POWER_COLORS.doubleJump, 2, 22, 0.05, 2.5, 'star');
-  SFX.flip(); voixDit('saut');
+  sonSaut('flip');
 }
 
 // il tombe et touche un sol sûr d'ici LAND_SOON images ? (sinon, ou s'il y a un danger à l'arrivée : double saut tout de suite)

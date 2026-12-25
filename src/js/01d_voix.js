@@ -1,6 +1,6 @@
 // =====================================================================
 //  LA VOIX DE XELIAX (v0.10.01) : les enregistrements de l'utilisateur, src/sons/voix_<moment><n>.mp3 (outils/sons/voix.js).
-//  Coupée au départ ; interrupteur dans Paramètres > Couleur de XELIAX (SET.voix). Une seule réplique à la fois : une plus
+//  Allumée au départ (choix de l'utilisateur, 25 décembre 2026) ; interrupteur dans Paramètres > Couleur de XELIAX (SET.voix). Une seule réplique à la fois : une plus
 //  importante coupe celle en cours, une moins importante se tait. Suit « Effets sonores » et le volume. Hasard à part.
 // =====================================================================
 const VOIX_RANG = {saut:1, coup:2, couleur:2, touche:3, parle:3, telOui:4, telNon:4, telHesite:4, telBeurk:4, chapitre:4, combat:4, lave:4, mort:5, fin:6, ficelle:6, oiseau:7, etoiles:7};
@@ -16,20 +16,21 @@ function voixTais(){
 function voixDit(q, pause = 0, retard = 0){
   if(!SET.voix || !ac || !sOn()) return false;
   const t = ac.currentTime, rang = VOIX_RANG[q] || 1, occupe = VOIX.src && t < VOIX.fin;
-  if(occupe && (rang < VOIX.rang || (rang === VOIX.rang && q !== 'couleur'))) return false;
-  if(q === 'saut' && t < VOIX.fin + 0.25) return false;   // pas un cri collé au précédent
+  if(occupe && (rang < VOIX.rang || (rang === VOIX.rang && q !== 'couleur' && q !== 'saut'))) return false;
   if(pause && t < (VOIX.quand[q] ?? -1e9) + pause) return false;
   const cles = voixCles(q); if(!cles.length) return false;
   voixTais();
   VOIX.h = (VOIX.h * 1103515245 + 12345) & 0x7fffffff;
   let i = (VOIX.h >> 8) % cles.length; if(cles.length > 1 && cles[i] === VOIX.dernier[q]) i = (i + 1) % cles.length;   // jamais deux fois la même de suite
   const k = cles[i], b = SND.buf[k], s = ac.createBufferSource(), g = ac.createGain(), off = SND.off[k] || 0;
-  s.buffer = b; g.gain.value = VOIX_VOL * (q === 'saut' ? 0.75 : 1); s.connect(g); g.connect(AU.sfx);
+  s.buffer = b; g.gain.value = VOIX_VOL * (q === 'saut' ? 0.9 : 1); s.connect(g); g.connect(AU.sfx);
   s.onended = () => { try{ g.disconnect(); }catch(e){} if(VOIX.src === s) VOIX.src = null; };
   s.start(t + retard, off);
   VOIX.src = s; VOIX.gain = g; VOIX.q = q; VOIX.rang = rang; VOIX.fin = t + retard + b.duration - off; VOIX.dernier[q] = k; VOIX.quand[q] = t;
   return true;
 }
+// un saut : sa voix toute seule, à chaque saut (demande de l'utilisateur) ; le bruitage seulement quand la voix est coupée
+function sonSaut(bruit){ if(SET.voix && voixCles('saut').length) voixDit('saut'); else SFX[bruit](); }
 // un monstre abattu, un coup réussi sur un boss : pas à chaque fois quand ils s'enchaînent
 const voixCoup = () => voixDit('coup', 3);
 function voixTick(){

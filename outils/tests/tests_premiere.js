@@ -25,12 +25,11 @@ const f = n => url.pathToFileURL(path.resolve(__dirname, '../../dist', n)).href;
   // ---- 1. sauvegarde vide : toute la scène, puis Jouer au clavier
   let q = await open('aventure.html');
   ok(await q.T(() => state === 'intro' && INTRO.prem && INTRO.phase === PREMIERE), 'sauvegarde vide : la scène de la première fois');
-  ok(await q.T(() => freshSave().debutVu === false && !save.debutVu), 'debutVu est dans freshSave(), encore faux');
+  ok(await q.T(() => freshSave().salle1 === false && !save.salle1), 'salle1 est dans freshSave(), encore faux');
   await debut(q);
   const n = await q.T(() => { let n = 0; while(INTRO.phase === PREMIERE && n < 2000){ step(); if(n % 5 === 0) render(1); n++; } return n; });
   ok(n > 200 && n <= 360, `la scène dure ${n} pas (6 s au plus)`);
   ok(await q.T(() => INTRO.phase === TITLE_SCREEN && PREM.x === PREM_X && PREM.lance === PREM_LANCE && PREM.h === 0), 'à la fin : XELIAX près du coussin, la ficelle posée');
-  ok(await q.T(() => save.debutVu === true && JSON.parse(localStorage.getItem(SAVE_KEY)).debutVu === true), 'retenu dans la sauvegarde dès le titre');
   await q.run(100); await q.key('x'); await q.key('Escape');
   ok(await q.T(() => INTRO.phase === TITLE_SCREEN), 'une touche au hasard ne lance pas la partie');
   await q.key(' ');
@@ -40,9 +39,16 @@ const f = n => url.pathToFileURL(path.resolve(__dirname, '../../dist', n)).href;
   ok(await q.T(() => state === 'opening' && chIndex === 0 && rIndex === 0 && !INTRO.prem && !INTRO.snap && INTRO.phase === MAIN_MENU), 'puis l\'ouverture du chapitre 1, sans passer par les menus');
   await q.run(40);
   ok(await q.T(() => fade === 0 && fadeDir === 0 && state === 'opening'), 'le noir s\'est ouvert sur l\'ouverture');
-  // ---- seconde visite : le démarrage habituel
+  // ---- la salle 1-1 pas finie : la scène revient, même après avoir joué et ramassé des pièces
+  await q.T(() => { save.bank = 5; persist(); });
   await q.recharge();
-  ok(await q.T(() => state === 'intro' && !INTRO.prem && INTRO.phase === BOOT_CREDITS), 'seconde visite : le démarrage habituel');
+  ok(await q.T(() => state === 'intro' && INTRO.prem && INTRO.phase === PREMIERE), 'relancé sans avoir fini la salle 1-1 : la scène revient');
+  await debut(q); await q.run(480); await q.key(' '); await q.run(80);
+  ok(await q.T(() => state === 'opening'), 'et « Jouer » relance l\'ouverture du chapitre 1');
+  // ---- XELIAX passe la porte de la salle 1-1 : le démarrage habituel
+  ok(await q.T(() => { endOpening(); for(const e of [...enemies, ...bats]) e.alive = false; let n = 0; while(!exitT && n++ < 300){ player.x = door.x + door.w / 2 - 11; player.y = door.y + door.h - player.h; player.vy = 0; hasKey = true; step(); } for(let i = 0; i < 60; i++) step(); return rIndex === 1 && save.salle1 === true && JSON.parse(localStorage.getItem(SAVE_KEY)).salle1 === true; }), 'la porte de la salle 1-1 passée : retenu dans la sauvegarde');
+  await q.recharge();
+  ok(await q.T(() => state === 'intro' && !INTRO.prem && INTRO.phase === BOOT_CREDITS), 'ensuite : le démarrage habituel');
   // « Effacer la progression » : on repart de zéro, la scène aussi
   await q.T(() => { menu.resetT = 100; resetProgress(); });
   ok(await q.T(() => debutNeuf()), 'progression effacée : la première fois recommence au prochain lancement');
@@ -81,7 +87,7 @@ const f = n => url.pathToFileURL(path.resolve(__dirname, '../../dist', n)).href;
   ok(await q.T(() => state === 'opening'), 'et « Jouer » mène à l\'ouverture');
   await fin(q, 'animations réduites');
 
-  // ---- 5. quelqu'un qui a déjà joué (sauvegarde d'avant, sans debutVu) ; ?skipIntro=1 ; démo ; version saison 1
+  // ---- 5. quelqu'un qui a déjà joué (sauvegarde d'avant, sans salle1) ; ?skipIntro=1 ; démo ; version saison 1
   q = await open('aventure.html', {sauve:{unlocked:2, openingSeen:true}});
   ok(await q.T(() => INTRO.phase === BOOT_CREDITS && !INTRO.prem), 'ancienne sauvegarde : jamais la scène de la première fois'); await fin(q, 'ancienne sauvegarde');
   q = await open('aventure.html', {param:'?skipIntro=1'});
@@ -89,7 +95,7 @@ const f = n => url.pathToFileURL(path.resolve(__dirname, '../../dist', n)).href;
   for(const nom of ['demo.html', 'saison1.html']){
     q = await open(nom); await debut(q); await q.run(480); await q.key(' '); await q.run(80);
     ok(await q.T(() => state === 'opening' && chIndex === 0), nom + ' : la même première fois, jusqu\'à l\'ouverture');
-    await q.recharge(); ok(await q.T(() => !INTRO.prem && INTRO.phase === BOOT_CREDITS), nom + ' : une seule fois'); await fin(q, nom);
+    await q.T(() => { save.salle1 = true; persist(); }); await q.recharge(); ok(await q.T(() => !INTRO.prem && INTRO.phase === BOOT_CREDITS), nom + ' : plus rien une fois la salle 1-1 finie'); await fin(q, nom);
   }
 
   await b.close();

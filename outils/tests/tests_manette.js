@@ -20,7 +20,7 @@ const GAME = url.pathToFileURL(path.resolve(__dirname, '../../dist/aventure.html
   const p = await ctx.newPage();
   const errs = []; p.on('pageerror', e => errs.push(e.message));
   await p.goto(GAME); await p.waitForTimeout(300);
-  await p.evaluate(() => { localStorage.clear(); localStorage.setItem('platformer_save_v2', JSON.stringify({debutVu:true})); });   // debutVu : pas la toute première ouverture (tests_premiere.js)
+  await p.evaluate(() => { localStorage.clear(); localStorage.setItem('platformer_save_v2', JSON.stringify({salle1:true})); });   // salle1 : pas la toute première ouverture (tests_premiere.js)
   await p.reload(); await p.waitForTimeout(300);
   await p.evaluate(() => { window.requestAnimationFrame = () => 0; });
   await p.waitForTimeout(100);

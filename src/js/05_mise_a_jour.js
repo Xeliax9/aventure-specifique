@@ -191,6 +191,7 @@ function drawFinalePrompt(){
 function startExit(){
   if(exitT > 0) return;
   exitT = 1;
+  if(chIndex === 0 && !save.salle1){ save.salle1 = true; persist(); }   // la salle 1-1 est finie : le début du jeu ne revient plus (13h_premiere_fois)
   exitKind = rIndex < chapter.rooms.length - 1 ? 'room' : 'chapter';
   score += 100;
   SFX.door();
@@ -1391,7 +1392,7 @@ function wallJump(){
   player.facing = -s; player.buffer = 0; player.coyote = 0;
   player.sx = 0.8; player.sy = 1.2; anim.wobV -= 0.3; anim.spin = 0;
   dust(player.x + (s > 0 ? player.w : 0), player.y + player.h / 2, 5, gdir, -s * 0.7);   // v62 : la poussière part du mur
-  SFX.walljump(); voixDit('saut');
+  sonSaut('walljump');
 }
 
 // ▲ / ▼ gardés au moment du dash : -1 = vers le haut de l'écran, 1 = vers le bas, 0 = tout droit.

@@ -1,10 +1,10 @@
 // =====================================================================
-//  v0.10.01 : LA TOUTE PREMIÈRE FOIS, une seule fois par sauvegarde (save.debutVu)
+//  v0.10.01 : LE DÉBUT DU JEU, à chaque lancement tant que la salle 1-1 n'est pas finie (save.salle1)
 //    PREMIERE       6 s, d'un seul trait : le ciel et les crédits, la caméra descend sur les Plaines la nuit,
 //                   XELIAX arrive en courant avec sa ficelle et la pose sur son coussin
 //    TITLE_SCREEN   le titre s'écrit au-dessus de lui, avec le bouton « Jouer » (et Paramètres, dans le coin)
 //    PREM_DEPART    « Jouer » : il s'endort à côté de sa ficelle, l'écran s'éteint, l'ouverture du chapitre 1 commence
-//  Une touche, un clic ou un bouton de manette passe la scène et mène au titre. Les fois suivantes : 13h_demarrage.js.
+//  Une touche, un clic ou un bouton de manette passe la scène et mène au titre. Ensuite : 13h_demarrage.js.
 //  « Animations réduites » : les crédits puis le titre, en fondu, sans caméra ni course.
 //  Tout est fait avec ce qui existe : le décor de l'écran titre, drawHero, la ficelle, le coussin de l'ouverture (12b).
 // =====================================================================
@@ -16,8 +16,9 @@ const PREM_X = 286, PREM_SC = 1.9;
 const PREM_JOUER = {label:'Jouer', y:309, h:38, i:0}, PREM_REGL = {x:W - 112, y:H - 33, w:100, h:22};
 const PREM = {t:0, x:-100, px:-100, vx:0, h:0, ph:0, vh:0, lance:0, sel:0, fondu:false, credits:0, mx:0, my:0, vu:999};
 
-// un nouveau joueur : rien de vu, rien de fini, rien de gagné (une ancienne sauvegarde n'a pas debutVu, mais elle a tout ça)
-const debutNeuf = () => !save.debutVu && !save.openingSeen && !(save.unlocked > 1) && !save.bank && !save.bestCh.some(b => b != null) && !Object.keys(save.seen).length;
+// à chaque lancement tant que la salle 1-1 n'est pas finie (demande de l'utilisateur) : save.salle1 est posé quand XELIAX en
+// passe la porte (updateExit, 05) ; une sauvegarde d'avant ce champ se reconnaît à ce qui est plus loin dans le jeu
+const debutNeuf = () => !save.salle1 && !(save.unlocked > 1) && !save.bestCh.some(b => b != null) && !(save.resume && save.resume[0] && save.resume[0].ri > 0);
 function premStart(){
   Object.assign(PREM, {t:0, x:-100, px:-100, vx:0, h:0, ph:0, vh:0, lance:0, sel:0, fondu:false, credits:0, mx:menu.mx, my:menu.my, vu:999});
 }
@@ -37,7 +38,6 @@ function premTitre(passe){
   INTRO.cam0 = PREM_T.fin;
   bakedFree('titreButteV');
   introGo(TITLE_SCREEN);
-  save.debutVu = true; persist();
 }
 function updatePremiere(){
   const t = ++INTRO.t, p = INTRO.phase, h = INTRO.hero;

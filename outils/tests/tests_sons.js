@@ -101,6 +101,7 @@ ok(total < 1.5 * 1024 * 1024, `poids total des sons raisonnable : ${(total / 102
     const salle = (c, r) => { newRun(c); startChapter(c); loadRoom(c, r); cine = null; heartFill = null; bossDemo = null; fade = 0; fadeDir = 0; hitStop = 0; VOIX.debut = false; setState('play'); raz(); };
     const pas = (n, stop) => { for(let i = 0; i < n; i++){ if(stop && stop()) return i; step(); } return n; };
     const copie = JSON.stringify(save), voix0 = SET.voix;
+    ok(SET.voix === true, 'la voix est allumée au départ');
     muted = false; SET.voix = true;
     const orphelines = Object.keys(SND.buf).filter(k => k.startsWith('voix_') && !VOIX_RANG[k.slice(5).replace(/\d+$/, '')]);
     ok(!orphelines.length && voixCles('saut').length === 4 && voixCles('coup').length === 3, 'chaque réplique a son moment ; 4 sauts, 3 « coup réussi »' + (orphelines.length ? ' — ' + orphelines : ''));
@@ -123,6 +124,11 @@ ok(total < 1.5 * 1024 * 1024, `poids total des sons raisonnable : ${(total / 102
     pas(6, () => !e.alive);
     ok(!e.alive && dits() === 'coup', 'saut sur un petit monstre : « coup »' + (e.alive ? ' — toujours vivant' : ` (${dits()})`));
     const d1 = VOIX.dernier.coup; VOIX.src = null; VOIX.fin = 0; killFx(e); ok(VOIX.dernier.coup === d1 && !VOIX.src, 'un autre monstre aussitôt après : pas de nouvelle réplique');
+    { const S = {}, noms = ['jump', 'flip', 'walljump']; let bruits = 0; for(const k of noms){ S[k] = SFX[k]; SFX[k] = () => { bruits++; }; }
+      raz(); let cris = 0; for(const k of noms){ VOIX.dernier = {}; sonSaut(k); if(dits() === 'saut') cris++; }
+      ok(cris === 3 && bruits === 0, `saut, double saut, saut de mur : sa voix seule, à chaque fois (${cris} cris, ${bruits} bruitages)`);
+      raz(); SET.voix = false; for(const k of noms) sonSaut(k); SET.voix = true; ok(bruits === 3 && !dits(), 'voix coupée : les bruitages reviennent');
+      for(const k of noms) SFX[k] = S[k]; }
     raz(); voixDit('coup'); ok(voixDit('saut') === false && VOIX.q === 'coup', 'un saut ne coupe pas la réplique en cours');
     const cb = CHAPTERS.findIndex(c => c.rooms.some(r => r.boss)); salle(cb, CHAPTERS[cb].rooms.findIndex(r => r.boss)); boss.inv = 0; bossDamage();
     ok(dits() === 'coup', 'un coup réussi sur un boss : « coup »');

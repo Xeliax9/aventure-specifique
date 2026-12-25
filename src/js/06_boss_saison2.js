@@ -873,7 +873,7 @@ function doJump(){
   anim.wobV -= 0.35;
   const fy = gdir > 0 ? player.y + player.h : player.y;   // v62 : nuage au décollage, en éventail sur les deux côtés
   dust(player.x + player.w/2, fy, 4, gdir); dust(player.x + player.w/2 - 7, fy, 2, gdir, -1.3); dust(player.x + player.w/2 + 7, fy, 2, gdir, 1.3);
-  SFX.jump(); voixDit('saut');
+  sonSaut('jump');
 }
 
 function updateParticles(){
