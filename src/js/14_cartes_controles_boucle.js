@@ -177,11 +177,13 @@ function deckHint(){
   return PAD.on ? item(['◀', '▶'], 'choisir') + (s2 ? item(['@lb', '@rb'], 'saison') : '') + item(['@a'], 'jouer') + item(['@b'], 'retour')
     : item(['◀', '▶'], 'choisir') + (s2 ? item(['S'], 'saison') : '') + item(['Espace'], 'jouer') + item(['Échap'], 'retour');
 }
+// v0.10.01 : au démarrage (13h), la page est posée quelques images, invisible, pour que le navigateur ait déjà tout peint une fois
+function deckPrep(on){ if(on) deck.prep = deck.prep || 1; else deck.prep = 0; if(deck.built) deck.root.classList.toggle('prep', on); if(on) syncDeck(); }
 function syncDeck(){
   const show = deckLive();
   if(show && !deck.built) buildDeck();
   if(show !== deck.on){ deck.on = show; deck.root.classList.toggle('on', show); deck.root.setAttribute('aria-hidden', show ? 'false' : 'true'); if(!show && deck.drag){ deck.drag = null; menu.drag = null; } if(show) deckEnterAnim(); }   // v63 : entrée animée (13e)
-  if(!show) return;
+  if(!show && !deck.prep) return;
   placeDeck();
   const acc = CH_ACCENT[menuSel];
   if(deck.accent !== acc){ deck.accent = acc; deck.root.style.setProperty('--accent', acc); }

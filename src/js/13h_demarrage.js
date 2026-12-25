@@ -22,6 +22,7 @@ const INTRO = {
   phase:MAIN_MENU, t:0, log:[], wait:0, carry:0,
   fontsOk:!document.fonts || document.fonts.status === 'loaded',
   hero:makeCharAnim(), pie:{x:0, y:0, t:0, on:false, wait:80},
+  file:null, repos:0,   // ce qu'il reste à préparer (introPrepare)
   snap:null, scratch:null, grain:null, grainP:null, pieC:null,
   stars:[], bugs:[], blades:[],
 };
@@ -45,6 +46,7 @@ function introStart(){
   INTRO.log.length = 0; INTRO.wait = 0; INTRO.carry = 0;
   if(introSkipParam()){ introGo(MAIN_MENU); return false; }
   introGo(BOOT_CREDITS);
+  INTRO.file = introTaches(); INTRO.repos = 0;
   INTRO.hero = makeCharAnim();
   INTRO.pie.on = false; INTRO.pie.wait = 80;
   setState('intro');
@@ -58,13 +60,9 @@ function updateIntro(){
     // les polices d'abord (au plus 0,75 s d'attente) : le texte ne change pas de forme sous les yeux
     if(!INTRO.fontsOk && INTRO.wait < 45){ INTRO.wait++; return; }
     INTRO.t++;
-    // pendant le maintien (texte immobile), on prépare l'écran titre puis l'accueil : leurs caches sont prêts avant d'y arriver
-    if(INTRO.t === 84) introOffscreen(() => drawTitleScreen(true));
-    // (en plusieurs morceaux, un par moment, pour ne jamais faire une seule image trop longue)
+    // pendant le maintien (texte immobile), la suite se prépare par petits morceaux (introPrepare, à chaque image)
     // v0.10.01 : et le son (la sortie audio met du temps à s'ouvrir : avant, l'image se figeait à la première touche)
     if(INTRO.t === 60) initAudio(true);
-    if(INTRO.t === 108) introOffscreen(() => drawHomeScene());
-    if(INTRO.t === 132) introOffscreen(() => { const it = menu.introT; menu.introT = 400; drawHome(false); menu.introT = it; });
     if(INTRO.t >= INTRO_CREDITS) introGo(TITLE_SCREEN);
     return;
   }
@@ -130,11 +128,50 @@ function introFree(){ bakedFree('titreButte'); bakedFree('titreLune'); opFree();
 // un dessin fait « à blanc » dans un tout petit canvas : il remplit les caches (bandes de collines, ciels,
 // panneaux, couches) sans rien montrer
 function introOffscreen(fn){
-  if(!INTRO.scratch){ INTRO.scratch = document.createElement('canvas'); INTRO.scratch.width = INTRO.scratch.height = 4; }
+  if(!INTRO.scratch){ INTRO.scratch = document.createElement('canvas'); INTRO.scratch.width = INTRO.scratch.height = 4;
+    toileCtx(INTRO.scratch).drawImage = () => {}; }   // rien n'est montré d'ici : n'y poser aucune image (Firefox les relirait une à une, voir decorPasse, 08f)
   const prev = ctx;
   ctx = toileCtx(INTRO.scratch); ctx.setTransform(SCALE, 0, 0, SCALE, 0, 0); ctx.globalAlpha = 1;
   try{ ctx.save(); fn(); ctx.restore(); }catch(e){}
   finally{ ctx = prev; }
+}
+
+// v0.10.01 : ce que le joueur va voir ensuite, préparé pendant les crédits et l'écran titre, un morceau à la fois : l'écran
+// titre, l'accueil, les cartes des chapitres, puis le décor et les blocs de la salle que « Jouer » ouvre. Un seul monde, et pas la
+// cabine des couleurs (une trentaine d'images à elle seule) : trop d'images gardées ralentissent Firefox (TOILES_SALLE, 00c).
+// Une tâche rend faux tant qu'il lui reste du travail. Le joueur passe l'écran ? Rien n'attend : ce qui manque se fait à
+// l'accueil une fois installé, ou en arrivant dans la page, comme avant.
+function introTaches(){
+  const T = [
+    () => introOffscreen(() => drawTitleScreen(true)),
+    () => introOffscreen(() => drawHomeScene()),
+    () => introOffscreen(() => { const it = menu.introT; menu.introT = 400; try{ drawHome(false); } finally { menu.introT = it; } }),
+    () => { if(!deck.built) buildDeck(); },
+    () => placeDeck(),
+  ];
+  for(const i of ALL_MAIN) T.push(() => {
+    const k = appIndex(i), c = deck.cards.find(q => q.i === i);
+    if(c && k >= 0 && Math.abs(k - appIndex(menuSel)) <= 3 && c.painted < 0) paintCard(c);
+  });
+  // la page des chapitres mise en place une première fois, invisible, sous les crédits immobiles : c'était la plus longue image du menu
+  T.push(() => {
+    if(INTRO.phase !== BOOT_CREDITS || INTRO.t > INTRO_IN + INTRO_HOLD - 30){ deckPrep(false); return; }
+    deckPrep(true); if(++deck.prep > 8) deckPrep(false); return !deck.prep;
+  });
+  T.push(() => decorPrete(1, 4), () => LITE || !DECOR.g || decorScene());
+  T.push(() => introOffscreen(() => drawBackground(camX, camY)), () => introOffscreen(() => pageLumiere()));
+  return T;
+}
+function introPrepare(){
+  const F = INTRO.file;
+  if(!F.length){ INTRO.file = null; return; }
+  const calme = state === 'intro' ? INTRO.phase === TITLE_SCREEN || INTRO.t > INTRO_IN : state === 'title' && menu.page === 'home' && !menu.splash && menu.introT > 90;
+  if(state !== 'intro' && state !== 'title'){ INTRO.file = null; return; }   // la partie est lancée : plus rien à préparer
+  if(!calme || INTRO.repos-- > 0) return;
+  INTRO.repos = 1;   // une image sur deux : l'animation garde son rythme
+  let fini = true;
+  try{ fini = F[0]() !== false; }catch(e){}
+  if(fini) F.shift();
 }
 
 // ---------------------------------------------------------------- dessin
