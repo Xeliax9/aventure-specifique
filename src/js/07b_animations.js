@@ -37,6 +37,7 @@ function heroLand(impact){
   const x = player.x + player.w / 2, y = heroFeet(), n = impact > 9 ? 4 : impact > 6 ? 3 : 2;
   for(const s of [-1, 1]) for(let i = 0; i < n; i++)
     solPuff(x + s * (6 + i * 3 * Math.random()), y - gdir * (1 + Math.random() * 2), s * (0.5 + i * 0.6 + Math.random() * 0.5) * (0.7 + impact / 20), -gdir * (0.1 + Math.random() * 0.7) * (i ? 1 : 1.6), [3.4, 2.4, 1.7, 1.3][i] * (0.8 + Math.random() * 0.4) + impact * 0.06, 15 + i * 3 + Math.random() * 5);   // le plus gros près des pattes, les petits partent loin
+  if(impact > 8 && !REDUCED){ anim.lid = 0.75; airRing(x, y, solOf().c[0], 5, 14 + impact * 1.6, 14); }   // v0.10.01 : grosse chute : il ferme les yeux, l'air s'écarte à ses pattes
   if(impact > 8) solBits(x, y, 4, gdir);
   if(impact > 5) for(const s of [-1, 1]) fxBits(x + s * 8, y, impact > 9 ? 4 : 2, gdir, s * 0.9);   // v0.10.01 : la matière du sol jaillit
 }
@@ -59,12 +60,22 @@ function heroSquash(a, p){
   if(REDUCED || a.qx === undefined){ a.qx = a.sx = p.sx; a.qy = a.sy = p.sy; a.qvx = a.qvy = 0; a.psx = p.sx; a.psy = p.sy; return; }
   if(Math.abs(p.sx - a.psx) > 0.09 || Math.abs(p.sy - a.psy) > 0.09){ a.qx = p.sx; a.qy = p.sy; a.qvx = a.qvy = 0; }
   a.psx = p.sx; a.psy = p.sy;
+  // v0.10.01 : le départ d'un dash le fait jaillir (étincelles et souffle derrière lui), sa fin le tasse en avant ; un tir le secoue
+  const dash = p.dashT > 0;
+  if(dash && !a.dash0){
+    const cx = p.x + p.w / 2, cy = p.y + p.h / 2, d = p.dashDir || 1, v = p.dashDY || 0;
+    fxSparks(cx - d * 8, cy - v * 8, 6, POWER_COLORS.dash, 3.4, -d * 0.8, -v * 0.8);
+    if(p.onGround) for(let i = 0; i < 3 && fxPlace(); i++) fxAdd('sol', cx - d * (6 + i * 4), heroFeet() - gdir * 2, -d * (1.4 + i * 0.7 + fxR() * 0.5), -gdir * (0.2 + fxR() * 0.5), 18 + i * 3, solOf().c[i & 1], 3 - i * 0.5, 0, 0, 0, 0.9);
+  } else if(!dash && a.dash0){ a.qvx -= 0.09; a.qvy += 0.09; }
+  a.dash0 = dash;
+  if(a.shootT > (a.tir0 || 0)){ a.qvx -= 0.05; a.qvy += 0.035; }
+  a.tir0 = a.shootT;
   let tx = 1, ty = 1;
   if(p.dashT > 0){ tx = 1.22; ty = 0.84; }
   else if(p.sliding){ tx = 0.93; ty = 1.06; }
   else if(!p.onGround){ const f = clamp((p.vy * gdir - 3) * 0.018, 0, 0.12); ty += f; tx -= f * 0.7; }
   else if(canShoot && p.charge > 10){ const k = Math.min(1, p.charge / CHARGE_FULL); tx += 0.07 * k; ty -= 0.09 * k; }
-  a.qvx = (a.qvx + (tx - a.qx) * 0.2) * 0.68; a.qvy = (a.qvy + (ty - a.qy) * 0.2) * 0.68;
+  a.qvx = (a.qvx + (tx - a.qx) * 0.22) * 0.74; a.qvy = (a.qvy + (ty - a.qy) * 0.22) * 0.74;   // v0.10.01 : un rebond de plus, plus vif
   a.qx += a.qvx; a.qy += a.qvy; a.sx = a.qx; a.sy = a.qy;
 }
 // ce que regarde XELIAX à l'arrêt : le boss, sinon l'ennemi le plus proche (cherché 6 fois par seconde)
@@ -180,6 +191,7 @@ function corpseFx(e, flat){
   const bat = e.ax !== undefined, d = Math.sign(e.x + e.w / 2 - player.x - player.w / 2) || 1, c = {...e, ko:true, px:undefined, py:undefined};
   // v0.10.01 : écrasé, l'air et la poussière filent de chaque côté
   if(flat && !bat) for(const s of [-1, 1]) for(let i = 0; i < fxN(2); i++) fxAdd('sol', e.x + e.w / 2 + s * e.w * 0.4, e.ceil ? e.y + 2 : e.y + e.h - 2, s * (1.6 + i + fxR() * 0.6), (e.ceil ? 1 : -1) * (0.1 + fxR() * 0.4), 18 + i * 3, solOf().c[i & 1], 3.4 - i, 0, 0, 0, 0.88);
+  if(!REDUCED) for(let i = 0; i < 3 && fxPlace(); i++){ const a = -Math.PI / 2 + (i - 1) * 0.8; fxAdd('star', e.x + e.w / 2, e.y + e.h / 2, Math.cos(a) * 1.5 + d * 0.5, Math.sin(a) * 2, 30, '#ffe066', 4, 0.06, a, 0.16, 0.96); }   // des étoiles lui sortent de la tête
   if(flat && !bat) particles.push({type:'corpse', e:c, flat:true, x:e.x + e.w / 2, y:e.ceil ? e.y : e.y + e.h, vx:0, vy:0, grav:0, life:26, max:26, color:'', size:1, rot:0});
   else particles.push({type:'corpse', e:c, bat, x:e.x + e.w / 2, y:e.y + e.h / 2, vx:flat ? d * 0.5 : d * 2.2, vy:flat ? 1.5 : -3.4, grav:0.32, life:44, max:44, color:'', size:1, rot:0, vr:REDUCED ? 0 : d * (flat ? 0.12 : 0.2), drag:0.99});
 }

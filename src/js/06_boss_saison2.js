@@ -519,11 +519,13 @@ function drawGecko(b){
   const wig = run ? Math.sin(b.t * 0.9) * 1.7 : Math.sin(b.t * 0.3) * (b.state === 'crawl' || b.state === 'climb' ? 1 : prep ? 0.6 : 0.2);
   // breathing, stretched in the air, squashed against the wall when dazed
   const breath = 1 + Math.sin(b.t * 0.08) * 0.04;
-  if(b.state === 'leap' || b.state === 'runDrop') ctx.scale(1.15, 0.86);
-  else if(dazed) ctx.scale(0.94, 1.1);
-  else if(coil > 0){ const q = easeOutCubic(coil); ctx.translate(shiver(0.8 * q), 5 * q); ctx.scale(1 + 0.14 * q, 1 - 0.3 * q); }
-  else if(pain > 0) ctx.scale(1 + 0.3 * pain * pain, 1 - 0.34 * pain * pain);
-  else ctx.scale(breath, 1 / breath);
+  let gx = breath, gy = 1 / breath;
+  if(b.state === 'leap' || b.state === 'runDrop'){ gx = 1.2; gy = 0.84; }
+  else if(dazed){ gx = 0.94; gy = 1.1; }
+  else if(coil > 0){ const q = easeOutCubic(coil); ctx.translate(shiver(0.8 * q), 5 * q); gx = 1 + 0.14 * q; gy = 1 - 0.3 * q; }
+  else if(pain > 0){ gx = 1 + 0.3 * pain * pain; gy = 1 - 0.34 * pain * pain; }
+  else if(run){ const f = Math.sin(b.t * 0.9) * 0.05; gx = 1.06 + f; gy = 0.96 - f; }   // il s'allonge et se ramasse en galopant
+  ctx.scale(souple(b, 'gx', gx, 0.4, 0.68), souple(b, 'gy', gy, 0.4, 0.68));
   const lash = coil > 0 ? Math.sin(b.t * 0.9) * 9 * coil : run ? Math.sin(b.t * 0.7) * 10 : prep ? Math.sin(b.t * 1.2) * 6 : 0;
   ctx.lineJoin = 'round'; ctx.lineCap = 'round';
   const loin = hit ? '#ffffff' : shade(body, -0.28), raie = hit ? '#ffffff' : p2 ? '#b8431c' : '#2f9a55';
@@ -640,8 +642,13 @@ function drawYeti(b){
   const crouch = b.state === 'crouch', flying = b.state === 'jump';
   ctx.save(); ctx.translate(cx, base); ctx.lineJoin = 'round';
   // v63 : accroupi avant de sauter (il s'écrase), étiré en montant, tassé en retombant
-  if(crouch){ const q = 1 - b.stT / (b.crouchMax || 30); ctx.translate((Math.random() - 0.5) * 2 * q, 0); ctx.scale(1 + 0.16 * q, 1 - 0.24 * q); }
-  else if(flying){ const q = b.lt / YETI_FLY; ctx.scale(q < 0.5 ? 0.88 : 1.06, q < 0.5 ? 1.14 : 0.94); }
+  let yx = 1, yy = 1;
+  if(crouch){ const q = 1 - b.stT / (b.crouchMax || 30); ctx.translate((Math.random() - 0.5) * 2 * q, 0); yx = 1 + 0.16 * q; yy = 1 - 0.24 * q; }
+  else if(flying){ const q = b.lt / YETI_FLY; yx = q < 0.5 ? 0.88 : 1.06; yy = q < 0.5 ? 1.14 : 0.94; }
+  else { const r = b.state === 'charge' ? Math.abs(Math.sin(b.t * 0.6)) * 0.05 : b.state === 'walk' ? Math.abs(Math.sin(b.t * 0.15)) * 0.03 : Math.sin(b.t * 0.07) * 0.015; yx = 1 - r; yy = 1 + r; }   // il respire, et rebondit sur ses pas
+  if(b._vol && !flying){ secoue(b, 'yx', 0.13); secoue(b, 'yy', -0.17); }   // la masse retombe : il s'écrase puis se redresse
+  if(fxTick) b._vol = flying;
+  if(!b.dying) ctx.scale(souple(b, 'yx', yx, 0.32, 0.7), souple(b, 'yy', yy, 0.32, 0.7));
   ctx.scale(b.face || 1, 1);
   if(charging) ctx.rotate(0.18);
   if(roar) ctx.translate((Math.random() - 0.5) * 3, 0);

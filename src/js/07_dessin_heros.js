@@ -350,6 +350,7 @@ function drawBlaster(tip, a){
   if(a.shootT > 7){
     ctx.fillStyle = 'rgba(255,240,170,0.9)';
     star(10, 0, 5 + (a.shootT - 7) * 1.1, frame * 0.3);
+    ctx.fillStyle = '#ffffff'; star(9, 0, 2.6 + (a.shootT - 7) * 0.7, -frame * 0.3);   // le cœur blanc de l'éclair
   }
   ctx.restore();
 }

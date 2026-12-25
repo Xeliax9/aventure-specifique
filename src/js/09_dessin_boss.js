@@ -1,7 +1,15 @@
 // =====================================================================
 //  DRAW: BOSSES
 // =====================================================================
+// le Seigneur Pourpre respire comme un cœur, se contracte avant de tirer, recule d'un bond quand le coup part
 function drawEyeBoss(b){
+  if(REDUCED){ oeilPourpre(b); return; }
+  const cx = ix(b) + b.w / 2, cy = iy(b) + b.h / 2, u = frame % 64, coeur = u < 10 ? Math.sin(u / 10 * Math.PI) : u > 13 && u < 23 ? 0.6 * Math.sin((u - 13) / 10 * Math.PI) : 0;
+  const tir = b.shotT > 0 ? b.shotT / 10 : 0, prep = b.special || b.cross || b.fleeing || b.dying ? 0 : windUp(b.fireT, 24), a = Math.atan2(player.y + player.h / 2 - cy, player.x + player.w / 2 - cx);
+  const s = souple(b, 'oeil', 1 + 0.025 * coeur - 0.06 * prep + 0.1 * tir - 0.12 * bossPain(b), 0.36, 0.7);
+  ctx.save(); ctx.translate(cx - Math.cos(a) * tir * 4, cy - Math.sin(a) * tir * 4); ctx.scale(s, s); ctx.translate(-cx, -cy); oeilPourpre(b); ctx.restore();
+}
+function oeilPourpre(b){
   const x = ix(b), y = iy(b), cx = x + b.w / 2, cy = y + b.h / 2;
   const angry = b.hp <= b.enrage, hit = b.hitT > 0, pain = bossPain(b);
   // v0.10.01 : on lit ce qu'il prépare : avant un tir, les épines se rétractent, l'œil s'ouvre grand et une boule grossit dans la
@@ -104,7 +112,9 @@ function drawSlime(b){
   const pre = b.onGround && !(b.warnT > 0) && !b.dying ? windUp(b.hopT, b.burst > 0 ? 9 : bigNext ? 24 : 13) : 0;
   let sq = b.squash + Math.sin(frame * 0.12) * 0.03 + easeOutCubic(pre) * (bigNext ? 0.34 : 0.2) + (pre > 0.5 && bigNext ? shiver(0.025) : 0);
   if(!b.onGround) sq -= Math.min(0.2, Math.abs(b.vy || 0) * 0.016);
-  sq = clamp(sq + pain * pain * 0.42, -0.4, 0.5) + melt * 0.5;
+  sq = clamp(sq + pain * pain * 0.42, -0.4, 0.5);
+  if(!b.dying) sq = clamp(souple(b, 'gelee', sq, 0.42, 0.72), -0.45, 0.58);   // la gelée tremblote après chaque choc
+  sq += melt * 0.5;
   if(melt > 0) sq = Math.min(sq, 0.8);
   const w = b.w * (1 + sq), h = b.h * (1 - sq);
   const cx = x + b.w / 2, base = y + b.h;
@@ -229,6 +239,7 @@ function drawSwoop(b){
   else if(b.state === 'sweepWarn') lean = -0.38 * wk * dirS;
   else if(b.state === 'sweep'){ lean = b.turnT > 0 ? -0.3 * dirS : 0.42 * dirS; sy = 0.92; }
   if(pain > 0){ sx += 0.24 * pain * pain; sy -= 0.24 * pain * pain; lean += Math.sin(frame * 0.9) * 0.16 * pain; }
+  sx = souple(b, 'sx', sx, 0.4, 0.66); sy = souple(b, 'sy', sy, 0.4, 0.66); lean = souple(b, 'lean', lean, 0.34, 0.66);   // il passe d'une pose à l'autre avec de l'élan
   ctx.save();
   ctx.translate(cx + (warn ? shiver(1.6 * wk) : 0), cy + (stunned ? 20 : 0)); ctx.rotate(lean); ctx.scale(sx, sy); ctx.translate(-cx, -cy - (stunned ? 20 : 0));
   ctx.lineJoin = 'round';

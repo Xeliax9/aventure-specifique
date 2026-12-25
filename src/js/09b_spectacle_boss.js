@@ -13,6 +13,16 @@ const windUp = (t, n) => t > 0 && t <= n && !cine ? 1 - t / n : 0;            //
 // secousse de dessin, sans hasard (une pause ou un arrêt sur image ne la fait pas trembler) ; rien en « Animations réduites »
 const shiver = (amp, s = 0) => REDUCED ? 0 : Math.sin(frame * 2.3 + s) * amp;
 
+// une déformation à ressort, pour le dessin seulement : la valeur suit sa cible, la dépasse un peu et se pose (au lieu de sauter
+// d'une pose à l'autre). Gardée sur l'objet dessiné (o._r), avancée une fois par pas de jeu ; k : raideur, d : ce qui reste d'élan
+function souple(o, nom, cible, k = 0.3, d = 0.66){
+  const R = o._r || (o._r = {}), r = R[nom];
+  if(!r || REDUCED || !(Math.abs(r.x - cible) < 3)){ R[nom] = {x:cible, v:0}; return cible; }
+  if(fxTick){ r.v = (r.v + (cible - r.x) * k) * d; r.x += r.v; }
+  return r.x;
+}
+function secoue(o, nom, v){ const r = o._r && o._r[nom]; if(r && fxTick && !REDUCED) r.v += v; }
+
 // appelé par bossDamage : le coup se sent
 function bossImpact(b){
   const cx = b.x + b.w / 2, cy = b.y + b.h / 2;
