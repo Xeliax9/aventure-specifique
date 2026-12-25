@@ -133,6 +133,7 @@ module.exports = [
   {room:'4-4', name:'le haut de la fuite, la lave aux trousses : dalle du plafond, cadenas, cible, pont, puits à ressorts, herses de bois, ficelle', from:[200, 1260], setup:BATTU, max:4000, cmds:[
     ...DROITE, ...CADENAS, ['expect', 'lavaY - player.y > 250', 'la lave reste loin d un robot sans erreur'], ...PUITS_R,
   ], expect:'finaleT > 0'},
+  {room:'4-4', name:'une dalle de plafond sans `tete` (posée dans l éditeur) marche aussi d un coup de tête', from:[200, 1260], setup:BATTU + 'for(const pl of MECH.plates) delete pl.tete;', cmds:DROITE, expect:"linkOn('a')"},
   {room:'4-4', name:'sans ouvrir la herse, on ne passe pas (le plancher est plein)', from:[200, 1260], setup:BATTU, cmds:[
     ['walkh', 300], ['jump', 0], ['dj', 0], ['until', 'player.onGround', 0], ['expect', 'player.y > 1200', 'le plancher arrête XELIAX'],
   ], expect:"player.y + player.h > 1110 && !linkOn('a')"},
