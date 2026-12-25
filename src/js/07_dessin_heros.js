@@ -333,6 +333,7 @@ function drawBlaster(tip, a){
 
 function drawHero(a, x, y, sc=1, o={}){
   ctx.save();
+  if(o.phone) PHONE_BASE = ctx.getTransform();
   ctx.translate(x, y);
   ctx.scale(sc, sc);
   // v0.10 : il entre dans la porte et s'éloigne dans la lumière (avant : il rétrécissait en tournant, jusqu'à un point)
@@ -881,15 +882,14 @@ function drawSkinGlowOver(){
   lavaGlow.length = 0;
 }
 
-// a red telephone handset held at the tentacle tip
+// le combiné rouge au bout de son tentacule : le même dessin que sur le plateau du coin (11b), les coupelles vers sa tête.
+// PHONE_FIL = le bas du combiné, d'où part le fil, dans le repère de celui qui a appelé drawHero (vrai aussi dans une toile à part)
+let PHONE_BASE = null, PHONE_FIL = null;
 function drawHandset(tip){
-  ctx.save(); ctx.translate(tip.x - 1, tip.y - 2); ctx.rotate(-1.15);
-  ctx.lineJoin = 'round';
-  ctx.fillStyle = '#e5352f'; ctx.strokeStyle = '#5a0a0e'; ctx.lineWidth = 0.9;
-  ctx.beginPath(); ctx.moveTo(-8, -1); ctx.quadraticCurveTo(0, -4.2, 8, -1); ctx.lineTo(8, 1.6); ctx.quadraticCurveTo(0, -1.4, -8, 1.6); ctx.closePath(); ctx.fill(); ctx.stroke();
-  rr(-10.5, -1.5, 5.5, 5.5, 2); ctx.fill(); ctx.stroke();
-  rr(5, -1.5, 5.5, 5.5, 2); ctx.fill(); ctx.stroke();
-  ctx.fillStyle = 'rgba(255,255,255,0.45)'; ctx.fillRect(-4, -2.2, 6, 0.9);
+  ctx.save(); ctx.translate(tip.x + 1.4, tip.y + 0.5); ctx.rotate(-1.15); ctx.scale(0.76, -0.76); ctx.translate(0, 4.6);
+  const p = new DOMPoint(-15.4, -1.4).matrixTransform(PHONE_BASE.inverse().multiply(ctx.getTransform()));
+  PHONE_FIL = {x:p.x, y:p.y};
+  obAliment('combine');
   ctx.restore();
 }
 

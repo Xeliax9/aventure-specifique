@@ -964,83 +964,7 @@ function updatePet(){
 }
 
 // ---------------------------------------------------------------- drawing
-function drawBaguette(x, y, len, rot, th){
-  ctx.save(); ctx.translate(x, y); ctx.rotate(rot);
-  const g = ctx.createLinearGradient(0, -th / 2, 0, th / 2);
-  g.addColorStop(0, '#f6cf86'); g.addColorStop(0.55, '#d9963f'); g.addColorStop(1, '#9a5a20');
-  rr(-len / 2, -th / 2, len, th, th / 2); ctx.fillStyle = g; ctx.fill();
-  ctx.strokeStyle = '#5a3210'; ctx.lineWidth = Math.max(1, th * 0.12); ctx.stroke();
-  ctx.strokeStyle = '#fbe6b8'; ctx.lineWidth = Math.max(1, th * 0.14); ctx.lineCap = 'round';
-  for(let i = 0; i < 3; i++){ const cx = -len * 0.3 + i * len * 0.3; ctx.beginPath(); ctx.moveTo(cx - th * 0.35, th * 0.18); ctx.lineTo(cx + th * 0.2, -th * 0.25); ctx.stroke(); }
-  ctx.restore();
-}
-function drawFood(id, x, y, s=1, rot=0){
-  if(id === 'ficelle'){ drawFicelle(x, y, 38 * s, rot - 0.35, false, 7 * s); return; }
-  if(id === 'pain'){ drawBaguette(x, y, 36 * s, rot - 0.35, 11 * s); return; }
-  ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.scale(s, s);
-  ctx.lineJoin = 'round'; ctx.lineCap = 'round';
-  if(id === 'croissant'){
-    const segs = [[-12, 4, 5.5, 4.5, -0.9], [-6.5, -1, 7, 6, -0.45], [0, -3, 8, 7, 0], [6.5, -1, 7, 6, 0.45], [12, 4, 5.5, 4.5, 0.9]];
-    for(const [sx, sy, rx, ry, r] of segs){
-      const g = ctx.createLinearGradient(0, sy - ry, 0, sy + ry);
-      g.addColorStop(0, '#f8d58c'); g.addColorStop(1, '#c47a2c');
-      ctx.beginPath(); ctx.ellipse(sx, sy, rx, ry, r, 0, TAU); ctx.fillStyle = g; ctx.fill();
-      ctx.strokeStyle = '#6a3c12'; ctx.lineWidth = 1; ctx.stroke();
-    }
-  } else if(id === 'olive'){
-    ctx.beginPath(); ctx.ellipse(0, 0, 7, 9, 0.2, 0, TAU);
-    const g = ctx.createRadialGradient(-2, -3, 1, 0, 0, 10);
-    g.addColorStop(0, '#b5d66a'); g.addColorStop(1, '#5a7a22');
-    ctx.fillStyle = g; ctx.fill(); ctx.strokeStyle = '#2f4410'; ctx.lineWidth = 1; ctx.stroke();
-    ctx.fillStyle = '#e5352f'; ctx.beginPath(); ctx.ellipse(0.8, -6.5, 2.6, 1.6, 0.2, 0, TAU); ctx.fill();
-    ctx.fillStyle = 'rgba(255,255,255,0.5)'; ctx.beginPath(); ctx.ellipse(-2.5, -2, 1.4, 2.6, 0.3, 0, TAU); ctx.fill();
-  } else if(id === 'piment'){
-    ctx.beginPath(); ctx.moveTo(-9, -5);
-    ctx.bezierCurveTo(-4, -9, 8, -6, 12, 6);
-    ctx.bezierCurveTo(13, 9, 10, 9, 8, 6);
-    ctx.bezierCurveTo(4, 0, -3, 0, -9, 1);
-    ctx.closePath();
-    const g = ctx.createLinearGradient(0, -8, 0, 8);
-    g.addColorStop(0, '#ff6a4a'); g.addColorStop(1, '#b3121c');
-    ctx.fillStyle = g; ctx.fill(); ctx.strokeStyle = '#5a0a0e'; ctx.lineWidth = 1; ctx.stroke();
-    ctx.fillStyle = '#4caf3c'; ctx.beginPath(); ctx.ellipse(-10, -2, 3, 4, 0.4, 0, TAU); ctx.fill(); ctx.strokeStyle = '#1f5a18'; ctx.stroke();
-    ctx.strokeStyle = '#2f7a24'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(-11, -4); ctx.quadraticCurveTo(-14, -9, -11, -12); ctx.stroke();
-    ctx.fillStyle = 'rgba(255,255,255,0.45)'; ctx.beginPath(); ctx.ellipse(1, -4, 4, 1.2, 0.35, 0, TAU); ctx.fill();
-  } else if(id === 'brocoli'){
-    ctx.fillStyle = '#b8e08a'; ctx.strokeStyle = '#3f6a22'; ctx.lineWidth = 1;
-    ctx.beginPath(); ctx.moveTo(-3, 2); ctx.lineTo(-2, 11); ctx.lineTo(3, 11); ctx.lineTo(4, 2); ctx.closePath(); ctx.fill(); ctx.stroke();
-    for(const [bx, b2, r] of [[-6, -1, 5], [0, -5, 6], [6, -1, 5], [-2, 1, 4], [3, 1, 4]]){
-      ctx.beginPath(); ctx.arc(bx, b2, r, 0, TAU); ctx.fillStyle = '#3f8f2c'; ctx.fill(); ctx.strokeStyle = '#1f4f16'; ctx.stroke();
-    }
-    ctx.fillStyle = 'rgba(200,255,160,0.5)';
-    for(const [bx, b2] of [[-6, -3], [0, -8], [5, -3]]){ ctx.beginPath(); ctx.arc(bx, b2, 1.2, 0, TAU); ctx.fill(); }
-  } else if(id === 'tel'){
-    const ph = pet.phone, ring = ph && (ph.stage === 'ring' || (ph.stage === 'incoming' && ph.t % 45 < 26)) ? Math.sin(frame * 1.6) * 0.18 : 0;
-    ctx.rotate(ring);
-    ctx.fillStyle = '#e5352f'; ctx.strokeStyle = '#5a0a0e'; ctx.lineWidth = 1;
-    ctx.beginPath(); ctx.moveTo(-11, 9); ctx.lineTo(-8, -1); ctx.lineTo(8, -1); ctx.lineTo(11, 9); ctx.closePath(); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = '#fff2e0'; ctx.beginPath(); ctx.arc(0, 4.5, 3.6, 0, TAU); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = '#5a0a0e'; for(let k = 0; k < 6; k++){ const an = k * 1.05; ctx.beginPath(); ctx.arc(Math.cos(an) * 2.3, 4.5 + Math.sin(an) * 2.3, 0.45, 0, TAU); ctx.fill(); }
-    if(!onPhone()){
-      ctx.fillStyle = '#e5352f';
-      ctx.beginPath(); ctx.moveTo(-11, -4); ctx.quadraticCurveTo(0, -9, 11, -4); ctx.lineTo(11, -1.5); ctx.quadraticCurveTo(0, -5.5, -11, -1.5); ctx.closePath(); ctx.fill(); ctx.stroke();
-      rr(-13, -5.5, 6, 5, 2); ctx.fill(); ctx.stroke(); rr(7, -5.5, 6, 5, 2); ctx.fill(); ctx.stroke();
-    }
-    ctx.fillStyle = 'rgba(255,255,255,0.4)'; ctx.fillRect(-6, 0.5, 4, 1);
-  } else if(id === 'eau'){
-    ctx.beginPath(); ctx.moveTo(-7, -10); ctx.lineTo(7, -10); ctx.lineTo(5.5, 10); ctx.lineTo(-5.5, 10); ctx.closePath();
-    ctx.fillStyle = 'rgba(230,246,255,0.55)'; ctx.fill();
-    ctx.save(); ctx.clip();
-    const g = ctx.createLinearGradient(0, -4, 0, 10);
-    g.addColorStop(0, '#9fe0ff'); g.addColorStop(1, '#3f9be0');
-    ctx.fillStyle = g; ctx.fillRect(-8, -4 + Math.sin(frame * 0.1) * 0.6, 16, 16);
-    ctx.restore();
-    ctx.strokeStyle = '#2f5f8a'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(-7, -10); ctx.lineTo(7, -10); ctx.lineTo(5.5, 10); ctx.lineTo(-5.5, 10); ctx.closePath(); ctx.stroke();
-    ctx.fillStyle = 'rgba(255,255,255,0.7)'; ctx.fillRect(-4.6, -7, 1.6, 13);
-  }
-  ctx.restore();
-}
-
+// les aliments, le téléphone, le plateau et les planchettes du haut : 11b_objets_coin.js
 // v64 : le décor du coin, en plan rapproché. Le fond (mur, fenêtre, étagère à pain) est loin derrière XELIAX : il est
 // flou (profondeur de champ) et cuit une seule fois dans le calque 'coin' (refait si la nuit tombe, si la baguette de
 // l'étagère est tombée ou si l'écran change de taille). Pas de halo : la lumière chaude, c'est la couleur du mur.
@@ -1231,7 +1155,7 @@ function drawPetParts(){
     ctx.save(); ctx.globalAlpha = Math.min(1, a * 2);
     ctx.translate(p.x, p.y); ctx.scale(1.6, 1.6); ctx.translate(-p.x, -p.y);   // v64 : de près, tout est plus grand
     if(p.type === 'heart') heartIcon(p.x, p.y, 11 * p.s, '#ff5d8f', '#7a1236');
-    else if(p.type === 'crumb'){ ctx.translate(p.x, p.y); ctx.rotate(p.rot); ctx.fillStyle = p.color; ctx.fillRect(-1.6, -1.6, 3.2, 3.2); }
+    else if(p.type === 'crumb'){ ctx.translate(p.x, p.y); ctx.rotate(p.rot); obMiette(p); }
     else if(p.type === 'steam'){ ctx.globalAlpha = a * 0.5; ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(p.x, p.y, (4 + (1 - a) * 8) * p.s, 0, TAU); ctx.fill(); }
     else if(p.type === 'fire'){
       const r = (3 + (1 - a) * 7) * p.s;
@@ -1248,7 +1172,7 @@ function drawPetParts(){
       ctx.fillRect(2.6, -13, 1.5, 13);
       ctx.beginPath(); ctx.moveTo(4, -13); ctx.quadraticCurveTo(9.5, -10, 7.5, -4.5); ctx.stroke();
     }
-    else if(p.type === 'pit'){ ctx.translate(p.x, p.y); ctx.rotate(p.rot); ctx.fillStyle = '#8a5a2a'; ctx.beginPath(); ctx.ellipse(0, 0, 2.6, 4, 0, 0, TAU); ctx.fill(); ctx.strokeStyle = '#4a2a10'; ctx.lineWidth = 1; ctx.stroke(); }
+    else if(p.type === 'pit'){ ctx.translate(p.x, p.y); ctx.rotate(p.rot); obNoyau(); }
     else if(p.type === 'food') drawFood(p.id, p.x, p.y, 1, p.rot);
     else if(p.type === 'z'){ ctx.globalAlpha = Math.min(1, a * 1.5); outlined('z', p.x, p.y, (14 + (1 - a) * 10) * p.s, '#ffffff', '#3a2a6a', 3, FU, 700); }
     else if(p.type === 'flour'){ ctx.globalAlpha = a * 0.75; ctx.fillStyle = '#fffaf0'; ctx.beginPath(); ctx.arc(p.x, p.y, (2 + (1 - a) * 6) * p.s, 0, TAU); ctx.fill(); }
@@ -1361,16 +1285,10 @@ function drawPetMid(h){
   ctx.save(); ctx.globalAlpha = 0.3 * (1 - up * 0.7);
   ctx.fillStyle = petSombre('#4a2410', petNuit()); ctx.beginPath(); ctx.ellipse(PET.x + 8, PET_COUNTER + 5, HB.a * PET.s * (h.sx || 1) * (0.92 - up * 0.25), 5.5 - up * 2, 0, 0, TAU); ctx.fill();
   ctx.restore();
-  // the curly cord from the handset to the phone on the tray
-  if(onPhone()){
-    const tx = trayX(FOODS.length - 1) + TRAY.w / 2, ty = TRAY.y + 14;
-    const sx = PET.x + 24 * PET.s * (h.fx >= 0 ? 1 : -1), sy = PET.y + pet.hy - 30 * PET.s;
-    ctx.strokeStyle = petSombre('#b8222c', petNuit()); ctx.lineWidth = 2.2; ctx.beginPath();
-    for(let k = 0; k <= 50; k++){
-      const u = k / 50, x = lerp(sx, tx, u), y = lerp(sy, ty, u) + Math.sin(u * Math.PI) * 40;
-      ctx.lineTo(x + Math.cos(u * 70) * 4, y + Math.sin(u * 70) * 4);
-    }
-    ctx.stroke();
+  // le fil, du bas du combiné (PHONE_FIL, 07) jusqu'au téléphone : il pend, se couche sur le comptoir et s'étire quand XELIAX saute
+  if(onPhone() && PHONE_FIL){
+    const F = PHONE_FIL, tx = trayX(FOODS.length - 1) + TRAY.w / 2 - 12, ty = TRAY.y + (pet.sel === FOODS.length - 1 ? 21 : 26);
+    petFil(F.x, F.y, tx, ty, 88, {creux:REDUCED ? -20 : -20 + Math.sin(frame * 0.045) * 2.5, sol:PET_COUNTER + 14, nuit:petNuit()});
   }
   drawPetTray();
 }
@@ -1403,18 +1321,8 @@ function drawPetTop(){
     }
   }
   // title and belly meter
-  // lampe éteinte : le titre passe en clair (sinon brun sur un mur sombre)
   const dk = petNuit();
-  bakedBack('coinTitre', 14, 8, 230, 58, 0, 0, 0, () => {
-    heading('Le coin de XELIAX', 22, 36, 21, dk > 0.01 ? mixHex('#5a2a10', PAL.creme, dk) : '#5a2a10', 'left', false);
-    txt('Ventre', 22, 58, 12, dk > 0.01 ? mixHex('#7a4a26', PAL.texte2, dk) : '#7a4a26', 600, 'left');
-    for(let i = 0; i < 5; i++){
-      const full = pet.full >= i + 1 ? 1 : pet.full > i ? 0.6 : 0.25;
-      ctx.save(); ctx.globalAlpha = full;
-      drawBaguette(78 + i * 24, 54, 20, -0.25, 6.5);
-      ctx.restore();
-    }
-  }, `${pet.full}|${dk}`);
+  bakedBack('coinTitre', 8, 6, 236, 66, 0, 0, 0, () => obTitre(dk), `${pet.full}|${dk}`);
   const backKey = capKey('Échap');
   bakedBack('coinBoutons', W - 280, 8, 280, 40, 0, 0, 0, () => {
     // back button
@@ -1423,15 +1331,15 @@ function drawPetTop(){
     ctx.font = `600 12.5px ${FU}`;
     const bw = bkw + ctx.measureText('Retour').width + 28, bxx = W - 16 - bw;
     pet.back = {x:bxx, w:bw};
-    cartouche(bxx, 12, bw, 28, {fill:'#5a2a10', shadow:'rgba(58,26,8,0.55)', d:3});   // v64 : bois plein, coins 6, ombre dure
-    keycap(backKey, bxx + 8, 31);
-    txt('Retour', bxx + 8 + bkw + 9, 30.5, 12.5, '#ffffff', 600, 'left');
+    obPlanchette(bxx, 12, bw, 28, 5, dk, {clous:false});
+    obTouche(backKey, bxx + 8, 30.5);
+    txt('Retour', bxx + 8 + bkw + 9, 30.5, 12.5, '#f7e6bd', 600, 'left');
     // your coins (to buy food) : une pastille à part, à gauche du bouton Retour (v54 : elle le recouvrait)
     ctx.font = `700 13px ${FU}`;
     const coinTxt = '{i:coin} ' + save.bank, cpw = Math.max(64, txtIcW(coinTxt, 13, 700) + 26), cpx = bxx - 8 - cpw;   // v64 : la pièce du jeu, pas un emoji
-    cartouche(cpx, 12, cpw, 28, {fill:'#5a2a10', shadow:'rgba(58,26,8,0.55)', d:3});
+    obPlanchette(cpx, 12.6, cpw, 27, 12, dk, {clous:false});
     txtIc(coinTxt, cpx + cpw / 2, 30.5, 13, '#ffe58a', 700);
-  }, `${save.bank}|${backKey}`);
+  }, `${save.bank}|${backKey}|${dk}`);
   // l'aide : écrite sur la face du comptoir, sous les aliments
   const ph = pet.phone;
   let hint = null;
@@ -1442,47 +1350,3 @@ function drawPetTop(){
   else if(pet.hint > 0) hint = PAD.on ? `◀ ▶ et ${padName('a')} pour donner un aliment, ${padName('y')} pour chatouiller XELIAX` : 'Clique sur un aliment, le téléphone ou XELIAX (◀ ▶ et Espace pour choisir, E pour chatouiller)';
   if(hint) bakedBack('coinAide', 20, 343, W - 40, 17, 0, 0, 0, () => txt(frTypo(hint), W / 2, 354.5, 10.5, '#f3dcb4', 600), hint);
 }
-// les aliments, posés sur le comptoir (des petites cartes, avec leur ombre dure sur le plateau)
-// v0.10.01 (perf) : une seule image gardée ; seuls l'eau (qui bouge) et le téléphone (qui sonne) sont des images à part
-function drawPetTray(){
-  petCuit('coinPlateau', trayX(0) - 4, TRAY.y - 6, FOODS.length * (TRAY.w + TRAY.gap), TRAY.h + 12, pet.sel + '|' + FOODS.map(foodOpen).join(), petTrayDraw);
-  FOODS.forEach((f, i) => {
-    if(f.id !== 'eau' && f.id !== 'tel') return;
-    const cx = trayX(i) + TRAY.w / 2, cy = TRAY.y + 20, ph = pet.phone, sonne = f.phone && ph && (ph.stage === 'ring' || (ph.stage === 'incoming' && ph.t % 45 < 26));
-    const key = f.phone ? (sonne ? frame : onPhone()) : Math.round(Math.sin(frame * 0.1) * 4);
-    petCuit(f.phone ? 'coinTel' : 'coinEau', cx - 24, cy - 17, 48, 32, key, () => { drawFood(f.id, cx, cy, 1, 0); if(sonne && ph.stage === 'incoming') petSonnerie(cx, cy); }, i === pet.sel ? -4 : 0);
-  });
-}
-function petSonnerie(cx, cy){
-  ctx.strokeStyle = '#e5352f'; ctx.lineWidth = 1.6; ctx.lineCap = 'round';
-  for(let k = 0; k < 2; k++){
-    ctx.beginPath(); ctx.arc(cx, cy, 15 + k * 5, -0.55, 0.55); ctx.stroke();
-    ctx.beginPath(); ctx.arc(cx, cy, 15 + k * 5, Math.PI - 0.55, Math.PI + 0.55); ctx.stroke();
-  }
-}
-function petTrayDraw(){
-  for(let i = 0; i < FOODS.length; i++){
-    const x = trayX(i), sel = i === pet.sel;
-    const lift = sel ? -4 : 0;
-    rr(x + 2, TRAY.y + 4, TRAY.w, TRAY.h, 8); ctx.fillStyle = sel ? 'rgba(74,36,16,0.55)' : 'rgba(74,36,16,0.32)'; ctx.fill();
-    rr(x, TRAY.y + lift, TRAY.w, TRAY.h, 8);
-    ctx.fillStyle = sel ? '#fff7e6' : '#f6e6c8'; ctx.fill();
-    ctx.fillStyle = 'rgba(168,106,31,0.2)'; ctx.fillRect(x + 6, TRAY.y + lift + TRAY.h - 4, TRAY.w - 12, 2.4); ctx.fillStyle = 'rgba(255,255,255,0.8)'; ctx.fillRect(x + 7, TRAY.y + lift + 1.4, TRAY.w - 14, 1.2);
-    ctx.strokeStyle = sel ? '#5a2a10' : 'rgba(90,42,16,0.55)'; ctx.lineWidth = sel ? 2 : 1.2; ctx.stroke();
-    const locked = !foodOpen(FOODS[i]);
-    if(locked) ctx.globalAlpha = 0.35;
-    if(FOODS[i].id !== 'eau' && FOODS[i].id !== 'tel') drawFood(FOODS[i].id, x + TRAY.w / 2, TRAY.y + 20 + lift, 1, 0);
-    ctx.globalAlpha = 1;
-    if(locked){
-      // a little padlock and the price
-      ctx.fillStyle = '#5a2a10'; rr(x + TRAY.w / 2 - 7, TRAY.y + 18 + lift, 14, 11, 2); ctx.fill();
-      ctx.strokeStyle = '#5a2a10'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x + TRAY.w / 2, TRAY.y + 18 + lift, 4.5, Math.PI, 0); ctx.stroke();
-      txtIc(FOODS[i].price + ' {i:coin}', x + TRAY.w / 2, TRAY.y + 42 + lift, 10.5, '#b07a00', 700);
-    } else {
-      ctx.font = `600 10.5px ${FU}`;
-      const nw = ctx.measureText(FOODS[i].name).width, fs = nw > TRAY.w - 8 ? 10.5 * (TRAY.w - 8) / nw : 10.5;
-      txt(FOODS[i].name, x + TRAY.w / 2, TRAY.y + 42 + lift, fs, '#5a2a10', 600);
-    }
-  }
-}
-
