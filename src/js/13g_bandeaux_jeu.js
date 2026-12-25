@@ -26,16 +26,19 @@ function bdBox(x, y, w, h, tx, ty, o = {}){
   const r = o.r == null ? 6 : o.r, d = o.d == null ? 3 : o.d, fill = o.fill || '#ffffff', ink = o.ink || CART.ink;
   const down = ty > y + h / 2, by = down ? y + h : y, half = o.tailW || 5;
   const bx = clamp(tx, x + r + half, x + w - r - half);
-  const shape = (ox, oy) => {
-    rr(x + ox, y + oy, w, h, r);
-    ctx.moveTo(bx - half + ox, by + oy); ctx.lineTo(tx + ox, ty + oy); ctx.lineTo(bx + half + ox, by + oy); ctx.closePath();
+  // v0.10.01 : boîte et queue en UN seul contour (avant : deux tracés et un cache blanc, le trait était coupé à la jonction)
+  const shape = o => {
+    const L = x + o, T = y + o, R = L + w, B = T + h, a = bx - half + o, z = bx + half + o, px = tx + o, py = ty + o;
+    ctx.beginPath(); ctx.moveTo(L + r, T);
+    if(!down){ ctx.lineTo(a, T); ctx.lineTo(px, py); ctx.lineTo(z, T); }
+    ctx.lineTo(R - r, T); ctx.arcTo(R, T, R, T + r, r); ctx.lineTo(R, B - r); ctx.arcTo(R, B, R - r, B, r);
+    if(down){ ctx.lineTo(z, B); ctx.lineTo(px, py); ctx.lineTo(a, B); }
+    ctx.lineTo(L + r, B); ctx.arcTo(L, B, L, B - r, r); ctx.lineTo(L, T + r); ctx.arcTo(L, T, L + r, T, r); ctx.closePath();
   };
-  if(d){ shape(d, d); ctx.fillStyle = o.shadow || 'rgba(11,6,32,0.55)'; ctx.fill(); }
-  rr(x, y, w, h, r); ctx.fillStyle = fill; ctx.fill(); ctx.strokeStyle = ink; ctx.lineWidth = o.lw || 1.5; ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(bx - half, by); ctx.lineTo(tx, ty); ctx.lineTo(bx + half, by); ctx.closePath(); ctx.fill();
-  ctx.beginPath(); ctx.moveTo(bx - half, by); ctx.lineTo(tx, ty); ctx.lineTo(bx + half, by); ctx.stroke();
-  // efface le bout de trait sous la base de la queue
-  ctx.fillStyle = fill; ctx.fillRect(bx - half + 1, by - (down ? 1 : 0.5), half * 2 - 2, 1.5);
+  if(d){ shape(d); ctx.fillStyle = o.shadow || 'rgba(11,6,32,0.55)'; ctx.fill(); }
+  const join = ctx.lineJoin; ctx.lineJoin = 'round';
+  shape(0); ctx.fillStyle = fill; ctx.fill(); ctx.strokeStyle = ink; ctx.lineWidth = o.lw || 1.5; ctx.stroke();
+  ctx.lineJoin = join;
 }
 
 // le petit onglet au-dessus d'un cartouche (« Phase 2 », « Chapitre 3 »…) : le seul accent du bandeau

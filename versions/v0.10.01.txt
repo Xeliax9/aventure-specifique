@@ -235,3 +235,8 @@ Graphismes et lumière (22 décembre 2026)
 - Coin de XELIAX : vu d'un peu moins près et un peu plus haut ; la couleur Fantôme y est plus propre (petite flammèche, plus de contours à travers le corps) ; écran environ deux fois plus léger.
 - Firefox : la page des chapitres, la pause, le game over et les résultats ne tombent plus à 20 ou 70 images par seconde.
 - Firefox : le jeu ne ralentit plus près des portes, des gemmes et des tirs dans les mondes sombres, ni d'une salle à l'autre. La qualité automatique repart de zéro une fois.
+- Crédits du démarrage : l'ensemble est plus petit et mieux centré, et XELIAX n'est plus collé à « par ».
+- Bulles de texte : la queue est bien raccordée à la bulle, d'un seul trait, partout dans le jeu.
+- Couleur Fantôme : transparente d'un seul bloc partout, on ne voit plus ses bras et ses jambes à travers son corps.
+- Bonus : chrono plus moderne, avec une barre qui montre la médaille encore possible ; « recommencer » n'est plus caché par le compteur d'images.
+- L'icône de pièce porte le vrai bandeau des pièces du jeu.

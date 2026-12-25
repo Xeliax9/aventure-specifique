@@ -86,9 +86,9 @@ function coinIcon(x, y, r, spin=1){
 // v0.10 : le bandeau violet « XeliaX » qui entoure chaque pièce (demande de l'utilisateur). C'est un anneau de ruban : la
 // pièce tourne dedans, la moitié arrière passe derrière elle, la moitié avant porte le nom et reste toujours lisible.
 // Dessiné une fois par échelle dans deux petits canvas (arrière, avant), puis seulement posé.
-const BAND = {rx:10.4, ry:1.5, h:5, pad:2, fill:'#6a3aa8', dark:'#45227a', edge:'#2a1250', ink:'#fff1cf'};
+const BAND = {rx:10.4, ry:1.5, h:5, pad:2, fill:'#6a3aa8', dark:'#45227a', edge:'#2a1250', shine:'#a678e0', ink:'#fff1cf'};
 const BAND_SPR = new Map();
-function coinBandPaint(g, front){
+function coinBandPaint(g, front, nom = true){   // nom = false : petite icône, le ruban sans les lettres mais avec son reflet
   const {rx, ry, h} = BAND;
   g.beginPath();
   g.ellipse(0, -h / 2, rx, ry, 0, Math.PI, 0, front);
@@ -100,11 +100,13 @@ function coinBandPaint(g, front){
   if(front){
     g.save(); g.clip();
     g.fillStyle = BAND.dark;   // le ruban tourne : les deux bouts sont dans l'ombre
-    g.fillRect(-rx, -h, 1.5, h * 2.4); g.fillRect(rx - 1.5, -h, 1.5, h * 2.4);
+    const pli = nom ? 1.5 : 2.4;
+    g.fillRect(-rx, -h, pli, h * 2.4); g.fillRect(rx - pli, -h, pli, h * 2.4);
     g.restore();
   }
   g.stroke();
   if(!front) return;
+  if(!nom){ g.strokeStyle = BAND.shine; g.lineWidth = 1; g.beginPath(); g.ellipse(0, -h / 2 + 1.7, rx, ry, 0, Math.PI * 0.74, Math.PI * 0.26, true); g.stroke(); return; }   // le reflet du ruban
   // les lettres suivent la courbe du ruban, un peu plus serrées vers les bords
   g.fillStyle = BAND.ink; g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.font = `800 5.6px ${FU}`;
   const word = 'XeliaX', wd = [...word].map(c => g.measureText(c).width), tot = wd.reduce((a, b) => a + b, 0);
@@ -128,21 +130,40 @@ function coinBand(x, y, front, size=1){
   ctx.drawImage(c, x - w * size, y - h * size, w * 2 * size, h * 2 * size);
 }
 
+// La pièce des textes (prix, tirelire, « +1 ») : la même que dans les niveaux, prise dans son bandeau. Une seule image par
+// taille réelle, posée au pixel près ; le nom n'est écrit que si ses lettres font au moins 11,5 pixels, sinon ruban nu.
+const PIECE_IC = new Map(), PIECE_IC_K = 0.05, PIECE_IC_NOM = 11.5;   // K : taille de la pièce en part de la taille du texte
+function coinTxtIcon(x, y, size){
+  const m = ctx.getTransform(), a = Math.hypot(m.a, m.b), k = Math.max(0.5, Math.round(a * size * PIECE_IC_K * 32) / 32), key = k + (INTRO.fontsOk ? 'p' : '');
+  if(a * size < 1) return;   // « +1 » qui vient de naître
+  let c = PIECE_IC.get(key);
+  if(!c){
+    if(PIECE_IC.size > 40) PIECE_IC.clear();
+    c = document.createElement('canvas'); c.width = Math.ceil(24 * k); c.height = Math.ceil(20 * k);
+    const g = c.getContext('2d'), nom = 5.6 * k >= PIECE_IC_NOM, keep = ctx;
+    g.setTransform(k, 0, 0, k, c.width / 2, c.height / 2);
+    coinBandPaint(g, false, nom);
+    ctx = g; try{ coinIcon(0, 0, 8.4); } finally { ctx = keep; }
+    g.translate(0, 0.4); coinBandPaint(g, true, nom);
+    PIECE_IC.set(key, c);
+  }
+  if(m.b === 0 && m.c === 0 && m.a > 0 && m.d > 0){
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.drawImage(c, Math.round(m.a * x + m.e - c.width / 2), Math.round(m.d * y + m.f - c.height / 2));
+    ctx.setTransform(m);
+  } else ctx.drawImage(c, x - c.width / a / 2, y - c.height / a / 2, c.width / a, c.height / a);   // étiquette penchée
+}
+
 // ---------------------------------------------------------------- v64 : texte + icônes dessinées (plus d'emojis)
 // Les emojis changent de dessin selon l'ordinateur : on écrit des jetons dans le texte et on dessine les icônes du jeu.
 // Jetons : {i:coin} pièce, {i:gem} gemme, {i:lock} cadenas, {i:star} étoile dorée, {i:star0} étoile vide,
 // {i:spark} petite étincelle de la couleur du texte.
 const IC_SPLIT = /\{i:(\w+)\}/;
-const IC_W = {coin:0.92, gem:0.86, lock:0.74, star:0.98, star0:0.98, spark:0.8};   // largeur de chaque icône, en part de la taille du texte
+const IC_W = {coin:1.12, gem:0.86, lock:0.74, star:0.98, star0:0.98, spark:0.8};   // largeur de chaque icône, en part de la taille du texte
 const icParts = text => String(text).split(IC_SPLIT);   // rangs pairs = texte, impairs = nom d'icône
 const icPlain = text => icParts(text).filter((p, i) => !(i % 2)).join('').trim();   // le texte seul (pour les tests et l'accessibilité)
 function drawIc(name, cx, cy, size, color){
-  if(name === 'coin'){   // trop petite pour le nom : le ruban violet seul
-    const r = size * 0.4;
-    coinIcon(cx, cy, r);
-    ctx.fillStyle = BAND.edge; ctx.fillRect(cx - r * 1.12, cy - r * 0.4, r * 2.24, r * 0.8);
-    ctx.fillStyle = BAND.fill; ctx.fillRect(cx - r * 1.02, cy - r * 0.28, r * 2.04, r * 0.56);
-  }
+  if(name === 'coin') coinTxtIcon(cx, cy, size);
   else if(name === 'gem') gemIcon(cx, cy - size * 0.05, size * 0.42, POWER_COLORS.gem);
   else if(name === 'lock') padlock(cx, cy + size * 0.02, size * 0.031, color);
   else if(name === 'star' || name === 'star0'){
@@ -332,13 +353,40 @@ function drawBlaster(tip, a){
   ctx.restore();
 }
 
+// Fantôme : dessiné opaque dans une toile gardée, puis posé transparent d'un seul bloc (sinon chaque morceau est transparent à
+// part : on voit ses jambes, ses bras et ses contours à travers son corps). Le coin de XELIAX (11) fait la même chose (o.pres)
+const FANTOME_A = 0.8, HERO_BLOC = {c:null, g:null};
+const heroFondu = a => a.exit ? 1 - clamp((a.exit - 0.55) / 0.45, 0, 1) : 1;
+function drawHeroBloc(a, x, y, sc, o){
+  const m = ctx.getTransform(), S = HERO_BLOC, tourne = a.spin > 0 || o.rot, L = tourne ? 52 : 44, T = tourne ? 70 : 58, B = tourne ? 34 : 9;
+  // le rectangle qu'il occupe à l'écran, dans l'orientation du moment (tête en bas, penché…)
+  let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+  for(const [dx, dy] of [[-L, -T], [L, -T], [-L, B], [L, B]]){
+    const px = x + dx * sc, py = y + dy * sc, X = m.a * px + m.c * py + m.e, Y = m.b * px + m.d * py + m.f;
+    x0 = Math.min(x0, X); x1 = Math.max(x1, X); y0 = Math.min(y0, Y); y1 = Math.max(y1, Y);
+  }
+  x0 = Math.max(0, Math.floor(x0)); y0 = Math.max(0, Math.floor(y0)); x1 = Math.min(ctx.canvas.width, Math.ceil(x1)); y1 = Math.min(ctx.canvas.height, Math.ceil(y1));
+  const w = x1 - x0, h = y1 - y0;
+  if(w < 1 || h < 1) return;
+  if(!S.c){ S.c = document.createElement('canvas'); S.c.width = S.c.height = 160; S.g = S.c.getContext('2d'); }
+  if(S.c.width < w || S.c.height < h){ const W2 = Math.max(S.c.width, w), H2 = Math.max(S.c.height, h); S.c.width = W2; S.c.height = H2; }   // ne fait que grandir
+  const keep = ctx; ctx = S.g;
+  try{
+    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, w, h);
+    ctx.setTransform(m.a, m.b, m.c, m.d, m.e - x0, m.f - y0);
+    drawHero(a, x, y, sc, {...o, bloc:true, pres:sc > 2.5});
+  } finally { ctx = keep; }
+  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = FANTOME_A * (o.alpha === undefined ? 1 : o.alpha) * heroFondu(a);
+  ctx.drawImage(S.c, 0, 0, w, h, x0, y0, w, h); ctx.restore();
+}
 function drawHero(a, x, y, sc=1, o={}){
+  if(!o.bloc && !o.pres && !o.tint && !o.flash && (o.skin || HERO.skin || {}).ghost){ drawHeroBloc(a, x, y, sc, o); return; }
   ctx.save();
   ctx.translate(x, y);
   ctx.scale(sc, sc);
   // v0.10 : il entre dans la porte et s'éloigne dans la lumière (avant : il rétrécissait en tournant, jusqu'à un point)
   const gone = a.exit || 0;
-  ctx.globalAlpha = (o.alpha === undefined ? 1 : o.alpha) * (gone ? 1 - clamp((gone - 0.55) / 0.45, 0, 1) : 1);
+  ctx.globalAlpha = o.bloc ? 1 : (o.alpha === undefined ? 1 : o.alpha) * heroFondu(a);
   const ap = a.appear < 1 ? Math.max(0.01, easeOutBack(a.appear)) : 1;
   const ex = 1 - 0.45 * easeInOutCubic(gone);
   if(gone) ctx.translate(0, -7 * gone - (REDUCED ? 0 : Math.abs(Math.sin(gone * 9)) * 3));
@@ -363,7 +411,6 @@ function drawHero(a, x, y, sc=1, o={}){
   const sk = o.skin || HERO.skin || {}, keep = o.skin ? [HERO.body, HERO.deep, HERO.light] : null;
   if(o.skin){ HERO.body = sk.body; HERO.deep = sk.deep; HERO.light = sk.light; }
   const plain = !o.tint && !o.flash;
-  if(plain && sk.ghost && !o.pres) ctx.globalAlpha *= 0.78;   // o.pres : plan rapproché du coin (11), la transparence y est posée d'un bloc
   // o.tint = silhouette (tout d'une couleur, sans motif ni couleurs d'accessoire) ; o.recolor = seul le corps change
   // de couleur (piment, malade), le motif et l'accessoire de la couleur gardent les leurs
   heroFill = o.flash ? '#ffffff' : (o.tint || o.recolor || HERO.body);
