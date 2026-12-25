@@ -41,7 +41,7 @@ ok(total < 1.5 * 1024 * 1024, `poids total des sons raisonnable : ${(total / 102
     const bad = names.filter(k => SND.bad[k] || !SND.buf[k]);
     ok(SND.started && SND.wait === 0 && !bad.length, 'chaque son intégré se décode' + (bad.length ? ' — en échec : ' + bad.join(', ') : ''));
     // durée la plus longue permise, réplique par réplique (secondes) : un cri reste un cri
-    const VOIX_MAX = {saut:0.6, coup:0.8, couleur:0.8, telOui:0.8, telNon:0.8, telHesite:1.2, telBeurk:1, lave:1.4, touche:2.1, ficelle:4.6, oiseau:2.8, etoiles:9};
+    const VOIX_MAX = {saut:0.7, coup:0.8, couleur:0.8, telOui:0.8, telNon:0.8, telHesite:1.2, telBeurk:1, lave:1.4, touche:2.1, ficelle:4.6, oiseau:2.8, etoiles:9};
     const maxi = k => k.startsWith('voix_') ? VOIX_MAX[k.slice(5).replace(/\d+$/, '')] || 3.6 : 2.2;
     const odd = names.filter(k => SND.buf[k] && (SND.buf[k].duration < 0.02 || SND.buf[k].duration > maxi(k)));
     ok(!odd.length, 'durées entre 20 ms et 2 s (voix : le maximum de chaque moment)' + (odd.length ? ' — ' + odd.map(k => `${k} ${SND.buf[k].duration.toFixed(2)} s`).join(', ') : ''));
@@ -104,7 +104,7 @@ ok(total < 1.5 * 1024 * 1024, `poids total des sons raisonnable : ${(total / 102
     ok(SET.voix === true, 'la voix est allumée au départ');
     muted = false; SET.voix = true;
     const orphelines = Object.keys(SND.buf).filter(k => k.startsWith('voix_') && !VOIX_RANG[k.slice(5).replace(/\d+$/, '')]);
-    ok(!orphelines.length && voixCles('saut').length === 4 && voixCles('coup').length === 3, 'chaque réplique a son moment ; 4 sauts, 3 « coup réussi »' + (orphelines.length ? ' — ' + orphelines : ''));
+    ok(!orphelines.length && voixCles('saut').length === 5 && voixCles('coup').length === 3, 'chaque réplique a son moment ; 5 sauts, 3 « coup réussi »' + (orphelines.length ? ' — ' + orphelines : ''));
     // le téléphone : la voix dit ce qui est écrit, sans le petit son par-dessus
     const attendu = {'Oui.':'telOui', 'Non.':'telNon', 'Beurk…':'telBeurk', 'J\'hésite…':'telHesite'};
     const faux = [], vus = [];
@@ -130,7 +130,10 @@ ok(total < 1.5 * 1024 * 1024, `poids total des sons raisonnable : ${(total / 102
       raz(); SET.voix = false; for(const k of noms) sonSaut(k); SET.voix = true; ok(bruits === 3 && !dits(), 'voix coupée : les bruitages reviennent');
       for(const k of noms) SFX[k] = S[k]; }
     raz(); voixDit('coup'); { const c = VOIX.gain.gain.value; raz(); voixDit('saut'); ok(c < VOIX.gain.gain.value * 0.6, 'un monstre battu : sa voix est plus discrète que ses sauts'); }
-    raz(); voixDit('coup'); ok(voixDit('saut') === false && VOIX.q === 'coup', 'un saut ne coupe pas la réplique en cours');
+    { const v0 = SET.vol, m0 = SET.volMus; SET.volMus = 0; applySettings(); const muet = musWant() === null, sons = sOn(); SET.volMus = m0; SET.vol = 0; applySettings(); const son0 = !sOn(), mus = musWant() !== null; SET.vol = v0; applySettings();
+      ok(muet && sons && son0 && mus, 'deux volumes séparés : musique à 0, les sons restent ; sons à 0, la musique reste');
+      ok(SET.vol === 6 && SET.volMus === 8 && VOL < VOLM, 'au départ, les sons sont moins forts que la musique'); }
+    raz(); voixDit('coup'); ok(voixDit('saut') === true && VOIX.q === 'coup' && !!VOIX.src, 'un saut s\'entend par-dessus la réplique en cours, sans la couper');
     const cb = CHAPTERS.findIndex(c => c.rooms.some(r => r.boss)); salle(cb, CHAPTERS[cb].rooms.findIndex(r => r.boss)); boss.inv = 0; bossDamage();
     ok(dits() === 'coup', 'un coup réussi sur un boss : « coup »');
     // la lave : la course-poursuite, sa reprise, Le Grand Sommet

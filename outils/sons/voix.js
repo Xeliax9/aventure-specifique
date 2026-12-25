@@ -5,7 +5,8 @@ const { execFileSync } = require('child_process'), fs = require('fs'), path = re
 const DE = path.resolve(__dirname, '../../perso/voix'), VERS = path.resolve(__dirname, '../../src/sons'), HZ = 44100;
 // [moment, début du nom du fichier, [début, fin] de chaque réplique en secondes]
 const REPLIQUES = [
-  ['saut', 'Quatre sauts', [[0.82, 1.15], [2.63, 2.85], [4.68, 4.92], [6.21, 6.38]]],
+  // « Quatre sauts.m4a » (plus récent) essayé puis écarté : l'utilisateur préfère ses premiers sauts
+  ['saut', 'Sauts', [[0.60, 0.78], [1.30, 1.58], [2.28, 2.66], [3.64, 4.26], [4.88, 5.48]]],
   ['touche', 'Diff', [[0.78, 1.28], [2.76, 3.50], [5.88, 6.94], [9.84, 10.32], [12.20, 13.42], [14.42, 15.76], [18.38, 19.14], [21.42, 23.20]]],
   ['mort', 'Mort', [[2.96, 4.14]]],
   ['chapitre', "Début d'un", [[0.12, 1.74]]],

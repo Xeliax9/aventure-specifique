@@ -308,7 +308,7 @@ function loadRoom(ci, ri){
   if(room.shootUp && !room.boss) showToast('Pendant ce combat, tes tirs partent vers le haut.', 170);
   if(boss) startCine('intro');   // every boss makes an entrance before the fight starts
   if(boss && !srOneHit()) heartFill = 0;   // v55 : cœurs vides pendant la présentation, ils se remplissent juste après (startReady)
-  if(boss && state === 'play') maybeBossDemo(false);   // the first time: how to beat it
+  if(boss && state === 'play') maybeBossDemo(false);   // déjà mort contre lui : comment le battre
   if(djScene){ bannerT = 0; startCine('dj'); }    // the magpie snatches the double jump and drops it into the gorge
   giftRoom();   // salle `giftAll` : tous les pouvoirs rendus (05f_cadeau_pouvoirs.js)
 }

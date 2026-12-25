@@ -17,16 +17,18 @@ function voixTais(){
 function voixDit(q, pause = 0, retard = 0){
   if(!SET.voix || !ac || !sOn()) return false;
   const t = ac.currentTime, rang = VOIX_RANG[q] || 1, occupe = VOIX.src && t < VOIX.fin;
-  if(occupe && (rang < VOIX.rang || (rang === VOIX.rang && q !== 'couleur' && q !== 'saut'))) return false;
+  const dessus = q === 'saut' && occupe && VOIX.q !== 'saut';   // un saut s'entend toujours : par-dessus la réplique en cours, sans la couper
+  if(occupe && !dessus && (rang < VOIX.rang || (rang === VOIX.rang && q !== 'couleur' && q !== 'saut'))) return false;
   if(pause && t < (VOIX.quand[q] ?? -1e9) + pause) return false;
   const cles = voixCles(q); if(!cles.length) return false;
-  voixTais();
+  if(!dessus) voixTais();
   VOIX.h = (VOIX.h * 1103515245 + 12345) & 0x7fffffff;
   let i = (VOIX.h >> 8) % cles.length; if(cles.length > 1 && cles[i] === VOIX.dernier[q]) i = (i + 1) % cles.length;   // jamais deux fois la même de suite
   const k = cles[i], b = SND.buf[k], s = ac.createBufferSource(), g = ac.createGain(), off = SND.off[k] || 0;
   s.buffer = b; g.gain.value = VOIX_VOL * (VOIX_FORCE[q] || 1); s.connect(g); g.connect(AU.sfx);
   s.onended = () => { try{ g.disconnect(); }catch(e){} if(VOIX.src === s) VOIX.src = null; };
   s.start(t + retard, off);
+  if(dessus){ g.gain.value *= 0.75; VOIX.dernier[q] = k; return true; }
   VOIX.src = s; VOIX.gain = g; VOIX.q = q; VOIX.rang = rang; VOIX.fin = t + retard + b.duration - off; VOIX.dernier[q] = k; VOIX.quand[q] = t;
   return true;
 }

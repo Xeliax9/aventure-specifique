@@ -95,7 +95,7 @@ const { chromium } = require('playwright');
   await click(470, 97); ok(await T(() => SET.sound === true && muted === false), 'and turns it back on');
   await T(() => { menu.sel.son = 1; });
   await key('ArrowLeft'); await key('ArrowLeft');
-  ok(await T(() => SET.vol === 6 && Math.abs(VOL - Math.pow(6 / 8, 1.5)) < 1e-9), '◀◀ on the volume: 60 %');
+  ok(await T(() => SET.vol === 4 && SET.volMus === 8 && Math.abs(VOL - Math.pow(4 / 8, 1.5)) < 1e-9), '◀◀ on the volume: 60 % to 40 %, the music does not move');
   await click(150 + 340 - 64, 80 + 34 + 17);   // right end of the slider track
   ok(await T(() => SET.vol === 10), 'clicking the end of the slider: 100 %');
   ok(await T(() => JSON.parse(localStorage.getItem('platformer_save_v2')).settings.vol === 10), 'settings are saved');
@@ -341,8 +341,12 @@ const { chromium } = require('playwright');
   await p.reload(); await p.waitForTimeout(400); await T(() => { window.requestAnimationFrame = () => 0; });
   ok(await T(() => skinOpen(SKINS.find(s => s.id === 'or')) === (save.bestCh[STORY_END] != null) && !skinOpen(SKINS.find(s => s.id === 'cristal')) && bonusVisible()), 'no ficelle yet: Cristal still to win, Or follows the end of season 1, the bonus is open (season 2 finished)');
   // tuto d'un boss laissé ouvert (fenêtre quittée → pause → menu) : il ne doit pas figer la partie suivante
-  ok(await T(() => { save.demoSeen = {}; const ci = CHAPTERS.findIndex(c => c.rooms.some(r => r.boss)); newRun(ci); fade = 0; fadeDir = 0;
-    loadRoom(ci, CHAPTERS[ci].rooms.findIndex(r => r.boss)); setState('play'); const shown = !!bossDemo;
+  ok(await T(() => { save.demoSeen = {}; save.bossMort = {}; const ci = CHAPTERS.findIndex(c => c.rooms.some(r => r.boss)), ri = CHAPTERS[ci].rooms.findIndex(r => r.boss);
+    newRun(ci); fade = 0; fadeDir = 0; setState('play'); loadRoom(ci, ri); const avant = !!bossDemo;
+    die(); for(let i = 0; i < 400 && state !== 'over'; i++) step(); const mort = state === 'over';
+    restartPhase(); const apres = !!bossDemo; bossDemo = null; restartPhase(); return !avant && mort && apres && !bossDemo; }), 'boss tutorial: not at the first meeting, shown once after a death');
+  ok(await T(() => { save.demoSeen = {}; const ci = CHAPTERS.findIndex(c => c.rooms.some(r => r.boss)); newRun(ci); fade = 0; fadeDir = 0; setState('play');
+    loadRoom(ci, CHAPTERS[ci].rooms.findIndex(r => r.boss)); const shown = !!bossDemo;
     setState('pause'); toMenu(); newRun(1); fade = 0; fadeDir = 0; const x0 = player.x; input.right = true;
     for(let i = 0; i < 30; i++){ step(); render(1); } input.right = false;
     return shown && !bossDemo && player.x > x0; }), 'boss tutorial left open, back to the menu: the next chapter is not frozen');

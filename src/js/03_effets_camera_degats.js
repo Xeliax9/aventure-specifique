@@ -172,6 +172,7 @@ function killPlayer(){
 function die(){
   if(!player.dead) heroPop();
   player.dead = true;
+  if(room.boss && currentPhase() !== 'escape'){ if(!save.bossMort) save.bossMort = {}; save.bossMort[room.boss.mode] = true; persist(); }   // sa fiche s'affichera (maybeBossDemo)
   setState('over');
   SFX.over(); voixDit('mort');
 }
@@ -455,6 +456,7 @@ function restartPhase(count){
   anim.appear = 0;
   setState('play');
   showToast(ph === 'escape' ? 'On reprend la fuite.' : 'On recommence le combat.', 100);
+  if(ph !== 'escape') maybeBossDemo(false);
 }
 
 
