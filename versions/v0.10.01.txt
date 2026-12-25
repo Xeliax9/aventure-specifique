@@ -240,3 +240,13 @@ Graphismes et lumière (22 décembre 2026)
 - Couleur Fantôme : transparente d'un seul bloc partout, on ne voit plus ses bras et ses jambes à travers son corps.
 - Bonus : chrono plus moderne, avec une barre qui montre la médaille encore possible ; « recommencer » n'est plus caché par le compteur d'images.
 - L'icône de pièce porte le vrai bandeau des pièces du jeu.
+- Nuages bombés, cristaux à facettes, et un fond qui bouge de nouveau derrière les cartes de chapitres.
+- Le défi final : après la fin de la saison 2, tous les personnages et les monstres invitent XELIAX à relever le bonus Les Étoiles, et l'encouragent depuis des tribunes.
+- Bonus Les Étoiles : la dernière partie est plus facile, et les raccourcis trouvés dans la dernière salle sont fermés.
+- Coin de XELIAX : décor net et objets dessinés à la main.
+- Accueil : un bouton « Quitter » (la partie est enregistrée), et un rappel « F11 pour le plein écran ».
+- Fin de chapitre : trois étoiles à gagner (chapitre fini, toutes les pièces, gemme secrète), aussi sur les cartes ; l'ombre de la ficelle est bien à sa place.
+- Les Plaines : la montgolfière descend du ciel quand on grimpe, au lieu d'apparaître d'un coup.
+- Piques forgées et ancrées dans le décor ; petits ennemis et boss redessinés.
+- Musiques plus entraînantes : batterie plus présente, basses plus actives, petites montées avant les refrains.
+- Firefox : le jeu ne garde plus trop d'images à la fois, ce qui le faisait tomber à 20 images par seconde après plusieurs salles.

@@ -81,7 +81,7 @@ const { chromium } = require('playwright');
 
   // ---------------------------------------------------------------- settings (mouse)
   await steps(5);
-  await click(176, 260);       // Paramètres
+  await click(176, 240);       // Paramètres
   await steps(20);
   ok(await T(() => menu.page === 'settings'), 'clicking Paramètres opens the settings');
   ok(await T(() => !settingsRows().some(r => r.id === 'bonus')), 'no bonus row on a fresh save (hidden category)');
