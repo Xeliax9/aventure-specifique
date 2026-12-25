@@ -415,13 +415,13 @@ function drawAnnonce(){
       const br = t >= ANN_END && !REDUCED ? 1 + Math.sin((t - ANN_END) * 0.05) * 0.018 : 1;
       const s = (REDUCED ? 1 : 0.6 + 0.4 * easeOutBack(dq)) * br;
       ctx.save(); ctx.globalAlpha = Math.min(1, dq * 1.5); ctx.translate(W / 2, 205); ctx.scale(s, s);
-      cartouche(-112, -22, 224, 44, {fill:PAL.creme, shadow:PAL.ombre, d:4, edge:'#1d1442', lw:2.5});
+      cartouche(-130, -22, 260, 44, {fill:PAL.creme, shadow:PAL.ombre, d:4, edge:'#1d1442', lw:2.5});
       ctx.save(); if('letterSpacing' in ctx) ctx.letterSpacing = '2px';
       txt('26 DÉCEMBRE', 1, 10, 26, '#1d1442', 400, 'center', FD);
       if('letterSpacing' in ctx) ctx.letterSpacing = '0px';
       ctx.restore();
       ctx.restore();
-      annFicelle(W / 2 - 120, W / 2 + 120, 242, REDUCED ? 1 : ann(t, 536, 50));
+      annFicelle(W / 2 - 138, W / 2 + 138, 242, REDUCED ? 1 : ann(t, 536, 50));
     }
   }
   ctx.restore();

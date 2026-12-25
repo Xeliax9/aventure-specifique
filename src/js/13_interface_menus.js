@@ -1953,7 +1953,7 @@ function drawCredits(act){
 }
 function drawBonus(act){
   navHeader(PAGE_NAME.bonus, 'Paramètres', act);
-  txt('Une catégorie cachée, pour les curieux.', W / 2, 74, 12.5, PAL.texte2, 500);
+  txt('Un dernier parcours contre la montre.', W / 2, 74, 12.5, PAL.texte2, 500);
   const fx = 128, fy = 88, fw = 384, fh = 214;
   woodBoard(fx, fy, fw, fh, 8, 0, 'bois:bonus');   // v63 (menus) : le dossier secret est un panneau en bois, comme les Paramètres
   BONUS_CH.forEach((i, j) => {
@@ -2264,7 +2264,7 @@ function drawChapterClear(){
   drawHero(uiHero, W / 2, b.y + 2 - Math.abs(Math.sin(frame * 0.16)) * 10, 1.8, {});
   // passe 2 (lot D) : titre crème à l'ombre dure (plus de lilas néon sur le bois) ; la couleur du chapitre passe sur
   // l'onglet qui porte son nom, et sur les confettis du tampon
-  drawClearStamp(clearInfo.bonus ? 'Défi bonus réussi !' : `Chapitre ${chNum(chIndex)} terminé`, W / 2, b.y + 50, CH_ACCENT[chIndex]);
+  drawClearStamp(clearInfo.bonus ? 'Défi final réussi !' : `Chapitre ${chNum(chIndex)} terminé`, W / 2, b.y + 50, CH_ACCENT[chIndex]);
   if(clearInfo.bonus) txt(!clearInfo.fast ? 'Trop lent pour la ficelle : R pour retenter.' : clearInfo.newSkins ? 'La ficelle dorée est à toi : Or et Cristal débloqués.' : 'La ficelle dorée est à toi.', W / 2, b.y + 74, 12.5, PAL.boisTexte, 500);
   else { ctx.font = `700 12px ${FU}`; cartTab(chapter.name, W / 2 - (ctx.measureText(chapter.name).width + 18) / 2, b.y + 60, CH_ACCENT[chIndex]); }
   const rows = [

@@ -145,7 +145,7 @@ function drawFinaleOverlay(cx, cy){
   if(t > 8 && t < 200){
     const a = clamp((t - 8) / 10, 0, 1) * clamp((200 - t) / 16, 0, 1), s = 1 + 0.7 * Math.max(0, 1 - (t - 8) / 12);
     // v0.10 (passe 3, M3) : le même tampon que « Combat ! », et la phrase dans une plaquette (lisible sur le ciel clair)
-    ctx.save(); ctx.globalAlpha = a; ctx.translate(W / 2, 140); if(!REDUCED) ctx.scale(s, s);
+    ctx.save(); ctx.globalAlpha = a; ctx.translate(W / 2, 100); if(!REDUCED) ctx.scale(s, s);   // v0.10.01 : plus haut, XELIAX reste visible dessous
     stamp('Victoire !', 0, 0, 40);
     const line = steal ? 'Le Seigneur Pourpre est vaincu !' : 'Une ficelle de plus !';
     ctx.font = `600 14px ${FU}`; const lw = ctx.measureText(line).width + 28;
