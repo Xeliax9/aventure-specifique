@@ -18,6 +18,7 @@ const PHONE_ANSWERS = [
   {text:'Non.', voix:'telNon', face:'sad', voice:[165, 0.36, 110]},
   {text:'Hô hô hô !', face:'open', laugh:true},
   {text:'Beurk…', voix:'telBeurk', face:'hurt', voice:[120, 0.45, 80]},
+  {text:'J\'hésite…', voix:'telHesite', face:'smile', voice:[150, 0.5, 190]},
 ];
 // v64 : plan rapproché. XELIAX est derrière le comptoir de la boulangerie, tout près de nous : on le voit de la
 // taille (le comptoir cache ses jambes) ; PET.y = ses pieds (derrière le comptoir), PET.s = son échelle (3,3 avant).
@@ -145,7 +146,6 @@ const PET_CALLS = [
 ];
 // rare answers on the phone
 const PHONE_RARE = [
-  {text:'J\'hésite…', voix:'telHesite', face:'smile', voice:[150, 0.5, 190]},
   {text:'Demande à Mamie Farine.', face:'smile', voice:[210, 0.45, 250]},
 ];
 const pick = list => list[Math.floor(Math.random() * list.length)];

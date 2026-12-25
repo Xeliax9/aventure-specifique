@@ -142,14 +142,14 @@ ok(total < 1.5 * 1024 * 1024, `poids total des sons raisonnable : ${(total / 102
     pas(1000, () => finaleT >= FIN.snatch - 1); const avant = dits(); pas(40);
     ok(avant === 'ficelle' && VOIX.q === 'oiseau' && 'oiseau' in VOIX.dernier && steal.got, 'la pie vole la ficelle : « l\'oiseau, arrête ! », pas avant');
     // les trois étoiles
-    const bilan = trois => { salle(0, 0); save.gems[0] = trois; save.allCoins[0] = trois; chGem = false; chapterClear(); };
+    const bilan = (trois, avant = trois) => { salle(0, 0); save.gems[0] = avant; save.allCoins[0] = avant; chGem = trois; chCoinsTotal = Math.max(1, chCoinsTotal); chCoins = trois ? chCoinsTotal : 0; chapterClear(); };
     bilan(true); const teaser = !!clearInfo.teaser; pas(100); const pendant = dits();
     pas(400, () => 'etoiles' in VOIX.dernier);
     ok(teaser && !pendant && dits() === 'etoiles' && !clearInfo.teaser && state === 'chapter', 'trois étoiles : la réplique attend les résultats (rien pendant l\'indice), à la place de « fin »');
     pas(60); const tient = !!VOIX.src; confirmAction(); pas(2);
     ok(tient && !VOIX.src, 'elle s\'arrête dès qu\'on quitte les résultats');
     fade = 0; fadeDir = 0; pendingAction = null;
-    bilan(false); ok(dits() === 'fin', 'sans les trois étoiles : la réplique de fin d\'avant'); pas(400); ok(!('etoiles' in VOIX.dernier), 'et jamais celle des étoiles');
+    bilan(false); ok(dits() === 'fin', 'sans les trois étoiles : la réplique de fin d\'avant'); pas(400); ok(!('etoiles' in VOIX.dernier), 'et jamais celle des étoiles'); fade = 0; fadeDir = 0; pendingAction = null; bilan(false, true); pas(400); ok(!('etoiles' in VOIX.dernier), 'chapitre déjà complété, rejoué sans tout reprendre : pas « trois étoiles »');
     // le son coupé en pleine réplique
     raz(); voixDit('parle'); muted = true; step(); const coupe = !VOIX.src; const refuse = !voixDit('lave'); muted = false;
     ok(coupe && refuse, 'son coupé : la réplique en cours s\'arrête, aucune autre ne part');

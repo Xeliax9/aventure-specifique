@@ -457,7 +457,7 @@ function chapterClear(){
     startTeaser();   // v54 : un indice du chapitre suivant avant les résultats
   }
   SFX.win();
-  VOIX.etoiles = !!SET.voix && !!save.gems[chIndex] && !!save.allCoins[chIndex];   // ses trois étoiles : une autre réplique, aux résultats (voixTick, 01d)
+  VOIX.etoiles = !!SET.voix && troisEtoiles();   // ses trois étoiles : une autre réplique, aux résultats (voixTick, 01d)
   if(!VOIX.etoiles) voixDit('fin');
   persist();
 }
