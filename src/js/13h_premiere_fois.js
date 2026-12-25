@@ -114,7 +114,7 @@ function premOuverture(){
   introFree(); introGo(MAIN_MENU); INTRO.prem = false; INTRO.file = null;
   menu.page = 'home'; menu.from = null; menu.t = 1; menu.splash = null;
   fade = fadeDir = 0;
-  playChapter(0);
+  OP.titreVu = true; playChapter(0);
 }
 
 // ---------------------------------------------------------------- dessin

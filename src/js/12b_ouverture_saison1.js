@@ -27,6 +27,7 @@ function startOpening(){
   const E = OP;
   E.t = 0; E.done = false; E.go = 0; E.hudT = 0; E.snap = null; E.vole = false; E.saut = false; E.frein = false;
   E.skippable = !!save.openingSeen;
+  E.titre = !E.titreVu; E.titreVu = false;   // toute première partie : le titre vient de s'écrire (13h_premiere_fois), pas deux fois de suite
   save.openingSeen = true; persist();
   timerRunning = false; bannerT = 0; particles = []; popups = [];
   // le sol continue à gauche de la salle : hors d'atteinte (XELIAX ne sort pas de la salle), rangé en dernier (les ennemis
@@ -49,7 +50,7 @@ function endOpening(){
   opPose(OP_X, true);
   camZoom.z = 1; zoomRendu(); snapCamera();
   bakedFree('ouvertureGros');
-  for(const k of ['opSol', 'opRayons', 'opCoussin', 'opFicelle', 'opTitreFicelle']) if(legendCache[k]){ legendCache[k].width = 1; delete legendCache[k]; }   // ne serviront plus
+  for(const k of ['opRayons', 'opCoussin', 'opFicelle', 'opTitreFicelle']) if(legendCache[k]){ legendCache[k].width = 1; delete legendCache[k]; }   // ne serviront plus
   setState('play');
   bannerT = 240 + 26;   // le carton du chapitre après les cœurs et les pièces
 }
@@ -286,15 +287,7 @@ function opOmbre(T){
 }
 
 function opFree(){ for(const k of [...BANDS.keys()]) if(k.startsWith('op|')) BANDS.delete(k); }   // rend la mémoire (écran titre)
-// le sol en gros plan : la terre en image (sinon retracée en entier à chaque image du zoom), l'herbe par-dessus, vivante
-const OP_VU = {x:-850, w:360, y:320, h:42};
-function opSol(p, x, y, w, h, th){
-  const z = camZoom.z, V = OP_VU, L = viewX + W / 2 - W / 2 / z;
-  if(z <= 1.002 || PL_PASS !== 0 || L < V.x || L + W / z > V.x + V.w) return false;
-  ctx.drawImage(legendPeint('opSol', V.w, V.h, () => { ctx.translate(-V.x - V.w / 2, -V.y - V.h / 2); PL_PASS = 1; try{ drawSolid(p, x, y, w, h, th); } finally { PL_PASS = 0; } }, 11.3), V.x, V.y, V.w, V.h);
-  PL_PASS = 4; drawSolid(p, x, y, w, h, th); PL_PASS = 0;
-  return true;
-}
+// (le sol n'est pas gardé en grande image pour le gros plan : essayé, Firefox passait tout au processeur, 10 à 40 images/s jusque dans le jeu)
 // un texte qui surgit, puis s'efface à l'image t1
 function opCaption(text, y, t0, t1, size=24, col='#ffffff'){
   const T = OP.t - 1 + ALPHA, t = T - t0; if(t < 0 || T > t1) return;
@@ -381,6 +374,7 @@ function opChauffe(cam){
 function opTitreFicelle(){ ctx.drawImage(legendPeint('opTitreFicelle', 246, 16, () => drawFicelle(0, 0, 236, 0, false, 9), 8), -123, -8, 246, 16); }
 // le titre du jeu, dans le ciel, pendant qu'il court
 function opTitre(T){
+  if(!OP.titre) return;
   const k = T - OP_T.go - 22, a = clamp(k / 16, 0, 1) * (1 - easeInOutCubic(clamp((k - 112) / 26, 0, 1)));
   if(a <= 0) return;
   const e = easeOutCubic(clamp(k / 18, 0, 1));
