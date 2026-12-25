@@ -14,6 +14,7 @@ const DEMO = url.pathToFileURL(path.resolve(__dirname, '../../dist/demo.html')).
   async function open(u, opts = {}){
     const ctx = await b.newContext({viewport:{width:1280, height:720}, ...opts});
     await ctx.addInitScript(noPad);
+    await ctx.addInitScript(() => { if(!localStorage.getItem('platformer_save_v2')) localStorage.setItem('platformer_save_v2', JSON.stringify({salle1:true})); });   // le démarrage habituel ; la toute première fois : tests_premiere.js
     // compte les requestAnimationFrame en attente (une seule boucle = jamais plus d'une à la fois)
     await ctx.addInitScript(() => {
       const raf = window.requestAnimationFrame.bind(window);

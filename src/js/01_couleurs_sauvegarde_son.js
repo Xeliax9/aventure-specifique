@@ -74,7 +74,7 @@ const S2_BOSS = new Set(['gecko', 'yeti', 'magpie']);
 //  SAVE
 // =====================================================================
 const SAVE_KEY = 'platformer_save_v2';
-const freshSave = () => ({ unlocked:1, gems:CHAPTERS.map(() => false), bestRun:null, bestCh:CHAPTERS.map(() => null), recipe:[false,false,false,false], unlocked2:1, bestRun2:null, seen:{}, bank:0, owned:{}, allCoins:{}, resume:{}, orDue:false, orVu:false });
+const freshSave = () => ({ unlocked:1, gems:CHAPTERS.map(() => false), bestRun:null, bestCh:CHAPTERS.map(() => null), recipe:[false,false,false,false], unlocked2:1, bestRun2:null, seen:{}, bank:0, owned:{}, allCoins:{}, resume:{}, salle1:false, orDue:false, orVu:false });
 let save = freshSave();
 try{ const s = JSON.parse(localStorage.getItem(SAVE_KEY)); if(s) save = Object.assign(save, s); }catch(e){}
 // v63 : remise à zéro complète, une seule fois, à la sortie du jeu complet (version 1.0.0 ou plus : VERSION commence
@@ -84,7 +84,7 @@ try{ const s = JSON.parse(localStorage.getItem(SAVE_KEY)); if(s) save = Object.a
 const isV1 = v => /^v?([1-9]\d*)\./.test(v || '');
 if(isV1(VERSION) && !save.resetV1){
   const old = save.settings || {}, keep = {};
-  for(const k of ['vol', 'sound', 'music', 'voix', 'shake', 'reduced', 'timer', 'keys', 'padKeys', 'autoJump', 'fps', 'cap60', 'quality', 'qAuto']) if(k in old) keep[k] = old[k];
+  for(const k of ['vol', 'volMus', 'sound', 'music', 'voix', 'shake', 'reduced', 'timer', 'keys', 'padKeys', 'autoJump', 'fps', 'cap60', 'quality', 'qAuto']) if(k in old) keep[k] = old[k];
   save = freshSave();
   save.settings = keep;
   save.resetV1 = true;
@@ -152,7 +152,7 @@ function demoSaveView(){
 //  AUDIO : le moteur de son (bruitages et musique) est dans 01b_son.js ;
 //  ces trois variables restent ici car applySettings (plus bas) les règle dès le chargement
 // =====================================================================
-let ac = null, muted = false, VOL = 1;
+let ac = null, muted = false, VOL = 1, VOLM = 1;   // VOL : sons et voix ; VOLM : musique
 
 // =====================================================================
 //  SETTINGS (kept in the save): sound, volume, timer, screen shake,
@@ -180,7 +180,10 @@ if(!(save.bank >= 0)) save.bank = 0;
 if(!save.owned || typeof save.owned !== 'object') save.owned = {};
 const gemCount = () => (save.gems || []).filter(Boolean).length;
 function addBank(n){ save.bank = (save.bank || 0) + n; SAVE_DIRTY = true; }   // v63 (perf) : écrit par persistTick (boucle)
-save.settings = Object.assign({vol:8, sound:true, shake:true, reduced:false, timer:true, skin:'indigo', creator:false, creatorFound:false}, save.settings || {});
+// v0.10.01 : deux volumes. Avant, « vol » réglait tout : la musique le reprend ; les sons partent plus bas qu'elle (6 contre 8),
+// sauf chez qui avait choisi son volume lui-même
+if(save.settings && save.settings.vol != null && save.settings.volMus == null){ save.settings.volMus = save.settings.vol; if(save.settings.vol === 8) save.settings.vol = 6; }
+save.settings = Object.assign({vol:6, volMus:8, sound:true, voix:true, shake:true, reduced:false, timer:true, skin:'indigo', creator:false, creatorFound:false}, save.settings || {});
 delete save.settings.lives;   // v54 : plus de choix du nombre de vies (les anciennes sauvegardes à 3, 7 ou 9 repartent à 5)
 const SET = save.settings;
 // v54 : la Nuit (gratuite avant) prend la place et le prix de Corail ; qui l'avait déjà sur lui la garde
@@ -223,7 +226,7 @@ const startLives = () => START_LIVES;
 function applySettings(){
   REDUCED = MEDIA_REDUCED || !!SET.reduced;
   muted = !SET.sound;
-  VOL = Math.pow(clamp(SET.vol, 0, 10) / 8, 1.5);
+  VOL = Math.pow(clamp(SET.vol, 0, 10) / 8, 1.5); VOLM = Math.pow(clamp(SET.volMus, 0, 10) / 8, 1.5);
   const s = skinOf();
   HERO.body = s.body; HERO.deep = s.deep; HERO.light = s.light; HERO.skin = s;
 }

@@ -12,12 +12,13 @@ const FOODS = [
   {id:'eau',       name:'Eau',       fill:0,   crumb:'#7fd0ff'},
   {id:'tel',       name:'Téléphone', fill:0,   crumb:'#e5352f', phone:true},
 ];
-// his answers on the phone, Talking Ben style
+// his answers on the phone, Talking Ben style (voix = sa réplique enregistrée, 01d ; voice = le petit son si la voix est coupée)
 const PHONE_ANSWERS = [
-  {text:'Oui.', face:'smile', voice:[175, 0.32, 220]},
-  {text:'Non.', face:'sad', voice:[165, 0.36, 110]},
+  {text:'Oui.', voix:'telOui', face:'smile', voice:[175, 0.32, 220]},
+  {text:'Non.', voix:'telNon', face:'sad', voice:[165, 0.36, 110]},
   {text:'Hô hô hô !', face:'open', laugh:true},
-  {text:'Beurk…', face:'hurt', voice:[120, 0.45, 80]},
+  {text:'Beurk…', voix:'telBeurk', face:'hurt', voice:[120, 0.45, 80]},
+  {text:'J\'hésite…', voix:'telHesite', face:'smile', voice:[150, 0.5, 190]},
 ];
 // v64 : plan rapproché. XELIAX est derrière le comptoir de la boulangerie, tout près de nous : on le voit de la
 // taille (le comptoir cache ses jambes) ; PET.y = ses pieds (derrière le comptoir), PET.s = son échelle (3,3 avant).
@@ -145,7 +146,6 @@ const PET_CALLS = [
 ];
 // rare answers on the phone
 const PHONE_RARE = [
-  {text:'Peut-être…', face:'smile', voice:[150, 0.5, 190]},
   {text:'Demande à Mamie Farine.', face:'smile', voice:[210, 0.45, 250]},
 ];
 const pick = list => list[Math.floor(Math.random() * list.length)];
@@ -371,7 +371,7 @@ function updatePhone(){
         [196, 175, 147].forEach((q, k) => tone(q, 0.17, 'sawtooth', 0.045, q * 0.92, k * 0.19));
         h.wobV += 0.9; petHop(4);
       } else {
-        tone(A.voice[0], A.voice[1], 'sawtooth', 0.045, A.voice[2]);
+        if(!(A.voix && voixDit(A.voix))) tone(A.voice[0], A.voice[1], 'sawtooth', 0.045, A.voice[2]);
         if(A.face === 'hurt'){ h.wobV -= 0.6; pet.shake = 10; }
         else h.wobV += 0.35;
       }
@@ -973,7 +973,7 @@ function updatePet(){
 // et cuit une seule fois (refait si la nuit tombe, si la baguette de l'étagère est tombée ou si l'écran change de taille).
 // v0.10.01 (perf) : seulement la partie au-dessus du comptoir, dans une image opaque, à la finesse de l'écran
 function drawPetRoom(){
-  const key = petNight() + '|' + (pet.shelfGone > 0) + '|' + petPieVue();
+  const key = petNight() + '|' + (pet.shelfGone > 0);
   // lampe éteinte : le même fond, sombre, sauf les quatre carreaux de la fenêtre
   if(pet.darkK < 0.99) petBackLayer('coin', key, false);
   if(pet.darkK > 0.01){ ctx.save(); ctx.globalAlpha = pet.darkK; petBackLayer('coinNuit', key, true); ctx.restore(); }

@@ -20,7 +20,7 @@ const GAME = url.pathToFileURL(path.resolve(__dirname, '../../dist/aventure.html
   const p = await ctx.newPage();
   const errs = []; p.on('pageerror', e => errs.push(e.message));
   await p.goto(GAME); await p.waitForTimeout(300);
-  await p.evaluate(() => localStorage.clear());
+  await p.evaluate(() => { localStorage.clear(); localStorage.setItem('platformer_save_v2', JSON.stringify({salle1:true})); });   // salle1 : pas la toute première ouverture (tests_premiere.js)
   await p.reload(); await p.waitForTimeout(300);
   await p.evaluate(() => { window.requestAnimationFrame = () => 0; });
   await p.waitForTimeout(100);
@@ -124,7 +124,7 @@ const GAME = url.pathToFileURL(path.resolve(__dirname, '../../dist/aventure.html
   await press(START); await run(1);
   if(shots) await p.screenshot({path:path.join(shots, 'manette-pause.png')});
   const menuRow = await T(() => { render(1); return pauseBtns.length; });
-  for(let i = 0; i < menuRow - 2; i++) await press(DOWN);   // l'avant-dernière ligne : « Retour au menu »
+  for(let i = 0; i < menuRow - 1; i++) await press(DOWN);   // la dernière ligne : « Retour au menu »
   await press(A); await run(60);
   ok(await T(() => state === 'title'), 'pause > « Retour au menu » avec A : le menu');
 

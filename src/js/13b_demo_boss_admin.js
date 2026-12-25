@@ -151,12 +151,13 @@ function startBossDemo(mode){
   demoHero.appear = 1;
   SFX.menu();
 }
-// the first time a boss is met (and from the admin page): show its demo before the fight
+// v0.10.01 : la fiche « comment battre ce boss » : plus à la première rencontre, seulement après une mort contre lui
+// (save.bossMort, posé au game over), une seule fois ; toujours depuis la page admin
 function maybeBossDemo(force){
   if(!room || !room.boss) return;
   const m = room.boss.mode;
   if(!save.demoSeen) save.demoSeen = {};
-  if(!force && save.demoSeen[m]) return;
+  if(!force && (save.demoSeen[m] || !(save.bossMort && save.bossMort[m]))) return;
   save.demoSeen[m] = true; persist();
   startBossDemo(m);
 }

@@ -141,6 +141,20 @@ function hurt(fromX){
 }
 
 // spikes, pits, lava pools: lose a life and respawn at the last checkpoint
+// v0.10.01 : la fuite finale (demande de l'utilisateur) : une mort par les piques ou une coulée faisait réapparaître
+// tout en bas du puits, sous la lave. On reprend au dernier appui sûr, et la lave recule assez pour laisser repartir
+const enFuite = () => !!(room && room.lava && boss && boss.mode === 'ascent' && !boss.alive);
+const FUITE_RECUL = 240;   // px entre ses pieds et la lave quand il réapparaît
+function fuiteAppui(){
+  const p = player.standingOn;
+  if(!enFuite() || launch || player.dead || !player.onGround || gdir < 0 || !p || !platforms.includes(p)) return;
+  if(p.move || p.crumble || p.bridge || p.fall || p.gone) return;
+  if(player.x < p.x || player.x + player.w > p.x + p.w || player.x < 0 || player.x + player.w > room.w) return;
+  const near = {x:player.x - 24, y:player.y - 20, w:player.w + 48, h:player.h + 24};
+  if(spikes.some(s => !s.pending && overlap(near, spikeBox(s))) || (room.pours || []).some(o => overlap(near, o))) return;
+  if(enemies.some(e => e.alive && overlap(near, e))) return;
+  checkpoint = {x:player.x, y:p.y - player.h, g:1};
+}
 function killPlayer(){
   if(player.dead) return;
   if(srOneHit()){ idleReset(); srDeath(); return; }
@@ -158,6 +172,7 @@ function killPlayer(){
 function die(){
   if(!player.dead) heroPop();
   player.dead = true;
+  if(room.boss && currentPhase() !== 'escape'){ if(!save.bossMort) save.bossMort = {}; save.bossMort[room.boss.mode] = true; persist(); }   // sa fiche s'affichera (maybeBossDemo)
   setState('over');
   SFX.over(); voixDit('mort');
 }
@@ -168,7 +183,7 @@ function bossDamage(){
   b.hp--; b.hitT = 12;
   b.inv = (b.mode === 'arena' || b.mode === 'ascent') ? 60 : b.mode === 'slime' ? 120 : 50;   // the final boss can only be hit once per second ; v51 : Roi Gluant protégé 2 s
   addShake(6);
-  SFX.bossHit();
+  SFX.bossHit(); voixCoup();
   burst(b.x + b.w/2, b.y + b.h/2, 14, '#ffffff', 3, 24, 0.1, 3, 'star');
   bossImpact(b);   // v0.10.01 : petit arrêt, éclat, grimace (09b_spectacle_boss.js)
   popup(b.x + b.w/2, b.y - 6, 'Touché !', '#ffd54a');
@@ -242,7 +257,7 @@ function updateAscentOutro(b, k){
   if(k === 34){ b.shout = 1; SFX.bossFlee(); addShake(5); }
   if(b.shout) b.shout++;
   if(k > 34 && k < ASCENT_LAVA && k % 9 === 0) tone(140 + (k % 18) * 6, 0.12, 'sawtooth', 0.03, 90);   // il gronde
-  if(k === ASCENT_LAVA){ b.shout = 0; SFX.thud(); addShake(12); ring(cx, cy, '#ff8a3c', 8, 110, 32); burst(cx, cy, 26, '#ff6a3c', 5, 45); }
+  if(k === ASCENT_LAVA){ voixDit('lave'); b.shout = 0; SFX.thud(); addShake(12); ring(cx, cy, '#ff8a3c', 8, 110, 32); burst(cx, cy, 26, '#ff6a3c', 5, 45); }
   // les bras levés : la lave du sol se met à monter (assez peu pour ne toucher personne sur les corniches)
   if(k >= ASCENT_LAVA && room.hotFloor){
     const base = room.hotFloor.y + 4;
@@ -398,7 +413,7 @@ function startFinale(){
   const cx = key.x + key.w / 2, cy = key.y + key.h / 2;
   sparkle(cx, cy, 24, '#ffe066'); ring(cx, cy, '#ffe066', 6, 60, 30); confetti(cx, cy, 40);
   setFace(anim, 'open', 200);
-  SFX.key();
+  SFX.key(); voixDit('ficelle');
   if(chIndex === STORY_END && !key.gold && !room.ending2) steal = {x:0, y:0, w:48, h:40, state:'hover', phase:1, face:-1, hitT:0, inv:0, lost:true, got:false, on:false};
   const late = chapter.bonus && chapter.parTime && elapsed - chStartTime > chapter.parTime;
   if(late) showToast(`Trop lent. Il fallait moins de ${fmt(chapter.parTime)} : réessaie.`, 200);
@@ -441,6 +456,7 @@ function restartPhase(count){
   anim.appear = 0;
   setState('play');
   showToast(ph === 'escape' ? 'On reprend la fuite.' : 'On recommence le combat.', 100);
+  if(ph !== 'escape') maybeBossDemo(false);
 }
 
 

@@ -39,7 +39,7 @@ const input = { left:false, right:false, jumpHeld:false, jumpPressed:false, shoo
 
 const decoOf = () => room.deco || chapter.deco;
 const theme = () => THEMES[decoOf()] || THEMES.hills;
-function setState(s){ state = s; stateT = 0; }
+function setState(s){ state = s; stateT = 0; if(s === 'pause') pauseGo(''); }
 
 // =====================================================================
 //  HERO ANIMATION
@@ -228,6 +228,7 @@ function stepHero(){
     think:idle.phase === 'think', ko:idle.phase === 'ko', wall:player.sliding, dash:player.dashT > 0,
   }));
   heroSquash(anim, player);
+  if(lampeOn() && !(player.dashT > 0) && player.hurtT <= 0 && !idle.phase) lampePose(anim, player.vx);
   anim.gv = (anim.gv === undefined ? 1 : anim.gv) + (gdir - (anim.gv === undefined ? 1 : anim.gv)) * 0.28;
 }
 
@@ -307,7 +308,7 @@ function loadRoom(ci, ri){
   if(room.shootUp && !room.boss) showToast('Pendant ce combat, tes tirs partent vers le haut.', 170);
   if(boss) startCine('intro');   // every boss makes an entrance before the fight starts
   if(boss && !srOneHit()) heartFill = 0;   // v55 : cœurs vides pendant la présentation, ils se remplissent juste après (startReady)
-  if(boss && state === 'play') maybeBossDemo(false);   // the first time: how to beat it
+  if(boss && state === 'play') maybeBossDemo(false);   // déjà mort contre lui : comment le battre
   if(djScene){ bannerT = 0; startCine('dj'); }    // the magpie snatches the double jump and drops it into the gorge
   giftRoom();   // salle `giftAll` : tous les pouvoirs rendus (05f_cadeau_pouvoirs.js)
 }
@@ -353,7 +354,7 @@ function startChapter(ci, advancing){
 }
 
 function newRun(ci){
-  save.seen[ci] = true; VOIX.debut = true;
+  save.seen[ci] = true; VOIX.debut = true; VOIX.etoiles = false;
   score = 0; elapsed = 0; timerRunning = false; continues = 0;
   runFromStart = ci === 0 || ci === S2_FIRST;
   save.lastSeason = seasonOf(ci);
@@ -455,7 +456,9 @@ function chapterClear(){
     setState('chapter');
     startTeaser();   // v54 : un indice du chapitre suivant avant les résultats
   }
-  SFX.win(); voixDit('fin');
+  SFX.win();
+  VOIX.etoiles = !!SET.voix && troisEtoiles();   // ses trois étoiles : une autre réplique, aux résultats (voixTick, 01d)
+  if(!VOIX.etoiles) voixDit('fin');
   persist();
 }
 

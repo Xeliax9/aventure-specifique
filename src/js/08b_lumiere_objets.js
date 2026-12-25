@@ -5,7 +5,7 @@
 // =====================================================================
 // dans les menus et les cinématiques (pas de salle à l'écran) : une lumière neutre, d'en haut à gauche
 const LUM_NEUTRE = {x:-0.5, y:-0.85, col:'#ffffff', ombre:'#12082e', force:0.55, rebond:'#a99bdc'};
-const LUM_ETATS = new Set(['play', 'pause', 'over', 'chapter', 'win']);
+const LUM_ETATS = new Set(['play', 'opening', 'pause', 'over', 'chapter', 'win']);
 const lumObj = () => room && chapter && LUM_ETATS.has(state) ? lumiere() : LUM_NEUTRE;
 
 // direction de la lumière dans le repère où l'on dessine (tête en bas, retourné, penché, en salto : elle vient du bon côté)

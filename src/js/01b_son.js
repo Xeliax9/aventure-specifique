@@ -5,7 +5,7 @@
 //  Mixage :  effets  -> compresseur doux ─┐
 //            musique -> compresseur -> filtre (pause) -> volume ─┼─> volume général -> limiteur -> haut-parleurs
 //            réverbération (salle fabriquée par le code) ─────────┘
-//  Le volume général suit Paramètres > Son > Volume ; « Effets sonores » coupe les bruitages,
+//  Deux volumes (Paramètres > Son, et Réglages dans la pause) : sons + voix (VOL) et musique (VOLM) ; « Effets sonores » coupe les bruitages,
 //  « Musique » coupe la musique. Rien ne démarre avant le premier clic ou la première touche
 //  (règle des navigateurs) : initAudio() est appelé par les gestes du joueur.
 // =====================================================================
@@ -49,7 +49,8 @@ function buildAudio(){
   // effets
   AU.sfx = auGain(1);
   const sc = auComp(-16, 12, 3, 0.003, 0.18);
-  AU.sfx.connect(sc); sc.connect(AU.master);
+  AU.sfxV = auGain(VOL);                               // le volume des sons, après le compresseur
+  AU.sfx.connect(sc); sc.connect(AU.sfxV); AU.sfxV.connect(AU.master);
   // musique
   AU.mus = auGain(1);
   const mc = auComp(-20, 10, 2.5, 0.01, 0.25);
@@ -59,13 +60,13 @@ function buildAudio(){
   // réverbération partagée
   AU.verb = ac.createConvolver(); AU.verb.buffer = auImpulse(1.9);
   const vr = auGain(0.3); AU.verb.connect(vr); vr.connect(AU.master);
-  const s1 = auGain(0.12); AU.sfx.connect(s1); s1.connect(AU.verb);
-  const s2 = auGain(0.2); AU.musF.connect(s2); s2.connect(AU.verb);
+  const s1 = auGain(0.12); AU.sfxR = auGain(VOL); AU.sfx.connect(s1); s1.connect(AU.sfxR); AU.sfxR.connect(AU.verb);
+  const s2 = auGain(0.2 / MUS_LEVEL); AU.musV.connect(s2); s2.connect(AU.verb);   // après le volume : musique à 0 = plus d'écho non plus
   // une réserve de bruit blanc (souffles, caisses claires, cymbales…)
   const n = Math.floor(ac.sampleRate * 2);
   AU.noise = ac.createBuffer(1, n, ac.sampleRate);
   const d = AU.noise.getChannelData(0); for(let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
-  AU.lastM = -1; AU.lastMV = -1; AU.lastF = -1;
+  AU.lastM = -1; AU.lastS = -1; AU.lastMV = -1; AU.lastF = -1;
   drumKit();   // la batterie est calculée ici (pendant les crédits), pas au milieu d'une partie
   sndLoad();   // v64 : les vrais bruitages (intégrés au fichier) sont décodés maintenant, une fois
 }
@@ -743,13 +744,13 @@ function musSchedule(p, now){
 }
 // quelle musique pour ce qu'on voit à l'écran ?
 function musWant(){
-  if(!SET.music) return null;
+  if(!SET.music || VOLM <= 0) return null;
   switch(state){
     case 'title': return 'menu';
-    case 'intro': return null;   // v63 : crédits et écran titre en silence ; la musique du menu part quand on entre (13h_demarrage.js)
+    case 'intro': return INTRO.prem && INTRO.phase === TITLE_SCREEN ? 'menu' : null;   // v63 : crédits et écran titre en silence ; la musique du menu part quand on entre (13h_demarrage.js)
     case 'chapter': case 'win': case 'ending': return 'results';
     case 'over': case 'pet': return null;   // « perdu » : silence ; coin de XELIAX : il chante lui-même
-    case 'opening': return 'hills';
+    case 'opening': return OP.go || OP.t >= OP_T.go ? 'hills' : null;   // l'ouverture a ses propres bruits ; la musique part avec la course et continue dans la salle
     case 'annonce': return ANN.t >= ANN_END ? 'results' : null;   // v0.10 : la scène a ses propres sons, la musique douce au tableau final
   }
   if(!room || !chapter) return 'menu';
@@ -770,12 +771,14 @@ function musWant(){
 function audioTick(){
   if(!ac || !AU.master || ac.state !== 'running') return;
   const now = ac.currentTime;
-  // volumes : général (Paramètres > Son > Volume), musique baissée et étouffée en pause, un peu baissée dans les dialogues
-  const mv = VOL * 0.9;
+  // volumes : sons et musique (Paramètres > Son), musique baissée et étouffée en pause, un peu baissée dans les dialogues
+  const mv = 0.9;
   if(mv !== AU.lastM){ AU.master.gain.setTargetAtTime(mv, now, 0.05); AU.lastM = mv; }
-  const duck = state === 'pause' ? 0.32 : state === 'talk' || steal ? 0.6 : 1, musV = MUS_LEVEL * duck;
+  if(VOL !== AU.lastS){ for(const n of [AU.sfxV, AU.sfxR]) n.gain.setTargetAtTime(VOL, now, 0.03); AU.lastS = VOL; }
+  const regle = state === 'pause' && PAUSE.page === 'reglages';   // on règle les volumes : la musique comme en jeu
+  const duck = regle ? 1 : state === 'pause' ? 0.32 : state === 'talk' || steal ? 0.6 : 1, musV = MUS_LEVEL * duck * VOLM;
   if(musV !== AU.lastMV){ AU.musV.gain.setTargetAtTime(musV, now, 0.15); AU.lastMV = musV; }
-  const lf = state === 'pause' ? 900 : 18000;
+  const lf = state === 'pause' && !regle ? 900 : 18000;
   if(lf !== AU.lastF){ AU.musF.frequency.setTargetAtTime(lf, now, 0.12); AU.lastF = lf; }
   // changement de musique : fondu enchaîné
   const want = musWant(), cur = MUS.cur;

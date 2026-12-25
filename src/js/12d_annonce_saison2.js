@@ -173,7 +173,7 @@ function updateAnnonce(){
   if(voy){
     if(b.dash){ s.dash = true; }
     else if(b.i === 1) s.look = {x:0.6, y:-0.2};
-    else if(b.i === 3){ s.look = {x:-0.9, y:0.1}; if(A.hero.faceT < 2) setFace(A.hero, 'o', 6); }
+    else if(b.i === 3){ s.look = {x:0.25, y:0.9}; if(A.hero.faceT < 2) setFace(A.hero, 'o', 6); }
   } else if(t < ANN_A2){
     const m = clamp(Math.floor((t - ANN_MED(0)) / 22), 0, 3);
     if(t < ANN_TI) s.look = {x:-0.6 + m * 0.4, y:-0.85};
@@ -183,7 +183,7 @@ function updateAnnonce(){
   else if(t < ANN_A3 - 12){ s.vy = 0; s.look = {x:0.9, y:-0.4}; if(A.hero.faceT < 2) setFace(A.hero, 'open', 6); }
   else { s.look = {x:0.8, y:-0.6}; if(!b.air) s.akimbo = true; }
   stepCharAnim(A.hero, s);
-  if(voy && b.i === 1 && !b.dash){ const l = A.hero.arms[1]; l.a += (-0.75 - l.a) * 0.5; l.c += (0.35 - l.c) * 0.5; l.amp = 0.05; }   // la lampe levée
+  if(voy && b.i === 1 && !b.dash) lampePose(A.hero);   // la lampe levée, comme dans le jeu (07d)
   if(b.lune){ const l = A.hero.arms[1], k = A.hero.arms[0]; l.a += (-0.5 - l.a) * 0.4; l.c += (0.15 - l.c) * 0.4; k.a += (0.1 - k.a) * 0.3; }   // le bras tendu vers la pie
 }
 
@@ -273,40 +273,19 @@ const ANN_POSE = [28, 34, 67, ANN_VU];
 function annHerosVoyage(a, i, x, y, u){
   if(i === 1){ softGlow(x + 34, y - 30, 120, 96, '255,196,110', 0.42); }
   ctx.save(); if(i >= 0 && !annSol(i, u).air){ ctx.fillStyle = 'rgba(8,4,24,0.35)'; ctx.beginPath(); ctx.ellipse(x, y + 1, 21, 3.6, 0, 0, TAU); ctx.fill(); } ctx.restore();
-  drawHero(a, x, y + 0.5, ANN_Z);
-  if(i === 1) annLampe(a, x, y);
-}
-// la lampe, pendue au bout de son bras
-function annLampe(a, x, y){
-  const l = a.arms[1], hx = x + (12.2 + 11.6 * Math.cos(l.a + l.c * 0.4)) * ANN_Z, hy = y + (HB.cy - 0.8 + 11.6 * Math.sin(l.a + l.c * 0.4)) * ANN_Z;
-  softGlow(hx, hy + 12, 34, 34, '255,214,130', 0.75);
-  ctx.save(); ctx.translate(hx, hy); ctx.rotate(REDUCED ? 0 : Math.sin(frame * 0.16) * 0.16); ctx.scale(1.3, 1.3);
-  ctx.strokeStyle = '#3a2616'; ctx.lineWidth = 1.8; ctx.beginPath(); ctx.arc(0, 4, 4.4, Math.PI, 0); ctx.stroke();
-  rr(-5, 4, 10, 3, 1); ctx.fillStyle = '#c98a3a'; ctx.fill(); ctx.stroke();
-  rr(-4.4, 7, 8.8, 10, 2); ctx.fillStyle = '#ffdf8a'; ctx.fill(); ctx.stroke();
-  ctx.fillStyle = '#fff8dc'; ctx.beginPath(); ctx.ellipse(0, 12.4, 1.8, 3.2, 0, 0, TAU); ctx.fill();
-  rr(-5.4, 16.6, 10.8, 3, 1); ctx.fillStyle = '#a86a1f'; ctx.fill(); ctx.stroke();
-  ctx.restore();
+  drawHero(a, x, y + 0.5, ANN_Z, {lampe:i === 1, armed:i === 3});
 }
 // l'obscurité des Grottes : un voile percé d'un rond clair autour de la lampe (petite image, agrandie)
 const annVoile = () => annIm('voile', 1280, H, () => {
   const g = ctx.createRadialGradient(640, 246, 50, 640, 246, 340);
   g.addColorStop(0, 'rgba(7,4,24,0)'); g.addColorStop(0.45, 'rgba(7,4,24,0.42)'); g.addColorStop(1, 'rgba(7,4,24,0.8)'); ctx.fillStyle = g; ctx.fillRect(0, 0, 1280, H);
 }, false, 0.6);
-// le mur de lave qui le poursuit dans la Forteresse
-const annLave = () => annIm('lave', 270, 336, () => {
-  // une vague qui déferle : la crête penche vers lui, le bord est fait de bourrelets inégaux
-  const B = []; for(let y = 4, i = 0; y < 340; i++){ const q = hash(i * 9 + 4), h = 26 + q * 34; B.push([y, h, 70 + 74 * Math.sin(Math.min(1, y / 300) * 1.5) + (i % 2 ? 10 : -4) + (i === 0 ? 16 : 0), 12 + q * 16]); y += h; }
-  const bord = (d, c) => { ctx.beginPath(); ctx.moveTo(-10, 346); ctx.lineTo(-10, 4 + d); ctx.lineTo(B[0][2] - 30, 4 + d); for(const [y, h, x, g] of B){ ctx.bezierCurveTo(x + g - d, y + d * 0.6, x + g + 10 - d, y + h * 0.8, x - d, y + h); } ctx.lineTo(-10, 346); ctx.closePath(); ctx.fillStyle = c; ctx.fill(); };
-  const g = ctx.createLinearGradient(0, 0, 190, 40); g.addColorStop(0, '#7a1008'); g.addColorStop(0.5, '#d93a16'); g.addColorStop(1, '#ff8a26');
-  bord(0, '#ffb03a'); bord(3, '#fff1a8'); bord(6.5, '#ffb84a'); bord(11, g);
-  ctx.lineCap = 'round';
-  for(let i = 0; i < 22; i++){   // les coulées, dans le sens de la vague
-    const y = 24 + hash(i * 11 + 5) * 290, m = 60 + 74 * Math.sin(Math.min(1, y / 300) * 1.5), x = 4 + hash(i * 7 + 2) * (m - 34), l = 16 + hash(i * 5) * 34;
-    ctx.strokeStyle = i % 3 ? 'rgba(96,12,6,0.42)' : 'rgba(255,206,96,0.6)'; ctx.lineWidth = i % 3 ? 3 + hash(i) * 5 : 1.6;
-    ctx.beginPath(); ctx.moveTo(x, y); ctx.quadraticCurveTo(x + 12, y + l * 0.4, x + 9, y + l); ctx.stroke();
-  }
-});
+// la lave monte sous ses pieds : exactement celle de L'Ascension (drawRisingLava, 09)
+const annLaveY = u => lerp(352, 296, easeOutCubic(ann(u, 0, ANN_VU)));
+function annLave(u){
+  const keep = [lavaY, camY]; [lavaY, camY] = [annLaveY(u), 0];
+  try{ softGlow(W / 2, lavaY, W * 0.7, 150, '255,110,40', 0.45); drawRisingLava(); } finally { [lavaY, camY] = keep; }
+}
 // le montant de bois entre deux tableaux
 const annMontant = () => annIm('montant', ANN_MONT + 2, H, () => {
   const l = ANN_MONT + 2, g = ctx.createLinearGradient(0, 0, l, 0);
@@ -343,10 +322,9 @@ function annDrawVoyage(t){
     });
   }
   const vif = P.c === P.i;
-  if(P.i === 3 && vif){   // la lave le talonne
-    const l = -150 + 96 * easeOutCubic(ann(P.u, 0, 40)) + 52 * P.u / ANN_VU;
-    softGlow(l + 150, 210, 190, 210, '255,110,40', 0.5); annPose(annLave(), l + Math.sin(t * 0.23) * 3, 22 + Math.sin(t * 0.17) * 4);
-    for(let k = 0; k < 16; k++){ const p = (t * 0.017 + hash(k * 7)) % 1, x = l + 90 + hash(k * 13) * 260 + p * 60; ctx.fillStyle = k % 3 ? '#ffb347' : '#ff6a2a'; const r = 2.6 * (1 - p) + 0.6; ctx.fillRect(x, 330 - p * 270 + Math.sin(p * 9 + k) * 8, r, r); }
+  if(P.i === 3 && vif){
+    annMonde(3, () => annLave(P.u));
+    for(let k = 0; k < 16; k++){ const p = (t * 0.014 + hash(k * 7)) % 1, x = hash(k * 13) * W, r = 2.4 * (1 - p) + 0.6; ctx.fillStyle = k % 3 ? '#ffb347' : '#ff6a2a'; ctx.fillRect(x + Math.sin(p * 9 + k) * 8, annLaveY(P.u) - p * 190, r, r); }
   }
   if(P.i === 1 && vif){ const a = Math.min(1, P.u / 8, (ANN_VU - P.u) / 8); ctx.save(); ctx.globalAlpha *= a; annPose(annVoile(), P.x + 20 - 640, 0, 0, W); ctx.restore(); }
   // le passage d'un tableau à l'autre : des traits de vitesse derrière lui
@@ -370,10 +348,10 @@ const annTableau = i => annIm('tableau' + i, W, H, () => {
   ctx.imageSmoothingQuality = 'high';
   ctx.drawImage(F.c, -64 * u / ANN_VU, 0, F.w, F.h); ctx.drawImage(A.c, -d, 0, A.w, A.h);
   annMonde(i, () => { ctx.save(); ctx.translate(-d, 0); ctx.scale(ANN_Z, ANN_Z); for(const [cx, cy, q] of ANN_PIECES[i]) if(u < q) drawCoin({x:cx, y:cy, t:0}); if(i === 0) annBestiole(212, 190, u, 28); if(i === 2) drawBat({x:246, y:88, w:24, h:16, t:1, ax:20, speed:0.05, face:-1}); ctx.restore(); });
-  if(i === 3){ softGlow(150, 210, 190, 210, '255,110,40', 0.5); const L = annLave(); ctx.drawImage(L.c, -2, 22, L.w, L.h); }
+  if(i === 3) annMonde(3, () => annLave(u));
   if(i === 1){ ctx.save(); const V = annVoile(); ctx.globalAlpha = 0.85; ctx.drawImage(V.c, x + 20 - 640, 0, V.w, V.h); ctx.restore(); }
-  for(let k = 0; k < 40; k++) stepCharAnim(a, {vx:3.6, vy:s.air ? -2.4 : 0, onGround:!s.air, facing:1, look:{x:i === 3 ? -0.8 : 0.6, y:-0.2}});
-  if(i === 1){ a.arms[1].a = -0.75; a.arms[1].c = 0.35; }
+  for(let k = 0; k < 40; k++) stepCharAnim(a, {vx:3.6, vy:s.air ? -2.4 : 0, onGround:!s.air, facing:1, look:i === 3 ? {x:0.25, y:0.9} : {x:0.6, y:-0.2}});
+  if(i === 1){ a.arms[1].a = -0.55; a.arms[1].c = 0.35; }
   if(i === 3) a.curFace = 'o'; else a.curFace = 'open';
   annHerosVoyage(a, i, x, s.y * ANN_Z, u);
 }, true, 2.4);
@@ -644,7 +622,7 @@ function annButtons(t){
 
 // ---------------------------------------------------------------- la préparation
 // une peinture par image dessinée : les mondes et la galerie sous le texte du début, la nuit pendant que la galerie est immobile
-const ANN_PREP1 = [annMontant, annVoile, annLave, annCadre, annMur, annAnneau, annTitre1, ...[0, 1, 2, 3].flatMap(i => [() => annFond(i), () => annAvant(i), () => annTableau(i), () => annMedaille(i), () => annPlaque(i)]), annGalerie];
+const ANN_PREP1 = [annMontant, annVoile, annCadre, annMur, annAnneau, annTitre1, ...[0, 1, 2, 3].flatMap(i => [() => annFond(i), () => annAvant(i), () => annTableau(i), () => annMedaille(i), () => annPlaque(i)]), annGalerie];
 const ANN_PREP2 = [annNuit, annNuitLune, annMer1, annMer2, annRideau, annSolNuit, annSommet, annTitre2, annFicelle, annBientot];
 function annPrepare(){
   if(REDUCED || ANN.t >= ANN_END) return;
@@ -659,10 +637,10 @@ function drawAnnonce(){
   ctx.setTransform(SCALE, 0, 0, SCALE, 0, 0);
   annPrepare();
   const t = ANN.t;
-  if(t >= ANN_A3 && ANN_IM.has('galerie')) for(const d of ['avant', 'fond', 'tableau', 'mur', 'galerie', 'medaille', 'plaque', 'voile', 'lave', 'cadre', 'montant', 'lune', 'colline', 'titre1']) annLibere(d);
+  if(t >= ANN_A3 && ANN_IM.has('galerie')) for(const d of ['avant', 'fond', 'tableau', 'mur', 'galerie', 'medaille', 'plaque', 'voile', 'cadre', 'montant', 'lune', 'colline', 'titre1']) annLibere(d);
   if(t < ANN_V0 - 8){   // le texte du début, sur le noir, le temps de tout peindre
     // une fois tout peint : chaque grande image est posée une fois sous le noir, pour que la carte graphique l'ait déjà quand elle servira
-    if(t >= ANN_V0 - 20){ const k = ANN.chauffe = (ANN.chauffe | 0) + 1; for(const id of [['fond', 'avant'][k & 1] + (k >> 1 & 3), ['galerie', 'lave', 'voile', 'montant'][k & 3]]) if(ANN_IM.has(id)) annPose(ANN_IM.get(id), 0, 0); }
+    if(t >= ANN_V0 - 20){ const k = ANN.chauffe = (ANN.chauffe | 0) + 1; for(const id of [['fond', 'avant'][k & 1] + (k >> 1 & 3), ['galerie', 'galerie', 'voile', 'montant'][k & 3]]) if(ANN_IM.has(id)) annPose(ANN_IM.get(id), 0, 0); }
     ctx.fillStyle = '#05030c'; ctx.fillRect(0, 0, W / 2, H); ctx.fillRect(W / 2, 0, W / 2, H);
     const a = Math.min(1, ann(t, 0, 8), 1 - ann(t, ANN_V0 - 19, 10)); if(a > 0){ ctx.save(); ctx.globalAlpha = a; txt('Fin de la première aventure', W / 2, H / 2 + 6, 20, PAL.creme, 600); ctx.restore(); }
     return;

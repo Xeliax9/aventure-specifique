@@ -10,7 +10,10 @@
 //   565 la pie surgit d'un coup (rien ne l'annonce avant), 583 elle arrache la ficelle (arrêt sur image),
 //   583-605 elle remonte (« QUOI ?! »), 605-675 elle nargue XELIAX (« Chac-chac ! », clin d'œil), 675-775 elle s'envole,
 //   730-840 il reste seul, tout triste (la caméra revient sur lui, une larme), 845 carton « À suivre… », STEAL_END : la touche Espace marche enfin (3 s après le titre).
-const FIN = {calm:200, bring:275, sniff:355, wind:440, open:485, bite:567, swoop:565, snatch:583, hover:605, leave:675, seul:725, card:845};
+const FIN = {calm:200, bring:275, sniff:355, wind:440, open:485, bite:567, swoop:565, snatch:583, hover:605, leave:675, seul:725, card:845, noir:875};
+// 25 décembre 2026 (demande de l'utilisateur : pas deux fois la pie devant la lune) : le carton « À suivre… » n'existe plus que dans
+// la démo ; ailleurs, fondu au noir (card → noir), puis l'annonce de la saison 2 (12d) raconte la suite
+const finSuite = () => !!steal && !DEMO && chIndex === STORY_END;
 // Espace ne marche qu'une fois le carton « À suivre… » affiché depuis 3 s (pas de passage en martelant la touche)
 const STEAL_END = FIN.card + 55 + 180;
 let finFeathers = [];
@@ -45,8 +48,8 @@ function finSuspense(t){
   if(t === FIN.sniff + 10) SFX.finTension(1, 1.6);
   if(t === FIN.wind + 4) SFX.finTension(2, (FIN.bite - FIN.wind - 12) / 60);   // et silence net juste avant la bouchée
   if(t === FIN.open) SFX.ting();
-  if(t === FIN.snatch) SFX.finChoc();
-  if(t === FIN.leave + 40) SFX.finTriste();
+  if(t === FIN.snatch){ SFX.finChoc(); voixDit('oiseau', 0, 0.28); }   // le choc d'abord, puis « Mais non, l'oiseau, arrête ! »
+  if(t === FIN.leave + (SET.voix ? 56 : 40)) SFX.finTriste();          // (avec la voix : quand il a fini de crier)
   // il salive, bouche grande ouverte
   if(t >= FIN.open + 14 && t < FIN.bite && (t - FIN.open) % 22 === 14)
     particles.push({x:player.x + player.w / 2 + player.facing * 7, y:player.y + player.h - 12, vx:player.facing * 0.1, vy:0.1, life:26, max:26, color:'#bfe9ff', grav:0.05, size:1.5, type:'dot'});
@@ -408,7 +411,7 @@ function drawSteal(){
 const FC = {mx:560, my:92, mr:34, hx:118, tx:W / 2, ty:146};   // lune, XELIAX, centre et ligne de base de « Saison 2 »
 let finCardHero = null;
 // où en est le carton (0 → 1, fondu d'entrée)
-function finCardK(t){ if(!steal || t < FIN.card) return 0; const k = clamp((t - FIN.card) / 30, 0, 1); return k * k * (3 - 2 * k); }
+function finCardK(t){ if(!steal || finSuite() || t < FIN.card) return 0; const k = clamp((t - FIN.card) / 30, 0, 1); return k * k * (3 - 2 * k); }
 // le carton lui-même n'apparaît qu'une fois la salle passée au noir (pas de double XELIAX en fondu enchaîné)
 function finCardAlpha(t){ const k = clamp((t - FIN.card - 12) / 20, 0, 1); return k * k * (3 - 2 * k); }
 // pendant la scène du vol, le HUD s'efface (comme dans les cinématiques) : « QUOI ?! » et le carton respirent
@@ -425,7 +428,7 @@ function finCardPie(t){
 }
 // XELIAX du carton : triste, il suit la pie des yeux (appelé par updateSteal, une fois par image)
 function updateFinCard(t){
-  if(t < FIN.card - 2) return;
+  if(t < FIN.card - 2 || finSuite()) return;
   if(!finCardHero || t === FIN.card - 2){ finCardHero = makeCharAnim(); }
   const p = finCardPie(t) || {x:FC.mx, y:FC.my};
   const lx = clamp((p.x - FC.hx) / 260, -1, 1), ly = clamp((p.y - 250) / 160, -1, 1);
@@ -566,6 +569,10 @@ function finCardTitles(t){
 
 // tout le carton : fondu d'entrée par-dessus la salle, cadre fin et bandes noires
 function drawFinCard(t){
+  if(finSuite()){   // tout devient noir (la couleur du début de l'annonce)
+    const n = easeInOutCubic(clamp((t - FIN.card) / (FIN.noir - FIN.card - 2), 0, 1)); if(n > 0){ ctx.fillStyle = 'rgba(5,3,12,' + n + ')'; ctx.fillRect(0, 0, W, H); }
+    return;
+  }
   const e = finCardK(t), c = finCardAlpha(t);
   if(e <= 0) return;
   // la salle s'éteint d'abord (fondu au noir), puis le carton s'allume

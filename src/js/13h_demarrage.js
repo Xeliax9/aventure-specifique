@@ -7,6 +7,7 @@
 //  (step et render, 14_cartes_controles_boucle.js) : pas de setTimeout, pas de deuxième requestAnimationFrame,
 //  pas d'écouteur en plus (le clavier, la souris et la manette arrivent par les gestionnaires de 14 et 13e).
 //  La minuterie compte les pas du moteur (60 par seconde) ; onglet caché = tout se fige.
+//  v0.10.01 : la toute première fois (aucune partie sur ce PC), une petite scène remplace les deux étapes : 13h_premiere_fois.js.
 //  La séquence ne passe qu'à l'ouverture du jeu (start) ; ?skipIntro=1 dans l'adresse va droit à l'accueil.
 //  Sur téléphone, rien de tout ça : l'écran « Ouvre cette page sur un PC » reste seul (13f).
 // =====================================================================
@@ -25,6 +26,7 @@ const INTRO = {
   file:null, repos:0,   // ce qu'il reste à préparer (introPrepare)
   snap:null, scratch:null, grain:null, grainP:null, pieC:null,
   stars:[], bugs:[], blades:[],
+  prem:false, cam0:0,   // première ouverture du jeu (13h_premiere_fois.js) ; cam0 : le décor a déjà défilé pendant sa scène
 };
 try{ if(document.fonts) document.fonts.ready.then(() => { INTRO.fontsOk = true; }); }catch(e){ INTRO.fontsOk = true; }
 // tout ce que la scène anime est créé une fois ici (positions tirées par hash, donc toujours les mêmes)
@@ -45,7 +47,9 @@ function introGo(p){ INTRO.phase = p; INTRO.t = 0; INTRO.log.push(p); }
 function introStart(){
   INTRO.log.length = 0; INTRO.wait = 0; INTRO.carry = 0;
   if(introSkipParam()){ introGo(MAIN_MENU); return false; }
-  introGo(BOOT_CREDITS);
+  INTRO.prem = debutNeuf(); INTRO.cam0 = 0;
+  introGo(INTRO.prem ? PREMIERE : BOOT_CREDITS);
+  if(INTRO.prem) premStart();
   INTRO.file = introTaches(); INTRO.repos = 0;
   INTRO.hero = makeCharAnim();
   INTRO.pie.on = false; INTRO.pie.wait = 80;
@@ -66,11 +70,13 @@ function updateIntro(){
     if(INTRO.t >= INTRO_CREDITS) introGo(TITLE_SCREEN);
     return;
   }
+  if(INTRO.prem){ updatePremiere(); return; }
   if(INTRO.phase !== TITLE_SCREEN) return;
   INTRO.t++;
   const P = INTRO.pie;
   if(P.on){ P.t++; P.x -= REDUCED ? 1.4 : 2.1; P.y = TITLE_MOON.y - 2 + Math.sin(P.t * 0.05) * 5; if(P.x < -70){ P.on = false; P.wait = 540; } }
-  else if(--P.wait <= 0){ P.on = true; P.t = 0; P.x = W + 50; }
+  else if(save.bestCh[STORY_END] != null && --P.wait <= 0){   // pas avant la fin de la saison 1 : elle dévoilerait la voleuse
+    P.on = true; P.t = 0; P.x = W + 50; }
   // XELIAX regarde la pie quand elle passe, sinon sa ficelle
   if(P.on && P.x < W - 10 && P.x > 20){ const dx = P.x - 286, dy = P.y - 250, l = Math.hypot(dx, dy) || 1; TITLE_LOOK.x = dx / l * 0.9; TITLE_LOOK.y = dy / l * 0.9; }
   else { TITLE_LOOK.x = 0.85; TITLE_LOOK.y = 0.3; }
@@ -78,8 +84,9 @@ function updateIntro(){
 }
 
 // clic, touche ou bouton : passer les crédits (après 0,6 s), ou entrer depuis l'écran titre
-function introPress(){
+function introPress(x, y){
   if(state !== 'intro') return false;
+  if(INTRO.prem) return premPress(x, y);
   if(INTRO.phase === BOOT_CREDITS){
     if(INTRO.t < INTRO_SKIP) return false;
     INTRO.carry = introCreditsAlpha();
@@ -97,6 +104,7 @@ function introPress(){
 const INTRO_SKIP_KEYS = new Set([' ', 'enter', 'escape']);
 const INTRO_ANY = new Set([' ', 'enter', 'escape', 'backspace', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright']);
 function introKey(k){
+  if(INTRO.prem) return premKey(k);
   if(INTRO.phase === BOOT_CREDITS) return INTRO_SKIP_KEYS.has(k) && introPress();
   return (k.length === 1 || INTRO_ANY.has(k)) && introPress();
 }
@@ -124,7 +132,7 @@ function introSnapshot(){
 }
 // (l'image figée de l'ouverture est reprise si on la regardait)
 toilesGardees(() => { INTRO.scratch = INTRO.grain = INTRO.grainP = INTRO.pieC = null; if(INTRO.snap){ INTRO.snap = null; if(menu.splash) TOILES.apres.push(introSnapshot); } });
-function introFree(){ bakedFree('titreButte'); bakedFree('titreLune'); opFree(); if(INTRO.snap){ INTRO.snap.width = INTRO.snap.height = 0; INTRO.snap = null; } }
+function introFree(){ bakedFree('titreButte'); bakedFree('titreButteV'); bakedFree('titreLune'); for(const k of ['nuit1', 'nuit2']) for(const b of [...BANDS.keys()]) if(b.startsWith('op|' + k)) BANDS.delete(b); if(INTRO.snap){ INTRO.snap.width = INTRO.snap.height = 0; INTRO.snap = null; } }
 // un dessin fait « à blanc » dans un tout petit canvas : il remplit les caches (bandes de collines, ciels,
 // panneaux, couches) sans rien montrer
 function introOffscreen(fn){
@@ -143,7 +151,7 @@ function introOffscreen(fn){
 // l'accueil une fois installé, ou en arrivant dans la page, comme avant.
 function introTaches(){
   const T = [
-    () => introOffscreen(() => drawTitleScreen(true)),
+    INTRO.prem ? premPrepare : () => introOffscreen(() => drawTitleScreen(true)),
     () => introOffscreen(() => drawHomeScene()),
     () => introOffscreen(() => { const it = menu.introT; menu.introT = 400; try{ drawHome(false); } finally { menu.introT = it; } }),
     () => { if(!deck.built) buildDeck(); },
@@ -158,14 +166,16 @@ function introTaches(){
     if(INTRO.phase !== BOOT_CREDITS || INTRO.t > INTRO_IN + INTRO_HOLD - 30){ deckPrep(false); return; }
     deckPrep(true); if(++deck.prep > 8) deckPrep(false); return !deck.prep;
   });
-  T.push(() => decorPrete(1, 4), () => LITE || !DECOR.g || decorScene());
-  T.push(() => introOffscreen(() => drawBackground(camX, camY)), () => introOffscreen(() => pageLumiere()));
+  const salle = [() => decorPrete(1, 4), () => LITE || !DECOR.g || decorScene(), () => introOffscreen(() => drawBackground(camX, camY))];
+  if(INTRO.prem) T.splice(1, 0, ...salle);   // la première fois, « Jouer » mène droit au chapitre 1 : sa salle d'abord
+  else T.push(...salle);
+  T.push(() => introOffscreen(() => pageLumiere()));
   return T;
 }
 function introPrepare(){
   const F = INTRO.file;
   if(!F.length){ INTRO.file = null; return; }
-  const calme = state === 'intro' ? INTRO.phase === TITLE_SCREEN || INTRO.t > INTRO_IN : state === 'title' && menu.page === 'home' && !menu.splash && menu.introT > 90;
+  const calme = state === 'intro' && INTRO.prem ? premCalme() : state === 'intro' ? INTRO.phase === TITLE_SCREEN || INTRO.t > INTRO_IN : state === 'title' && menu.page === 'home' && !menu.splash && menu.introT > 90;
   if(state !== 'intro' && state !== 'title'){ INTRO.file = null; return; }   // la partie est lancée : plus rien à préparer
   if(!calme || INTRO.repos-- > 0) return;
   INTRO.repos = 1;   // une image sur deux : l'animation garde son rythme
@@ -176,6 +186,7 @@ function introPrepare(){
 
 // ---------------------------------------------------------------- dessin
 function drawIntro(){
+  if(INTRO.prem){ drawPremiere(); return; }
   if(INTRO.phase === BOOT_CREDITS) drawBootCredits(introCreditsAlpha(), INTRO.t);
   else if(INTRO.phase === TITLE_SCREEN){
     drawTitleScreen(false);
@@ -239,7 +250,29 @@ function drawBootText(a, t){
 
 // l'écran titre. seam = sans la ficelle du titre (l'image figée de l'ouverture la redessine par-dessus)
 function drawTitleScreen(seam){
-  const t = INTRO.phase === TITLE_SCREEN ? INTRO.t : 200, cam = REDUCED ? 0 : t * 0.35;
+  if(INTRO.prem && INTRO.phase === TITLE_SCREEN){ drawPremiere(seam); return; }   // première fois (13h_premiere_fois.js)
+  const t = INTRO.phase === TITLE_SCREEN ? INTRO.t : 200;
+  drawTitleDecor(t);
+  drawTitleTexte(t, seam);
+  // une seule action, en bas ; léger battement (fixe avec « Animations réduites »)
+  const ek = q => REDUCED ? 1 : easeOutCubic(clamp(q, 0, 1)), ap = ek((t - 56) / 20), ga = ctx.globalAlpha;
+  if(ap > 0){
+    const beat = REDUCED ? 1 : 0.62 + 0.38 * (0.5 + 0.5 * Math.cos((t - 76) * 0.055));
+    ctx.save(); ctx.globalAlpha = ga * ap * beat;
+    txt(PAD.on ? 'Appuie sur un bouton pour entrer' : 'Appuie sur une touche ou clique pour entrer', W / 2, 342, 14, PAL.creme, 600);
+    ctx.restore();
+  }
+  drawTitleNuit(t);
+}
+// l'arrivée depuis les crédits : la nuit s'ouvre sur la scène
+function drawTitleNuit(t){
+  const fin = REDUCED ? clamp(1 - t / 20, 0, 1) : 1 - easeOutCubic(clamp(t / 40, 0, 1));
+  if(fin > 0.003){ ctx.save(); ctx.globalAlpha *= fin; ctx.fillStyle = PAL.nuit; ctx.fillRect(-20, -20, W + 40, H + 40); ctx.restore(); }
+}
+// le décor : les Plaines la nuit. lift (0 à 1) : la caméra regarde le ciel, le sol est encore sous l'écran ; vide : la ficelle
+// n'est pas encore sur le coussin ; hero : comment dessiner XELIAX (la première fois, 13h_premiere_fois.js)
+function drawTitleDecor(t, lift = 0, vide = false, hero = null){
+  const cam = REDUCED ? 0 : (t + INTRO.cam0) * 0.35;
   skyFill('titre', TITLE_SKY);
   // étoiles (une sur cinq scintille, pas avec « Animations réduites »)
   const ga = ctx.globalAlpha;
@@ -248,13 +281,13 @@ function drawTitleScreen(seam){
     const s = INTRO.stars[i], tw = s.tw && !REDUCED ? 0.45 + 0.55 * Math.abs(Math.sin(frame * 0.02 + i * 1.7)) : 1;
     const x = ((s.x - cam * 0.02) % (W + 40) + W + 40) % (W + 40) - 20;
     ctx.globalAlpha = ga * s.a * tw * clamp(1.2 - s.y / 230, 0, 1);
-    ctx.fillRect(Math.round(x), Math.round(s.y), s.r, s.r);
+    ctx.fillRect(Math.round(x), Math.round(s.y + lift * 46), s.r, s.r);
   }
   ctx.globalAlpha = ga;
   // la lune : un aplat crème et trois cratères, sans halo
   const M = TITLE_MOON;
   // v0.10.01 (lumière) : elle a du volume (bord à l'ombre, cratères creusés) et deux nuages minces, éclairés par-dessous elle
-  bakedBack('titreLune', 420, 40, 200, 90, 0, 0, 0, () => {
+  bakedBack('titreLune', 420, 40, 200, 90, 0, 0, lift * 10, () => {
     const g = ctx.createRadialGradient(M.x - 6, M.y - 7, 3, M.x, M.y, M.r); g.addColorStop(0, '#fffaea'); g.addColorStop(0.65, '#f0e4c4'); g.addColorStop(1, '#cdbd98');
     ctx.fillStyle = g; ctx.beginPath(); ctx.arc(M.x, M.y, M.r, 0, TAU); ctx.fill();
     for(const [dx, dy, r] of [[-8, -6, 5], [7, 4, 4], [-2, 13, 3], [10, -9, 2.2], [-14, 5, 2]]){ ctx.fillStyle = '#fff6dc'; ctx.beginPath(); ctx.arc(M.x + dx + 0.7, M.y + dy + 0.8, r, 0, TAU); ctx.fill(); ctx.fillStyle = '#d3c49e'; ctx.beginPath(); ctx.arc(M.x + dx, M.y + dy, r, 0, TAU); ctx.fill(); }
@@ -266,46 +299,38 @@ function drawTitleScreen(seam){
   if(P.on) drawPieSilhouette(P.x, P.y, 0.62);
   // les Plaines la nuit, en parallaxe lente (les bandes de collines du jeu, gardées en image) ; les montagnes au loin
   // à peine visibles, pour ne pas lutter avec le titre
-  ctx.save(); ctx.globalAlpha = ga * 0.13; farMountains(cam * 0.05, 236, TITLE_TH, 0.05); ctx.restore();
+  ctx.save(); ctx.globalAlpha = ga * 0.13; if(lift < 1) farMountains(cam * 0.05, 236 + lift * 170, TITLE_TH, 0.05); ctx.restore();
   // v0.10.01 (lumière) : la lune est en haut à droite : les versants qui la regardent bleuissent, la brume dort dans les creux
-  opColline('nuit1', cam * 0.12, 250, 22, 0.011, 0.027, '#1c2442', TITLE_LOIN, 0.12);
-  opColline('nuit2', cam * 0.26, 280, 14, 0.017, 0.041, '#16222f', TITLE_PRES, 0.26);
+  if(lift < 1) opColline('nuit1', cam * 0.12, 250 + lift * 190, 22, 0.011, 0.027, '#1c2442', TITLE_LOIN, 0.12);
+  if(lift < 1) opColline('nuit2', cam * 0.26, 280 + lift * 225, 14, 0.017, 0.041, '#16222f', TITLE_PRES, 0.26);
   // le premier plan : une butte immobile, bord éclairé par la lune (un filet clair, pas de lueur), l'ombre de XELIAX et
   // le coussin : rien n'y bouge, une seule image gardée (v0.10.01)
   const gx = 286, gy = titleGround(gx);
-  bakedBack('titreButte', 0, 272, W, H - 272 + 20, 20, 0, 0, () => {
+  if(lift < 0.4) bakedBack(vide ? 'titreButteV' : 'titreButte', 0, 272, W, H - 272 + 20, 20, 0, lift * 260, () => {
     drawTitleKnoll();
-    ctx.fillStyle = 'rgba(3,5,14,0.5)'; ctx.beginPath(); ctx.ellipse(gx - 13, gy + 2.5, 31, 3.6, -0.03, 0, TAU); ctx.fill();   // l'ombre s'allonge à gauche, à l'opposé de la lune
-    opBed(352, titleGround(352) + 2, 0.92, true, false);
-  });
-  drawHero(INTRO.hero, gx, gy, 1.9, {});
+    if(!hero){ ctx.fillStyle = 'rgba(3,5,14,0.5)'; ctx.beginPath(); ctx.ellipse(gx - 13, gy + 2.5, 31, 3.6, -0.03, 0, TAU); ctx.fill(); }   // l'ombre s'allonge à gauche, à l'opposé de la lune
+    opBed(352, titleGround(352) + 2, 0.92, !vide, false);
+  }, hero ? 'h' : '');
+  if(hero) hero(); else drawHero(INTRO.hero, gx, gy, 1.9, {});
   // lucioles : nombre fixe, petits points sans lueur
-  ctx.fillStyle = '#e8de8c';
-  for(let i = 0; i < INTRO.bugs.length; i++){
-    const b = INTRO.bugs[i], k = REDUCED ? 0 : t;
-    const x = b.x + Math.sin(k * b.sp + b.ph) * 22, y = b.y + Math.cos(k * b.sp * 1.3 + b.ph) * 9;
+  if(lift < 0.4) ctx.fillStyle = '#e8de8c';
+  for(let i = lift < 0.4 ? 0 : 99; i < INTRO.bugs.length; i++){
+    const b = INTRO.bugs[i], k = REDUCED ? 0 : t + INTRO.cam0;
+    const x = b.x + Math.sin(k * b.sp + b.ph) * 22, y = b.y + Math.cos(k * b.sp * 1.3 + b.ph) * 9 + lift * 240;
     ctx.globalAlpha = ga * (REDUCED ? 0.5 : 0.15 + 0.7 * Math.max(0, Math.sin(k * 0.045 + b.ph * 3)));
     ctx.fillRect(x - 0.9, y - 0.9, 1.8, 1.8);
   }
   ctx.globalAlpha = ga;
-  // le titre, la ficelle dessous, une phrase d'ambiance
+}
+// le titre, la ficelle dessous, une phrase d'ambiance
+function drawTitleTexte(t, seam){
+  const ga = ctx.globalAlpha;
   const ek = q => REDUCED ? 1 : easeOutCubic(clamp(q, 0, 1));
   const a1 = ek((t - 8) / 26), a2 = ek((t - 16) / 26), af = ek((t - 26) / 24), as = ek((t - 44) / 24);
   ctx.save(); ctx.globalAlpha = ga * a1; heading('L\'aventure', W / 2, 98 + (1 - a1) * 8, 26, PAL.creme); ctx.restore();
   ctx.save(); ctx.globalAlpha = ga * a2; heading('spécifique', W / 2, 154 + (1 - a2) * 8, 60, PAL.creme); ctx.restore();
   if(!seam && af > 0){ ctx.save(); ctx.globalAlpha = ga * af; drawFicelle(W / 2 + 4, TITLE_SEAM, 270 * (0.4 + 0.6 * af), -0.015, false, 10); ctx.restore(); }
   if(as > 0){ ctx.save(); ctx.globalAlpha = ga * as; txt('Tant que la ficelle est là, tout va bien.', W / 2, 210, 14, PAL.texte2, 500); ctx.restore(); }
-  // une seule action, en bas ; léger battement (fixe avec « Animations réduites »)
-  const ap = ek((t - 56) / 20);
-  if(ap > 0){
-    const beat = REDUCED ? 1 : 0.62 + 0.38 * (0.5 + 0.5 * Math.cos((t - 76) * 0.055));
-    ctx.save(); ctx.globalAlpha = ga * ap * beat;
-    txt(PAD.on ? 'Appuie sur un bouton pour entrer' : 'Appuie sur une touche ou clique pour entrer', W / 2, 342, 14, PAL.creme, 600);
-    ctx.restore();
-  }
-  // l'arrivée depuis les crédits : la nuit s'ouvre sur la scène
-  const fin = REDUCED ? clamp(1 - t / 20, 0, 1) : 1 - easeOutCubic(clamp(t / 40, 0, 1));
-  if(fin > 0.003){ ctx.save(); ctx.globalAlpha = ga * fin; ctx.fillStyle = PAL.nuit; ctx.fillRect(-20, -20, W + 40, H + 40); ctx.restore(); }
 }
 const titleGround = x => 298 + Math.pow((x - 318) / 330, 2) * 34;
 function drawTitleKnoll(){

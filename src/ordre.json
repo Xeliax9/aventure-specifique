@@ -22,6 +22,7 @@
   "js/07_dessin_heros.js",
   "js/07b_animations.js",
   "js/07c_effets.js",
+  "js/07d_lampe_visages.js",
   "js/08_dessin_monde.js",
   "js/08b_lumiere_objets.js",
   "js/08c_decors_s1.js",
@@ -50,6 +51,7 @@
   "js/13e_manette.js",
   "js/13f_ecran_mobile.js",
   "js/13h_demarrage.js",
+  "js/13h_premiere_fois.js",
   "js/13h_diagnostic.js",
   "js/14_cartes_controles_boucle.js"
 ]

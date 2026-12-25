@@ -149,12 +149,28 @@ function npcPattes(who, dx, jambe, soulier, semelle, ln, plus){
     }
   });
 }
-// un bras, épaule en (0, 0), main en bas ; tenu : ce qu'il porte (peint avant la main)
-function npcBras(key, manche, peau, ln, L, tenu){
+// Une main au bout du bras (0, 8.3). p, le côté du pouce : 1 = vers +x, -1 = vers -x, entre les deux il passe devant la paume ;
+// 'poing' : les doigts refermés sur un manche qui sort du côté -x, le pouce par-dessus ; 'coupe' : paume ouverte vers +x, elle porte
+function npcMain(p, peau, ln, L, k = 1){
+  const P = npcRond(0.05, 8.35, 1.8 * k, 2 * k), T = p === 'poing' ? [-1.45, 7.8, 1.45, 0.75, 1.75] : p === 'coupe' ? [1.6, 6.9, 1.4, 0.7, -0.35] : [p * 2.05, 7.35, 1.55, 0.75, Math.PI / 2 - p * 0.95];
+  const pouce = npcRond(T[0] * k, 8.35 + (T[1] - 8.35) * k, T[2] * k, T[3] * k, T[4]), devant = p === 'poing' || Math.abs(p) < 0.7;
+  if(!devant) P.addPath(pouce);
+  if(p === 'coupe') P.addPath(npcRond(1.4, 9.7, 1.4, 0.7, -0.2));   // le bout des doigts, qui remonte
+  ctx.strokeStyle = ln; ctx.lineWidth = 1.6; ctx.stroke(P); if(devant) ctx.stroke(pouce);
+  npcVol(P, [0.1, 8.2, 3.6, 3], peau, null, L, 1);
+  if(p === 'poing') npcTraits(rgba(ln, 0.42), 0.4, 'M0.25,8.3 L0,10 M1.15,8.1 L0.95,9.5');   // les doigts repliés
+  if(devant) npcVol(pouce, [T[0], T[1], 2.2, 2.2], peau, rgba(ln, 0.55), L, 0.5);
+}
+// le côté du pouce d'un bras tourné de r : vers le corps tant que le bras est bas ; la main se retourne quand il se lève (pouce en haut)
+function npcPouce(r){ const u = clamp((Math.abs(r) - 1.05) / 0.4, 0, 1); return Math.sign(r) * Math.round((1 - 2 * u * u * (3 - 2 * u)) * 3) / 3; }
+// un bras qui bouge : une image gardée par côté du pouce (7 au plus)
+function npcBrasLibre(key, x, y, r, peint){ const p = npcPouce(r); npcPose(x, y, r, () => npcPiece(key + Math.round(p * 3), NPC_BRAS, L => peint(L, p))); }
+// un bras, épaule en (0, 0), main en bas ; p : le côté du pouce (npcMain) ; tenu : ce qu'il porte (peint avant la main)
+function npcBras(p, manche, peau, ln, L, tenu){
   if(tenu) tenu(L);
   npcVol('M-1.7,0 C-1.9,3 -1.5,5 -1.2,7 L1.3,7 C1.7,5 1.9,3 1.7,0Z', [0, 4, 2, 4.4], peau, ln, L, 1);
   npcVol('M-2.4,-0.6 C-2.9,1.6 -2.8,3.6 -2.4,5.2 L2.4,5.2 C2.8,3.6 2.9,1.6 2.4,-0.6 C1.4,-2.5 -1.4,-2.5 -2.4,-0.6Z', [0, 1.8, 2.9, 3.6], manche, ln, L, 1, () => { npcTraits('rgba(40,30,60,0.35)', 0.6, 'M-2.4,3.7 L2.4,3.7 M-1.2,0.4 L-0.6,2.6'); });
-  npcVol('M-1.9,7.6 C-2.2,9.8 -0.8,10.6 0.3,10.5 C1.7,10.4 2.3,9.2 2,7.8 C2.9,7.6 3.1,6.6 2.3,6.3 C1.2,5.9 -1.6,5.9 -1.9,7.6Z', [0.2, 8.3, 2.5, 2.4], peau, ln, L, 1);
+  npcMain(p, peau, ln, L);
 }
 const NPC_BRAS = [-13, -13, 26, 26];
 function npcPose(x, y, r, f){ ctx.save(); ctx.translate(x, y); ctx.rotate(r); f(); ctx.restore(); }
@@ -178,7 +194,7 @@ function npcMamie(A){
   npcPattes('mamie', 4.3, '#e9d3b8', '#a8474a', '#5b2430', ln, L => { npcTache(1.6, -3.3, 1.3, 0.8, '#f3e3d0'); });
   ctx.translate(0, A.y); ctx.scale(1, A.sy);
   // le bras de la cuillère, derrière : elle la brandit en parlant
-  npcPose(-7.6, -11.2, 0.95 + 0.1 * A.attente * A.gratte + A.parle * (0.35 + 0.22 * A.geste) + 0.05 * A.souffle, () => npcPiece('mamieBrasA', NPC_BRAS, L => npcBras('', robe, peau, ln, L, () => {
+  npcPose(-7.6, -11.2, 0.95 + 0.1 * A.attente * A.gratte + A.parle * (0.35 + 0.22 * A.geste) + 0.05 * A.souffle, () => npcPiece('mamieBrasA', NPC_BRAS, L => npcBras('poing', robe, peau, ln, L, () => {
     ctx.save(); ctx.translate(0, 8.4); ctx.rotate(-1.15);
     npcVol('M-0.8,-5 L0.8,-5 L0.9,2.8 L-0.9,2.8Z', [0, 0, 1, 5], '#b8793f', '#5f3717', L, 0.9);
     npcVol(npcRond(0, -7.4, 2.1, 2.9), [0, -7.4, 2.1, 2.9], '#c98a4c', '#5f3717', L, 0.9); npcTache(0.1, -7.2, 1.1, 1.8, 'rgba(95,55,23,0.45)');
@@ -227,7 +243,7 @@ function npcMamie(A){
   });
   ctx.restore();
   ctx.save(); ctx.translate(3.1, -13.1); ctx.scale(0.8, 0.8); npcBouche('mamie', 0, 0, A.bouche, '#9a4438'); ctx.restore();
-  npcPose(7.4, -11, -0.85 - A.attente * (1 + 0.16 * A.gratte) - A.parle * (0.45 + 0.3 * A.geste2), () => npcPiece('mamieBrasB', NPC_BRAS, L => npcBras('', robe, peau, ln, L)));
+  npcBrasLibre('mamieBrasB', 7.4, -11, -0.85 - A.attente * (1 + 0.16 * A.gratte) - A.parle * (0.45 + 0.3 * A.geste2), (L, p) => npcBras(p, robe, peau, ln, L));
 }
 
 // Gaston : la taupe des Grottes, museau pointu, larges mains à griffes, casque et lampe, salopette de toile
@@ -314,11 +330,11 @@ function npcOlivia(A){
   const ln = '#2d3f17', vert = '#7f9c38';
   npcPattes('olivia', 3.8, '#93ad48', '#c8683f', '#6d2f1c', ln, L => npcTraits('#ffd9a8', 0.6, 'M-0.6,-2.9 L1.4,-3.3'));
   ctx.translate(0, A.y * 1.2); ctx.scale(1, A.sy);
-  const bras = L => {
+  const bras = (L, p) => {
     npcVol('M-1.5,-0.4 C-1.6,3 -1.2,5 -0.9,7.4 L1,7.4 C1.3,5 1.6,3 1.5,-0.4 C0.8,-1.6 -0.8,-1.6 -1.5,-0.4Z', [0, 3.4, 1.8, 4.8], '#93ad48', ln, L, 1);
-    npcVol('M-1.7,7.4 C-2,9.4 -0.8,10.2 0.2,10.1 C1.5,10 2.1,8.9 1.8,7.6 C2.7,7.4 2.8,6.4 2,6.2 C1,5.9 -1.4,6 -1.7,7.4Z', [0.2, 8.1, 2.2, 2.2], '#a9c25a', ln, L, 0.9);
+    npcMain(p, '#a9c25a', ln, L, 0.92);
   };
-  npcPose(-8.4, -12, 0.8 + A.parle * (0.5 + 0.3 * A.geste2) + 0.06 * A.souffle, () => npcPiece('oliviaBras', NPC_BRAS, bras));
+  npcBrasLibre('oliviaBras', -8.4, -12, 0.8 + A.parle * (0.5 + 0.3 * A.geste2) + 0.06 * A.souffle, bras);
   // le rameau : la tige, puis deux feuilles qui se balancent
   npcPose(0.6, -28.4, A.vent * 0.07, () => {
     npcPose(-0.4, -3.2, A.vent * 0.1, () => npcPiece('oliviaFeuilleA', [-15, -9, 17, 14], L => { npcVol('M0,0 C-3,-5.6 -9.4,-6.8 -13,-3.4 C-10.4,1.2 -4,2.6 0,0Z', [-6.4, -2, 6.8, 4.2], '#6f9a44', '#2d4a1c', L, 1, () => { npcTraits('#b9d58a', 0.7, 'M0,0 C-4,-2 -8,-3.2 -12.4,-3.4'); npcTraits('rgba(185,213,138,0.6)', 0.45, 'M-3,-1.4 L-4.4,-3.8 M-5.6,-2.2 L-7.4,-4.6 M-8.4,-2.9 L-10,-4.6 M-4,-1.8 L-6,0.2 M-7,-2.6 L-9,-0.8'); }); }));
@@ -350,10 +366,10 @@ function npcOlivia(A){
   npcBouche('olivia', 1.4, -10.4, A.bouche, ln);
   // le noyau : posé dans sa main, lancé de temps en temps
   const r = -0.95 - A.lance * 0.25 - A.parle * (0.2 + 0.25 * A.geste), hx = 8.9 + Math.sin(-r) * 9, hy = -11.6 + Math.cos(r) * 9;
-  ctx.save(); ctx.translate(hx + 0.6, hy - 2.4 - A.noyau * 11); ctx.rotate(0.5 + A.noyauR);
+  ctx.save(); ctx.translate(hx + 1.3, hy - 3.2 - A.noyau * 11); ctx.rotate(0.5 + A.noyauR);
   npcPiece('oliviaNoyau', [-4, -5, 8, 10], L => npcVol('M0,-3.3 C1.7,-2.4 2.1,-0.6 2,0.6 C1.8,2.2 0.9,3.1 0,3.4 C-0.9,3.1 -1.8,2.2 -2,0.6 C-2.1,-0.6 -1.7,-2.4 0,-3.3Z', [0, 0, 2.1, 3.3], '#b98a55', '#54341a', L, 0.8, () => npcTraits('rgba(84,52,26,0.65)', 0.5, 'M0,-3 C0.5,-1 0.5,1 0,3 M-1.1,-2 C-0.8,-0.4 -0.9,1 -1.1,2 M1.1,-2 C1.4,-0.6 1.3,1 1.1,2')));
   ctx.restore();
-  npcPose(8.9, -11.6, r, () => npcPiece('oliviaBras', NPC_BRAS, bras));
+  npcPose(8.9, -11.6, r, () => npcPiece('oliviaCoupe', NPC_BRAS, L => bras(L, 'coupe')));
 }
 
 // Maître Levain : toque plissée, sourcils et moustache en guidon, veste croisée, foulard, rouleau à pâtisserie sur l'épaule
@@ -362,7 +378,7 @@ function npcLevain(A){
   npcPattes('levain', 4.9, '#4b4658', '#2c2430', '#17121c', '#1e1822', L => npcTache(2.2, -2.6, 1, 0.45, 'rgba(255,255,255,0.4)', 0.4));
   ctx.translate(0, A.y); ctx.scale(1, A.sy);
   // le bras du rouleau, derrière ; il s'en tapote l'épaule
-  npcPose(-9.6, -11.6, 1.05 + A.attente * 0.16 * A.gratte + A.parle * (0.3 + 0.18 * A.geste), () => npcPiece('levainBrasA', [-24, -14, 38, 38], L => npcBras('', veste, peau, ln, L, () => {
+  npcPose(-9.6, -11.6, 1.05 + A.attente * 0.16 * A.gratte + A.parle * (0.3 + 0.18 * A.geste), () => npcPiece('levainBrasA', [-24, -14, 38, 38], L => npcBras('poing', veste, peau, ln, L, () => {
     ctx.save(); ctx.translate(0, 8.4); ctx.rotate(-1);
     npcVol('M-0.9,-4 L0.9,-4 L1.1,3 L-1.1,3Z', [0, 0, 1.2, 4], '#8a4f22', '#40210c', L, 0.8);
     npcVol('M-0.9,-19 C-1.3,-20.6 1.3,-20.6 0.9,-19 L0.9,-16 L-0.9,-16Z', [0, -18, 1.2, 2.4], '#8a4f22', '#40210c', L, 0.8);
@@ -383,7 +399,7 @@ function npcLevain(A){
     npcVol('M2.6,-8.9 C0,-9.6 -1.8,-8.2 -2.2,-6 C-0.2,-6 1.4,-6.6 2.6,-7.6 C3.8,-6.4 5.4,-5.8 7,-6 C6.6,-8 5,-9.6 2.6,-8.9Z', [2.4, -7.6, 4.6, 1.9], '#d9534c', '#5b1b22', L, 0.8);
   });
   // le bras de devant, sous la moustache
-  npcPose(9.2, -11.2, -0.85 + 0.05 * A.souffle - A.parle * (0.6 + 0.35 * A.geste2), () => npcPiece('levainBrasB', NPC_BRAS, L => npcBras('', veste, peau, ln, L)));
+  npcBrasLibre('levainBrasB', 9.2, -11.2, -0.85 + 0.05 * A.souffle - A.parle * (0.6 + 0.35 * A.geste2), (L, p) => npcBras(p, veste, peau, ln, L));
   // les yeux, sous de gros sourcils qui se lèvent quand il parle
   ctx.save(); ctx.translate(4.6, -19.4);
   npcPiece('levainYeux' + (A.cligne ? 1 : 0), [-7, -4, 14, 8], () => { for(const x of [-3, 3]){ if(A.cligne) npcTraits(ln, 1, `M${x - 1.5},0.4 C${x - 0.6},1.1 ${x + 0.6},1.1 ${x + 1.5},0.4`); else npcTache(x, 0, 1.9, 1.9, '#fffaf2'); } });

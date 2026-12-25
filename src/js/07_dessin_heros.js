@@ -481,6 +481,17 @@ function drawHeroBloc(a, x, y, sc, o){
   if(w < 1 || h < 1) return;
   if(!S.c){ S.c = document.createElement('canvas'); S.c.width = S.c.height = 160; S.g = toileCtx(S.c); }
   if(S.c.width < w || S.c.height < h){ const W2 = Math.max(S.c.width, w), H2 = Math.max(S.c.height, h); S.c.width = W2; S.c.height = H2; }   // ne fait que grandir
+  // dans le jeu, à l'envers : on garde le fond, on peint XELIAX opaque, on repose le fond par-dessus. Même résultat, mais la toile gardée
+  // ne reçoit qu'une copie : repeinte sans cesse de tracés neufs, Firefox la passait au processeur (gros plan à 35 images/s)
+  if(ctx.canvas === canvas){
+    const al = FANTOME_A * (o.alpha === undefined ? 1 : o.alpha) * heroFondu(a);
+    if(al <= 0) return;
+    S.g.setTransform(1, 0, 0, 1, 0, 0); S.g.globalCompositeOperation = 'copy'; S.g.drawImage(canvas, x0, y0, w, h, 0, 0, w, h); S.g.globalCompositeOperation = 'source-over';
+    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.beginPath(); ctx.rect(x0, y0, w, h); ctx.clip(); ctx.setTransform(m);
+    drawHero(a, x, y, sc, {...o, bloc:true, pres:sc > 2.5});
+    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1 - al; ctx.globalCompositeOperation = 'source-over'; ctx.drawImage(S.c, 0, 0, w, h, x0, y0, w, h); ctx.restore();
+    return;
+  }
   const keep = ctx; ctx = S.g;
   try{
     ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, w, h);
@@ -571,6 +582,7 @@ function drawHero(a, x, y, sc=1, o={}){
     ctx.restore();
   }
   if(o.armed && !o.ficelle) drawBlaster(tip, a);
+  if(o.lampe && !o.tint) drawLampeMain(tip, a);
   if(o.phone) drawHandset(tip);
   if(o.ficelle){ const fp = finEatPos(o.eat || 0, tip, by); drawFicelle(fp.x, fp.y, 26, fp.rot, false, 5.5, o.ficelle === true ? false : o.ficelle); }   // o.eat : il l'approche de sa bouche (fin de la saison 1)
   ctx.restore();
@@ -1258,7 +1270,7 @@ function drawPlayerBody(x, y){
   if(player.invuln > 0 && player.hurtT <= 22 && finaleT === 0) alpha = 0.55 + 0.45 * Math.abs(Math.cos(player.invuln * 0.22));
   const flash = player.hurtT > 22 && Math.floor(player.hurtT / 3) % 2 === 0;
   const knocked = idle.phase === 'ko' || idle.phase === 'up';
-  drawHero(anim, x, y + 0.5, 1, {alpha, flash, armed:canShoot && !knocked && !(finaleT > 0 && steal), ficelle:finaleT > 0 && !(steal && steal.got) ? (key && key.gold ? key.gold : true) : false, eat:finaleT > 0 && steal ? steal.eat || 0 : 0,
+  drawHero(anim, x, y + 0.5, 1, {alpha, flash, armed:canShoot && !knocked && !(finaleT > 0 && steal), lampe:!knocked && idle.phase !== 'think' && lampeOn(), ficelle:finaleT > 0 && !(steal && steal.got) ? (key && key.gold ? key.gold : true) : false, eat:finaleT > 0 && steal ? steal.eat || 0 : 0,
     rot:idle.rot, rest:idle.phase === 'ko' && player.onGround, bandage:idle.bandage > 0 || idle.phase === 'up'});
 }
 

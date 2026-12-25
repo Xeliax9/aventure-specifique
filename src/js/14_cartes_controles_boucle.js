@@ -310,7 +310,7 @@ function drawScene(cx, cy){
   ctx.restore();
 
   // the HUD steps aside while a boss makes its entrance
-  const ck = Math.max(cineBars(), finHudFade());   // v63 : le HUD s'efface aussi pendant la scène de fin (vol de la ficelle)
+  const ck = Math.max(cineBars(), finHudFade(), opHudFade());   // v63 : le HUD s'efface aussi pendant la scène de fin (vol de la ficelle)
   if(ck < 0.99){ ctx.save(); ctx.globalAlpha = 1 - ck; if(ck === 0 && LITE && !CANVAS_UI && !isSpeedrun()) hudLeger(); else drawHUD(); ctx.restore(); }
 }
 // v0.10.01 (petits PC) : effets légers : le HUD (une vingtaine de tracés et de textes) est peint dans une bande de la largeur
@@ -346,7 +346,7 @@ function render(alpha){
   if(state === 'pet'){ drawPet(); drawIris(); return; }
   if(state === 'ending'){ drawEnding(); drawEndSkip(); drawIris(); return; }
   if(state === 'annonce'){ drawAnnonce(); drawIris(); return; }   // v0.10 : annonce de la saison 2 (12d)
-  if(state === 'opening'){ drawOpening(); if(OP.skippable && OP.t >= 30 && OP.t < OP_LEN) drawSkipHint(); drawIris(); return; }
+  if(state === 'opening'){ drawOpening(); if(OP.skippable && OP.t >= 30 && OP.t < OP_T.go + 110) drawSkipHint(); drawIris(); return; }
   ctx.setTransform(SCALE, 0, 0, SCALE, 0, 0);
   if(state === 'intro'){ drawIntro(); return; }   // v63 : crédits et écran titre (13h_demarrage.js)
   // v0.10.01 (petits PC) : effets légers, page des chapitres posée (pas de changement de page) : le canvas sous les cartes
@@ -377,6 +377,7 @@ function render(alpha){
   drawToast();
   drawBossDemo();
   drawFlyers();
+  drawOpFondu();   // l'ouverture passée s'efface sur la salle (12b)
   drawIris();
 }
 
@@ -477,6 +478,7 @@ window.addEventListener('keydown', e => {
     menuKey(k, e.repeat);
     return;
   }
+  if(state === 'pause' && pauseKey(k, e.repeat)) return;   // v0.10.01 : la pause en catégories (13)
   if(k === 'a' || k === 'arrowleft') input.left = true;
   if(k === 'd' || k === 'arrowright') input.right = true;
   if(k === 'w' || k === 'arrowup') input.up = true;       // ▲ / ▼ gardés : dash en diagonale
@@ -494,7 +496,6 @@ window.addEventListener('keydown', e => {
   if(k === 'm' && !e.repeat) setMuted(!muted);
   if(k === 'q' && !e.repeat) backToMenu();
   if(k === 'c' && !e.repeat && state === 'over') confirmAction();
-  if(k === 'r' && !e.repeat && state === 'pause'){ if(room.boss) pauseRestart(); else pauseRestartRoom(); }   // R : le combat (boss) ou la salle
   if(k === 'c' && !e.repeat && state === 'pause' && !room.boss){ if(isSpeedrun()) pauseRestartRoom(); else pauseRestart(); }   // C : le chapitre (bonus : la salle, R y relance le défi)
   if(k === 't' && !e.repeat && state === 'pause') openPauseKeys();
 });
@@ -522,15 +523,15 @@ canvas.addEventListener('pointerdown', ev => {
   initAudio();
   canvas.focus({preventScroll:true});
   const [x, y] = canvasPoint(ev);
-  if(state === 'intro'){ introPress(); return; }
+  if(state === 'intro'){ introPress(x, y); return; }
   if(state === 'annonce'){ annoncePointer(x, y); return; }
   if(state === 'pet'){ if(fadeDir === 0) petPointer(x, y); return; }
   if(state === 'ending' || state === 'opening'){ input.jumpPressed = true; return; }
   if(state === 'title'){ try{ canvas.setPointerCapture(ev.pointerId); }catch(e){} menuPointerDown(x, y); return; }
   const fb = feedbackBtn;   // fin de la démo : bouton « Donne ton avis »
   if(state === 'chapter' && fb && x >= fb.x && x <= fb.x + fb.w && y >= fb.y && y <= fb.y + fb.h){ openFeedback(); return; }
-  if(state === 'pause'){ const pb = pauseBtns.find(q => x >= q.x && x <= q.x + q.w && y >= q.y && y <= q.y + q.h); if(pb){ pb.act(); return; } }
-  if(state === 'over' || state === 'chapter' || state === 'win' || state === 'pause' || state === 'talk') confirmAction();
+  if(state === 'pause'){ try{ canvas.setPointerCapture(ev.pointerId); }catch(e){} pausePointer(x, y); return; }
+  if(state === 'over' || state === 'chapter' || state === 'win' || state === 'talk') confirmAction();
   else if(state === 'play'){
     if(idle.phase === 'ko'){ idleWake(); return; }
     if(finaleT > 0){ input.jumpPressed = true; return; }
@@ -543,13 +544,14 @@ canvas.addEventListener('pointermove', ev => {
   const [x, y] = canvasPoint(ev);
   if(state === 'title') menuPointerMove(x, y, (ev.buttons & 1) === 1);
   else {
+    if(state === 'pause' && PAUSE.drag){ if(ev.buttons & 1) pauseSlide(PAUSE.drag, x); else PAUSE.drag = null; }
     menu.mx = x; menu.my = y;   // v63 : la pause éclaire la ligne sous la souris (et le bouton « avis » de fin de démo)
-    const over = state === 'pause' && pauseBtns.some(q => x >= q.x && x <= q.x + q.w && y >= q.y && y <= q.y + q.h);
+    const over = state === 'pause' && pauseBtns.some(q => x >= q.x && x <= q.x + q.w && y >= q.y && y <= q.y + q.h) || premOver(x, y);
     const cur = over ? 'pointer' : '';
     if(canvas.style.cursor !== cur) canvas.style.cursor = cur;
   }
 });
-canvas.addEventListener('pointerup', ev => { if(state === 'title'){ const [x, y] = canvasPoint(ev); menuPointerUp(x, y); } });
+canvas.addEventListener('pointerup', ev => { PAUSE.drag = null; if(state === 'title'){ const [x, y] = canvasPoint(ev); menuPointerUp(x, y); } });
 canvas.addEventListener('pointercancel', () => { menu.drag = null; menu.down = null; });
 canvas.addEventListener('wheel', ev => {
   if(state !== 'title') return;

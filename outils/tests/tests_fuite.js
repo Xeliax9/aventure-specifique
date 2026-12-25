@@ -35,6 +35,30 @@ const { playEscape } = require('../robot/fuite.js');
   ok(lv.cruise <= 1.5, `vitesse de croisière ${lv.cruise} px/image (le robot ne tient plus vers 1,5 avec la poussée)`);
   ok(lv.rise30 > 60, `la lave monte de ${lv.rise30.toFixed(0)} px dans la première demi-seconde`);
   ok(lv.alive >= 420 && lv.alive < 720, `sans bouger sur la première corniche (la salle fait 2300 px, la corniche est à 530 px de la lave) : touché au bout de ${(lv.alive / 60).toFixed(1)} s`);
+  // ---- 2 bis) mourir pendant la fuite avec des cœurs : jamais réapparaître dans la lave, à toutes les hauteurs
+  const rs = await p.evaluate(() => {
+    const res = [];
+    const depart = () => {
+      newRun(3); fade = 0; fadeDir = 0; pendingAction = null; loadRoom(3, 3); setState('play');
+      finishCine(); if(cine) finishCine(); if(cine) finishCine();
+      lives = 5;
+      for(let i = 0; i < 40 && boss.alive && !boss.dying; i++){ boss.inv = 0; bossDamage(); step(); }
+      let l = false; for(let i = 0; i < 600 && !(l && !launch); i++){ step(); if(launch) l = true; }
+    };
+    for(const n of [2, 5, 7, 11, 12, 27, 33, 14]){
+      depart();
+      const q = platforms[n];
+      if(n !== 2){ player.x = q.x + Math.max(4, q.w / 2 - 12); if(player.x < 4) player.x = 4; player.y = q.y - player.h; player.vx = player.vy = 0; lavaY = q.y + 90; player.invuln = 9; for(let i = 0; i < 5; i++) step(); }
+      else for(let i = 0; i < 40; i++) step();
+      lavaY = Math.min(lavaY, player.y + player.h + 40); player.invuln = 0; lives = 3; killPlayer();
+      let k = 0; while(player.dead && k++ < 200) step();
+      const pieds = player.y + player.h, marge = lavaY - pieds;
+      for(let i = 0; i < 100 && state === 'play'; i++) step();
+      res.push({n, marge:Math.round(marge), etat:state, vies:lives, sous:player.y + player.h > lavaY, bas:Math.round(pieds)});
+    }
+    return res;
+  });
+  for(const r of rs) ok(r.marge >= 200 && r.bas <= 1750 && r.etat === 'play' && r.vies === 2 && !r.sous, `mort près de la plateforme ${r.n} : reprise à ${r.marge} px au-dessus de la lave, puis 1,6 s sans danger (${JSON.stringify(r)})`);
   // ---- 3) la musique : combat → silence pendant son cri → fuite (dès que la lave monte) → reprise après une mort → fin
   const mu = await p.evaluate(() => {
     const res = {};

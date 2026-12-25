@@ -77,7 +77,7 @@ function step(){
   if(exitT > 0){ updateExit(); updateCamera(); stepHero(); clearPresses(); return; }
   if(finaleT > 0){
     // a little celebration, then XELIAX waits with the ficelle until Space is pressed
-    const go = finaleT >= finaleEnd() && input.jumpPressed;
+    const go = finSuite() ? finaleT >= FIN.noir : finaleT >= finaleEnd() && input.jumpPressed;   // fin de la saison 1 : l'annonce s'enchaîne toute seule
     finaleT++;
     updateCamera();
     updatePlayer();           // controls are ignored during the finale
@@ -86,7 +86,7 @@ function step(){
     if(!room.ending2) updateFireworks(finaleT);
     if(steal) updateSteal(finaleT);
     else if(frame % 22 === 0) confetti(player.x + player.w / 2, player.y - 6, finaleT < finaleEnd() ? 12 : 4);
-    if(go){ SFX.menu(); if(room.ending2) startEnding(); else chapterClear(); }
+    if(go){ if(!finSuite()) SFX.menu(); if(room.ending2) startEnding(); else chapterClear(); }
     clearPresses();
     return;
   }
@@ -97,7 +97,8 @@ function step(){
       resetPlayer();
       // a climb against rising lava starts again from the bottom
       if(room.lava && !room.boss){ lavaY = room.lava.start; lavaDelay = room.lava.delay; lavaT = 0; }
-      player.invuln = 90;
+      if(enFuite()) lavaY = Math.max(lavaY, player.y + player.h + FUITE_RECUL);   // la fuite : jamais dans la lave (fuiteAppui, 03)
+      player.invuln = enFuite() ? 150 : 90;   // la fuite : le temps de s'écarter d'un hérisson qui passait par là
       anim.appear = 0;
       ring(player.x + player.w/2, player.y + player.h/2, HERO.light, 4, 36, 24);
       sparkle(player.x + player.w/2, player.y + 6, 10, '#ffffff');
@@ -107,6 +108,7 @@ function step(){
     return;
   }
   if(!colonneStep()) updatePlayer();   // colonne de ressorts : 05i_colonne_ressorts.js
+  if(state === 'play') fuiteAppui();
   srTick();
   if(state === 'play') updateIdle();
   stepHero();
@@ -173,7 +175,7 @@ function drawFinaleOverlay(cx, cy){
 
 function finaleEnd(){ return room && room.ending2 ? 80 : steal ? STEAL_END : 150; }   // STEAL_END : voir 05c_fin_saison1.js
 function drawFinalePrompt(){
-  if(state !== 'play' || finaleT < finaleEnd() || fadeDir !== 0) return;
+  if(state !== 'play' || finSuite() || finaleT < finaleEnd() || fadeDir !== 0) return;
   const a = Math.min(1, (finaleT - finaleEnd() + 1) / 14);   // v0.10 : fixe une fois apparue (plus de pulsation)
   ctx.save(); ctx.globalAlpha = a;
   // au-dessus de la bande noire de cinématique du bas (22 px), pour ne plus être coupée
@@ -189,6 +191,7 @@ function drawFinalePrompt(){
 function startExit(){
   if(exitT > 0) return;
   exitT = 1;
+  if(chIndex === 0 && !save.salle1){ save.salle1 = true; persist(); }   // la salle 1-1 est finie : le début du jeu ne revient plus (13h_premiere_fois)
   exitKind = rIndex < chapter.rooms.length - 1 ? 'room' : 'chapter';
   score += 100;
   SFX.door();
@@ -414,6 +417,7 @@ function startLaunch(){
   const t = room.launchTo;
   launch = {t:0, dur:46, x0:player.x, y0:player.y, x1:t.x - player.w / 2, y1:t.y - player.h};
   lavaY = room.hotFloor ? Math.min(lavaY, room.hotFloor.y + 4) : lavaY;   // v55 : la lave déjà montée pendant la fin du boss ne redescend pas
+  checkpoint = {x:launch.x1, y:launch.y1, g:1};   // le premier point de reprise de la fuite (fuiteAppui, 03)
   player.invuln = Math.max(player.invuln, 90); player.vx = player.vy = 0;
   addShake(10); SFX.thud();
   burst(player.x + player.w / 2, player.y + player.h, 24, '#ff8a3c', 4, 40, 0.1, 4);
@@ -441,7 +445,7 @@ function updateWorld(){
   if(room.lava){
     if(boss && boss.alive){ /* the lava waits until the boss is beaten */ }
     else if(giftHold()){ /* salle giftAll : la lave attend que le chrono reprenne */ }
-    else if(lavaDelay > 0){ if(--lavaDelay === 0) showToast('La lave monte ! Grimpe !', 100); }
+    else if(lavaDelay > 0){ if(--lavaDelay === 0){ showToast('La lave monte ! Grimpe !', 100); voixDit('lave', 30); } }
     else lavaY = Math.max(room.lava.min, lavaY - lavaSpeed(room.lava, lavaT++));
     if(frame % 6 === 0) particles.push({x:Math.random()*W, y:lavaY, vx:0, vy:-0.8 - Math.random(), life:30, max:30, color:'#ffb347', grav:0.02, size:2.5, type:'dot'});
   }
@@ -939,7 +943,7 @@ function updatePlayer(){
       if(springOff(s) || s.col) continue;   // sa plateforme s'est effondrée : plus de ressort
       if(player.x + player.w > s.x && player.x < s.x + s.w && prevBottom <= s.base + 1 && player.y + player.h >= s.y){
         player.y = s.y - player.h;
-        player.vy = SPRING_V; player.buffer = 0; player.djWait = 0; player.coyote = 0; player.noCut = true; player.usedDJ = false; player.dashReady = true; player.dashT = 0;
+        player.vy = SPRING_V; player.buffer = 0; player.djWait = 0; player.coyote = 0; player.noCut = true; player.usedDJ = false; player.dashReady = true; player.dashT = 0; player.saute = false;
         player.sx = 0.7; player.sy = 1.35;
         s.t = 12; s.anim = 1;
         anim.wobV -= 0.5; setFace(anim, 'open', 30);
@@ -1003,7 +1007,8 @@ function updatePlayer(){
     player.sx = 1 + 0.35*k; player.sy = 1 - 0.3*k;
     anim.wobV += Math.min(impact, 12) * 0.05;
     if(impact > 4) heroLand(impact);   // 07b_animations.js
-    if(impact > 6) SFX.land();
+    if(impact > 6) sonReception();
+    player.saute = false;
   }
   player.coyote = player.onGround ? COYOTE : Math.max(0, player.coyote - 1);
 
@@ -1215,7 +1220,7 @@ function updatePlayer(){
         if(t.hp <= 0){
           t.alive = false; score += 50; addBank(3);
           popup(t.x + 12, t.y, '+3 {i:coin}', '#ffd54a');
-          turretFx(t);
+          turretFx(t); voixCoup();
           addShake(5); SFX.stomp();
         }
       }
@@ -1388,7 +1393,7 @@ function wallJump(){
   player.facing = -s; player.buffer = 0; player.coyote = 0;
   player.sx = 0.8; player.sy = 1.2; anim.wobV -= 0.3; anim.spin = 0;
   dust(player.x + (s > 0 ? player.w : 0), player.y + player.h / 2, 5, gdir, -s * 0.7);   // v62 : la poussière part du mur
-  SFX.walljump(); voixDit('saut');
+  sonSaut('walljump');
 }
 
 // ▲ / ▼ gardés au moment du dash : -1 = vers le haut de l'écran, 1 = vers le bas, 0 = tout droit.
