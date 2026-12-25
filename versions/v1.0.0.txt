@@ -26,6 +26,10 @@ Plus fluide
 - Beaucoup moins de ralentissements, surtout dans Firefox et sur les petits ordinateurs.
 - Paramètres > Jeu > Qualité : Auto, Haute ou Économie.
 
+Plus pratique
+- Pause plus simple, et deux volumes séparés : le son et la musique.
+- La fiche qui explique comment battre un boss n'arrive qu'après avoir perdu contre lui.
+
 Bon à savoir
 - Tout le monde repart de zéro : la progression de la démo (chapitres, records, pièces, couleurs) est effacée une seule
   fois, au premier lancement. Le son, les touches et les autres réglages de confort sont gardés.
