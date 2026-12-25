@@ -570,7 +570,7 @@ function updateWorld(){
           const hot = boss.phase === 2 || boss.hp <= boss.enrage;
           const fw = hot ? 60 : 44;
           fires.push({x:clamp(b.x + 6 - fw / 2, 0, room.w - fw), w:fw, t:0, max:hot ? 190 : 150, seed:Math.random() * 10});
-          if(!fireTold){ fireTold = true; showToast('Le sol brûle ! Grimpe sur une plateforme', 130); }
+          if(!fireTold){ fireTold = true; conseil('Le sol brûle !', 'Le sol brûle ! Grimpe sur une plateforme', 130); }
         }
       }
     }
@@ -621,7 +621,7 @@ function updateBoss(){
         b.special = {kind:kinds[(b.spN = (b.spN || 0) + 1) % 3], t:0};
         b.spT = angry ? 480 : 600;
         SFX.warn(); addShake(5);
-        showToast({pluie:'Pluie de feu ! Regarde en haut', anneau:'Anneaux de feu ! Trouve le trou', spirale:'Spirale de feu ! Tourne avec elle'}[b.special.kind], 110);
+        conseil(...{pluie:['Pluie de feu !', 'Pluie de feu ! Regarde en haut'], anneau:['Anneaux de feu !', 'Anneaux de feu ! Trouve le trou'], spirale:['Spirale de feu !', 'Spirale de feu ! Tourne avec elle']}[b.special.kind], 110);
         return;
       }
     }
@@ -779,7 +779,7 @@ function updateBoss(){
       b.y += (70 - b.y) * 0.14;
       if(Math.abs(b.sx - b.x) < 3){ b.x = b.sx; b.state = 'sweepWarn'; b.stT = b.phase === 2 ? 30 : 36; SFX.warn();   // v0.10.01 : annonce un peu plus longue (avant 24 / 32)
        
-        if(!b.toldSweep){ b.toldSweep = true; showToast('Il va raser le sol : monte sur une plateforme !', 140); } }
+        if(!b.toldSweep){ b.toldSweep = true; conseil('Il va raser le sol !', 'Il va raser le sol : monte sur une plateforme !', 140); } }
     } else if(b.state === 'sweepWarn'){
       b.y += (70 + Math.sin(frame * 0.5) * 2 - b.y) * 0.2;
       if(--b.stT <= 0){ b.state = 'sweepDown'; b.vy = 0; }
@@ -1065,7 +1065,7 @@ function updatePlayer(){
     if(player.invuln <= 0){ hurt(player.x + player.w / 2 + player.facing); if(state !== 'play') return; }
     player.vy = -11.5; player.noCut = true; player.usedDJ = false; player.onGround = false;
     burst(player.x + player.w / 2, hf.y, 10, '#ff8a3c', 3, 25);
-    if(!fireTold){ fireTold = true; showToast('Le sol brûle ! Reste sur les plateformes', 130); }
+    if(!fireTold){ fireTold = true; conseil('Le sol brûle !', 'Le sol brûle ! Reste sur les plateformes', 130); }
   }
 
   // rising lava bounces you back up
@@ -1284,7 +1284,7 @@ function updatePlayer(){
       boss.state = 'grab'; boss.stT = 36;
       player.held = true; player.vx = player.vy = 0;
       setFace(anim, 'hurt', 70); SFX.warn(); addShake(4);
-      showToast('Il t\'attrape ! Attends qu\'il s\'écrase au sol pour le frapper', 130);
+      conseil('Il t\'attrape !', 'Il t\'attrape ! Attends qu\'il s\'écrase au sol pour le frapper', 130);
       return;
     }
     if((boss.mode === 'slime' || sw) && fromAbove){

@@ -271,7 +271,7 @@ function loadRoom(ci, ri){
   spikeRiders();   // v64 : piques posées sur une plateforme mobile : elles bougent avec elle (05_mise_a_jour.js)
   fires = []; fireTold = false;
   checkpoints = (room.checkpoints || []).map(c => ({x:c.x, y:c.y, active:false, raise:0, ceil:!!c.ceil}));
-  signs = (room.signs || []).map(s => ({...s, show:0}));
+  signs = (panneauxVus() ? room.signs || [] : []).map(s => ({...s, show:0}));
   npcs = (room.npcs || []).map(n => ({...n, t:Math.random() * 6, blink:0, near:0}));
   nearNpc = null; talk = null; cine = null; fightPop = 0; heartFill = null; camZoom.z = 1;
   // le tuto d'un boss (bossDemo) laissé ouvert (fenêtre quittée → pause → menu) ne suit pas XELIAX dans une autre salle :

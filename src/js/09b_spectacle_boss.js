@@ -100,7 +100,7 @@ function drawBossMarks(b){
 }
 // par-dessus : par où le frapper
 function drawBossWeak(b){
-  if((cine && !bossDemo) || b.dying || b.inv > 0) return;   // le tuto montre la même flèche
+  if((cine && !bossDemo) || b.dying || b.inv > 0 || !(bossDemo || bossAide())) return;   // le tuto montre la même flèche ; en jeu : après une mort contre lui
   const x = ix(b), y = iy(b), cx = x + b.w / 2;
   if(b.mode === 'swoop' && b.state === 'stunned') hitMark(cx, y - 15, 0, 1, b.stT);
   else if(b.mode === 'gecko' && (b.state === 'stun' || b.state === 'stuck')){

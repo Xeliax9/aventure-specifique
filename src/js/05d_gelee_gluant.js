@@ -157,7 +157,7 @@ function drawGlue(c){
     ctx.save(); ctx.globalAlpha = a;
     // v64 : cartouche plein (plus de bande en dégradé) ; la couleur de la gelée est le seul accent
     titleCard({cx:W / 2, cy, title:'Le double saut est englué !', size:26, col:GLUE_LIGHT, rise:REDUCED ? 0 : (1 - rise) * 6,
-      kicker:'Roi Gluant', kickerCol:GLUE_LIGHT, sub:'Pendant ce combat : un seul saut. Saute-lui sur la tête.', subCol:CART.soft});
+      kicker:'Roi Gluant', kickerCol:GLUE_LIGHT, sub:'Pendant ce combat : un seul saut.' + (bossAide() ? ' Saute-lui sur la tête.' : ''), subCol:CART.soft});
     ctx.restore();
   }
   if(c.skippable && !c.skip && t > 20) drawSkipHint(H - 6);   // consigne commune (12_fin_saison2.js)

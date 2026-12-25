@@ -401,7 +401,7 @@ function confirmAction(){
   if(state === 'chapter'){
     if(clearInfo && clearInfo.bonus){ toMenu(); return true; }
     if(demoOn() && !isUnlocked(chIndex + 1)){ toMenu(); showToast('Fin de la démo : merci d\'avoir joué. La suite arrive bientôt.', 260); return true; }
-    transition(() => { startChapter(chIndex + 1, true); anim.appear = 0; setState('play'); });
+    transition(() => { DECOR.lance = true; startChapter(chIndex + 1, true); anim.appear = 0; setState('play'); });
     return true;
   }
   if(state === 'win'){
@@ -533,6 +533,7 @@ canvas.addEventListener('pointerdown', ev => {
   if(state === 'pause'){ try{ canvas.setPointerCapture(ev.pointerId); }catch(e){} pausePointer(x, y); return; }
   if(state === 'over' || state === 'chapter' || state === 'win' || state === 'talk') confirmAction();
   else if(state === 'play'){
+    if(bossDemo){ confirmAction(); return; }   // fiche du boss : un clic = page suivante
     if(idle.phase === 'ko'){ idleWake(); return; }
     if(finaleT > 0){ input.jumpPressed = true; return; }
     if(nearNpc){ interact(); return; }
@@ -617,9 +618,9 @@ const PC_VITE = 2000, ESSAI_MS = 1500;
 // Firefox : quand le jeu rame, c'est le plus souvent que la toile principale et les images gardées ne sont plus ensemble sur la carte
 // graphique (chaque image est alors relue par le processeur). Tout refaire d'un coup prend un dixième de seconde ; au plus toutes les 12 s, 6 fois
 const FIREFOX = /Firefox\//.test(navigator.userAgent), NEUF = {t:-1e9, n:0};
-function toutNeuf(){
-  const t = performance.now(); if(!FIREFOX || t - NEUF.t < 12000 || NEUF.n >= 6) return false;
-  NEUF.t = t; NEUF.n++; jeteImages(true); toileJeuNeuve();
+function toutNeuf(force){   // force : pendant le chargement d'un chapitre (08f), rien ne se voit
+  const t = performance.now(); if(!FIREFOX || (!force && (t - NEUF.t < 12000 || NEUF.n >= 6))) return false;
+  NEUF.t = t; if(!force) NEUF.n++; jeteImages(true); toileJeuNeuve();
   perfQ.slow = perfQ.fast = 0; perfQ.avg = Math.min(perfQ.avg, 8); PERF_GRACE = Math.max(PERF_GRACE, 30);
   return true;
 }

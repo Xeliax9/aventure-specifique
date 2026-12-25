@@ -14,11 +14,12 @@
 const DECOR = {monde:null, M:null, N:null, prep:null, room:null, noir:null, scene:null, t0:0, calme:0, dt:16, avant:0, g:null, rw:0, ch:null, va:''};
 const DECOR_TR = 420000, DECOR_TR_LITE = 110000;   // pixels par tranche, au plus
 const DECOR_NOIR = 300;                            // ms : attente la plus longue, écran noir
-// v0.10.01 : au LANCEMENT d'un chapitre : un vrai chargement. Tout est dessiné sous le noir jusqu'à 14 images de suite au bon rythme
-// (les images du décor sont alors sur la carte graphique), 3 s au plus. Un mot « Chargement » n'apparaît que si ça dure
-const DECOR_LANCE = 3000, DECOR_SUITE = 14;
+// v0.10.01 : au LANCEMENT d'un chapitre : toujours un écran de chargement (demande de l'utilisateur), DECOR_MIN au moins. Dessous,
+// tout est dessiné pour de vrai : le départ, puis les DECOR_VUES écrans d'après (blocs et décor déjà peints quand XELIAX y
+// arrive), puis le départ jusqu'à DECOR_SUITE images de suite au bon rythme (tout est sur la carte graphique). DECOR_LANCE au plus
+const DECOR_LANCE = 3500, DECOR_MIN = 1100, DECOR_SUITE = 24, DECOR_VUES = 2;
 function decorChargement(ms){
-  const a = clamp((ms - 250) / 200, 0, 1); if(a <= 0) return;
+  const a = clamp(ms / 150, 0, 1); if(a <= 0) return;
   ctx.save(); ctx.setTransform(SCALE, 0, 0, SCALE, 0, 0); ctx.globalAlpha = a;
   heading(chapter.name, W / 2, H / 2 - 4, 26, PAL.creme);
   txt('Chargement', W / 2, H / 2 + 24, 13, PAL.texte2, 500);
@@ -148,19 +149,26 @@ function decorNoir(ts){
   if(DECOR.avant !== ts){ DECOR.dt = Math.min(200, ts - DECOR.avant); DECOR.avant = ts; }
   if(DECOR.noir !== platforms){   // (une liste neuve à chaque loadRoom, même pour la salle déjà vue derrière les cartes)
     DECOR.noir = platforms; DECOR.t0 = fade >= 0.9 && fadeDir < 0 && decorEcran() && !document.hidden ? performance.now() : 0; DECOR.calme = 0;
-    if(DECOR.t0){ DECOR.long = !!DECOR.lance; DECOR.lance = false; DECOR.suite = 0; DECOR.neuve = false; }
+    DECOR.long = !!DECOR.t0 && !!DECOR.lance; DECOR.lance = false;   // onglet caché au lancement : pas gardé pour la salle d'après
+    if(DECOR.t0){ DECOR.suite = 0; DECOR.lent = 0; DECOR.neuve = false; DECOR.vue = 0; }
   }
   if(!DECOR.t0) return false;
   const ms = performance.now() - DECOR.t0;
-  if(ms > (DECOR.long ? DECOR_LANCE : DECOR_NOIR) || fade < 0.9 || !decorEcran()){ DECOR.t0 = 0; return false; }
+  if(ms > (DECOR.long ? DECOR_LANCE : DECOR_NOIR) || fade < 0.9 || !decorEcran()){ DECOR.t0 = 0; if(DECOR.long) clearPresses(); return false; }
   canvasModeSync(uiCanvas());
   if(decorPrete(6, 12)){
-    const f = fade; fade = 1; try{ render(1); } finally { fade = f; }   // toute la scène sous le noir : blocs, ennemis, lueurs…
+    // les écrans d'après le départ, un par un (pas pendant une ouverture : elle a sa propre caméra)
+    const cx = camX, px = prevCamX, vx = Math.min(cx + DECOR.vue * W * 0.9, room.w - W), loin = DECOR.long && state === 'play' && DECOR.vue > 0 && vx > cx;
+    if(loin) camX = prevCamX = vx;
+    const f = fade; fade = 1; try{ render(1); } finally { fade = f; camX = cx; prevCamX = px; }   // toute la scène sous le noir : blocs, ennemis, lueurs…
     DECOR.calme = PL_BAKE_N === 0 ? DECOR.calme + 1 : 0;
     if(DECOR.long){
-      DECOR.suite = PL_BAKE_N === 0 && DECOR.dt < 21 ? DECOR.suite + 1 : 0;
-      if(ms > 1500 && !DECOR.neuve && !DECOR.suite){ DECOR.neuve = true; toutNeuf(); }   // toujours lent : tout est refait, sous le noir (14)
-      if(DECOR.suite >= DECOR_SUITE) DECOR.t0 = 0; else decorChargement(ms);
+      if(DECOR.vue >= 0 && PL_BAKE_N === 0) DECOR.vue = DECOR.vue < DECOR_VUES && ms < 2000 ? DECOR.vue + 1 : -1;
+      DECOR.suite = DECOR.vue < 0 && PL_BAKE_N === 0 && DECOR.dt < 21 ? DECOR.suite + 1 : 0;
+      // Firefox a tout passé au processeur (images de 60 ms) : tout est refait tout de suite, sous le noir (14), même s'il y a eu une remise à neuf peu avant
+      DECOR.lent = DECOR.dt > 30 ? DECOR.lent + 1 : 0;
+      if(!DECOR.neuve && (DECOR.lent >= 7 || (ms > 1500 && !DECOR.suite))){ DECOR.neuve = true; toutNeuf(true); }
+      if(DECOR.suite >= DECOR_SUITE && ms >= DECOR_MIN){ DECOR.t0 = 0; clearPresses(); } else decorChargement(ms);   // une touche martelée ici ne passe pas l'ouverture
     } else if(DECOR.calme >= 2 && (DECOR.dt < 22 || DECOR.calme >= 4)) DECOR.t0 = 0;
   } else { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.fillStyle = '#0d0820'; ctx.fillRect(0, 0, canvas.width, canvas.height); if(DECOR.long) decorChargement(ms); }
   return true;
