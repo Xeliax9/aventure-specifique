@@ -2936,7 +2936,8 @@ function drawTurret(t){
   else if(t.dir === 'aim') a = Math.atan2(player.y + player.h / 2 - cy, player.x + player.w / 2 - cx);
   const kick = t.flash > 0 ? Math.min(1, t.flash / 6) : 0, recoil = kick * 4 + charge * charge * 2.5 * mv, swell = 1 + charge * 0.28 * mv;
   const kx = -Math.cos(a) * kick * 1.8 * mv + (charge > 0.35 ? Math.sin(frame * 1.7) * 0.5 * charge * mv : 0), sq = (charge * 0.08 - kick * 0.07) * mv;
-  ombreSol(cx, y + 24, 16, 0.55, 3.4);
+  // v0.10.01 : une ombre au sol seulement si elle est posée sur quelque chose (collée au mur : aucune)
+  if(platforms.some(p => !p.gone && cx > ix(p) - 4 && cx < ix(p) + p.w + 4 && Math.abs(iy(p) - y - 24) < 5)) ombreSol(cx, y + 24, 16, 0.55, 3.4);
   ctx.save(); ctx.translate(cx + kx, cy); ctx.rotate(a);
   // v0.10.01 : canon rond (dégradés gardés), bouche cerclée
   rr(3 - recoil, -3.6, 13, 7.2, 3); ctx.fillStyle = gradGarde('canon', () => gradV(-3.6, 3.6, '#4b4e6c', '#8a8fb0', '#2b2d45', '#1b1c2e')); ctx.fill();
