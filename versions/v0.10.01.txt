@@ -265,3 +265,4 @@ Graphismes et lumière (22 décembre 2026)
 - Quitter : l'écran devient de plus en plus noir, puis la page se ferme.
 - Accueil : un lien pour créer un raccourci du jeu sur le bureau.
 - Crédits : la pie reste une ombre avec « ??? » tant que la saison 2 n'est pas arrivée ; plus de texte sous les touches du bas.
+- Les 15 couleurs de XELIAX sont plus soignées : du volume dans les bras et les pattes, Émeraude vraiment taillée, Or poli, Lave fissurée, Galaxie étoilée, Cristal à facettes.
