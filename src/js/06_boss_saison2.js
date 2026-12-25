@@ -569,7 +569,7 @@ function drawGecko(b){
   const crie = angryEyes || hiss || ko || spat > 0, gl = spat * 3, ma = crie ? 0.34 + (hiss || prep ? Math.sin(frame * 0.7) * 0.05 : 0) : 0;
   const blink = !dazed && !angryEyes && !ko && b.t % 170 < 6;
   const oeil = (ex, ey, r) => {
-    ctx.fillStyle = body; ctx.strokeStyle = dark; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.arc(ex, ey, r + 1.3, 0, TAU); ctx.fill(); ctx.stroke();   // l'orbite saillante
+    ctx.fillStyle = body; ctx.strokeStyle = dark; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(ex, ey, r + 1.5, 0, TAU); ctx.fill(); ctx.stroke();   // l'orbite saillante
     if(blink){ ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(ex - r + 0.6, ey + 0.4); ctx.quadraticCurveTo(ex, ey + 2, ex + r - 0.6, ey + 0.4); ctx.stroke(); return; }
     ctx.fillStyle = angryEyes ? '#ff5a3c' : '#ffe14d'; ctx.beginPath(); ctx.arc(ex, ey, r, 0, TAU); ctx.fill(); ctx.lineWidth = 1; ctx.stroke();
     if(ko && !dazed || b.dying){ ctx.lineWidth = 1.8; ctx.beginPath(); ctx.moveTo(ex - 2.4, ey - 2.4); ctx.lineTo(ex + 2.4, ey + 2.4); ctx.moveTo(ex + 2.4, ey - 2.4); ctx.lineTo(ex - 2.4, ey + 2.4); ctx.stroke(); }
@@ -580,7 +580,7 @@ function drawGecko(b){
       const lo = angryEyes ? 0.42 : -0.1, pa = Math.PI * (angryEyes ? 0.12 : 0.24); ctx.fillStyle = hit ? '#ffffff' : shade(body, -0.14); ctx.beginPath(); ctx.arc(ex, ey, r, Math.PI + pa + lo, TAU - pa + lo); ctx.closePath(); ctx.fill(); ctx.lineWidth = 1.2; ctx.stroke();
     }
   };
-  oeil(16.5, -8.4, 3.3);
+  oeil(15, -9.2, 3.5);
   if(crie){   // la mâchoire du bas, et le fond de la gueule
     ctx.fillStyle = '#7a1630'; ctx.beginPath(); ctx.moveTo(13, 1); ctx.lineTo(29 + gl, 1.5); ctx.lineTo(26 + gl, 8.4); ctx.lineTo(14, 6.6); ctx.fill();
     ctx.save(); ctx.translate(13, 2.5); ctx.rotate(ma); ctx.fillStyle = hit ? '#ffffff' : belly; ctx.beginPath(); ctx.moveTo(-2, 0.4); ctx.quadraticCurveTo(8, 3.2, 15.6 + gl, 0.8); ctx.quadraticCurveTo(17 + gl, 3.6, 13, 5.4); ctx.quadraticCurveTo(4, 7.4, -2, 4); ctx.closePath(); ctx.fill(); ctx.strokeStyle = dark; ctx.lineWidth = 1.7; ctx.stroke(); ctx.restore();
